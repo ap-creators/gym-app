@@ -7,6 +7,7 @@ const REST_AUTOSTART_STORAGE_KEY = 'gym-rest-autostart-v1';
 const TICK_MARGIN_MS = 15;
 const FINISHED_REST_KEEP_MS = 5 * 60_000;
 const REST_ALERT_WINDOW_MS = 5_000;
+const REST_ENDING_ALERT_WINDOW_MS = 2_000;
 
 export function msUntilNextSecond(now, anchorMs) {
   if (!Number.isFinite(anchorMs)) return 1000;
@@ -53,6 +54,14 @@ export const REST_ENDING_SECONDS = 15;
 
 export function isRestEnding(remainingSeconds) {
   return remainingSeconds > 0 && remainingSeconds <= REST_ENDING_SECONDS;
+}
+
+// The sound at 0:15 (#148). It marks the moment the display reaches 0:15, so it stays silent for a rest
+// that never had more than that, and for a page that comes back to a rest already deep in its last seconds.
+export function shouldAlertRestEnding(timer, now) {
+  if (timer.duration <= REST_ENDING_SECONDS) return false;
+  const reachedAt = timer.endsAt - REST_ENDING_SECONDS * 1000;
+  return now >= reachedAt && now - reachedAt <= REST_ENDING_ALERT_WINDOW_MS;
 }
 
 // A rest that ended while the page was suspended is not news: a buzz on return would come out of nowhere.
