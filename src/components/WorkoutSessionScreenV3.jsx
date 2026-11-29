@@ -55,10 +55,12 @@ import {
   restRemainingSeconds,
   shortenRestTimer,
   shouldAlertRestEnd,
+  shouldAlertRestEnding,
   workoutElapsedSeconds,
   writeRestAutostart,
   writeRestTimer,
 } from '../lib/workoutTimers.js';
+import { playRestSignal, primeRestSound } from '../lib/restTimerSounds.js';
 
 const WEIGHT_UNIT_STORAGE_KEY = 'gym-exercise-weight-units-v2';
 // Issue #123: per exercise, the units its past workouts stay in (see pastWeightUnit in weightUnits.js).
@@ -245,9 +247,13 @@ function RestCountdown({ timer, onStop, onAdd, onShorten }) {
   const now = useSecondTick(timer.endsAt);
   const notifiedEndsAt = useRef(null);
   useEffect(() => {
+    // Two sound signals (#148): a short one when the display reaches 0:15, a longer one at the end.
+    if (shouldAlertRestEnding(timer, now)) playRestSignal('ending', timer.endsAt);
     if (now < timer.endsAt || notifiedEndsAt.current === timer.endsAt) return;
     notifiedEndsAt.current = timer.endsAt;
-    if (shouldAlertRestEnd(timer, now) && navigator.vibrate) navigator.vibrate([160, 80, 160]);
+    if (!shouldAlertRestEnd(timer, now)) return;
+    playRestSignal('finished', timer.endsAt);
+    if (navigator.vibrate) navigator.vibrate([160, 80, 160]);
   }, [now, timer]);
   const remaining = restRemainingSeconds(timer, now);
   const progress = timer.duration > 0 ? Math.max(0, Math.min(1, remaining / timer.duration)) : 0;
@@ -429,6 +435,14 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   useEffect(() => {
     if (restTimer) writeRestTimer(restTimer); else clearRestTimer();
   }, [restTimer]);
+
+  // A phone plays no sound until the page is touched, and takes the output away again in the background.
+  // Every tap on the workout hands it back, so the rest signals (#148) need no gesture of their own.
+  useEffect(() => {
+    const gestures = ['click', 'touchend', 'keydown'];
+    gestures.forEach((name) => document.addEventListener(name, primeRestSound, true));
+    return () => gestures.forEach((name) => document.removeEventListener(name, primeRestSound, true));
+  }, []);
 
   useEffect(() => () => setHoldRef.current?.(), []);
 
