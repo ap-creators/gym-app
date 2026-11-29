@@ -109,8 +109,12 @@ async function getSignedCoverUrl(coverPath) {
   return data?.signedUrl ?? null;
 }
 
+// The catalog program whose artwork a program shows: its own catalog source, or the one a copy
+// received through a share link kept (it is an ordinary own program otherwise).
+const catalogCoverSourceId = row => row.source_catalog_program_id ?? row.cover_catalog_program_id ?? null;
+
 async function loadCatalogCoverUrls(programRows) {
-  const catalogIds = [...new Set(programRows.map(row => row.source_catalog_program_id).filter(Boolean))];
+  const catalogIds = [...new Set(programRows.map(catalogCoverSourceId).filter(Boolean))];
   if (!catalogIds.length) return new Map();
   // An adopted program retains the original catalog ID but has no Storage cover_path.
   const { data, error } = await supabase.from('catalog_programs')
@@ -126,7 +130,7 @@ async function loadCatalogCoverUrls(programRows) {
 
 async function resolveProgramCover(row, catalogCovers) {
   const signedUrl = await getSignedCoverUrl(row.cover_path);
-  return preferProgramCover(signedUrl, catalogCovers.get(row.source_catalog_program_id));
+  return preferProgramCover(signedUrl, catalogCovers.get(catalogCoverSourceId(row)));
 }
 
 async function saveCover({ coverFile, programId, userId }) {
@@ -351,7 +355,7 @@ export async function listRecentCompletedPrograms() {
   if(!history?.length) return [];
   const programIds=[...new Set(history.map(item=>item.program_id))];
   const { data: rows,error } = await supabase.from('programs')
-    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, status, created_at, updated_at')
+    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, cover_catalog_program_id, status, created_at, updated_at')
     .in('id',programIds);
   if(error) throw new Error('Не удалось загрузить завершённые программы.');
   const byId=new Map((rows || []).map(row=>[row.id,row]));
@@ -372,7 +376,7 @@ export async function listPrograms() {
   await claimSharedProgramCovers();
   const { data, error } = await supabase
     .from('programs')
-    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, status, created_at, updated_at')
+    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, cover_catalog_program_id, status, created_at, updated_at')
     .neq('status', 'archived')
     .order('updated_at', { ascending: false });
   if (error) throw new Error('Не удалось загрузить ваши программы.');
@@ -401,7 +405,7 @@ export async function listPrograms() {
 export async function getProgram(programId) {
   const { data: programRow, error: programError } = await supabase
     .from('programs')
-    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, status, created_at, updated_at')
+    .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, cover_catalog_program_id, status, created_at, updated_at')
     .eq('id', programId)
     .single();
   if (programError || !programRow) throw new Error('Не удалось открыть программу.');
