@@ -4,14 +4,14 @@ import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { ShareProgramButton } from './ShareProgramButton.jsx';
 import { ProgramOverviewIntro, ProgramOverviewMeta, ProgramDetailTabs, ProgramOverviewDescription } from './ProgramOverview.jsx';
 import { completeProgram, pauseProgram, resumeProgram } from '../lib/programParticipation.js';
-import { rescheduleScheduledWorkout, skipScheduledWorkout } from '../lib/scheduledWorkoutControls.js';
+import { rescheduleScheduledWorkout, skipScheduledWorkout, swapScheduledWorkouts } from '../lib/scheduledWorkoutControls.js';
 import { supabase } from '../lib/supabase.js';
 import '../program-detail.css';
 import '../program-participation-controls.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';
 import { ProgramScheduleList } from './ProgramScheduleList.jsx';
-import { isAllowedStartDate, localToday, startDateHint } from '../lib/programSchedule.js';
+import { canSwapWorkout, isAllowedStartDate, localToday, startDateHint } from '../lib/programSchedule.js';
 
 function BackIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 5-7 7 7 7" /></svg>; }
 function PencilIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4.5 19.5 5.8 14 15.9 3.9a2.1 2.1 0 0 1 3 0l1.2 1.2a2.1 2.1 0 0 1 0 3L10 18.2l-5.5 1.3Z" /><path d="m14.7 5.1 4.2 4.2" /></svg>; }
@@ -20,6 +20,9 @@ function PauseIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="curre
 function ResumeIcon() { return <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>; }
 function CloseProgramIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>; }
 function CalendarIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3.5" y="5.5" width="17" height="15" rx="3" /><path d="M8 3.5v4M16 3.5v4M3.5 10h17" /></svg>; }
+function SwapIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 20V4M8 4 4.5 7.5M8 4l3.5 3.5M16 4v16M16 20l-3.5-3.5M16 20l3.5-3.5" /></svg>; }
+const SWAP_DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+const swapDate = (item) => SWAP_DATE_FORMAT.format(new Date(`${item.scheduledDate}T12:00:00`));
 function participationLabel(participation) { if (!participation) return 'Не начата'; if (participation.status === 'paused') return 'На паузе'; if (participation.status === 'completed') return 'Завершена'; if (participation.status === 'cancelled') return 'Отменена'; if (participation.startDate > localToday()) return 'Запланирована'; return 'Активна'; }
 
 async function attachScheduledSnapshot(program) {
@@ -60,6 +63,12 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
   const [resumeError, setResumeError] = useState('');
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const [detailTab, setDetailTab] = useState('description');
+  // The «График» tab can be put into a mode where workouts are dragged onto each other to trade places.
+  const [scheduleReorder, setScheduleReorder] = useState(false);
+  const [swapNotice, setSwapNotice] = useState('');
+  useEffect(() => {
+    if (detailTab !== 'schedule') { setScheduleReorder(false); setSwapNotice(''); }
+  }, [detailTab]);
   useEffect(() => {
     if (detailTab === 'schedule' && program?.participation?.status !== 'active') setDetailTab('workouts');
   }, [detailTab, program?.participation?.status]);
@@ -105,6 +114,9 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
   const dateAllowed = isAllowedStartDate(startDateDraft, program.scheduleMode);
   const dateChanged = startDateDraft && startDateDraft !== participation?.startDate;
   const resumeDateAllowed = isAllowedStartDate(resumeDate, program.scheduleMode);
+  // Trading places needs two workouts that are still to do and not overdue.
+  const canReorderSchedule = Boolean(isActive && program.scheduledWorkouts.filter((item) => canSwapWorkout(item, localToday())).length > 1);
+  const reorderingSchedule = scheduleReorder && canReorderSchedule;
 
   async function saveStartDate() {
     if (!canEditStartDate || startDateSaving || !dateChanged) return;
@@ -243,17 +255,28 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
         </section>
       </div>}
       {detailTab === 'schedule' && isActive && <div id="owned-schedule-panel" role="tabpanel" aria-labelledby="owned-schedule-tab">
-        <div className="program-schedule-summary">
+        <div className={`program-schedule-summary${canReorderSchedule ? ' reorderable' : ''}`}>
           <strong>График тренировок</strong>
-          <span>{formatRussianCount(program.scheduledWorkouts.filter(item => item.status === 'completed').length,['тренировка выполнена','тренировки выполнены','тренировок выполнено'])} из {program.scheduledWorkouts.length}</span>
+          {canReorderSchedule && <button type="button" className={`program-schedule-reorder-toggle${reorderingSchedule ? ' active' : ''}`} aria-pressed={reorderingSchedule}
+            aria-label={reorderingSchedule ? 'Закончить менять тренировки местами' : 'Поменять тренировки местами'} title={reorderingSchedule ? undefined : 'Поменять тренировки местами'}
+            onClick={() => { setScheduleReorder(!reorderingSchedule); setSwapNotice(''); }}>{reorderingSchedule ? 'Готово' : <SwapIcon />}</button>}
+          {reorderingSchedule
+            ? <p className="program-schedule-reorder-hint" role="status">{swapNotice || 'Перетащите тренировку на другую — они поменяются датами.'}</p>
+            : <span>{formatRussianCount(program.scheduledWorkouts.filter(item => item.status === 'completed').length,['тренировка выполнена','тренировки выполнены','тренировок выполнено'])} из {program.scheduledWorkouts.length}</span>}
         </div>
         <ProgramScheduleList
           workouts={program.scheduledWorkouts}
           isCycle={isCycle}
           scheduleMode={program.scheduleMode}
+          reordering={reorderingSchedule}
           onOpenResult={(item) => onOpenWorkout?.(item.id)}
           onMarkComplete={(item) => { setManualWorkoutId(item.id); setManualWorkoutDate(localToday()); setManualWorkoutError(''); }}
           onReschedule={async (item, date) => { await rescheduleScheduledWorkout(item.id, date); await reloadProgram(); }}
+          onSwap={async (item, other) => {
+            await swapScheduledWorkouts(item.id, other.id);
+            setSwapNotice(`«${item.workoutName}» теперь ${swapDate(other)}, «${other.workoutName}» — ${swapDate(item)}.`);
+            await reloadProgram();
+          }}
           onSkip={async (item) => { await skipScheduledWorkout(item.id); await reloadProgram(); }}
         />
       </div>}

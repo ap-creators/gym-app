@@ -161,3 +161,26 @@
   accent-color: var(--ink);
 }
 .completed-editor-set .completed-editor-completion:has(input:disabled) { opacity: .6; cursor: default; }
+/* «График»: the summary card holds the switch of the mode in which two
+   workouts are dragged onto each other to trade places. */
+.program-schedule-summary.reorderable{flex-wrap:wrap}
+.program-schedule-summary.reorderable strong{flex:1 1 0;min-width:0}
+.program-schedule-summary.reorderable span,
+.program-schedule-reorder-hint{flex:1 0 100%}
+.program-schedule-reorder-hint{
+  margin:0;color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+.program-schedule-reorder-toggle{
+  flex:none;width:44px;height:44px;box-sizing:border-box;
+  display:grid;place-content:center;
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  cursor:pointer;
+}
+.program-schedule-reorder-toggle svg{width:22px;height:22px}
+.program-schedule-reorder-toggle.active{
+  width:auto;padding:0 var(--space-4);
+  border-color:var(--ink);background:var(--ink);color:var(--surface);
+}

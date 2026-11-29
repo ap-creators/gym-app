@@ -19,6 +19,7 @@ function mapWorkoutControlError(error, fallback) {
   if (message.includes('after the next workout') || message.includes('before the next workout')) return new Error('Для переноса только этой тренировки выберите дату не позже следующей. Либо перенесите эту и все оставшиеся тренировки.');
   if (message.includes('Monday, Wednesday or Friday')) return new Error('Для ритма программы выберите понедельник, среду или пятницу.');
   if (message.includes('Tuesday, Thursday or Saturday')) return new Error('Для ритма программы выберите вторник, четверг или субботу.');
+  if (message.includes('overdue workout')) return new Error('Просроченную тренировку нельзя поменять местами с другой. Сначала перенесите её на новую дату.');
   if (message.includes('later workout history')) return new Error('Нельзя перестроить расписание после уже сохранённой более поздней тренировки.');
   if (message.includes('not found')) return new Error('Тренировка уже изменилась. Обновите экран.');
   return new Error(fallback);
@@ -45,6 +46,19 @@ export async function rescheduleScheduledWorkoutScoped(scheduledWorkoutId, newDa
     p_scope: scope,
   });
   if (error || !data) throw mapWorkoutControlError(error, 'Не удалось изменить расписание.');
+  return data;
+}
+
+// Two workouts of a running program trade dates and places in the schedule;
+// the rest of the plan stays where it is.
+export async function swapScheduledWorkouts(firstWorkoutId, secondWorkoutId) {
+  if (!firstWorkoutId || !secondWorkoutId || firstWorkoutId === secondWorkoutId) throw new Error('Выберите тренировку, с которой нужно поменяться местами.');
+  await requireUser();
+  const { data, error } = await supabase.rpc('swap_scheduled_workouts', {
+    p_first_workout_id: firstWorkoutId,
+    p_second_workout_id: secondWorkoutId,
+  });
+  if (error || !data) throw mapWorkoutControlError(error, 'Не удалось поменять тренировки местами.');
   return data;
 }
 
