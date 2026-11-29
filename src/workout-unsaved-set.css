@@ -1,0 +1,55 @@
+/* Issue #147: «Не записан подход…» points at its rows. A results v2 row that stopped finishing, pausing,
+   leaving or adding an exercise is outlined in the red of the pause button, its ✓ is ringed, and the line
+   under it says what to press. --workout-danger is mixed into --ink, so it reads on both themes. */
+/* Where the list stops when it scrolls to the first such row: under the sticky header, clear of the footer. */
+.result-set-v2.compact {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 168px);
+}
+
+.result-set-v2-pending {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  min-width: 0;
+}
+
+.result-set-v2.compact.unconfirmed {
+  background: color-mix(in srgb, var(--workout-danger) 10%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workout-danger) 55%, var(--surface));
+}
+
+/* As on a recorded row: the fields keep their outline on the tinted plate. */
+.result-set-v2.compact.unconfirmed input,
+.result-set-v2.compact.unconfirmed select {
+  background: var(--surface);
+}
+
+.result-set-v2.compact.unconfirmed .result-set-v2-complete {
+  border-color: var(--workout-danger);
+  color: var(--workout-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workout-danger) 22%, transparent);
+}
+
+.result-set-v2-unconfirmed-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--workout-danger);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.result-set-v2-unconfirmed-note svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* Next to the note «Отменить» takes its colour: the two read as one sentence. */
+.result-set-v2.compact.unconfirmed .result-set-v2-discard {
+  color: var(--workout-danger);
+  font-weight: var(--weight-semibold);
+}
