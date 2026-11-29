@@ -41,3 +41,10 @@ export function hasLaterHistory(workouts, item) {
   return workouts.some((candidate) => candidate.sequenceNumber > item.sequenceNumber
     && ['completed', 'skipped'].includes(candidate.status));
 }
+
+// Two workouts can trade places while both are still to do and neither is
+// overdue: a swap hands each workout the other's date, and nobody is handed
+// a date that has passed.
+export function canSwapWorkout(item, today) {
+  return item.status === 'scheduled' && Boolean(item.scheduledDate) && item.scheduledDate >= today;
+}

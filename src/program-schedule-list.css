@@ -120,3 +120,30 @@ button.owned-schedule-row-head{cursor:pointer}
   color:var(--schedule-danger);
   font-size:var(--text-caption);line-height:var(--lh-caption);
 }
+
+/* Swapping two workouts: with the list in this mode a row is dragged by its
+   grip onto the row it trades places with. That row slides into the place
+   the dragged one left, so the list already reads as it will after the drop;
+   nothing else moves. */
+.owned-schedule-list.reordering{user-select:none;-webkit-user-select:none}
+.owned-schedule-list.reordering .owned-schedule-row{position:relative}
+/* Rows glide only while a finger is down. Once it lifts they are already in
+   place, and the swapped plan must replace the preview without a second move. */
+.owned-schedule-list.dragging .owned-schedule-row{transition:transform .18s ease}
+.owned-schedule-row.locked .owned-schedule-row-head{opacity:.45}
+.owned-schedule-row-grip{
+  width:44px;height:44px;margin-right:calc(-1 * var(--space-2));
+  display:grid;place-content:center;
+  border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);
+  cursor:grab;touch-action:none;
+}
+.owned-schedule-row-grip svg{width:22px;height:22px}
+.owned-schedule-row-grip:disabled{cursor:default}
+.owned-schedule-list.dragging .owned-schedule-row.dragging{
+  z-index:2;border-color:var(--ink);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 24%,transparent);
+  transition:none;
+}
+.owned-schedule-list.dragging .owned-schedule-row.dragging .owned-schedule-row-grip{cursor:grabbing;color:var(--ink)}
+.owned-schedule-list.dragging .owned-schedule-row.swap-target{border-color:var(--ink)}
+.owned-schedule-row.swapping .owned-schedule-row-grip{opacity:.4}
