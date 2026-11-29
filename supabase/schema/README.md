@@ -120,6 +120,16 @@ Completing a workout marks the session and scheduled workout `completed`. Abando
 
 `catalog_programs` is shared published content separate from user-owned programs. Published rows are normalized to one ordered cycle in `source_payload.cycle.workouts`. `adopt_catalog_program(uuid)` copies a catalog program into a normal user-owned cycle template while preserving exercise-name and prescription snapshots when no canonical exercise match exists.
 
+## Shared programs
+
+`program-sharing.sql` — share links. `create_program_share` stores a snapshot of the program in `program_shares.program_payload`; `accept_program_share` builds the recipient's own editable program from it. The received program is a full copy:
+
+- structure, schedule mode, categories, place, equipment, level and the characteristics in `programs.details` come from the payload (details since issue #141);
+- private exercises stay linked by ID and become readable through `exercise_access_grants`, with their photos and video (issue #75, see above);
+- the cover is a file in the private `program-covers` bucket, and SQL cannot copy a Storage file (issue #141, migration `20261129120000_shared_program_cover_and_details.sql`). Accepting writes the sharer's current cover path into `program_share_receipts.cover_source_path`; while that mark is set, the recipient may read this one file. The app copies it into the recipient's own folder (`claimSharedProgramCovers` in `src/lib/programSharing.js`: after accepting, and once per app session before the program list) and calls `claim_shared_program_cover(p_share_code, p_cover_path)`, which sets `programs.cover_path` and clears the mark together with the read access. With `p_cover_path = null` the mark is cleared only when the sharer's file is gone, the program is deleted or the recipient already chose a cover. Users cannot write receipts, and the source must be a file in the sharer's own folder attached to the sharer's own program, so a forged invitation opens nobody's cover.
+
+A program adopted from the catalog has no cover file: its artwork comes from `source_catalog_program_id`, which a received copy does not keep.
+
 ## Other important source files
 
 - `exercise-library-user-data.sql` — cross-device recent exercises plus private exercise-video Storage;

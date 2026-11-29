@@ -44,7 +44,8 @@ try {
     alter table storage.objects enable row level security;
     grant usage on schema storage to authenticated; grant select on storage.objects to authenticated;
     alter table public.exercises add column if not exists photo_path text, add column if not exists photo_paths text[];
-    alter table public.performed_sets add column if not exists result_v2 jsonb;`);
+    alter table public.performed_sets add column if not exists result_v2 jsonb;
+    alter table public.programs add column if not exists details jsonb not null default '{}'::jsonb;`);
   await db.exec(read('../supabase/schema/program-sharing.sql'));
 
   await login(alice);
@@ -173,5 +174,121 @@ try {
   await login(carol);
   assert.deepEqual((await q('select id from exercises where owner_id is not null')).map(r=>r.id),[custom],'the repair restores a relayed grant and nothing more');
 
-  console.log('Program sharing passed: owner-only invitation, private preview, independent copy, idempotent acceptance, revocation, RLS and read access to the private exercises of a received program.');
+  // Issue #141: the received program is a full copy, with the cover and the characteristics.
+  // SQL cannot copy a Storage file: accepting marks the sharer's cover, the recipient's app
+  // copies it and claims the copy. The mark opens that one file for reading and nothing else.
+  const coverMigration=read('../supabase/migrations/20261129120000_shared_program_cover_and_details.sql');
+  const aliceCover=alice+'/'+customProgram+'/cover.webp';
+  const aliceOtherCover=alice+'/other-program/secret.webp';
+  const bobCopy=bob+'/'+received+'/copy.webp';
+  const coverMark=(shareCode,user)=>scalar('select cover_source_path value from program_share_receipts where share_code=$1 and recipient_id=$2',[shareCode,user]);
+  const coverOf=id=>scalar('select cover_path value from programs where id=$1',[id]);
+  const readableCovers=async()=>(await q("select name from storage.objects where bucket_id='program-covers' order by name")).map(r=>r.name);
+  const claim=(shareCode,path)=>scalar('select claim_shared_program_cover($1,$2) value',[shareCode,path]);
+  await db.exec('reset role');
+  await db.exec(`insert into storage.objects values('program-covers','${aliceCover}'),('program-covers','${aliceOtherCover}');`);
+  await q('update programs set cover_path=$1 where id=$2',[aliceCover,customProgram]);
+  // The #75 migration above restored the functions of that time: Bob's programs were accepted before this fix.
+  await db.exec(coverMigration);
+  await db.exec(coverMigration);
+  assert.equal(await coverMark(customCode,bob),aliceCover,'the repair marks the cover of a program accepted earlier');
+  assert.equal(await coverMark(oldCode,bob),aliceCover);
+  assert.equal(await coverMark(relayCode,carol),null,'a source program without a cover leaves nothing to copy');
+
+  await login(carol);
+  assert.deepEqual(await readableCovers(),[],'an outsider reads no covers');
+  await login(bob);
+  assert.deepEqual(await readableCovers(),[aliceCover],'the recipient reads the one cover to copy');
+  await assert.rejects(claim(customCode,aliceCover),'the cover must be a copy in the own folder of this program');
+  await assert.rejects(claim(customCode,bobCopy),'the copy must exist');
+  assert.equal(await claim(customCode,null),false);
+  assert.equal(await coverMark(customCode,bob),aliceCover,'without a copy the program keeps waiting while the file of the sharer exists');
+  await db.exec('reset role');
+  await db.exec(`insert into storage.objects values('program-covers','${bobCopy}');`);
+  await login(bob);
+  assert.equal(await claim(customCode,bobCopy),true);
+  assert.equal(await coverOf(received),bobCopy,'the copy became the cover of the received program');
+  assert.equal(await coverMark(customCode,bob),null);
+  assert.equal(await claim(customCode,bobCopy),false,'a repeated claim changes nothing');
+  // The recipient chose a cover before the copy was made: it stays, the waiting ends.
+  await q('update programs set cover_path=$1 where id=$2',[bob+'/own.webp',oldReceived]);
+  assert.equal(await claim(oldCode,null),false);
+  assert.equal(await coverOf(oldReceived),bob+'/own.webp');
+  assert.equal(await coverMark(oldCode,bob),null);
+  assert.deepEqual(await readableCovers(),[],'read access ends together with the mark');
+
+  // A forged invitation opens no cover: the program must belong to its author, the file must be in their folder.
+  const strangerCode=await scalar('insert into program_shares(owner_id,source_program_id,program_payload) values($1,$2,$3::jsonb) returning code value',
+    [bob,customProgram,programOf([{exercise_id:exercise,exercise_name_snapshot:'Exercise A',sets:[{reps:1}]}])]);
+  await q('update programs set cover_path=$1 where id=$2',[aliceOtherCover,received]);
+  const pointedCode=await scalar('select create_program_share($1) value',[received]);
+  await login(carol);
+  assert(await scalar('select accept_program_share($1) value',[strangerCode]));
+  assert(await scalar('select accept_program_share($1) value',[pointedCode]));
+  assert.equal(await coverMark(strangerCode,carol),null,'somebody else\'s program gives no cover');
+  assert.equal(await coverMark(pointedCode,carol),null,'a cover path pointed at a foreign folder gives no cover');
+  assert.deepEqual(await readableCovers(),[]);
+
+  // A new invitation carries the characteristics, and accepting it marks the cover.
+  await login(alice);
+  await q(`update programs set details='{"goal":"Развитие силы","frequency":" 3 тренировки в неделю ","unknown":"x","rest":5,"warmup":" "}' where id=$1`,[customProgram]);
+  const fullCode=await scalar('select create_program_share($1) value',[customProgram]);
+  await login(carol);
+  const full=await scalar('select accept_program_share($1) value',[fullCode]);
+  assert.deepEqual(await scalar('select details value from programs where id=$1',[full]),{goal:'Развитие силы',frequency:'3 тренировки в неделю'},'only the known characteristics are copied, as trimmed text');
+  assert.equal(await coverOf(full),null);
+  assert.equal(await coverMark(fullCode,carol),aliceCover);
+  assert.deepEqual(await readableCovers(),[aliceCover]);
+  // The sharer deleted the cover before it was copied: the program stops waiting.
+  await db.exec('reset role');
+  await q("delete from storage.objects where bucket_id='program-covers' and name=$1",[aliceCover]);
+  await login(carol);
+  assert.equal(await claim(fullCode,null),false);
+  assert.equal(await coverMark(fullCode,carol),null);
+
+  // The app copies the cover after accepting and before listing programs, and never fails on it.
+  const sharingClient=read('../src/lib/programSharing.js');
+  const programsClient=read('../src/lib/programs.js');
+  assert.match(sharingClient,/rpc\('accept_program_share'[\s\S]*?await claimSharedProgramCovers\(\{ force: true \}\);[\s\S]*?return data;/,'accepting a share copies the cover');
+  assert.match(sharingClient,/\.not\('cover_source_path', 'is', null\)/);
+  assert.match(sharingClient,/bucket\.copy\(sourcePath, targetPath\)/);
+  assert.match(sharingClient,/rpc\('claim_shared_program_cover', \{\s*p_share_code: receipt\.share_code, p_cover_path: copyPath,\s*\}\)/);
+  assert.match(sharingClient,/if \(copyPath && claimed !== true\) await bucket\.remove\(\[copyPath\]\);/,'an unclaimed copy is removed');
+  assert.match(sharingClient,/copyPendingSharedCovers\(\)[\s\S]*?\.catch\(/,'copying a cover never breaks the caller');
+  assert.match(programsClient,/export async function listPrograms\(\) \{[\s\S]*?await claimSharedProgramCovers\(\);\s*const \{ data, error \} = await supabase/,'covers are copied before the program list is read');
+
+  // The same module against a stub of the Supabase client: what is copied, claimed and removed.
+  let moduleRun=0;
+  const runClient=async({receipts=[{share_code:'code-1',received_program_id:'program-1',cover_source_path:'sharer/source/cover.webp'}],queryError=null,copyFails=false,downloadFails=false,claimed=true,calls=2}={})=>{
+    const log=[];
+    globalThis.__sharingSupabase={
+      from:table=>({select:()=>({not:async()=>{log.push('query '+table);return queryError?{data:null,error:queryError}:{data:receipts,error:null};}})}),
+      auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}})},
+      rpc:async(name,args)=>{log.push(name+' '+(args.p_cover_path?args.p_cover_path.replace(/[0-9a-f-]{36}/,'UUID'):args.p_cover_path));return {data:args.p_cover_path?claimed:false,error:null};},
+      storage:{from:bucket=>({
+        copy:async(from,to)=>{log.push('copy '+bucket+' '+from+' -> '+to.replace(/[0-9a-f-]{36}/,'UUID'));return {error:copyFails?new Error('copy'):null};},
+        download:async()=>{log.push('download');return downloadFails?{data:null,error:new Error('download')}:{data:new Blob(['x']),error:null};},
+        upload:async(path,file,options)=>{log.push('upload '+options.contentType+' upsert='+options.upsert);return {error:null};},
+        remove:async paths=>{log.push('remove '+paths.length);return {error:null};},
+      })},
+    };
+    const source=sharingClient.replace("import { supabase } from './supabase.js';",'const supabase = globalThis.__sharingSupabase;')+'\n// run '+(moduleRun+=1);
+    assert(!source.includes("from './supabase.js'"),'fixture: the client import is replaced by the stub');
+    const client=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    for(let call=0;call<calls;call+=1) await client.claimSharedProgramCovers();
+    return log;
+  };
+  const copyLine='copy program-covers sharer/source/cover.webp -> me/program-1/UUID.webp';
+  const claimLine='claim_shared_program_cover me/program-1/UUID.webp';
+  assert.deepEqual(await runClient(),['query program_share_receipts',copyLine,claimLine],'a copied cover is claimed, and a settled session does not ask again');
+  assert.deepEqual(await runClient({copyFails:true,calls:1}),['query program_share_receipts',copyLine,'download','upload image/webp upsert=false',claimLine],'without a server-side copy the file is downloaded and uploaded as own');
+  assert.deepEqual(await runClient({claimed:false,calls:1}),['query program_share_receipts',copyLine,claimLine,'remove 1'],'a copy the server did not take is removed');
+  assert.deepEqual(await runClient({copyFails:true,downloadFails:true}),
+    ['query program_share_receipts',copyLine,'download','claim_shared_program_cover null','query program_share_receipts',copyLine,'download','claim_shared_program_cover null'],
+    'a failed copy is reported to the server and retried on the next program list');
+  assert.deepEqual(await runClient({receipts:[]}),['query program_share_receipts'],'nothing to copy costs one query per session');
+  assert.deepEqual(await runClient({queryError:new Error('column does not exist')}),['query program_share_receipts','query program_share_receipts'],'a failed lookup does not break the caller');
+  delete globalThis.__sharingSupabase;
+
+  console.log('Program sharing passed: owner-only invitation, private preview, independent copy with cover and characteristics, idempotent acceptance, revocation, RLS and read access to the private exercises of a received program.');
 } finally {await db.close();}
