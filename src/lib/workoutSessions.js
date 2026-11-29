@@ -150,6 +150,8 @@ async function readWorkoutEntry(scheduledWorkoutId) {
           exerciseId: snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot),
           linkedExerciseId: row.exercise_id ?? null,
           metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
+          // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
+          canonicalKey: exercise?.canonical_key ?? null,
           name,
           muscleGroup: exercise?.muscle_group ?? inferMuscleGroupFromName(name),
           prescription: row.prescription_snapshot ?? '',
@@ -250,6 +252,8 @@ async function readWorkoutSession(sessionId) {
           muscleGroup: exercise?.muscle_group ?? inferMuscleGroupFromName(name),
           prescription: row.prescription_snapshot ?? '',
           metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
+          // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
+          canonicalKey: exercise?.canonical_key ?? null,
           note: row.note ?? '',
           // Added during the workout: there is no program exercise behind it.
           addedInWorkout: !row.source_scheduled_workout_exercise_id,

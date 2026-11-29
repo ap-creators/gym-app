@@ -47,6 +47,10 @@ try {
   const machines = read('../supabase/migrations/20261015090011_exercise_machine_profiles.sql');
   await db.exec(machines);
   await db.exec(machines);
+  // #149: the characteristics of a machine. Repeatable like the others.
+  const characteristics = read('../supabase/migrations/20261129160000_machine_characteristics.sql');
+  await db.exec(characteristics);
+  await db.exec(characteristics);
   assert.deepEqual((await db.query(`select ${oldColumns} from exercises order by id`)).rows, before);
   assert.deepEqual((await db.query('select * from history_fixture')).rows, historyBefore);
   assert.equal(await scalar("select count(*)::int n from exercises where status='legacy'"), 2);
@@ -104,6 +108,15 @@ try {
   await reject(`update equipment_instances set owner_user_id='${bob}' where id='${instance}'`, '23514');
   await reject(`update exercise_configurations set owner_user_id='${bob}' where id='${configuration}'`, '23514');
   await reject(`update exercise_configurations set bench_angle_degrees=999 where id='${configuration}'`, '23514');
+  // #149: the owner writes the five characteristics of a machine; an overlong one is refused.
+  await db.exec(`update exercise_configurations set seat_setting='4', back_setting='2', foot_support_setting='3', handle_setting='канат', handle_position_setting='сверху' where id='${configuration}'`);
+  assert.equal(await scalar(`select seat_setting||back_setting||foot_support_setting||handle_setting||handle_position_setting n from exercise_configurations where id='${configuration}'`), '423канатсверху');
+  await reject(`update exercise_configurations set handle_position_setting=repeat('a',501) where id='${configuration}'`, '23514');
+  // #149: «Удалить тренажёр» archives the machine with its owner's rights; its characteristics stay.
+  await db.exec(`update equipment_instances set archived_at=now() where id='${instance}'`);
+  assert.equal(await scalar('select count(*)::int n from equipment_instances where archived_at is null'), 0);
+  assert.equal(await scalar('select count(*)::int n from exercise_configurations'), 1);
+  await db.exec(`update equipment_instances set archived_at=null where id='${instance}'`);
   await db.exec(`select set_config('request.jwt.claim.sub','${bob}',false)`);
   assert.equal(await scalar('select count(*)::int n from equipment_instances'), 0);
   assert.equal(await scalar('select count(*)::int n from exercise_configurations'), 0);

@@ -1,6 +1,8 @@
 import ResultSetV2, { ResultSetV2Head } from './ResultSetV2.jsx';
-import ExerciseConfigurationEditor from './ExerciseConfigurationEditor.jsx';
-import { configurationKey, parseConfigurationKey } from '../lib/exerciseConfiguration.js';
+import ExerciseConfigurationEditor, { ExecutionSettingsRow, MachineRow } from './ExerciseConfigurationEditor.jsx';
+import { configurationKey, machineCharacteristics, parseConfigurationKey } from '../lib/exerciseConfiguration.js';
+import { loadExerciseEquipment } from '../lib/exerciseEquipment.js';
+import { settingFieldsFor } from '../lib/executionSettingFields.js';
 import { WorkoutExerciseAdder } from './WorkoutExerciseAdder.jsx';
 import { WorkoutStartChoice } from './WorkoutStartChoice.jsx';
 import {assertResultsSaved,flushPendingSetEdits,onUnsavedSetsMessageChange,registerSetFlusher} from '../lib/resultDraftGuard.js';
@@ -38,6 +40,7 @@ import '../workout-previous-hints.css';
 import '../workout-unit-question.css';
 import '../workout-past-notes.css';
 import '../workout-unsaved-set.css';
+import '../workout-execution-settings.css';
 import { matchPreviousSets, previousLegacyValues } from '../lib/previousWorkoutHints.js';
 import '../workout-exercise-info-screen.css';
 import { CompletedWorkoutEditor } from './CompletedWorkoutEditor.jsx';
@@ -67,6 +70,9 @@ const WEIGHT_UNIT_STORAGE_KEY = 'gym-exercise-weight-units-v2';
 const PAST_WEIGHT_UNIT_STORAGE_KEY = 'gym-exercise-past-weight-units-v1';
 const REST_SECONDS_STORAGE_KEY = 'gym-exercise-rest-seconds-v1';
 const EXECUTION_SETTINGS_STORAGE_PREFIX = 'gym-exercise-execution-settings-v1:';
+const RESULTS_V2 = import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true';
+// One object for «nothing set», so the settings block does not see a new value on every render.
+const STANDARD_EXECUTION = { configuration: parseConfigurationKey('standard'), equipmentInstanceId: null };
 const DEFAULT_REST_SECONDS = 90;
 const REST_PRESETS = [30, 60, 90, 120];
 
@@ -380,11 +386,13 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   const executionSettingsStorageKey = `${EXECUTION_SETTINGS_STORAGE_PREFIX}${session.id}`;
   const [executionSettings, setExecutionSettings] = useState(() => {
     const stored = readStoredObject(executionSettingsStorageKey);
+    // Only what this workout already knows: a choice made in it, or its recorded sets. An exercise with
+    // neither takes the machine and settings of its last workout (`inheritedExecution` below).
     return Object.fromEntries(workout.exercises.map((exercise) => {
       const saved = exercise.sets.find((set) => set.resultV2)?.resultV2;
       const persisted = stored[exercise.id];
-      return [exercise.id, persisted || { configuration: parseConfigurationKey(saved?.configuration_key || 'standard'), equipmentInstanceId: saved?.equipment_instance_id || null }];
-    }));
+      return [exercise.id, persisted || (saved ? { configuration: parseConfigurationKey(saved.configuration_key || 'standard'), equipmentInstanceId: saved.equipment_instance_id || null } : null)];
+    }).filter(([, settings]) => settings));
   });
   // The only rest timer there is: every start replaces it, and it outlives a remount or reload of this screen.
   const [restTimer, setRestTimer] = useState(() => readRestTimer(session.id, Date.now()));
@@ -398,11 +406,34 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     getPreviousWorkoutSets(JSON.parse(previousKeys), session.id).then((found) => { if (active) setPreviousSets(found); }).catch(() => {});
     return () => { active = false; };
   }, [previousKeys, session.id]);
+  // Issue #149: the next workout opens an exercise on the machine and with the settings of its last one.
+  const inheritedExecution = useMemo(() => new Map(workout.exercises.map((exercise) => {
+    const last = previousSets.get(String(exercise.exerciseId))?.find((set) => set.resultV2)?.resultV2;
+    return [exercise.id, last ? { configuration: parseConfigurationKey(last.configuration_key || 'standard'), equipmentInstanceId: last.equipment_instance_id || null } : null];
+  }).filter(([, settings]) => settings)), [workout.exercises, previousSets]);
+  // Issue #149: the user's machines for the exercises of this workout, in one load. `byExercise` has an
+  // entry only for an exercise done on a machine; the others keep the plain settings fields.
+  const [equipment, setEquipment] = useState({ status: RESULTS_V2 ? 'loading' : 'ready', byExercise: {} });
+  const [equipmentReload, setEquipmentReload] = useState(0);
+  const equipmentKeys = JSON.stringify([...new Set(workout.exercises.map((exercise) => exercise.metricContract?.exercise_id).filter(Boolean).map(String))].sort());
+  useEffect(() => {
+    if (!RESULTS_V2) return undefined;
+    let active = true;
+    // A reload after an exercise is added or replaced keeps the loaded machines on the screen.
+    setEquipment((current) => (current.status === 'ready' ? current : { ...current, status: 'loading' }));
+    loadExerciseEquipment(JSON.parse(equipmentKeys))
+      .then((byExercise) => { if (active) setEquipment({ status: 'ready', byExercise }); })
+      .catch(() => { if (active) setEquipment((current) => (current.status === 'ready' ? current : { ...current, status: 'error' })); });
+    return () => { active = false; };
+  }, [equipmentKeys, equipmentReload]);
   // Issue #124: the notes left on each exercise in earlier workouts. The latest one is shown in grey over
   // the empty note field, like last time's weight, and the button beside the field lists them all.
   // Optional like the grey values: `null` until they load, and the field then keeps its «…».
   const [pastNotes, setPastNotes] = useState(null);
   const [pastNotesView, setPastNotesView] = useState(null);
+  // Issue #149: the open sheet, `{ id, kind }`: the exercise and «Тренажёр» ('machine') or «Настройки
+  // выполнения» ('settings').
+  const [settingsSheet, setSettingsSheet] = useState(null);
   useEffect(() => {
     let active = true;
     getPastExerciseNotes(JSON.parse(previousKeys), session.id).then((found) => { if (active) setPastNotes(found); }).catch(() => {});
@@ -506,15 +537,54 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     };
   }, [session.id]);
 
+  const machinesOf = (exercise) => equipment.byExercise[String(exercise.metricContract?.exercise_id)] || null;
+  // What new sets of each exercise are recorded with: the chosen machine's own characteristics, as they
+  // are now, together with the exercise's own settings (`own`: grip, stance), which are kept apart from
+  // the machine and survive a change of machine. An exercise without machine types never carries a
+  // machine, whatever an old choice says, because the database would refuse the set. Only the fields the
+  // exercise has are kept. Built once per change, so the sheets are not handed a new object on every render.
+  const effectiveExecution = useMemo(() => new Map(workout.exercises.map((exercise) => {
+    const chosen = executionSettings[exercise.id] || inheritedExecution.get(exercise.id) || STANDARD_EXECUTION;
+    const pick = (settings, keys) => Object.fromEntries(Object.entries(settings ?? {}).filter(([key]) => keys.includes(key)));
+    // Until the machines load (or when they do not), the last choice is recorded as it is.
+    if (equipment.status !== 'ready') return [exercise.id, { ...chosen, own: Object.fromEntries(Object.entries(chosen.configuration ?? {}).filter(([key]) => !machineCharacteristics.includes(key))) }];
+    const machines = equipment.byExercise[String(exercise.metricContract?.exercise_id)] || null;
+    const fields = settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machines) });
+    const own = pick(chosen.configuration, fields.exercise);
+    if (!machines) return [exercise.id, { configuration: own, equipmentInstanceId: null, own }];
+    const machine = machines.instances.find((instance) => instance.id === chosen.equipmentInstanceId);
+    return [exercise.id, { configuration: machine ? { ...pick(machine.settings, fields.machine), ...own } : own, equipmentInstanceId: machine ? machine.id : null, own }];
+  })), [workout.exercises, executionSettings, inheritedExecution, equipment]);
   function getExecutionSettings(exercise) {
-    return executionSettings[exercise.id] || { configuration: parseConfigurationKey('standard'), equipmentInstanceId: null };
+    return effectiveExecution.get(exercise.id) || STANDARD_EXECUTION;
   }
   function patchExecutionSettings(exercise, patch) {
     setExecutionSettings((current) => {
-      const next = { ...current, [exercise.id]: { ...(current[exercise.id] || { configuration: parseConfigurationKey('standard'), equipmentInstanceId: null }), ...patch } };
+      const next = { ...current, [exercise.id]: { ...(current[exercise.id] || inheritedExecution.get(exercise.id) || STANDARD_EXECUTION), ...patch } };
       try { localStorage.setItem(executionSettingsStorageKey, JSON.stringify(next)); } catch {}
       return next;
     });
+  }
+  // A created or changed machine joins the list of every exercise it can serve and is chosen for this
+  // one. Its characteristics belong to this exercise only; elsewhere it keeps the ones it had there.
+  function applySavedMachine(exercise, machine) {
+    const savedFor = String(exercise.metricContract?.exercise_id);
+    setEquipment((current) => ({ ...current, byExercise: Object.fromEntries(Object.entries(current.byExercise).map(([exerciseId, machines]) => {
+      if (!machines.profiles.some((profile) => profile.id === machine.machine_profile_id)) return [exerciseId, machines];
+      const known = machines.instances.find((instance) => instance.id === machine.id);
+      const settings = exerciseId === savedFor ? machine.settings : known?.settings ?? Object.fromEntries(Object.keys(machine.settings).map((key) => [key, null]));
+      const merged = { ...machine, settings };
+      return [exerciseId, { ...machines, instances: known ? machines.instances.map((instance) => (instance.id === machine.id ? merged : instance)) : [...machines.instances, merged] }];
+    })) }));
+    patchExecutionSettings(exercise, { equipmentInstanceId: machine.id });
+  }
+  const settingFieldsOf = (exercise) => settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machinesOf(exercise)) });
+  // The sheet belongs to a card: when its exercise is removed or replaced, the sheet goes with it.
+  const settingsExercise = settingsSheet ? workout.exercises.find((exercise) => exercise.id === settingsSheet.id && exercise.metricContract) || null : null;
+  // A removed machine leaves the list of every exercise. A card that had it chosen falls back to
+  // «Тренажёр не выбран» by itself: `getExecutionSettings` no longer finds it.
+  function applyRemovedMachine(machineId) {
+    setEquipment((current) => ({ ...current, byExercise: Object.fromEntries(Object.entries(current.byExercise).map(([exerciseId, machines]) => [exerciseId, { ...machines, instances: machines.instances.filter((instance) => instance.id !== machineId) }])) }));
   }
   // Issue #123: the unit belongs to the exercise, not to its card in one workout: the next workout opens
   // in it, and the sets done since the switch are known to be in it. A unit chosen earlier for a card still counts.
@@ -715,7 +785,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   const restExercise = exerciseInfo?.exercise ?? workout.exercises.find((exercise) => exercise.sets.some((set) => !set.completed)) ?? workout.exercises[workout.exercises.length - 1];
   const idleRestSeconds = restExercise ? getRestSeconds(restExercise) : DEFAULT_REST_SECONDS;
 
-  return <><main ref={contentRef} className="workout-session-content active v3"><section className="workout-active-head"><div><span>Тренировка идёт</span><h1>{workout.name}</h1></div><WorkoutElapsedTime session={session} /></section><section className="workout-execution-list">{workout.exercises.map((exercise, exerciseIndex) => { const unit = getUnit(exercise); const previousUnitOf = (previous) => pastWeightUnit(getPastUnits(exercise), previous?.completedAt, unit); const drag = setDrag?.exerciseId === exercise.id ? setDrag : null; const displaySets = buildDisplaySets(exercise.sets, drag?.order); const previousBySet = matchPreviousSets(displaySets, previousSets.get(String(exercise.exerciseId))); const exerciseNotes = pastNotes?.get(String(exercise.exerciseId)) ?? []; const execution = getExecutionSettings(exercise); const hasV2Rows = displaySets.some(set => set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')); const headerContract = displaySets.find(set => set.resultV2)?.resultV2 || exercise.metricContract; return <article className="workout-exercise-card v3" key={exercise.id} data-session-exercise-id={exercise.id}><div className="exercise-card-head"><button className="exercise-card-title" type="button" onClick={() => openInfo(exercise)}><span className="exercise-card-eyebrow">{exerciseIndex + 1} · {exercise.muscleGroup || 'Упражнение'}</span><span className="exercise-card-name">{exercise.name}<InfoIcon /></span></button><button className="exercise-card-more" type="button" aria-label="Действия с упражнением" onClick={() => setActionTarget(exercise)}><MoreIcon /></button></div>{import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && <div className="exercise-execution-settings"><ExerciseConfigurationEditor exerciseId={exercise.metricContract.exercise_id} equipmentInstanceId={execution.equipmentInstanceId} value={execution.configuration} onChange={(configuration) => patchExecutionSettings(exercise, { configuration })} onEquipmentChange={(equipmentInstanceId) => patchExecutionSettings(exercise, { equipmentInstanceId })} /></div>}{displaySets.length > 0 && (hasV2Rows && headerContract ? <ResultSetV2Head contract={headerContract} unit={unit} /> : <div className="exercise-set-head" aria-hidden="true"><span /><span>{weightUnitLabel(unit)}</span><span>Повт.</span></div>)}<div className={`exercise-set-list${drag ? ' reordering' : ''}`}>{displaySets.map((set, setIndex) => { const handleProps = { onPointerDown: (event) => holdSetHandle(event, exercise, set), onContextMenu: (event) => event.preventDefault() }; const dragging = drag?.setId === set.id; return (set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')) ? <ResultSetV2 key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} contract={exercise.metricContract} exerciseName={exercise.name} order={exerciseIndex * 1000 + setIndex} configurationKeyValue={configurationKey(execution.configuration)} equipmentInstanceId={execution.equipmentInstanceId} dragging={dragging} handleProps={handleProps} onSave={next => saveV2(exercise,next)} onDelete={() => removeSet(exercise,set)} /> : <LegacySetRow key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} saving={savingSetId===set.id} dragging={dragging} handleProps={handleProps} onPersist={saveSet} onToggle={next=>toggleComplete(exercise,next)} onDelete={()=>removeSet(exercise,set)} />; })}</div><div className="exercise-card-actions"><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'working')}>+ Подход</button><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'warmup')}>+ Разминка</button><button className="exercise-card-history" type="button" onClick={() => openHistory(exercise)} disabled={historyLoadingId === exercise.id}><HistoryIcon />{historyLoadingId === exercise.id ? 'Загрузка…' : 'История'}</button></div><div className="exercise-card-note-row"><label className="exercise-card-note-field"><span>Заметка</span><textarea className="exercise-card-note" rows="1" value={exercise.note ?? ''} placeholder="…" onChange={(e) => onEntryChange((current) => ({ ...current, workout: { ...current.workout, exercises: current.workout.exercises.map((item) => item.id === exercise.id ? { ...item, note: e.target.value } : item) } }))} onBlur={() => saveNote(exercise)} /></label>{exerciseNotes[0] && !exercise.note && <span className="exercise-card-note-last">{exerciseNotes[0].note}</span>}<button className={`exercise-card-past-notes${exerciseNotes.length ? '' : ' empty'}`} type="button" aria-label="Прошлые заметки" onClick={() => openPastNotes(exercise)}><NotesHistoryIcon /></button></div></article>; })}</section><WorkoutExerciseAdder sessionId={session.id} empty={!workout.exercises.length} standalone={workout.standalone} canAddToProgram={Boolean(workout.programWorkoutId)} onEntryChange={onEntryChange} /></main><footer className="workout-session-footer workout-session-footer-dual">{(error || localError) && <div className="workout-session-error workout-footer-error" role="alert">{error || localError}</div>}<RestTimerDock timer={restTimer} autostart={restAutostart} idleSeconds={idleRestSeconds} onStart={() => setRestTimer(createRestTimer({ sessionId: session.id, exerciseName: restExercise?.name ?? '', seconds: idleRestSeconds, now: Date.now() }))} onStop={() => setRestTimer(null)} onAdd={(seconds) => setRestTimer((current) => current && extendRestTimer(current, seconds, Date.now()))} onShorten={(seconds) => setRestTimer((current) => current && shortenRestTimer(current, seconds, Date.now()))} onAutostartChange={changeRestAutostart} /><button className="workout-pause-button" type="button" onClick={onPauseRequest} disabled={finishing || pausing}>{pausing ? 'Сохраняем…' : 'Поставить на паузу'}</button><button type="button" onClick={onFinish} disabled={finishing || pausing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button></footer>{unitQuestion && <WeightUnitQuestion exercise={unitQuestion.exercise} unit={unitQuestion.unit} onAnswer={answerUnitQuestion} onClose={() => setUnitQuestion(null)} />}{actionTarget && !unitQuestion && <ExerciseActionsPopup exercise={actionTarget} unit={getUnit(actionTarget)} restSeconds={getRestSeconds(actionTarget)} onUnitChange={(unit) => requestUnit(actionTarget, unit)} onRestChange={(seconds) => setRestSeconds(actionTarget, seconds)} onReplace={() => openReplacement(actionTarget)} onReorder={() => { setReorderState({ focusId: actionTarget.id }); setActionTarget(null); }} onDelete={() => removeExercise(actionTarget)} onClose={() => setActionTarget(null)} />}{history && <HistoryModal data={history.data} exerciseName={history.exerciseName} unit={history.unit} pastUnits={history.pastUnits} onClose={() => setHistory(null)} />}{pastNotesView && <PastNotesModal exerciseName={pastNotesView.exerciseName} notes={pastNotesView.notes} onClose={() => setPastNotesView(null)} />}{reorderState && <ReorderExerciseScreen sessionOnly={workout.standalone || workout.exercises.some((exercise) => exercise.addedInWorkout)} exercises={workout.exercises} focusId={reorderState.focusId} saving={reorderSaving} onSave={saveReorder} onClose={() => !reorderSaving && setReorderState(null)} />}{exerciseInfo && <ExerciseInfoScreen exercise={exerciseInfo.exercise} details={exerciseInfo.details} loading={infoLoading} onClose={() => setExerciseInfo(null)} />}</>;
+  return <><main ref={contentRef} className="workout-session-content active v3"><section className="workout-active-head"><div><span>Тренировка идёт</span><h1>{workout.name}</h1></div><WorkoutElapsedTime session={session} /></section><section className="workout-execution-list">{workout.exercises.map((exercise, exerciseIndex) => { const unit = getUnit(exercise); const previousUnitOf = (previous) => pastWeightUnit(getPastUnits(exercise), previous?.completedAt, unit); const drag = setDrag?.exerciseId === exercise.id ? setDrag : null; const displaySets = buildDisplaySets(exercise.sets, drag?.order); const previousBySet = matchPreviousSets(displaySets, previousSets.get(String(exercise.exerciseId))); const exerciseNotes = pastNotes?.get(String(exercise.exerciseId)) ?? []; const execution = getExecutionSettings(exercise); const hasV2Rows = displaySets.some(set => set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')); const headerContract = displaySets.find(set => set.resultV2)?.resultV2 || exercise.metricContract; return <article className="workout-exercise-card v3" key={exercise.id} data-session-exercise-id={exercise.id}><div className="exercise-card-head"><button className="exercise-card-title" type="button" onClick={() => openInfo(exercise)}><span className="exercise-card-eyebrow">{exerciseIndex + 1} · {exercise.muscleGroup || 'Упражнение'}</span><span className="exercise-card-name">{exercise.name}<InfoIcon /></span></button><button className="exercise-card-more" type="button" aria-label="Действия с упражнением" onClick={() => setActionTarget(exercise)}><MoreIcon /></button></div>{import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && <div className="exercise-execution-settings"><MachineRow equipmentStatus={equipment.status} machines={machinesOf(exercise)} machineFields={settingFieldsOf(exercise).machine} equipmentInstanceId={execution.equipmentInstanceId} onOpen={() => setSettingsSheet({ id: exercise.id, kind: 'machine' })} /><ExecutionSettingsRow equipmentStatus={equipment.status} fields={settingFieldsOf(exercise).exercise} value={execution.own} onOpen={() => setSettingsSheet({ id: exercise.id, kind: 'settings' })} /></div>}{displaySets.length > 0 && (hasV2Rows && headerContract ? <ResultSetV2Head contract={headerContract} unit={unit} /> : <div className="exercise-set-head" aria-hidden="true"><span /><span>{weightUnitLabel(unit)}</span><span>Повт.</span></div>)}<div className={`exercise-set-list${drag ? ' reordering' : ''}`}>{displaySets.map((set, setIndex) => { const handleProps = { onPointerDown: (event) => holdSetHandle(event, exercise, set), onContextMenu: (event) => event.preventDefault() }; const dragging = drag?.setId === set.id; return (set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')) ? <ResultSetV2 key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} contract={exercise.metricContract} exerciseName={exercise.name} order={exerciseIndex * 1000 + setIndex} configurationKeyValue={configurationKey(execution.configuration)} equipmentInstanceId={execution.equipmentInstanceId} dragging={dragging} handleProps={handleProps} onSave={next => saveV2(exercise,next)} onDelete={() => removeSet(exercise,set)} /> : <LegacySetRow key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} saving={savingSetId===set.id} dragging={dragging} handleProps={handleProps} onPersist={saveSet} onToggle={next=>toggleComplete(exercise,next)} onDelete={()=>removeSet(exercise,set)} />; })}</div><div className="exercise-card-actions"><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'working')}>+ Подход</button><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'warmup')}>+ Разминка</button><button className="exercise-card-history" type="button" onClick={() => openHistory(exercise)} disabled={historyLoadingId === exercise.id}><HistoryIcon />{historyLoadingId === exercise.id ? 'Загрузка…' : 'История'}</button></div><div className="exercise-card-note-row"><label className="exercise-card-note-field"><span>Заметка</span><textarea className="exercise-card-note" rows="1" value={exercise.note ?? ''} placeholder="…" onChange={(e) => onEntryChange((current) => ({ ...current, workout: { ...current.workout, exercises: current.workout.exercises.map((item) => item.id === exercise.id ? { ...item, note: e.target.value } : item) } }))} onBlur={() => saveNote(exercise)} /></label>{exerciseNotes[0] && !exercise.note && <span className="exercise-card-note-last">{exerciseNotes[0].note}</span>}<button className={`exercise-card-past-notes${exerciseNotes.length ? '' : ' empty'}`} type="button" aria-label="Прошлые заметки" onClick={() => openPastNotes(exercise)}><NotesHistoryIcon /></button></div></article>; })}</section><WorkoutExerciseAdder sessionId={session.id} empty={!workout.exercises.length} standalone={workout.standalone} canAddToProgram={Boolean(workout.programWorkoutId)} onEntryChange={onEntryChange} /></main><footer className="workout-session-footer workout-session-footer-dual">{(error || localError) && <div className="workout-session-error workout-footer-error" role="alert">{error || localError}</div>}<RestTimerDock timer={restTimer} autostart={restAutostart} idleSeconds={idleRestSeconds} onStart={() => setRestTimer(createRestTimer({ sessionId: session.id, exerciseName: restExercise?.name ?? '', seconds: idleRestSeconds, now: Date.now() }))} onStop={() => setRestTimer(null)} onAdd={(seconds) => setRestTimer((current) => current && extendRestTimer(current, seconds, Date.now()))} onShorten={(seconds) => setRestTimer((current) => current && shortenRestTimer(current, seconds, Date.now()))} onAutostartChange={changeRestAutostart} /><button className="workout-pause-button" type="button" onClick={onPauseRequest} disabled={finishing || pausing}>{pausing ? 'Сохраняем…' : 'Поставить на паузу'}</button><button type="button" onClick={onFinish} disabled={finishing || pausing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button></footer>{unitQuestion && <WeightUnitQuestion exercise={unitQuestion.exercise} unit={unitQuestion.unit} onAnswer={answerUnitQuestion} onClose={() => setUnitQuestion(null)} />}{actionTarget && !unitQuestion && <ExerciseActionsPopup exercise={actionTarget} unit={getUnit(actionTarget)} restSeconds={getRestSeconds(actionTarget)} onUnitChange={(unit) => requestUnit(actionTarget, unit)} onRestChange={(seconds) => setRestSeconds(actionTarget, seconds)} onReplace={() => openReplacement(actionTarget)} onReorder={() => { setReorderState({ focusId: actionTarget.id }); setActionTarget(null); }} onDelete={() => removeExercise(actionTarget)} onClose={() => setActionTarget(null)} />}{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key={`${settingsSheet.kind}:${settingsExercise.id}`} kind={settingsSheet.kind} exerciseName={settingsExercise.name} exerciseId={settingsExercise.metricContract.exercise_id} equipmentStatus={equipment.status} machines={machinesOf(settingsExercise)} machineFields={settingFieldsOf(settingsExercise).machine} settingFields={settingFieldsOf(settingsExercise).exercise} onEquipmentRetry={() => setEquipmentReload((count) => count + 1)} equipmentInstanceId={getExecutionSettings(settingsExercise).equipmentInstanceId} value={getExecutionSettings(settingsExercise).own ?? STANDARD_EXECUTION.configuration} onChange={(configuration) => patchExecutionSettings(settingsExercise, { configuration })} onEquipmentChange={(equipmentInstanceId) => patchExecutionSettings(settingsExercise, { equipmentInstanceId })} onEquipmentSaved={(machine) => applySavedMachine(settingsExercise, machine)} onEquipmentRemoved={applyRemovedMachine} onClose={() => setSettingsSheet(null)} />}{history && <HistoryModal data={history.data} exerciseName={history.exerciseName} unit={history.unit} pastUnits={history.pastUnits} onClose={() => setHistory(null)} />}{pastNotesView && <PastNotesModal exerciseName={pastNotesView.exerciseName} notes={pastNotesView.notes} onClose={() => setPastNotesView(null)} />}{reorderState && <ReorderExerciseScreen sessionOnly={workout.standalone || workout.exercises.some((exercise) => exercise.addedInWorkout)} exercises={workout.exercises} focusId={reorderState.focusId} saving={reorderSaving} onSave={saveReorder} onClose={() => !reorderSaving && setReorderState(null)} />}{exerciseInfo && <ExerciseInfoScreen exercise={exerciseInfo.exercise} details={exerciseInfo.details} loading={infoLoading} onClose={() => setExerciseInfo(null)} />}</>;
 }
 
 function CompletedWorkout({ entry, onDone, onReload }) {

@@ -1,0 +1,396 @@
+/* «Тренажёр» and «Настройки выполнения» of an exercise in an active workout (issue #149).
+   In the card they are a short memo without captions (the machine with its own settings, and how
+   the exercise is done); everything else is in a bottom sheet built on the shared .workout-modal-card, like «История» and «Прошлые заметки». Nothing
+   unfolds inside the card.
+   One type scale from design-system.css: a machine's characteristics in the list 10/13, captions and
+   messages 12/16, names, buttons and field values 14/20, the sheet title 20/24. Field values are under 16px at the owner's
+   request: the app's viewport has maximum-scale=1, which is what keeps iOS from zooming in on them.
+   Theme tokens only, so the line and the sheet follow the dark theme. */
+
+/* In the card: a memo without captions or fills, everything at the left edge, in one size of type.
+   The machine's name, its own settings in grey under it, then how the exercise is done; a thin line
+   parts the memo from the sets. A long line wraps instead of being cut: it is there to be read.
+   An exercise with nothing to set has no memo. */
+.exercise-execution-settings {
+  margin: var(--space-2) 0 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.exercise-execution-settings:empty {
+  display: none;
+}
+
+.execution-settings-row {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.execution-settings-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+
+/* The machine's own settings under its name. */
+.execution-settings-sub {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+/* Nothing chosen yet: what goes here, in grey. */
+.execution-settings-main.empty {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
+
+.execution-settings-row svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--muted);
+}
+
+/* The sheet. Its head names the exercise in sentence case, as the «К тренировке» sheet does. */
+.execution-settings-sheet .workout-modal-head > div {
+  min-width: 0;
+}
+
+.execution-settings-sheet .workout-modal-head > div > span {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.execution-settings-sheet .workout-modal-head h3 {
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-bold);
+}
+
+.machine-picker,
+.machine-form {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The user's machines: a tap on a row chooses the machine, the pencil opens its form. */
+.machine-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.machine-list li {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.machine-list li:last-child {
+  border-bottom: 0;
+}
+
+.machine-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.machine-option-mark {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+
+.machine-option[aria-pressed="true"] .machine-option-mark {
+  border-color: var(--ink);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+
+.machine-option-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.machine-option-text b {
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* A machine's characteristics under its name: a column of captions and a column of values, one
+   characteristic per line, in the smallest type of the scale and never bold. */
+.machine-option-traits {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-regular);
+}
+
+.machine-option-traits > span {
+  display: contents;
+}
+
+.machine-option-traits > span > span:last-child {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.machine-option-edit {
+  flex: 0 0 48px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.machine-option-edit svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The form of one machine, and the fields of an exercise without a machine. */
+/* «Характеристики» opens the second half of the form. */
+.machine-form-subtitle {
+  margin: 0;
+  padding-top: var(--space-1);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+/* Characteristics stand two in a row; a single field takes the whole row. A caption that does not fit
+   half a narrow sheet wraps, and the fields of a row still line up, because each pair of caption and
+   field is pressed to the bottom. */
+.execution-settings-list {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+}
+
+.execution-settings-list > :only-child {
+  grid-column: 1 / -1;
+}
+
+.execution-settings-list .execution-settings-field {
+  align-content: end;
+}
+
+.execution-settings-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+/* «Другое…» opens a line for a value of the user's own under the list. */
+.execution-settings-field > input + input,
+.execution-settings-field > .execution-settings-select + input {
+  margin-top: var(--space-1);
+}
+
+.execution-settings-field > span:first-child {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.execution-settings-sheet input,
+.execution-settings-sheet select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 10px !important;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  /* !important: design-system.css forces every field to 16px on phones («iOS focus zoom guard»).
+     This sheet is the exception the owner asked for; see the note at the top of the file. */
+  font-size: var(--text-body) !important;
+  line-height: var(--lh-body);
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+}
+
+/* A select is drawn like a text field, with its value at the same 12px from the edge on every
+   platform, and its own arrow. */
+.execution-settings-select {
+  position: relative;
+  min-width: 0;
+  display: block;
+}
+
+.execution-settings-select select {
+  padding-right: var(--space-8);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.execution-settings-select::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.execution-settings-sheet input:focus,
+.execution-settings-sheet select:focus {
+  border-color: var(--ink);
+}
+
+.execution-settings-sheet input:disabled,
+.execution-settings-sheet select:disabled {
+  opacity: .6;
+}
+
+.execution-settings-sheet [aria-invalid="true"] {
+  border-color: var(--workout-danger);
+}
+
+/* A refusal stands under its own field. */
+.execution-settings-field > em,
+.execution-settings-error,
+.execution-settings-load-error {
+  margin: 0;
+  color: var(--workout-danger);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-style: normal;
+  font-weight: var(--weight-semibold);
+}
+
+.execution-settings-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.execution-settings-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: color-mix(in srgb, #2e9e57 13%, var(--surface));
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+/* The buttons of the sheet. The close button of its head keeps the shared look. */
+.execution-settings-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.machine-add,
+.machine-form > button,
+.execution-settings-actions > button,
+.execution-settings-load-error > button {
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.execution-settings-sheet button.primary {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* «Удалить тренажёр»: a quiet line under the form's buttons, in the red of the pause button. */
+.execution-settings-sheet button.danger {
+  background: transparent;
+  color: var(--workout-danger);
+}
+
+.execution-settings-sheet button:disabled {
+  opacity: .55;
+}
+
+.execution-settings-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.execution-settings-load-error > button {
+  flex: 0 0 auto;
+}

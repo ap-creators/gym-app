@@ -1,55 +1,70 @@
-import {useEffect,useRef,useState} from 'react';
-import {configurationFields} from '../lib/exerciseConfiguration.js';
-import {listExerciseConfigurations,saveExerciseConfiguration} from '../lib/exerciseEquipment.js';
+import {useState} from 'react';
+import {describeSettings} from '../lib/exerciseConfiguration.js';
 import EquipmentInstancePicker from './EquipmentInstancePicker.jsx';
+import ExecutionSettingFields from './ExecutionSettingFields.jsx';
 
-export default function ExerciseConfigurationEditor({exerciseId,equipmentInstanceId,value,onChange,onEquipmentChange,disabled}) {
-  const [presets,setPresets]=useState([]);
-  const [name,setName]=useState('');
-  const [error,setError]=useState('');
-  const [saving,setSaving]=useState(false);
-  const [opened,setOpened]=useState(false);
+function ChevronIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>; }
+
+// Issue #149. In the exercise card this is a memo read before the first set, without captions or
+// fills, everything at the left edge: the machine's name with its settings in grey under it, then how
+// the exercise itself is done («Широкий обратный хват»). Each of the two opens its sheet; nothing
+// unfolds inside the card. The machine and its own settings are kept apart from the grip and the
+// stance, because they are different things. An empty place says in grey what goes there.
+function Line({main,sub,empty,onOpen}) {
+  return <button type="button" className="execution-settings-row" onClick={onOpen}>
+    <span className="execution-settings-text">
+      <span className={`execution-settings-main${main?'':' empty'}`}>{main||empty}</span>
+      {sub&&<span className="execution-settings-sub">{sub}</span>}
+    </span><ChevronIcon />
+  </button>;
+}
+
+// The machine: its name, and under it its own settings («Сиденье 4 · Спинка 2 · Упор 3»), so the machine
+// can be set without opening anything. Only an exercise the catalog ties to machines has this line.
+export function MachineRow({equipmentStatus='ready',machines=null,machineFields=[],equipmentInstanceId,onOpen}) {
+  if(equipmentStatus==='error')return <Line main="" empty="Тренажёры не загрузились" onOpen={onOpen}/>;
+  if(equipmentStatus!=='ready'||!machines)return null;
+  const selected=machines.instances.find(instance=>instance.id===equipmentInstanceId)||null;
+  return <Line main={selected?selected.custom_name:''} sub={selected?describeSettings(selected.settings,machineFields).join(' · '):''} empty="Тренажёр не выбран" onOpen={onOpen}/>;
+}
+
+const GRIP=['grip_width_setting','grip_type_setting'];
+const STANCE=['stance_width_setting','toes_direction_setting','toes_pitch_setting','platform_height_setting','heels_setting'];
+// What an empty settings line asks for, by the fields the exercise has.
+const settingsHint=fields=>[fields.some(field=>GRIP.includes(field))&&'Хват',fields.some(field=>STANCE.includes(field))&&'Постановка ног',fields.includes('bench_angle_setting')&&'Угол скамьи'].filter(Boolean).join(' · ');
+
+// How the exercise is done, in the words it is said in: «Широкий обратный хват», «Носки наружу».
+export function ExecutionSettingsRow({equipmentStatus='ready',fields,value,onOpen}) {
+  if(equipmentStatus==='loading'||!fields.length)return null;
+  return <Line main={describeSettings(value,fields).join(' · ')} empty={settingsHint(fields)} onOpen={onOpen}/>;
+}
+
+// The sheet a line opens, built like «История» and «Прошлые заметки». `kind="machine"`: «Тренажёр», the
+// user's machines and the form of one machine with its characteristics. `kind="settings"`: «Настройки
+// выполнения» with the exercise's own fields, taken when the sheet is closed.
+export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseId,equipmentStatus='ready',machines=null,machineFields=[],settingFields=[],onEquipmentRetry,equipmentInstanceId,value,onChange,onEquipmentChange,onEquipmentSaved,onEquipmentRemoved,onClose}) {
   const [draft,setDraft]=useState(value);
-  const loadedRef=useRef(false);
-  const changeTimerRef=useRef(null);
-  useEffect(()=>setDraft(value),[value]);
-  useEffect(()=>()=>{if(changeTimerRef.current)clearTimeout(changeTimerRef.current);},[]);
-  function patchDraft(next){
-    setDraft(next);
-    if(changeTimerRef.current)clearTimeout(changeTimerRef.current);
-    changeTimerRef.current=setTimeout(()=>{changeTimerRef.current=null;onChange(next);},250);
+  const ofMachine=kind==='machine';
+  const list=ofMachine&&equipmentStatus==='ready'&&machines?machines:null;
+  // However the sheet is closed, what was chosen is kept: there is no «Отмена» for a few short fields.
+  function close(){
+    if(!ofMachine&&JSON.stringify(draft)!==JSON.stringify(value))onChange(draft);
+    onClose();
   }
-  function flushDraft(){
-    if(changeTimerRef.current){clearTimeout(changeTimerRef.current);changeTimerRef.current=null;onChange(draft);}
-  }
-  const connected=import.meta.env.VITE_EXERCISE_RESULTS_V2==='true';
-
-  useEffect(()=>{
-    if(!opened||!connected||loadedRef.current)return undefined;
-    let active=true;
-    loadedRef.current=true;
-    listExerciseConfigurations(exerciseId).then(rows=>{if(active)setPresets(rows)}).catch(e=>{if(active)setError(e.message)});
-    return()=>{active=false};
-  },[exerciseId,connected,opened]);
-
-  async function savePreset(){
-    setError('');setSaving(true);
-    try{
-      const saved=await saveExerciseConfiguration({exerciseId,equipmentInstanceId,name,settings:draft});
-      setPresets(rows=>[...rows,saved]);setName('');
-    }catch(e){setError(e.message)}finally{setSaving(false)}
-  }
-
-  return <details className="exercise-configuration-details" onToggle={event=>setOpened(event.currentTarget.open)}>
-    <summary><span aria-hidden="true" className="execution-settings-triangle">▸</span><span>Настройки выполнения</span></summary>
-    <div className="exercise-configuration-body">
-      <fieldset disabled={disabled||saving}>
-        {connected&&presets.length>0&&<label>Сохранённые настройки<select aria-label="Сохранённые настройки" value="" onChange={e=>{const preset=presets.find(row=>row.id===e.target.value);if(preset){setDraft(preset);onChange(preset);}}}><option value="">Выберите настройки</option>{presets.filter(row=>(row.equipment_instance_id||null)===(equipmentInstanceId||null)).map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
-        <div className="result-set-v2-fields">{configurationFields.map(([field,label,min])=><label key={field}><span>{label}</span><input aria-label={label} inputMode={min==null?'text':'decimal'} value={draft[field]??''} onChange={e=>patchDraft({...draft,[field]:e.target.value})} onBlur={flushDraft}/></label>)}</div>
-        {connected&&<EquipmentInstancePicker exerciseId={exerciseId} value={equipmentInstanceId} onChange={onEquipmentChange} disabled={disabled||saving} enabled={opened}/>}
-        {connected&&<div className="exercise-configuration-save"><label>Название набора<input value={name} onChange={e=>setName(e.target.value)} placeholder="Например: моя скамья"/></label><button type="button" onClick={savePreset} disabled={!name.trim()}>Сохранить набор</button></div>}
-      </fieldset>
-      {error&&<p role="alert">{error}</p>}
-    </div>
-  </details>;
+  // One head for every state of the sheet; the machines' part names what it shows: the list or a form.
+  const head=title=><div className="workout-modal-head"><div><span>{exerciseName}</span><h3>{title}</h3></div><button type="button" aria-label="Закрыть" onClick={close}>×</button></div>;
+  return <div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label={ofMachine?'Тренажёр':'Настройки выполнения'}>
+    <button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={close} />
+    <section className="workout-modal-card execution-settings-sheet">
+      {ofMachine&&!list&&head('Тренажёр')}
+      {ofMachine&&equipmentStatus==='loading'&&<p className="execution-settings-status">Загружаем…</p>}
+      {ofMachine&&equipmentStatus==='error'&&<div className="execution-settings-load-error" role="alert"><span>Не удалось загрузить тренажёры.</span><button type="button" onClick={onEquipmentRetry}>Повторить</button></div>}
+      {ofMachine&&equipmentStatus==='ready'&&!machines&&<p className="execution-settings-status">Это упражнение выполняется без тренажёра.</p>}
+      {list&&<EquipmentInstancePicker exerciseId={exerciseId} profiles={list.profiles} instances={list.instances} settingFields={machineFields} value={equipmentInstanceId} onChange={onEquipmentChange} onSaved={onEquipmentSaved} onRemoved={onEquipmentRemoved} onClose={onClose} renderHead={head}/>}
+      {!ofMachine&&<>{head('Настройки выполнения')}<div className="machine-form">
+        <ExecutionSettingFields fields={settingFields} value={draft} onChange={setDraft}/>
+        <button type="button" className="primary" onClick={close}>Готово</button>
+      </div></>}
+    </section>
+  </div>;
 }

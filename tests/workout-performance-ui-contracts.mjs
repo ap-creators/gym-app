@@ -32,12 +32,15 @@ assert.match(lib,/previous\.catch\(\(\) => \{\}\)\.then/);
 assert.match(lib,/void markRecentExerciseForSet/);
 assert.match(workout,/setTimeout\(tick, msUntilNextSecond\(current, anchorMs\)\)/);
 
-assert.match(editor,/opened/);
-assert.match(editor,/changeTimerRef/);
-assert.match(editor,/250/);
-assert.match(picker,/enabled=true/);
-assert.match(picker,/if\(!enabled\)return undefined/);
-assert.match(activeCss,/execution-settings-triangle/);
+// #149: the settings of an exercise are edited in a sheet and taken when it closes, so typing there
+// never re-renders the list of exercises.
+assert.doesNotMatch(editor,/setTimeout/);
+assert.match(editor,/onChange=\{setDraft\}/);
+// #149: the machines of every exercise come in one load for the workout, so no card asks for its own.
+assert.match(workout,/loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
+assert.doesNotMatch(editor,/loadExerciseEquipment|supabase/);
+assert.doesNotMatch(picker,/loadExerciseEquipment|useEffect|supabase/);
+assert.match(read('src/workout-execution-settings.css'),/\.execution-settings-row \{/);
 
 assert.match(workout,/Удалить упражнение/);
 assert.match(workout,/deleteSessionExercise/);
