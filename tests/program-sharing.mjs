@@ -290,5 +290,41 @@ try {
   assert.deepEqual(await runClient({queryError:new Error('column does not exist')}),['query program_share_receipts','query program_share_receipts'],'a failed lookup does not break the caller');
   delete globalThis.__sharingSupabase;
 
+  // Issue #141, second part: a program adopted from the catalog has catalog artwork instead of
+  // a cover file. A received copy keeps a link to that artwork and stays an ordinary own program.
+  const catalogMigration=read('../supabase/migrations/20261129140000_shared_catalog_program_cover.sql');
+  const catalogProgram='50000000-0000-4000-8000-000000000001';
+  const artworkOf=id=>scalar('select cover_catalog_program_id value from programs where id=$1',[id]);
+  await db.exec('reset role');
+  await db.exec(`insert into catalog_programs(id,name,source_key,source_payload)
+    values('${catalogProgram}','Каталожная программа','catalog-sample','{"cover_image":"program-sample.webp"}');`);
+  await login(alice);
+  const adopted=await scalar('select create_program_with_schedule($1::jsonb) value',[programOf([{exercise_id:exercise,exercise_name_snapshot:'Exercise A',sets:[{reps:8}]}])]);
+  await q('update programs set source_catalog_program_id=$1 where id=$2',[catalogProgram,adopted]);
+  const adoptedCode=await scalar('select create_program_share($1) value',[adopted]);
+  // The cover migration above restored the accept function of that time: Bob accepts before this fix.
+  await login(bob);
+  const adoptedCopy=await scalar('select accept_program_share($1) value',[adoptedCode]);
+  assert.equal(await artworkOf(adoptedCopy),null,'fixture: accepted before the fix, no artwork');
+  await db.exec('reset role');
+  await db.exec(catalogMigration);
+  await db.exec(catalogMigration);
+  assert.equal(await artworkOf(adoptedCopy),catalogProgram,'the repair gives a program accepted earlier its catalog artwork');
+  assert.equal(await scalar('select source_catalog_program_id value from programs where id=$1',[adoptedCopy]),null,'the copy stays an ordinary own program');
+  assert.equal(await artworkOf(full),null,'a program that never came from the catalog gets no artwork');
+  assert.equal(await artworkOf(adopted),null,'the adopted program itself is untouched');
+
+  // The copy is passed on: the next recipient gets the same artwork. A forged invitation gets none.
+  await login(bob);
+  const adoptedRelayCode=await scalar('select create_program_share($1) value',[adoptedCopy]);
+  const adoptedForgedCode=await scalar('insert into program_shares(owner_id,source_program_id,program_payload) values($1,$2,$3::jsonb) returning code value',
+    [bob,adopted,programOf([{exercise_id:exercise,exercise_name_snapshot:'Exercise A',sets:[{reps:1}]}])]);
+  await login(carol);
+  const adoptedRelayed=await scalar('select accept_program_share($1) value',[adoptedRelayCode]);
+  assert.equal(await artworkOf(adoptedRelayed),catalogProgram);
+  assert.equal(await scalar('select source_catalog_program_id value from programs where id=$1',[adoptedRelayed]),null);
+  const adoptedForged=await scalar('select accept_program_share($1) value',[adoptedForgedCode]);
+  assert.equal(await artworkOf(adoptedForged),null,'the artwork comes only from a program of the invitation author');
+
   console.log('Program sharing passed: owner-only invitation, private preview, independent copy with cover and characteristics, idempotent acceptance, revocation, RLS and read access to the private exercises of a received program.');
 } finally {await db.close();}

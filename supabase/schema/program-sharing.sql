@@ -5,6 +5,9 @@
 -- The received program is a full copy, cover included (issue #141). SQL cannot copy a Storage
 -- file, so the recipient's app copies the cover: see program_share_receipts.cover_source_path
 -- below and ../migrations/20261129120000_shared_program_cover_and_details.sql.
+-- A program adopted from the catalog has catalog artwork instead of a cover file: the copy
+-- keeps a link to it in programs.cover_catalog_program_id
+-- (../migrations/20261129140000_shared_catalog_program_cover.sql).
 create table if not exists public.program_shares (
   code uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -330,6 +333,24 @@ as $$
 $$;
 revoke all on function sharing_private.shared_program_cover_source(uuid,uuid) from public,anon,authenticated;
 
+-- The catalog program whose artwork a received copy shows. It is only a picture:
+-- source_catalog_program_id stays empty, so the copy is an ordinary own program.
+alter table public.programs
+  add column if not exists cover_catalog_program_id uuid references public.catalog_programs(id) on delete set null;
+create index if not exists programs_cover_catalog_idx
+  on public.programs (cover_catalog_program_id) where cover_catalog_program_id is not null;
+
+-- The catalog artwork of the sharer's program: its own catalog source, or the artwork link of
+-- a program the sharer received earlier. As with a cover file, the program must be the sharer's.
+create or replace function sharing_private.shared_program_catalog_cover(p_program_id uuid, p_sharer_id uuid)
+returns uuid language sql stable security definer set search_path = ''
+as $$
+  select coalesce(p.source_catalog_program_id, p.cover_catalog_program_id)
+  from public.programs p
+  where p.id = p_program_id and p.owner_id = p_sharer_id;
+$$;
+revoke all on function sharing_private.shared_program_catalog_cover(uuid,uuid) from public,anon,authenticated;
+
 -- Atomic and idempotent import: each recipient gets their own editable program.
 create or replace function sharing_private.accept_program_share(p_code uuid)
 returns uuid language plpgsql security definer set search_path = ''
@@ -359,6 +380,9 @@ begin
     ),'{}'::jsonb)
     where id=v_new_program;
   end if;
+  update public.programs
+    set cover_catalog_program_id=sharing_private.shared_program_catalog_cover(v_share.source_program_id,v_share.owner_id)
+    where id=v_new_program;
   perform sharing_private.grant_shared_program_exercises(v_new_program,v_share.owner_id,auth.uid(),p_code);
   insert into public.program_share_receipts(share_code,recipient_id,received_program_id,cover_source_path)
     values(p_code,auth.uid(),v_new_program,
