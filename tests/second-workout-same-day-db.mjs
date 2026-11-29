@@ -165,7 +165,7 @@ try {
     .map((name) => ({ name, definer: false, config: ['search_path=""'], auth: true, anon: false })));
 
   // --- 4. The app. ---
-  // The home card shows one workout of the day: the first still to do, so a finished one does not hide it.
+  // The home card opens on one workout of the day: the first still to do, so a finished one does not hide it.
   const row = (id, status) => ({ id, status });
   assert.equal(pickWorkoutOfDay([row('a', 'completed'), row('b', 'scheduled'), row('c', 'scheduled')]).id, 'b');
   assert.equal(pickWorkoutOfDay([row('a', 'scheduled'), row('b', 'completed')]).id, 'a');
@@ -178,7 +178,9 @@ try {
   const dayQuery = home.match(/\.eq\('scheduled_date', dateKey\)[^;]*;/)?.[0] ?? '';
   assert.match(dayQuery, /\.order\('sequence_number', \{ ascending: true \}\);$/, 'the day is read whole, in the order of the program');
   assert.doesNotMatch(dayQuery, /\.limit\(/, 'not only its first workout');
-  assert.match(home, /workoutRow = pickWorkoutOfDay\(response\.data\);/);
+  // #142: the card has a page for every workout of the day and opens on the one picked here.
+  assert.match(home, /let programRows = response\.data \?\? \[\];/);
+  assert.match(read('../src/lib/homeWorkoutCarousel.js'), /const first = list\.find\(\(workout\) => workout\.active\) \?\? pickWorkoutOfDay\(list\);/);
   // Refusals of a move are named for both the new and the earlier wording of the server.
   const controls = read('../src/lib/scheduledWorkoutControls.js');
   for (const wording of ['before the previous workout', 'after the previous workout']) {

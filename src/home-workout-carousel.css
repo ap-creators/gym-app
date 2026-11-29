@@ -1,0 +1,136 @@
+/* Home «Тренировка» card on a day with several workouts (#142).
+   Imported in main.jsx after home-workout-done.css. The card becomes pages: one workout
+   on each, changed by swipe, by the dots under the card and, once nothing on the day is
+   left to do, by itself every six seconds, like the advertising banner above (#92).
+   A day with one workout does not get this markup and looks as before. */
+
+.workout-carousel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Horizontal movement belongs to the carousel, vertical movement stays the page scroll. */
+  touch-action: pan-y;
+}
+
+/* The window the pages pass through. Its corners are those of the cards (`.summary-col`),
+   so a page that slides in or out is cut along the same curve. */
+.workout-carousel-viewport {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* One page is as wide as the window; the gap keeps two cards apart while they move.
+   --workout-carousel-page is the page in view, counted with the clone before the first. */
+.workout-carousel-track {
+  flex: 1 1 auto;
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  will-change: transform;
+  transform: translate3d(calc(var(--workout-carousel-page, 1) * (-100% - var(--space-3))), 0, 0);
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.workout-carousel-track.is-snapping {
+  transition: none;
+}
+
+/* Every page is as tall as the tallest card of the day, so the card does not jump
+   when a finished workout with its rows follows one that is still to do. */
+.workout-carousel-slide {
+  flex: 0 0 100%;
+  display: flex;
+  min-width: 0;
+}
+
+.workout-carousel-slide > .summary-col {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The dots of the banner: fixed 10 × 6 slots, and an 18 × 6 capsule that glides between them. */
+.workout-carousel-dots {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 0 4px;
+}
+
+.workout-carousel-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.workout-carousel-dot::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: .62;
+  transition: opacity 500ms ease;
+}
+
+.workout-carousel-dot.active::before {
+  opacity: 0;
+}
+
+/* A finger needs more than 10 × 6: the dot answers on 16 × 20 around itself. */
+.workout-carousel-dot::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.workout-carousel-dot-indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 99px;
+  background: var(--ink);
+  pointer-events: none;
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.workout-carousel-dot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Side by side, «Питание» ends where the workout card ends, not where the dots end.
+   Up to 370px the cards stack, and the dots simply stand between them. */
+@media (min-width: 371px) {
+  .summary:has(> .workout-carousel) > .summary-col.food {
+    margin-bottom: calc(var(--space-2) + 6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-carousel-track,
+  .workout-carousel-dot-indicator,
+  .workout-carousel-dot::before {
+    transition: none;
+  }
+}

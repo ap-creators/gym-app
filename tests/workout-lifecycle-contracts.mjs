@@ -12,7 +12,8 @@ assert.match(home, /Перенести на сегодня/);
 const recoveryQuery = home.match(/const recoveryResponse = await supabase[\s\S]*?\.limit\(1\);/)?.[0] ?? '';
 assert.match(recoveryQuery, /\.eq\('status', 'scheduled'\)/, 'Only a not-done scheduled workout is offered for recovery');
 assert.doesNotMatch(recoveryQuery, /skipped/, 'A workout skipped on purpose is not offered for recovery');
-assert.match(home, /effectiveWorkout\.scheduledDate \|\| selectedDateKey/);
+// #142: the schedule editor gets the workout on the page of the card in view.
+assert.match(home, /const originalDate = workout\.scheduledDate \|\| selectedDateKey;/);
 assert.doesNotMatch(home, /Выполнено<\/span>/);
 assert.match(detail, /participation\.status === 'cancelled'/);
 assert.doesNotMatch(detail, /participation\.status === 'abandoned'/);
