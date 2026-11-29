@@ -2,6 +2,7 @@ import { supabase } from './supabase.js';
 import { normalizeProgramDetails, normalizeProgramCategories, normalizeProgramLevel } from './programOptions.js';
 import { normalizeTrainingWeekdays } from './readyProgramSchedule.js';
 import { catalogCoverUrls, preferProgramCover } from './catalogCoverUrls.js';
+import { claimSharedProgramCovers } from './programSharing.js';
 
 const PROGRAM_COVERS_BUCKET = 'program-covers';
 const MAX_COVER_SIZE = 5 * 1024 * 1024;
@@ -367,6 +368,8 @@ export async function listRecentCompletedPrograms() {
 }
 
 export async function listPrograms() {
+  // Covers of programs received through a share link are copied before the list reads them.
+  await claimSharedProgramCovers();
   const { data, error } = await supabase
     .from('programs')
     .select('id, name, description, week_count, structure_mode, cycle_repeat_count, categories, training_place, equipment, level, details, schedule_mode, cover_path, source_catalog_program_id, status, created_at, updated_at')

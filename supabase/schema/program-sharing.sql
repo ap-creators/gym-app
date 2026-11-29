@@ -2,6 +2,9 @@
 -- The one exception (issue #75): the recipient may read the private exercises of the program
 -- they received, through exercise_access_grants. See
 -- ../migrations/20261110120000_shared_program_exercise_access.sql for the rule and the repair of older shares.
+-- The received program is a full copy, cover included (issue #141). SQL cannot copy a Storage
+-- file, so the recipient's app copies the cover: see program_share_receipts.cover_source_path
+-- below and ../migrations/20261129120000_shared_program_cover_and_details.sql.
 create table if not exists public.program_shares (
   code uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -41,6 +44,22 @@ grant select on public.program_share_receipts to authenticated;
 drop policy if exists program_share_receipts_select_own on public.program_share_receipts;
 create policy program_share_receipts_select_own on public.program_share_receipts
 for select to authenticated using (recipient_id=(select auth.uid()));
+
+-- The sharer's cover file that the recipient's app still has to copy into the recipient's own
+-- folder. While the mark is set, the recipient may read this one file.
+-- claim_shared_program_cover clears it. Users cannot write receipts, so it cannot be forged.
+alter table public.program_share_receipts add column if not exists cover_source_path text;
+
+drop policy if exists program_covers_select_shared_program on storage.objects;
+create policy program_covers_select_shared_program on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'program-covers'
+  and exists (
+    select 1 from public.program_share_receipts r
+    where r.recipient_id = (select auth.uid()) and r.cover_source_path = objects.name
+  )
+);
 
 -- Whoever received a program can read every exercise in it. Only accept_program_share writes here.
 create table if not exists public.exercise_access_grants (
@@ -119,6 +138,7 @@ begin
     'training_place',v_program.training_place,
     'equipment',v_program.equipment,
     'level',v_program.level,
+    'details',v_program.details,
     'schedule_mode',v_program.schedule_mode,
     'weeks',coalesce((
       select jsonb_agg(
@@ -294,6 +314,22 @@ end;
 $$;
 revoke all on function sharing_private.grant_shared_program_exercises(uuid,uuid,uuid,uuid) from public,anon,authenticated;
 
+-- The cover file a recipient may copy. program_shares rows are inserted by their owner
+-- directly, so neither the row nor the program is trusted: the program must belong to the
+-- sharer, and the file must exist in the sharer's own folder.
+create or replace function sharing_private.shared_program_cover_source(p_program_id uuid, p_sharer_id uuid)
+returns text language sql stable security definer set search_path = ''
+as $$
+  select p.cover_path from public.programs p
+  where p.id = p_program_id and p.owner_id = p_sharer_id
+    and p.cover_path like p_sharer_id::text || '/%'
+    and exists (
+      select 1 from storage.objects o
+      where o.bucket_id = 'program-covers' and o.name = p.cover_path
+    );
+$$;
+revoke all on function sharing_private.shared_program_cover_source(uuid,uuid) from public,anon,authenticated;
+
 -- Atomic and idempotent import: each recipient gets their own editable program.
 create or replace function sharing_private.accept_program_share(p_code uuid)
 returns uuid language plpgsql security definer set search_path = ''
@@ -313,11 +349,23 @@ begin
     where share_code=p_code and recipient_id=auth.uid();
   if v_existing is not null then return v_existing; end if;
   v_new_program:=public.create_program_with_schedule(v_share.program_payload);
+  -- The program RPC does not take details. Keep only the fields the editor knows, as text.
+  if jsonb_typeof(v_share.program_payload->'details')='object' then
+    update public.programs set details=coalesce((
+      select jsonb_object_agg(d.key,btrim(d.value #>> '{}'))
+      from jsonb_each(v_share.program_payload->'details') d
+      where d.key in ('goal','duration','frequency','estimated_time','schedule','rest','progression','warmup','cooldown')
+        and jsonb_typeof(d.value)='string' and btrim(d.value #>> '{}')<>''
+    ),'{}'::jsonb)
+    where id=v_new_program;
+  end if;
   perform sharing_private.grant_shared_program_exercises(v_new_program,v_share.owner_id,auth.uid(),p_code);
-  insert into public.program_share_receipts(share_code,recipient_id,received_program_id)
-    values(p_code,auth.uid(),v_new_program)
+  insert into public.program_share_receipts(share_code,recipient_id,received_program_id,cover_source_path)
+    values(p_code,auth.uid(),v_new_program,
+      sharing_private.shared_program_cover_source(v_share.source_program_id,v_share.owner_id))
     on conflict (share_code,recipient_id)
-    do update set received_program_id=excluded.received_program_id,accepted_at=now();
+    do update set received_program_id=excluded.received_program_id,accepted_at=now(),
+      cover_source_path=excluded.cover_source_path;
   return v_new_program;
 end;
 $$;
@@ -328,3 +376,55 @@ returns uuid language sql security invoker set search_path = ''
 as $$ select sharing_private.accept_program_share(p_code); $$;
 revoke all on function public.accept_program_share(uuid) from public,anon,authenticated;
 grant execute on function public.accept_program_share(uuid) to authenticated;
+
+-- Ends the copying of a received cover. p_cover_path is the copy the recipient's app made in
+-- their own folder, or null when it could not make one. Returns true only when that copy
+-- became the cover; on false the app deletes the copy.
+-- With null the mark stays while the sharer's file still exists, so the app retries later.
+create or replace function sharing_private.claim_shared_program_cover(p_share_code uuid, p_cover_path text)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_receipt public.program_share_receipts%rowtype;
+  v_program public.programs%rowtype;
+  v_claimed boolean := false;
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into v_receipt from public.program_share_receipts
+    where share_code=p_share_code and recipient_id=auth.uid() and cover_source_path is not null
+    for update;
+  if not found then return false; end if;
+  select * into v_program from public.programs
+    where id=v_receipt.received_program_id and owner_id=auth.uid()
+    for update;
+  -- A deleted program or a cover the recipient already chose leaves nothing to copy.
+  if found and v_program.cover_path is null then
+    if p_cover_path is null then
+      if exists (
+        select 1 from storage.objects o
+        where o.bucket_id='program-covers' and o.name=v_receipt.cover_source_path
+      ) then return false; end if;
+    else
+      if p_cover_path not like auth.uid()::text || '/' || v_program.id::text || '/%'
+        or not exists (
+          select 1 from storage.objects o
+          where o.bucket_id='program-covers' and o.name=p_cover_path
+        ) then
+        raise exception 'Invalid cover path' using errcode='22023';
+      end if;
+      update public.programs set cover_path=p_cover_path where id=v_program.id;
+      v_claimed:=true;
+    end if;
+  end if;
+  update public.program_share_receipts set cover_source_path=null
+    where share_code=p_share_code and recipient_id=auth.uid();
+  return v_claimed;
+end;
+$$;
+revoke all on function sharing_private.claim_shared_program_cover(uuid,text) from public,anon,authenticated;
+grant execute on function sharing_private.claim_shared_program_cover(uuid,text) to authenticated;
+create or replace function public.claim_shared_program_cover(p_share_code uuid, p_cover_path text)
+returns boolean language sql security invoker set search_path = ''
+as $$ select sharing_private.claim_shared_program_cover(p_share_code,p_cover_path); $$;
+revoke all on function public.claim_shared_program_cover(uuid,text) from public,anon,authenticated;
+grant execute on function public.claim_shared_program_cover(uuid,text) to authenticated;
