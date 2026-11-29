@@ -127,4 +127,42 @@ const sounds = fs.readFileSync('src/lib/restTimerSounds.js', 'utf8');
 assert.doesNotMatch(sounds, /new Audio\(|\.mp3|\.wav|\.ogg|fetch\(/);
 assert.doesNotMatch(sounds, /audioSession/, 'The phone keeps deciding how the signal mixes with music and the silent switch.');
 
+// The stands are silent unless asked: they run on the developer's computer, often several at once,
+// and every rest timer there would beep on its speakers.
+const standConfig = fs.readFileSync('tests/ui/workout.vite.config.mjs', 'utf8');
+const standAlias = standConfig.match(/\{ find: \/(.+restTimerSounds.+)\/, replacement: restSounds \}/);
+assert.ok(standAlias, 'The active workout stand replaces the sound player.');
+assert.match(standConfig, /const restSounds = fileURLToPath\(new URL\('\.\/stand-rest-sounds\.js', import\.meta\.url\)\);/);
+const standPattern = new RegExp(standAlias[1]);
+const screenImport = v3.match(/from '([^']*restTimerSounds\.js)'/)[1];
+assert.ok(standPattern.test(screenImport), 'The pattern catches the import of the screen.');
+const standSource = fs.readFileSync('tests/ui/stand-rest-sounds.js', 'utf8');
+const realImport = standSource.match(/from '([^']*restTimerSounds\.js)'/)[1];
+assert.equal(standPattern.test(realImport), false, 'The stand module must reach the real player, not itself.');
+
+const oscillatorsBefore = audio.oscillators.length;
+globalThis.document = { querySelector: () => ({ textContent: '00:15' }) };
+globalThis.window = { location: { search: '?exercises=3&sets=3' } };
+const quiet = await import('./ui/stand-rest-sounds.js?quiet');
+quiet.primeRestSound();
+assert.equal(quiet.playRestSignal('ending', 91_000), false);
+assert.equal(quiet.playRestSignal('ending', 91_000), false);
+assert.equal(quiet.playRestSignal('finished', 91_000), false);
+assert.equal(audio.oscillators.length, oscillatorsBefore, 'A stand opened as usual plays nothing.');
+// What the screen asked to play is still on record, once per moment, for checks that need no ears.
+assert.deepEqual(window.__restSignals.map(({ kind, key, display }) => ({ kind, key, display })), [
+  { kind: 'ending', key: 91_000, display: '00:15' },
+  { kind: 'finished', key: 91_000, display: '00:15' },
+]);
+assert.deepEqual(quiet.REST_SIGNALS, REST_SIGNALS);
+
+// With &sound=1 the stand plays through the real player.
+globalThis.window = { location: { search: '?exercises=3&sound=1' } };
+const audible = await import('./ui/stand-rest-sounds.js?audible');
+assert.equal(audible.playRestSignal('ending', 121_000), true);
+assert.equal(audio.oscillators.length, oscillatorsBefore + 1);
+assert.equal(window.__restSignals.length, 1);
+assert.match(fs.readFileSync('tests/ui/README.md', 'utf8'), /&sound=1/);
+assert.match(fs.readFileSync('tests/ui/README.md', 'utf8'), /window\.__restSignals/);
+
 console.log('Rest timer sound tests passed.');
