@@ -34,12 +34,28 @@ export function ResultSetV2Head({ contract, unit = 'kg' }) {
   </div>;
 }
 
-export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=unit,contract,configurationKeyValue='standard',equipmentInstanceId=null,dragging=false,handleProps,onSave,onDelete}) {
+export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=unit,contract,exerciseName='',order=0,configurationKeyValue='standard',equipmentInstanceId=null,dragging=false,handleProps,onSave,onDelete}) {
   const initial = set.resultV2 || {...contract,metric_version:'v2',weight_unit:'kg',configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId,set_type:set.setType,completed:false};
   const [draft,setDraft] = useState(initial);
   const [dirty,setDirty] = useState(false);
   const dirtyRef=useRef(false);
-  function markDirty(value){dirtyRef.current=value;setDirty(value);markResultDraft(set.id,value);}
+  // The label comes from the shown order (Р1, 1, 2…), as on the weight × reps rows; the stored number may have gaps.
+  const label=set.displayLabel??`${set.setType==='warmup'?'Р':''}${set.setNumber}`;
+  // Issue #147: when finishing, pausing or adding an exercise stops on this unsaved row, the guard names it
+  // in its message, marks it and scrolls the first such row into view.
+  const [flagged,setFlagged] = useState(false);
+  const rowRef=useRef(null);
+  const rowInfo=useRef(null);
+  rowInfo.current={exerciseName,setLabel:label,order};
+  const editor=useRef({
+    describe:()=>rowInfo.current,
+    flag:reveal=>{
+      setFlagged(true);
+      // Under the screen header by the row's scroll-margin-top, so the footer with the message cannot cover it.
+      if(reveal)rowRef.current?.scrollIntoView({block:'start'});
+    },
+  }).current;
+  function markDirty(value){dirtyRef.current=value;setDirty(value);if(!value)setFlagged(false);markResultDraft(set.id,value,editor);}
   useEffect(()=>{
     const warn=e=>{if(dirtyRef.current){e.preventDefault();e.returnValue='';}};
     window.addEventListener('beforeunload',warn);
@@ -88,9 +104,7 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
   }
   useEffect(()=>{if(!set.resultV2)setDraft(current=>({...current,configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId||null}));},[configurationKeyValue,equipmentInstanceId,set.resultV2]);
   const fields = resultFieldsV2(draft.measurement_type);
-  // The label comes from the shown order (Р1, 1, 2…), as on the weight × reps rows; the stored number may have gaps.
-  const label=set.displayLabel??`${set.setType==='warmup'?'Р':''}${set.setNumber}`;
-  return <div className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}`} data-set-id={set.id}>
+  return <div ref={rowRef} className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}${flagged?' unconfirmed':''}`} data-set-id={set.id}>
     <span className="result-set-v2-number" {...handleProps}>{label}</span>
     <div className="result-set-v2-fields" style={{ gridTemplateColumns: metricColumns(draft) }}>
       {fields.map(field=><label key={field}>
@@ -102,6 +116,9 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
     <button className="result-set-v2-complete" type="button" disabled={saving} onClick={()=>save(!draft.completed)} aria-label={draft.completed?'Снять отметку':'Записать подход'}>{saving?'…':<CheckIcon />}</button>
     <button className="result-set-v2-delete" type="button" disabled={saving} onClick={onDelete} aria-label="Удалить подход"><TrashIcon /></button>
     {error&&<p role="alert" className="workout-session-error">{error}</p>}
-    {dirty&&<button className="result-set-v2-discard" type="button" disabled={saving} onClick={discard}>Отменить</button>}
+    {dirty&&<div className="result-set-v2-pending">
+      {flagged&&<span className="result-set-v2-unconfirmed-note" role="status">Не записан: нажмите <CheckIcon /> или</span>}
+      <button className="result-set-v2-discard" type="button" disabled={saving} onClick={discard}>Отменить</button>
+    </div>}
   </div>;
 }
