@@ -1,5 +1,5 @@
 // New-result contract only. Never reinterpret legacy weight/reps as duration or assistance.
-import {configurationFields,parseConfigurationKey} from './exerciseConfiguration.js';
+import {describeSettings,parseConfigurationKey} from './exerciseConfiguration.js';
 import {toDisplayWeight,weightUnitLabel} from './weightUnits.js';
 const fields = ['weight','reps','duration_seconds','distance_meters','assistance_weight'];
 const formats = {
@@ -27,8 +27,8 @@ export function formatResultV2(row, unit = 'kg') {
   if (row.distance_meters != null) parts.push(`${row.distance_meters} м`);
   if (row.side) parts.push(row.side === 'left' ? 'левая сторона' : 'правая сторона');
   if(row.configuration_key && row.configuration_key!=='standard') {
-    const settings=parseConfigurationKey(row.configuration_key);
-    for(const [key,label] of configurationFields)if(settings[key]!=null)parts.push(`${label}: ${settings[key]}`);
+    // In the words of the card: «Сиденье 4», «Широкий обратный хват» (#149).
+    parts.push(...describeSettings(parseConfigurationKey(row.configuration_key)));
   }
   return parts.join(' · ') || 'Результат не заполнен';
 }

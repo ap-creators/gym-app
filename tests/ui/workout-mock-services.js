@@ -1,5 +1,6 @@
 // Test-only services for the active workout stand: no production requests or account writes.
 export * from './mock-services.js';
+import { configurationKey } from '../../src/lib/exerciseConfiguration.js';
 
 const params = new URLSearchParams(location.search);
 // `exercises=0` opens a workout without exercises.
@@ -14,6 +15,14 @@ const setCount = Math.max(1, Number(params.get('sets')) || 6);
 const resultsV2 = ['1', 'bodyweight'].includes(params.get('v2'));
 const bodyweightV2 = params.get('v2') === 'bodyweight';
 const withPrevious = params.get('previous') === '1';
+// Machines (#149), with `v2=1`: `machines=1` — the second exercise is done on a machine and the user has
+// none yet; `machines=2` — two machines exist, the first with characteristics, and with `previous=1` it
+// was used last time; `machines=fail` — the machines do not load until `window.__machinesOnline = true` is set in the console. `machine=fail`: saving a
+// machine fails; `machine=half`: the machine is saved but its characteristics fail once.
+const machinesParam = params.get('machines');
+const onMachine = resultsV2 && !bodyweightV2 && Boolean(machinesParam);
+// `cable=1`, with `machines`: the machine exercise is a lat pulldown, whose machine also has «Рукоять».
+const onCable = onMachine && params.get('cable') === '1';
 const orderFails = params.get('order') === 'fail';
 const standalone = params.get('standalone') === '1';
 const addFails = params.get('add') === 'fail';
@@ -48,13 +57,14 @@ function buildExercise(_, index) {
     id: `exercise-${index}`,
     exerciseId: `catalog-${index}`,
     linkedExerciseId: `catalog-${index}`,
-    name: v2 ? (bodyweightV2 ? 'Подтягивания прямым хватом' : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
-    muscleGroup: v2 ? (bodyweightV2 ? 'Спина' : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
+    canonicalKey: v2 && onMachine ? (onCable ? 'lat_pulldown' : 'seated_leg_extension') : null,
+    name: v2 ? (bodyweightV2 ? 'Подтягивания прямым хватом' : onMachine ? (onCable ? 'Тяга верхнего блока к груди' : 'Разгибание ног сидя в тренажёре') : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
+    muscleGroup: v2 ? (bodyweightV2 ? 'Спина' : onMachine ? (onCable ? 'Спина' : 'Ноги') : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
     prescription: '',
     note: '',
     metricContract: v2 ? (bodyweightV2
       ? { exercise_id: `catalog-${index}`, measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', laterality: 'bilateral', measurement_note: null }
-      : { exercise_id: `catalog-${index}`, measurement_type: 'weight_reps', load_mode: 'dumbbell_each', laterality: 'bilateral', measurement_note: null }) : null,
+      : { exercise_id: `catalog-${index}`, measurement_type: 'weight_reps', load_mode: onMachine ? 'stack' : 'dumbbell_each', laterality: 'bilateral', measurement_note: null }) : null,
     sets: Array.from({ length: setCount }, (__, setIndex) => buildSet(index, setIndex, v2)),
   };
 }
@@ -131,6 +141,8 @@ export async function addSessionExercise(_, exerciseId, scope = 'session') {
 export async function updatePerformedSet(_, values) {
   await pause();
   if (saveFails) throw new Error('Не удалось сохранить подход. Проверьте интернет и повторите.');
+  // What a set is recorded with (#149): its machine and settings are in `resultV2`.
+  (window.__setSaves ??= []).push(values);
   return values;
 }
 export async function addPerformedSet(_, setNumber, setType = 'working') {
@@ -163,7 +175,7 @@ function previousSetsOf(index) {
   return (v2 ? results : legacy).map(([weight, reps], setIndex) => ({
     id: `previous-${index}-${setIndex}`, setNumber: setIndex + 1, setType: setIndex === 0 ? 'warmup' : 'working', plannedReps: null,
     weight: v2 ? '' : String(weight), reps: v2 ? '' : String(reps), completed: true, completedAt: null,
-    resultV2: v2 ? { metric_version: 'v2', measurement_type: bodyweightV2 ? 'bodyweight_reps' : 'weight_reps', load_mode: bodyweightV2 ? 'bodyweight' : 'dumbbell_each', weight_unit: 'kg', weight, reps, completed: true } : null,
+    resultV2: v2 ? { metric_version: 'v2', measurement_type: bodyweightV2 ? 'bodyweight_reps' : 'weight_reps', load_mode: bodyweightV2 ? 'bodyweight' : onMachine ? 'stack' : 'dumbbell_each', weight_unit: 'kg', weight, reps, completed: true, configuration_key: onMachine && machinesParam === '2' ? configurationKey(onCable ? { grip_width_setting: 'широкий', grip_type_setting: 'прямой' } : { toes_direction_setting: 'параллельно', toes_pitch_setting: 'на себя' }) : 'standard', equipment_instance_id: onMachine && machinesParam === '2' ? 'machine-1' : null } : null,
   }));
 }
 export async function getPreviousWorkoutSets(exerciseKeys) {
@@ -222,10 +234,46 @@ export async function getExerciseDetails(id) {
 }
 export async function reorderSessionExercises() { await pause(); }
 
-export async function listExerciseConfigurations() { return []; }
-export async function saveExerciseConfiguration() { throw new Error('Не используется на этом стенде'); }
-export async function listEquipmentForExercise() { return []; }
-export async function createEquipmentInstance() { throw new Error('Не используется на этом стенде'); }
+// Machines (#149). They live until the reload; every save is pushed to `window.__machineSaves`,
+// every removal to `window.__machineRemovals`.
+const SETTING_KEYS = ['seat_setting', 'back_setting', 'foot_support_setting', 'handle_setting', 'handle_position_setting'];
+export const emptyMachineSettings = () => Object.fromEntries(SETTING_KEYS.map((key) => [key, null]));
+const MACHINE_PROFILES = [{ id: 'profile-stack', name_ru: 'Блочный тренажёр со стеком' }, { id: 'profile-lever', name_ru: 'Рычажный тренажёр с дисками' }];
+const machineStore = machinesParam === '2' ? [
+  { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3', ...(onCable ? { handle_setting: 'широкая прямая', handle_position_setting: 'сверху' } : {}) } },
+  { id: 'machine-2', custom_name: 'Рычажный у окна, красный, с длинным названием', machine_profile_id: 'profile-lever', settings: emptyMachineSettings() },
+] : [];
+let machineSettingsFailLeft = params.get('machine') === 'half' ? 1 : 0;
+export async function loadExerciseEquipment(exerciseIds) {
+  await pause(300);
+  if (machinesParam === 'fail' && !window.__machinesOnline) { throw new Error('Не удалось загрузить тренажёры. Проверьте интернет и повторите.'); }
+  if (!onMachine) return {};
+  return Object.fromEntries(exerciseIds.filter((id) => id === 'catalog-1').map((id) => [id, { profiles: MACHINE_PROFILES, instances: machineStore.map((machine) => ({ ...machine })) }]));
+}
+export async function archiveEquipmentInstance(id) {
+  await pause(300);
+  if (params.get('machine') === 'fail') throw new Error('Не удалось удалить тренажёр. Проверьте интернет и повторите.');
+  const index = machineStore.findIndex((item) => item.id === id);
+  if (index >= 0) machineStore.splice(index, 1);
+  (window.__machineRemovals ??= []).push(id);
+}
+export async function saveEquipmentInstance({ id = null, profileId, name, settings = {} }) {
+  await pause(300);
+  if (params.get('machine') === 'fail') throw new Error('Не удалось сохранить тренажёр. Проверьте интернет и повторите.');
+  const fields = { custom_name: name.trim() };
+  let machine = machineStore.find((item) => item.id === id);
+  if (machine) Object.assign(machine, fields);
+  else { machine = { id: `machine-${crypto.randomUUID()}`, machine_profile_id: profileId, settings: emptyMachineSettings(), ...fields }; machineStore.push(machine); }
+  if (machineSettingsFailLeft > 0) {
+    machineSettingsFailLeft -= 1;
+    const failure = new Error('Тренажёр сохранён, но его характеристики записать не удалось. Нажмите «Сохранить» ещё раз.');
+    failure.instance = { id: machine.id, custom_name: machine.custom_name, machine_profile_id: machine.machine_profile_id };
+    throw failure;
+  }
+  machine.settings = Object.fromEntries(SETTING_KEYS.map((key) => [key, String(settings[key] ?? '').trim() || null]));
+  (window.__machineSaves ??= []).push({ id, ...machine });
+  return { ...machine };
+}
 export async function updateCustomExercise() { throw new Error('Не используется на этом стенде'); }
 
 const tableResults = {

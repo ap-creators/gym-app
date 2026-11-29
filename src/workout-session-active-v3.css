@@ -91,108 +91,6 @@
   .rest-countdown-copy strong { max-width:36%; font-size:22px; }
 }
 
-/* Exercise-level execution settings: secondary, compact and lazy. */
-.exercise-execution-settings {
-  margin: var(--space-2) 0 0;
-}
-
-.exercise-execution-settings > details {
-  margin: 0;
-}
-
-.exercise-execution-settings summary {
-  width: max-content;
-  max-width: 100%;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
-  font-weight: var(--weight-semibold);
-}
-
-.exercise-execution-settings summary::-webkit-details-marker {
-  display: none;
-}
-
-.execution-settings-triangle {
-  display: inline-block;
-  font-size: 10px;
-  line-height: 1;
-  transition: transform .15s ease;
-}
-
-.exercise-configuration-details[open] .execution-settings-triangle {
-  transform: rotate(90deg);
-}
-
-.exercise-configuration-body {
-  margin-top: 5px;
-  padding: 8px 0 2px;
-}
-
-.exercise-execution-settings fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: grid;
-  gap: 7px;
-}
-
-.exercise-execution-settings label {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 13px;
-  font-weight: 600;
-}
-
-.exercise-execution-settings .result-set-v2-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.exercise-execution-settings input,
-.exercise-execution-settings select {
-  min-height: 38px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  padding: 6px 8px;
-  font-size: 16px;
-}
-
-.exercise-execution-settings button {
-  min-height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  padding: 0 10px;
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.exercise-configuration-save {
-  display: grid;
-  gap: 6px;
-}
-
 /* Compact set entry on the columns, sizes and type scale of the exercise card (workout-exercise-card.css). */
 .result-set-v2.compact {
   display: grid;
@@ -332,9 +230,6 @@
   .exercise-set-head.result-set-v2-head {
     grid-template-columns: 24px minmax(0, 1fr) 32px 28px;
     gap: 5px;
-  }
-  .exercise-execution-settings .result-set-v2-fields {
-    grid-template-columns: 1fr;
   }
 }
 
