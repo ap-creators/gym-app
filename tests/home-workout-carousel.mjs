@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  firstWorkoutSlide,
+  workoutAwaitsAction,
+  workoutCarouselAutoplays,
+  workoutsOfDay,
+} from '../src/lib/homeWorkoutCarousel.js';
+
+// #142: on a day with several workouts the home «Тренировка» card showed one of them.
+// Now it has a page for each: the pages change by swipe and by the dots, and by
+// themselves, like the advertising banner, once nothing on the day is left to do.
+const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const home = read('src/components/HomeScreen.jsx');
+const css = stripComments(read('src/home-workout-carousel.css'));
+const main = read('src/main.jsx');
+
+const done = (id) => ({ id, status: 'completed', completed: true, active: false });
+const todo = (id) => ({ id, status: 'scheduled', completed: false, active: false });
+const skipped = (id) => ({ id, status: 'skipped', completed: false, active: false });
+const running = (id) => ({ id, status: 'scheduled', completed: false, active: true });
+
+// --- The pages of the day: program workouts first, then finished one-off workouts. ---
+assert.deepEqual(workoutsOfDay([{ id: 'a' }, { id: 'b' }], [{ id: 's' }]).map((row) => row.id), ['a', 'b', 's']);
+assert.deepEqual(workoutsOfDay([{ id: 'a' }], [{ id: 'a' }, { id: 's' }, { id: 's' }]).map((row) => row.id), ['a', 's'],
+  'A workout takes one page, however many times it was read.');
+assert.deepEqual(workoutsOfDay(null, undefined), []);
+assert.deepEqual(workoutsOfDay([null, { id: 'a' }], [undefined]).map((row) => row.id), ['a']);
+
+// --- The page the card opens on. ---
+assert.equal(firstWorkoutSlide([done('a'), todo('b'), done('s')]), 1, 'The first workout still to do, as in #140.');
+assert.equal(firstWorkoutSlide([done('a'), todo('b'), running('c')]), 2, 'A running workout comes before one still to do.');
+assert.equal(firstWorkoutSlide([done('a'), done('b')]), 0, 'Nothing left to do: the first of the day.');
+assert.equal(firstWorkoutSlide([skipped('a'), done('b'), todo('c')]), 2);
+assert.equal(firstWorkoutSlide([done('a')]), 0);
+assert.equal(firstWorkoutSlide([]), 0);
+assert.equal(firstWorkoutSlide(null), 0);
+
+// --- The pages turn by themselves only when no page asks for an action. ---
+assert.equal(workoutAwaitsAction(todo('a')), true, '«Начать»');
+assert.equal(workoutAwaitsAction(running('a')), true, '«Продолжить»');
+assert.equal(workoutAwaitsAction({ id: 'a', status: 'scheduled', recovery: true }), true, '«Перенести на сегодня»');
+assert.equal(workoutAwaitsAction(done('a')), false);
+assert.equal(workoutAwaitsAction(skipped('a')), false);
+assert.equal(workoutAwaitsAction(null), false);
+assert.equal(workoutCarouselAutoplays([done('a'), done('b')]), true, 'More than one workout done and nothing to do: like the banner.');
+assert.equal(workoutCarouselAutoplays([done('a'), done('b'), done('s')]), true);
+assert.equal(workoutCarouselAutoplays([done('a'), skipped('b')]), true);
+assert.equal(workoutCarouselAutoplays([done('a'), done('b'), todo('c')]), false, '«Начать» must not slide away from the finger.');
+assert.equal(workoutCarouselAutoplays([done('a'), running('b')]), false);
+assert.equal(workoutCarouselAutoplays([done('a')]), false, 'One workout has nowhere to go.');
+assert.equal(workoutCarouselAutoplays([]), false);
+assert.equal(workoutCarouselAutoplays(null), false);
+
+// --- The day is read whole: program workouts, a running one, finished one-off ones. ---
+const dayLoader = home.slice(home.indexOf('async function loadDayWorkoutCards('), home.indexOf('export function HomeScreen('));
+assert.ok(dayLoader.length > 0, 'loadDayWorkoutCards is defined before HomeScreen.');
+assert.match(dayLoader, /const standaloneRequest = loadStandaloneWorkoutsDone\(dateKey\);/);
+assert.match(dayLoader, /let programRows = response\.data \?\? \[\];/, 'Every workout of the date, not one picked from them.');
+assert.doesNotMatch(dayLoader, /pickWorkoutOfDay/, 'The page to open on is chosen by the card, not by the loader.');
+assert.match(dayLoader, /if \(activeRow && !programRows\.some\(\(row\) => row\.id === activeRow\.id\)\) programRows = \[activeRow, \.\.\.programRows\];/,
+  'A running workout planned for another date still has a page today.');
+assert.match(dayLoader, /if \(programRows\.length === 0 && dateKey === toDateKey\(new Date\(\)\)\) \{/, 'A missed workout is offered only on a day without program workouts.');
+assert.match(dayLoader, /const rows = workoutsOfDay\(recoveryRow \? \[recoveryRow\] : programRows, await standaloneRequest\);/);
+assert.match(dayLoader, /return Promise\.all\(rows\.map\(\(row\) => loadWorkoutCard\(row, \{ active: row\.id === activeRow\?\.id, recovery: row === recoveryRow \}\)\)\);/);
+
+const standalone = home.slice(home.indexOf('async function loadStandaloneWorkoutsDone('), home.indexOf('async function loadDayWorkoutCards('));
+assert.match(standalone, /from\('workout_sessions'\)/);
+assert.match(standalone, /\.eq\('status', 'completed'\)\.not\('scheduled_workouts\.standalone_owner_id', 'is', null\)/, 'Only finished one-off workouts.');
+assert.match(standalone, /\.gte\('ended_at', dayStart\.toISOString\(\)\)\.lt\('ended_at', dayEnd\.toISOString\(\)\)/, 'Their day is the day they ended, as in the calendar.');
+assert.match(standalone, /\.order\('ended_at', \{ ascending: true \}\)/);
+assert.match(standalone, /catch \(error\) \{[\s\S]*return \[\];/, 'A failed reading leaves the program workouts on the card.');
+
+// --- The screen keeps a list for the date, and the card starts over with the list. ---
+assert.match(home, /loadDayWorkoutCards\(selectedDateKey\)\.then\(\(cards\) => \{/);
+assert.match(home, /workoutCacheRef\.current\.set\(selectedDateKey, cards\); setLoadedWorkouts\(cards\);/);
+assert.match(home, /const summaryKey = `\$\{selectedDateKey\}:\$\{effectiveWorkouts\.map\(\(item\) => item\.id\)\.join\(','\)\}`;/);
+assert.match(home, /<DailySummary key=\{summaryKey\} date=\{selectedDate\} isToday=\{isTodaySelected\} workouts=\{effectiveWorkouts\}/);
+
+const summary = home.slice(home.indexOf('function DailySummary('), home.indexOf('function ScheduleEditModal('));
+assert.match(summary, /const \[slide, setSlide\] = useState\(\(\) => firstWorkoutSlide\(workouts\)\);/);
+assert.match(summary, /const workout = workouts\[slide\] \?\? workouts\[0\] \?\? null;/);
+assert.match(summary, /const editable = workoutStatus === 'success' && Boolean\(workout\?\.editable\);/, 'The pencil follows the page in view.');
+assert.match(summary, /disabled=\{!editable\} onClick=\{\(\) => onEditWorkout\?\.\(workout\)\}/);
+assert.match(summary, /\{workouts\.length > 1 \? <WorkoutCarousel workouts=\{workouts\} slide=\{slide\} onSlideChange=\{setSlide\} renderWorkout=\{renderWorkout\} \/> : renderWorkout\(workout\)\}/,
+  'One workout, or none, keeps the plain card.');
+assert.match(home, /function openScheduleEditor\(workout\) \{\n    if \(!workout\?\.editable\) return;/);
+
+// --- The carousel: swipe, dots, the banner's autoplay, pages out of view cannot be used. ---
+const carousel = home.slice(home.indexOf('function WorkoutCarousel('), home.indexOf('function DailySummary('));
+assert.ok(carousel.length > 0, 'WorkoutCarousel is defined before DailySummary.');
+assert.match(carousel, /const autoplay = workoutCarouselAutoplays\(workouts\);/);
+assert.match(carousel, /if \(!autoplay \|\| held\) return undefined;/, 'No autoplay while a workout waits, or while a finger is on the card.');
+assert.match(carousel, /window\.setTimeout\(\(\) => \{\s*changeSlide\(\(slide \+ 1\) % count, 1\);\s*\}, BANNER_AUTOPLAY_MS\);/, 'The six seconds of the banner.');
+assert.match(carousel, /onTouchStart=\{beginTouch\} onTouchEnd=\{endTouch\} onTouchCancel=\{cancelTouch\}/);
+// The finger is read through appPoint(): the page is turned while the phone is on its side (#102).
+assert.match(carousel, /const touch = appPoint\(event\.changedTouches\[0\]\);/);
+assert.match(carousel, /carouselSwipeIndex\(slide, count, dx, touch\.y - origin\.y\)/, 'The swipe rule of the banner.');
+assert.match(carousel, /const track = \[workouts\[count - 1\], \.\.\.workouts, workouts\[0\]\];/, 'End clones make the loop continuous.');
+assert.match(carousel, /setTrackIndex\(trackIndex === 0 \? count : 1\)/);
+assert.match(carousel, /window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)/);
+assert.match(carousel, /window\.setTimeout\(settleSlide, WORKOUT_CAROUSEL_SLIDE_MS \+ 150\)/, 'A lost «transitionend» does not lock the card.');
+assert.match(home, /const WORKOUT_CAROUSEL_SLIDE_MS = 750;/);
+assert.match(carousel, /aria-hidden=\{index !== trackIndex \? 'true' : undefined\} inert=\{index !== trackIndex\}/, 'The buttons of the other pages take no taps and no focus.');
+assert.match(carousel, /className=\{'workout-carousel-dot' \+ \(index === slide \? ' active' : ''\)\}/);
+assert.match(carousel, /aria-label=\{'Тренировка ' \+ \(index \+ 1\) \+ ' из ' \+ count\}/);
+assert.match(carousel, /className="workout-carousel-dot-indicator"/);
+assert.match(carousel, /slide \* 16/);
+assert.match(carousel, /style=\{\{ '--workout-carousel-page': trackIndex \}\}/);
+
+// --- Styles. ---
+const rules = Object.fromEntries([...css.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]));
+const bodyOf = (selector) => {
+  assert.ok(rules[selector], `home-workout-carousel.css has a rule for ${selector}.`);
+  return rules[selector];
+};
+assert.match(bodyOf('.workout-carousel'), /touch-action: pan-y;/, 'Vertical drags on the card still scroll the page.');
+assert.match(bodyOf('.workout-carousel'), /min-width: 0;/, 'The pages do not widen the column.');
+assert.match(bodyOf('.workout-carousel-viewport'), /overflow: hidden;/);
+assert.match(bodyOf('.workout-carousel-viewport'), /border-radius: 20px;/, 'The window has the corners of the cards.');
+const track = bodyOf('.workout-carousel-track');
+assert.match(track, /gap: var\(--space-3\);/);
+assert.match(track, /transform: translate3d\(calc\(var\(--workout-carousel-page, 1\) \* \(-100% - var\(--space-3\)\)\), 0, 0\);/);
+assert.match(track, /transition: transform 750ms cubic-bezier\(\.4, 0, \.2, 1\);/, 'The motion of the banner.');
+assert.match(bodyOf('.workout-carousel-track.is-snapping'), /transition: none;/);
+assert.match(bodyOf('.workout-carousel-slide'), /flex: 0 0 100%;/);
+assert.match(bodyOf('.workout-carousel-slide'), /display: flex;/, 'Every page is as tall as the tallest card of the day.');
+assert.match(bodyOf('.workout-carousel-dot'), /width: 10px;[\s\S]*height: 6px;/, 'The dot slots of the banner.');
+assert.match(bodyOf('.workout-carousel-dot::after'), /inset: -7px -3px;/, 'A wider area answers the finger.');
+assert.match(bodyOf('.workout-carousel-dot-indicator'), /width: 18px;[\s\S]*height: 6px;[\s\S]*background: var\(--ink\);/);
+assert.match(bodyOf('.workout-carousel-dot::before'), /background: var\(--muted\);/);
+assert.match(css, /@media \(min-width: 371px\) \{\s*\.summary:has\(> \.workout-carousel\) > \.summary-col\.food \{\s*margin-bottom: calc\(var\(--space-2\) \+ 6px\);/,
+  'Side by side, «Питание» ends level with the workout card, above the dots.');
+assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*transition: none;/);
+assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'No literal colours: the dots follow the theme.');
+
+// Loaded after the cards it wraps.
+assert.match(main, /import '\.\/home-workout-done\.css';\nimport '\.\/home-workout-carousel\.css';/);
+
+console.log('Home workout carousel contracts passed.');

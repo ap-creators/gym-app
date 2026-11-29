@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
-import { pickWorkoutOfDay } from '../lib/workoutLifecycle.js';
+import { firstWorkoutSlide, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
 import '../home-dynamic.css';
 import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
@@ -238,9 +238,122 @@ function NutritionSummary({ nutritionPlan }) {
 
 function EditIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16v4Z" /><path d="m13.7 6.3 4 4" /></svg>; }
 
-function DailySummary({ date, isToday, workout, workoutStatus, nutritionPlan, onOpenWorkout, onRetry, onEditWorkout }) {
+// The time the page transition of home-workout-carousel.css takes. If «transitionend» never
+// comes (a hidden page, a browser that drops it), the carousel settles by itself after it.
+const WORKOUT_CAROUSEL_SLIDE_MS = 750;
+
+// #142: a day with several workouts turns the «Тренировка» card into pages. They change by
+// swipe and by the dots, and by themselves once nothing on the day is left to do.
+// The mechanics are those of the advertising banner: a track with a clone at each end.
+function WorkoutCarousel({ workouts, slide, onSlideChange, renderWorkout }) {
+  const count = workouts.length;
+  const [trackIndex, setTrackIndex] = useState(slide + 1);
+  const [snapping, setSnapping] = useState(false);
+  const [held, setHeld] = useState(false);
+  const touchStart = useRef(null);
+  const transitionBusy = useRef(false);
+  const autoplay = workoutCarouselAutoplays(workouts);
+
+  function changeSlide(next, direction = 0) {
+    if (next === slide || transitionBusy.current || snapping) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      onSlideChange(next);
+      setTrackIndex(next + 1);
+      return;
+    }
+    const forward = (next - slide + count) % count;
+    const backward = count - forward;
+    const step = direction || (forward <= backward ? forward : -backward);
+    transitionBusy.current = true;
+    onSlideChange(next);
+    setTrackIndex(index => index + step);
+  }
+
+  // The banner's six seconds. The countdown waits while a finger is on the card.
+  useEffect(() => {
+    if (!autoplay || held) return undefined;
+    const timer = window.setTimeout(() => {
+      changeSlide((slide + 1) % count, 1);
+    }, BANNER_AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autoplay, slide, held, snapping, count]);
+
+  // Move from an end clone to the page it repeats without animation.
+  useEffect(() => {
+    if (!snapping) return undefined;
+    const timer = window.setTimeout(() => {
+      setSnapping(false);
+      transitionBusy.current = false;
+    }, 40);
+    return () => window.clearTimeout(timer);
+  }, [snapping]);
+
+  function settleSlide() {
+    if (trackIndex === 0 || trackIndex === count + 1) {
+      setSnapping(true);
+      setTrackIndex(trackIndex === 0 ? count : 1);
+    } else {
+      transitionBusy.current = false;
+    }
+  }
+  function finishSlide(event) {
+    if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+    settleSlide();
+  }
+  useEffect(() => {
+    if (!transitionBusy.current) return undefined;
+    const timer = window.setTimeout(settleSlide, WORKOUT_CAROUSEL_SLIDE_MS + 150);
+    return () => window.clearTimeout(timer);
+  }, [trackIndex]);
+
+  const beginTouch = event => {
+    const touch = event.touches.length === 1 ? event.touches[0] : null;
+    touchStart.current = touch ? appPoint(touch) : null;
+    setHeld(Boolean(touch));
+  };
+  const endTouch = event => {
+    const origin = touchStart.current;
+    touchStart.current = null;
+    setHeld(false);
+    if (!origin || event.changedTouches.length !== 1) return;
+    const touch = appPoint(event.changedTouches[0]);
+    const dx = touch.x - origin.x;
+    const next = carouselSwipeIndex(slide, count, dx, touch.y - origin.y);
+    if (next !== slide) changeSlide(next, dx < 0 ? 1 : -1);
+  };
+  const cancelTouch = () => { touchStart.current = null; setHeld(false); };
+
+  const track = [workouts[count - 1], ...workouts, workouts[0]];
+  return <div className="workout-carousel" role="group" aria-roledescription="carousel" aria-label="Тренировки дня"
+    onTouchStart={beginTouch} onTouchEnd={endTouch} onTouchCancel={cancelTouch}>
+    <div className="workout-carousel-viewport">
+      <div className={'workout-carousel-track' + (snapping ? ' is-snapping' : '')}
+        style={{ '--workout-carousel-page': trackIndex }}
+        onTransitionEnd={finishSlide}>
+        {track.map((workout, index) => <div className="workout-carousel-slide"
+          aria-hidden={index !== trackIndex ? 'true' : undefined} inert={index !== trackIndex}
+          key={workout.id + '-' + index}>{renderWorkout(workout)}</div>)}
+      </div>
+    </div>
+    <div className="workout-carousel-dots" aria-label="Выбор тренировки">
+      {workouts.map((workout, index) => <button className={'workout-carousel-dot' + (index === slide ? ' active' : '')}
+        type="button" key={workout.id} aria-label={'Тренировка ' + (index + 1) + ' из ' + count}
+        aria-current={index === slide ? 'true' : undefined}
+        onClick={() => changeSlide(index)} />)}
+      <span className="workout-carousel-dot-indicator" aria-hidden="true"
+        style={{ transform: 'translate3d(' + slide * 16 + 'px,0,0)' }} />
+    </div>
+  </div>;
+}
+
+function DailySummary({ date, isToday, workouts, workoutStatus, nutritionPlan, onOpenWorkout, onRetry, onEditWorkout }) {
+  // HomeScreen gives this component a key of the date and its workouts, so the page starts over with either.
+  const [slide, setSlide] = useState(() => firstWorkoutSlide(workouts));
+  // The pencil belongs to the workout on the page in view.
+  const workout = workouts[slide] ?? workouts[0] ?? null;
   const editable = workoutStatus === 'success' && Boolean(workout?.editable);
-  return <section className="date-card"><div className="date-row"><div className="date-title">{formatFullDate(date)}</div><button className="home-edit-day" type="button" aria-label={editable ? 'Редактировать тренировку' : 'Редактирование тренировки недоступно'} title={editable ? 'Редактировать тренировку' : 'Редактирование недоступно'} disabled={!editable} onClick={onEditWorkout}><EditIcon /></button></div><div className="summary"><WorkoutSummary workout={workout} status={workoutStatus} isToday={isToday} onOpenWorkout={onOpenWorkout} onRetry={onRetry} onEditWorkout={onEditWorkout} /><NutritionSummary nutritionPlan={nutritionPlan} /></div></section>;
+  const renderWorkout = (item) => <WorkoutSummary workout={item} status={workoutStatus} isToday={isToday} onOpenWorkout={onOpenWorkout} onRetry={onRetry} onEditWorkout={() => onEditWorkout?.(item)} />;
+  return <section className="date-card"><div className="date-row"><div className="date-title">{formatFullDate(date)}</div><button className="home-edit-day" type="button" aria-label={editable ? 'Редактировать тренировку' : 'Редактирование тренировки недоступно'} title={editable ? 'Редактировать тренировку' : 'Редактирование недоступно'} disabled={!editable} onClick={() => onEditWorkout?.(workout)}><EditIcon /></button></div><div className="summary">{workouts.length > 1 ? <WorkoutCarousel workouts={workouts} slide={slide} onSlideChange={setSlide} renderWorkout={renderWorkout} /> : renderWorkout(workout)}<NutritionSummary nutritionPlan={nutritionPlan} /></div></section>;
 }
 
 function ScheduleEditModal({ workout, currentDateKey, todayKey, newDate, completionDate, step, saving, error, onDateChange, onCompletionDateChange, onBeginCompletion, onConfirmCompletion, onNext, onChooseScope, onBack, onClose }) {
@@ -303,42 +416,7 @@ async function loadCompletedSummary(scheduledWorkoutId) {
   }
 }
 
-async function loadWorkoutCard(dateKey) {
-  const { data: activeRows, error: activeError } = await supabase.from('workout_sessions').select('id, scheduled_workout_id').eq('status', 'active').limit(1);
-  if (activeError) throw activeError;
-  let workoutRow = null;
-  let active = false;
-  if (activeRows?.[0]?.scheduled_workout_id) {
-    const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('id', activeRows[0].scheduled_workout_id).eq('user_programs.status', 'active').single();
-    if (response.error && response.error.code !== 'PGRST116') throw response.error;
-    const todayKey = toDateKey(new Date());
-    if (response.data && (response.data.scheduled_date === dateKey || dateKey === todayKey)) { workoutRow = response.data; active = true; }
-  }
-  if (!workoutRow) {
-    const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('scheduled_date', dateKey).eq('user_programs.status', 'active').neq('status', 'cancelled').order('sequence_number', { ascending: true });
-    if (response.error) throw response.error;
-    // #140: every workout of the day is read, so a finished one does not hide the next.
-    workoutRow = pickWorkoutOfDay(response.data);
-  }
-  let recovery = false;
-  if (!workoutRow && dateKey === toDateKey(new Date())) {
-    // #117: only a workout the user simply did not do comes back as «Пропущенная тренировка».
-    // One they skipped on purpose («Пропустить» in the program schedule) is settled and stays in history.
-    const recoveryResponse = await supabase
-      .from('scheduled_workouts')
-      .select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)')
-      .lt('scheduled_date', dateKey)
-      .eq('status', 'scheduled')
-      .eq('user_programs.status', 'active')
-      .order('scheduled_date', { ascending: true })
-      .order('sequence_number', { ascending: true })
-      .limit(1);
-    if (recoveryResponse.error) throw recoveryResponse.error;
-    workoutRow = recoveryResponse.data?.[0] ?? null;
-    recovery = Boolean(workoutRow);
-  }
-  if (!workoutRow) return null;
-
+async function loadWorkoutCard(workoutRow, { active = false, recovery = false } = {}) {
   const completed = !active && workoutRow.status === 'completed';
   // Started here and awaited at the end: it runs alongside the requests below and never rejects.
   const summaryRequest = completed ? loadCompletedSummary(workoutRow.id) : null;
@@ -376,6 +454,66 @@ async function loadWorkoutCard(dateKey) {
   };
 }
 
+// #142: the one-off workouts finished on the day. They belong to no program, so the reading
+// of the day below does not see them. Their day is the day they ended, as in the calendar.
+// A failure is logged and gives none: the workouts of the programs are worth showing without them.
+async function loadStandaloneWorkoutsDone(dateKey) {
+  try {
+    const dayStart = dateFromKey(dateKey);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    const { data, error } = await supabase.from('workout_sessions').select('ended_at, scheduled_workouts!inner(id, user_program_id, workout_name, scheduled_date, status, sequence_number, standalone_owner_id)').eq('status', 'completed').not('scheduled_workouts.standalone_owner_id', 'is', null).gte('ended_at', dayStart.toISOString()).lt('ended_at', dayEnd.toISOString()).order('ended_at', { ascending: true });
+    if (error) throw error;
+    return (data ?? []).map((row) => row.scheduled_workouts).filter(Boolean);
+  } catch (error) {
+    console.error(`Unable to load the one-off workouts of ${dateKey}:`, error);
+    return [];
+  }
+}
+
+// #142: every workout of the day, one card each, in the order of the pages of the home card.
+async function loadDayWorkoutCards(dateKey) {
+  // Started here and awaited at the end: it runs alongside the requests below and never rejects.
+  const standaloneRequest = loadStandaloneWorkoutsDone(dateKey);
+  const { data: activeRows, error: activeError } = await supabase.from('workout_sessions').select('id, scheduled_workout_id').eq('status', 'active').limit(1);
+  if (activeError) throw activeError;
+  let activeRow = null;
+  if (activeRows?.[0]?.scheduled_workout_id) {
+    const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('id', activeRows[0].scheduled_workout_id).eq('user_programs.status', 'active').single();
+    if (response.error && response.error.code !== 'PGRST116') throw response.error;
+    const todayKey = toDateKey(new Date());
+    if (response.data && (response.data.scheduled_date === dateKey || dateKey === todayKey)) activeRow = response.data;
+  }
+  // #140: every workout of the day is read, so a finished one does not hide the next.
+  const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('scheduled_date', dateKey).eq('user_programs.status', 'active').neq('status', 'cancelled').order('sequence_number', { ascending: true });
+  if (response.error) throw response.error;
+  let programRows = response.data ?? [];
+  // A running workout planned for another date is still the first page of today.
+  if (activeRow && !programRows.some((row) => row.id === activeRow.id)) programRows = [activeRow, ...programRows];
+  let recoveryRow = null;
+  if (programRows.length === 0 && dateKey === toDateKey(new Date())) {
+    // #117: only a workout the user simply did not do comes back as «Пропущенная тренировка».
+    // One they skipped on purpose («Пропустить» in the program schedule) is settled and stays in history.
+    const recoveryResponse = await supabase
+      .from('scheduled_workouts')
+      .select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)')
+      .lt('scheduled_date', dateKey)
+      .eq('status', 'scheduled')
+      .eq('user_programs.status', 'active')
+      .order('scheduled_date', { ascending: true })
+      .order('sequence_number', { ascending: true })
+      .limit(1);
+    if (recoveryResponse.error) throw recoveryResponse.error;
+    recoveryRow = recoveryResponse.data?.[0] ?? null;
+  }
+  const rows = workoutsOfDay(recoveryRow ? [recoveryRow] : programRows, await standaloneRequest);
+  return Promise.all(rows.map((row) => loadWorkoutCard(row, { active: row.id === activeRow?.id, recovery: row === recoveryRow })));
+}
+
+// A day without workouts. One shared list, so «nothing loaded» does not look like a new list on every render.
+const NO_WORKOUTS = [];
+
 export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, workoutDates = [], todaysWorkout = null, nutritionPlan = null, refreshKey = 0 }) {
   const today = useDeviceDate();
   const todayKey = toDateKey(today);
@@ -383,7 +521,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const [selectionPinned, setSelectionPinned] = useState(false);
   const [scheduledWorkoutDates, setScheduledWorkoutDates] = useState([]);
   const [calendarStatus, setCalendarStatus] = useState('loading');
-  const [loadedWorkout, setLoadedWorkout] = useState(null);
+  const [loadedWorkouts, setLoadedWorkouts] = useState(NO_WORKOUTS);
   const [loadedWorkoutDateKey, setLoadedWorkoutDateKey] = useState(null);
   const [workoutStatus, setWorkoutStatus] = useState('loading');
   const [workoutStatusDateKey, setWorkoutStatusDateKey] = useState(todayKey);
@@ -429,15 +567,15 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     let alive = true;
     const cached = workoutCacheRef.current.get(selectedDateKey);
     setWorkoutStatusDateKey(selectedDateKey);
-    if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkout(cached ?? null); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success'); }
-    else { setLoadedWorkout(null); setLoadedWorkoutDateKey(null); setWorkoutStatus('loading'); }
-    loadWorkoutCard(selectedDateKey).then((card) => {
+    if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkouts(cached ?? NO_WORKOUTS); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success'); }
+    else { setLoadedWorkouts(NO_WORKOUTS); setLoadedWorkoutDateKey(null); setWorkoutStatus('loading'); }
+    loadDayWorkoutCards(selectedDateKey).then((cards) => {
       if (!alive) return;
-      workoutCacheRef.current.set(selectedDateKey, card); setLoadedWorkout(card); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success');
+      workoutCacheRef.current.set(selectedDateKey, cards); setLoadedWorkouts(cards); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success');
     }).catch((error) => {
       console.error(`Unable to load home workout for ${selectedDateKey}:`, error);
       if (!alive) return;
-      if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkout(workoutCacheRef.current.get(selectedDateKey) ?? null); setLoadedWorkoutDateKey(selectedDateKey); } else { setLoadedWorkout(null); setLoadedWorkoutDateKey(null); }
+      if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkouts(workoutCacheRef.current.get(selectedDateKey) ?? NO_WORKOUTS); setLoadedWorkoutDateKey(selectedDateKey); } else { setLoadedWorkouts(NO_WORKOUTS); setLoadedWorkoutDateKey(null); }
       setWorkoutStatus('error');
     });
     return () => { alive = false; };
@@ -446,18 +584,21 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const selectedDate = useMemo(() => dateFromKey(selectedDateKey), [selectedDateKey]);
   const isTodaySelected = selectedDateKey === todayKey;
   const effectiveWorkoutDates = useMemo(() => [...new Set([...workoutDates, ...scheduledWorkoutDates])], [workoutDates, scheduledWorkoutDates]);
-  const loadedForSelectedDate = loadedWorkoutDateKey === selectedDateKey ? loadedWorkout : null;
+  const loadedForSelectedDate = loadedWorkoutDateKey === selectedDateKey ? loadedWorkouts : NO_WORKOUTS;
   const propTodayWorkout = isTodaySelected ? todaysWorkout : null;
-  const effectiveWorkout = propTodayWorkout ?? loadedForSelectedDate;
+  const effectiveWorkouts = useMemo(() => (propTodayWorkout ? [propTodayWorkout] : loadedForSelectedDate), [propTodayWorkout, loadedForSelectedDate]);
+  // #142: the page of the card starts over when the date or the list of its workouts changes.
+  const summaryKey = `${selectedDateKey}:${effectiveWorkouts.map((item) => item.id).join(',')}`;
   const effectiveWorkoutStatus = propTodayWorkout ? 'success' : (workoutStatusDateKey === selectedDateKey ? workoutStatus : 'loading');
-  const hasRefreshError = calendarStatus === 'error' || (effectiveWorkoutStatus === 'error' && Boolean(effectiveWorkout));
+  const hasRefreshError = calendarStatus === 'error' || (effectiveWorkoutStatus === 'error' && effectiveWorkouts.length > 0);
 
   function selectDate(value) { setSelectedDateKey(value); setSelectionPinned(value !== todayKey); }
   function retryHomeData() { workoutCacheRef.current.delete(selectedDateKey); setReloadKey((value) => value + 1); }
-  function openScheduleEditor() {
-    if (!effectiveWorkout?.editable) return;
-    const originalDate = effectiveWorkout.scheduledDate || selectedDateKey;
-    setScheduleEditor({ workout: effectiveWorkout, originalDate });
+  // `workout` is the one on the page of the card in view (#142).
+  function openScheduleEditor(workout) {
+    if (!workout?.editable) return;
+    const originalDate = workout.scheduledDate || selectedDateKey;
+    setScheduleEditor({ workout, originalDate });
     setScheduleStep('date');
     setScheduleDate(originalDate < todayKey ? todayKey : originalDate);
     setCompletionDate(originalDate <= todayKey ? originalDate : todayKey);
@@ -500,5 +641,5 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     }
   }
 
-  return <div className={`phone${menuOpen ? ' menu-open' : ''}`}><Header menuOpen={menuOpen} onOpenMenu={onOpenMenu} /><main className="content"><PromoBanner />{hasRefreshError && <section className="home-data-alert" role="alert"><div><strong>Не удалось обновить данные</strong><span>Проверьте соединение. Ниже показана последняя успешная версия данных для выбранной даты.</span></div><button type="button" onClick={retryHomeData}>Повторить</button></section>}<CalendarCard today={today} selectedDateKey={selectedDateKey} workoutDates={effectiveWorkoutDates} onSelectDate={selectDate} /><StandaloneWorkoutLauncher onOpenWorkout={onOpenWorkout} /><DailySummary date={selectedDate} isToday={isTodaySelected} workout={effectiveWorkout} workoutStatus={effectiveWorkoutStatus} nutritionPlan={nutritionPlan} onOpenWorkout={onOpenWorkout} onRetry={retryHomeData} onEditWorkout={openScheduleEditor} /></main><Drawer onCloseMenu={onCloseMenu} />{scheduleEditor && <ScheduleEditModal workout={scheduleEditor.workout} currentDateKey={scheduleEditor.originalDate} todayKey={todayKey} newDate={scheduleDate} completionDate={completionDate} step={scheduleStep} saving={scheduleSaving} error={scheduleError} onDateChange={(value) => { setScheduleDate(value); setScheduleError(''); }} onCompletionDateChange={(value) => { setCompletionDate(value); setScheduleError(''); }} onBeginCompletion={() => { setScheduleStep('complete'); setScheduleError(''); }} onConfirmCompletion={completeFromHome} onNext={() => { setScheduleError(''); setScheduleStep('scope'); }} onChooseScope={applyScheduleScope} onBack={() => { setScheduleError(''); setScheduleStep('date'); }} onClose={closeScheduleEditor} />}</div>;
+  return <div className={`phone${menuOpen ? ' menu-open' : ''}`}><Header menuOpen={menuOpen} onOpenMenu={onOpenMenu} /><main className="content"><PromoBanner />{hasRefreshError && <section className="home-data-alert" role="alert"><div><strong>Не удалось обновить данные</strong><span>Проверьте соединение. Ниже показана последняя успешная версия данных для выбранной даты.</span></div><button type="button" onClick={retryHomeData}>Повторить</button></section>}<CalendarCard today={today} selectedDateKey={selectedDateKey} workoutDates={effectiveWorkoutDates} onSelectDate={selectDate} /><StandaloneWorkoutLauncher onOpenWorkout={onOpenWorkout} /><DailySummary key={summaryKey} date={selectedDate} isToday={isTodaySelected} workouts={effectiveWorkouts} workoutStatus={effectiveWorkoutStatus} nutritionPlan={nutritionPlan} onOpenWorkout={onOpenWorkout} onRetry={retryHomeData} onEditWorkout={openScheduleEditor} /></main><Drawer onCloseMenu={onCloseMenu} />{scheduleEditor && <ScheduleEditModal workout={scheduleEditor.workout} currentDateKey={scheduleEditor.originalDate} todayKey={todayKey} newDate={scheduleDate} completionDate={completionDate} step={scheduleStep} saving={scheduleSaving} error={scheduleError} onDateChange={(value) => { setScheduleDate(value); setScheduleError(''); }} onCompletionDateChange={(value) => { setCompletionDate(value); setScheduleError(''); }} onBeginCompletion={() => { setScheduleStep('complete'); setScheduleError(''); }} onConfirmCompletion={completeFromHome} onNext={() => { setScheduleError(''); setScheduleStep('scope'); }} onChooseScope={applyScheduleScope} onBack={() => { setScheduleError(''); setScheduleStep('date'); }} onClose={closeScheduleEditor} />}</div>;
 }
