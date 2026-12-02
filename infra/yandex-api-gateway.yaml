@@ -1,0 +1,85 @@
+openapi: 3.0.0
+info:
+  title: gym-app-supabase-proxy
+  version: 1.0.0
+  description: >-
+    Forwards the Supabase API of gym-app from a Yandex Cloud address for phones
+    whose mobile operator does not let *.supabase.co through (issue #67).
+    Only the four APIs the app uses are forwarded, and only to this project.
+paths:
+  /auth/v1/{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: http
+        url: https://sjggdpyficjkpcmybbfr.supabase.co/auth/v1/{path}
+        headers:
+          '*': '*'
+          Host: sjggdpyficjkpcmybbfr.supabase.co
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60
+  /rest/v1/{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: http
+        url: https://sjggdpyficjkpcmybbfr.supabase.co/rest/v1/{path}
+        headers:
+          '*': '*'
+          Host: sjggdpyficjkpcmybbfr.supabase.co
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60
+  /storage/v1/{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: http
+        url: https://sjggdpyficjkpcmybbfr.supabase.co/storage/v1/{path}
+        headers:
+          '*': '*'
+          Host: sjggdpyficjkpcmybbfr.supabase.co
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60
+  /functions/v1/{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: http
+        url: https://sjggdpyficjkpcmybbfr.supabase.co/functions/v1/{path}
+        headers:
+          '*': '*'
+          Host: sjggdpyficjkpcmybbfr.supabase.co
+        query:
+          '*': '*'
+        timeouts:
+          connect: 5
+          read: 60

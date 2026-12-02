@@ -19,11 +19,18 @@ function hasWriteDeadline(input) {
   return /\/(rest|auth)\/v1\//.test(String(input?.url ?? input));
 }
 
+// Writes that are safe to send twice: a token request and a signed link only issue
+// something new. Anything else may have been applied before its answer was lost.
+function isReplayableWrite(input) {
+  return /\/auth\/v1\/token\b|\/storage\/v1\/object\/sign\//.test(String(input?.url ?? input));
+}
+
 export function createResilientFetch(baseFetch, {
   readTimeoutMs = READ_REQUEST_TIMEOUT_MS,
   readAttempts = READ_REQUEST_ATTEMPTS,
   writeTimeoutMs = WRITE_REQUEST_TIMEOUT_MS,
   retryDelayMs = 500,
+  router = null,
 } = {}) {
   async function fetchWithTimeout(input, init, timeoutMs) {
     const controller = new AbortController();
@@ -43,21 +50,42 @@ export function createResilientFetch(baseFetch, {
 
   return async function resilientFetch(input, init = {}) {
     const method = (init.method || input?.method || 'GET').toUpperCase();
+    const sourceSignal = init.signal || input?.signal;
+    // A router sends Supabase requests through a gateway when the project host is blocked.
+    const routed = Boolean(router?.owns(input));
+    if (routed) await router.ready();
+    const send = (route, timeoutMs) => {
+      const target = routed ? router.target(input, route) : input;
+      return timeoutMs ? fetchWithTimeout(target, init, timeoutMs) : baseFetch(target, init);
+    };
+
     if (!['GET', 'HEAD'].includes(method)) {
-      if (!hasWriteDeadline(input)) return baseFetch(input, init);
-      // Never retried here: the server may have applied a write whose response was lost.
-      return fetchWithTimeout(input, init, writeTimeoutMs);
+      const timeoutMs = hasWriteDeadline(input) ? writeTimeoutMs : 0;
+      if (!routed) return send(null, timeoutMs);
+      const route = router.route;
+      try {
+        return await send(route, timeoutMs);
+      } catch (error) {
+        if (sourceSignal?.aborted || !isNetworkError(error)) throw error;
+        router.failed(route);
+        // Other writes are never retried here: the server may have applied a write
+        // whose response was lost. The next one goes out on the other route.
+        if (!isReplayableWrite(input)) throw error;
+        return send(router.route, timeoutMs);
+      }
     }
 
-    const sourceSignal = init.signal || input?.signal;
     let lastError;
     for (let attempt = 0; attempt < readAttempts; attempt += 1) {
+      const route = routed ? router.route : null;
       try {
-        const response = await fetchWithTimeout(input, init, readTimeoutMs);
+        const response = await send(route, readTimeoutMs);
         if (!shouldRetryResponse(response) || attempt === readAttempts - 1) return response;
         lastError = new Error(`Supabase temporarily returned ${response.status}`);
       } catch (error) {
         if (sourceSignal?.aborted) throw error;
+        // The next attempt goes out on the other route.
+        if (routed) router.failed(route);
         lastError = error;
         if (attempt === readAttempts - 1) throw error;
       }
