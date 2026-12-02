@@ -186,37 +186,6 @@
 
 .history-best-card strong { font-size: 18px; }
 
-.history-section-title {
-  margin-bottom: 5px;
-  font-size: 12px;
-  font-weight: 850;
-}
-
-.history-date {
-  margin-bottom: 9px;
-  color: var(--muted);
-  font-size: 9px;
-}
-
-.history-table {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.history-row {
-  min-height: 42px;
-  padding: 0 11px;
-  border-bottom: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-  align-items: center;
-  font-size: 10px;
-}
-
-.history-row:last-child { border-bottom: 0; }
-.history-row.head { color: var(--muted); font-size: 8px; font-weight: 800; text-transform: uppercase; }
 .history-empty { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 
 .replace-exercise-search {

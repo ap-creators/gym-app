@@ -2,8 +2,6 @@
   justify-content: flex-end;
 }
 
-.history-warmup-label { color: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
-
 .exercise-actions-shell,
 .reorder-scope-shell {
   position: fixed;

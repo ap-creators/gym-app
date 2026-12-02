@@ -93,8 +93,10 @@ assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input\[data-pa
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens, so the dark theme needs no rule of its own');
 assert.match(screen, /const unitAt = \(doneAt\) => pastWeightUnit\(pastUnits, doneAt, unit\);/);
 assert.match(screen, /formatWeight\(data\.best\.set\.weight, unitAt\(data\.best\.set\.completedAt \?\? data\.best\.date\)\)/);
-assert.match(screen, /const shownUnit = unitAt\(set\.completedAt \?\? data\.previous\.date\);/);
-assert.match(screen, /set\.resultV2 \? formatResultV2\(set\.resultV2, shownUnit\) : formatWeight\(set\.weight, shownUnit\)/);
+// «История» is one table (#160): a past workout is shown in the unit kept for it, and its row
+// names that unit under the date when it is not the current one.
+assert.match(screen, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);/);
+assert.match(screen, /\{formatHistoryShortDate\(row\.date\)\}\{row\.unit !== unit && <small>\{weightUnitLabel\(row\.unit\)\}<\/small>\}/);
 assert.match(screen, /pastUnits: getPastUnits\(exercise\), data: await getExerciseHistorySummary/);
 
 console.log('weight unit question: ok');
