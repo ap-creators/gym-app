@@ -63,7 +63,7 @@ import {
   writeRestAutostart,
   writeRestTimer,
 } from '../lib/workoutTimers.js';
-import { playRestSignal, primeRestSound } from '../lib/restTimerSounds.js';
+import { playRestSignal, primeRestSound, syncRestSoundToPage } from '../lib/restTimerSounds.js';
 
 const WEIGHT_UNIT_STORAGE_KEY = 'gym-exercise-weight-units-v2';
 // Issue #123: per exercise, the units its past workouts stay in (see pastWeightUnit in weightUnits.js).
@@ -469,10 +469,17 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
 
   // A phone plays no sound until the page is touched, and takes the output away again in the background.
   // Every tap on the workout hands it back, so the rest signals (#148) need no gesture of their own.
+  // The output also follows the page into the background and back (#159): one the phone took away
+  // by itself can come back silent on an iPhone.
   useEffect(() => {
     const gestures = ['click', 'touchend', 'keydown'];
+    const followPage = () => syncRestSoundToPage(document.visibilityState);
     gestures.forEach((name) => document.addEventListener(name, primeRestSound, true));
-    return () => gestures.forEach((name) => document.removeEventListener(name, primeRestSound, true));
+    document.addEventListener('visibilitychange', followPage);
+    return () => {
+      gestures.forEach((name) => document.removeEventListener(name, primeRestSound, true));
+      document.removeEventListener('visibilitychange', followPage);
+    };
   }, []);
 
   useEffect(() => () => setHoldRef.current?.(), []);

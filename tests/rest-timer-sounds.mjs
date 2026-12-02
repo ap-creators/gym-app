@@ -3,34 +3,47 @@ import fs from 'node:fs';
 import { createRestTimer, extendRestTimer, shortenRestTimer, shouldAlertRestEnding } from '../src/lib/workoutTimers.js';
 
 // Issue #148: a sound when 15 seconds of the rest are left and another when it ends.
+// Issue #159: the signals have to be heard through music in the headphones.
 
-// A stand-in for Web Audio that records what was scheduled.
+// A stand-in for Web Audio that records what was scheduled and where each node leads.
 const contexts = [];
 class FakeAudioContext {
-  constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = { name: 'speakers' }; this.oscillators = []; this.buffers = 0; this.resumes = 0; contexts.push(this); }
+  constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = { name: 'speakers' }; this.oscillators = []; this.buffers = 0; this.resumes = 0; this.suspends = 0; contexts.push(this); }
   resume() { this.resumes += 1; if (this.refuseResume) return Promise.reject(new Error('needs a tap')); this.state = 'running'; return Promise.resolve(); }
+  suspend() { this.suspends += 1; this.state = 'suspended'; return Promise.resolve(); }
   createBuffer() { return {}; }
   createBufferSource() { const audio = this; return { connect() {}, start() { audio.buffers += 1; } }; }
-  createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+  createGain() {
+    const node = { peak: 0, gain: { value: 1, setValueAtTime(value) { node.peak = Math.max(node.peak, value); }, exponentialRampToValueAtTime(value) { node.peak = Math.max(node.peak, value); } }, connect(target) { node.target = target; }, disconnect() { node.target = null; } };
+    return node;
+  }
   createOscillator() {
-    const oscillator = { frequency: { value: 0 }, connect() {}, start(at) { oscillator.startedAt = at; }, stop(at) { oscillator.stoppedAt = at; } };
+    const oscillator = { frequency: { value: 0 }, connect(target) { oscillator.target = target; }, start(at) { oscillator.startedAt = at; }, stop(at) { oscillator.stoppedAt = at; } };
     this.oscillators.push(oscillator);
     return oscillator;
   }
 }
+// Follows a node to the end of its chain: a tone is heard only if the chain ends at the speakers.
+const reachesSpeakers = (node, audio) => { let at = node; while (at?.target) at = at.target; return at === audio.destination; };
 
 // A browser without Web Audio: nothing sounds and nothing throws.
 delete globalThis.AudioContext;
 delete globalThis.webkitAudioContext;
 const silent = await import('../src/lib/restTimerSounds.js?without-web-audio');
 silent.primeRestSound();
+silent.syncRestSoundToPage('hidden');
+silent.syncRestSoundToPage('visible');
 assert.equal(silent.playRestSignal('finished', 1), false);
 
 globalThis.AudioContext = FakeAudioContext;
-const { REST_SIGNALS, playRestSignal, primeRestSound } = await import('../src/lib/restTimerSounds.js');
+const { REST_SIGNALS, REST_TONE_PARTIALS, playRestSignal, primeRestSound, syncRestSoundToPage } = await import('../src/lib/restTimerSounds.js');
+// Every tone is a stack of partials, one oscillator each; the first of a stack carries the pitch.
+const PARTIALS = REST_TONE_PARTIALS.length;
+const tonesOf = (audio) => audio.oscillators.filter((_, index) => index % PARTIALS === 0);
 
 // Before the first tap the page has no sound output, and a signal does not try to open one.
 assert.equal(playRestSignal('ending', 'before-tap'), false);
+syncRestSoundToPage('visible');
 assert.equal(contexts.length, 0, 'No audio output is opened without a tap.');
 
 // A tap opens the output once; further taps reuse it.
@@ -45,31 +58,53 @@ primeRestSound();
 assert.equal(contexts.length, 1, 'One output for the whole workout.');
 assert.equal(audio.resumes, 1, 'A running output is left alone.');
 
-// 0:15: one short tone.
+// 0:15: one tone.
 assert.equal(playRestSignal('ending', 1000), true);
-assert.equal(audio.oscillators.length, 1);
-assert.equal(audio.oscillators[0].frequency.value, 880);
+assert.equal(tonesOf(audio).length, 1);
+assert.equal(audio.oscillators.length, PARTIALS);
+assert.equal(audio.oscillators[0].frequency.value, 1760);
 assert.ok(audio.oscillators[0].startedAt >= audio.currentTime, 'A tone never starts in the past.');
 assert.ok(audio.oscillators[0].stoppedAt > audio.oscillators[0].startedAt);
+assert.ok(audio.oscillators.every((oscillator) => reachesSpeakers(oscillator, audio)), 'Every partial is wired to the speakers.');
+// The partials of one tone: the pitch and its multiples, each at its own level, under one fade that opens fully.
+assert.deepEqual(audio.oscillators.map((oscillator) => oscillator.frequency.value), REST_TONE_PARTIALS.map((partial) => 1760 * partial.harmonic));
+assert.deepEqual(audio.oscillators.map((oscillator) => oscillator.target.gain.value), REST_TONE_PARTIALS.map((partial) => partial.level));
+assert.ok(audio.oscillators.every((oscillator) => oscillator.target.target === audio.oscillators[0].target.target), 'The partials of a tone share its fade.');
+assert.equal(audio.oscillators[0].target.target.peak, 1, 'The fade opens fully: the loudness is set by the partial levels alone.');
 
 // 0:00: three rising tones, so the two signals are told apart without looking at the phone.
 assert.equal(playRestSignal('finished', 1000), true);
-const finished = audio.oscillators.slice(1);
+const finished = tonesOf(audio).slice(1);
 assert.equal(finished.length, 3);
-assert.deepEqual(finished.map((oscillator) => oscillator.frequency.value), [880, 1047, 1319]);
+assert.deepEqual(finished.map((oscillator) => oscillator.frequency.value), [1760, 2093, 2637]);
 assert.ok(finished[0].startedAt < finished[1].startedAt && finished[1].startedAt < finished[2].startedAt);
 assert.ok(finished[0].stoppedAt <= finished[1].startedAt && finished[1].stoppedAt <= finished[2].startedAt, 'The tones do not overlap.');
 const signalLength = (tones) => Math.max(...tones.map((tone) => tone.at + tone.length));
 assert.ok(signalLength(REST_SIGNALS.finished) > 2 * signalLength(REST_SIGNALS.ending), 'The end is clearly longer than the warning.');
 assert.ok(signalLength(REST_SIGNALS.finished) < 1, 'Still a signal, not a melody.');
 
+// #159: heard through music. Music carries most of its energy below 1 kHz, and hearing is keenest at 2-4 kHz:
+// every tone sits between the two, lasts long enough to be noticed and plays close to full scale without clipping.
+const allTones = [...REST_SIGNALS.ending, ...REST_SIGNALS.finished];
+assert.ok(allTones.every((tone) => tone.frequency >= 1500 && tone.frequency <= 3200), 'Pitched above the body of the music.');
+assert.ok(allTones.every((tone) => tone.length >= 0.2), 'A tone shorter than 0.2 s needs more level to be noticed.');
+assert.ok(REST_TONE_PARTIALS.length >= 2 && REST_TONE_PARTIALS[0].harmonic === 1, 'A bare sine blends into music like one more note.');
+assert.ok(allTones.every((tone) => REST_TONE_PARTIALS.every((partial) => tone.frequency * partial.harmonic < 8000)), 'No partial is lost on small earphones.');
+let peak = 0;
+for (let step = 0; step < 4096; step += 1) {
+  const angle = (2 * Math.PI * step) / 4096;
+  peak = Math.max(peak, Math.abs(REST_TONE_PARTIALS.reduce((sum, partial) => sum + partial.level * Math.sin(partial.harmonic * angle), 0)));
+}
+assert.ok(peak >= 0.75, `The first version peaked at 0.5 and was lost in music; this one peaks at ${peak.toFixed(2)}.`);
+assert.ok(peak <= 0.85, `Headroom is kept so the tone never clips: peak ${peak.toFixed(2)}.`);
+
 // The same moment of the same rest sounds once, even if the countdown is mounted again.
 assert.equal(playRestSignal('ending', 1000), false);
 assert.equal(playRestSignal('finished', 1000), false);
-assert.equal(audio.oscillators.length, 4);
+assert.equal(tonesOf(audio).length, 4);
 // «+30 сек» moves the end, and the new end has its own signals.
 assert.equal(playRestSignal('ending', 31_000), true);
-assert.equal(audio.oscillators.length, 5);
+assert.equal(tonesOf(audio).length, 5);
 assert.equal(playRestSignal('unknown', 1), false);
 
 // The phone suspended the output (a call, the app in the background). A browser that reopens it at once still plays the signal.
@@ -78,18 +113,45 @@ assert.equal(playRestSignal('finished', 31_000), false, 'Nothing is scheduled on
 assert.equal(audio.resumes, 2);
 await Promise.resolve();
 await Promise.resolve();
-assert.equal(audio.oscillators.length, 8, 'The signal sounds as soon as the output is back.');
+assert.equal(tonesOf(audio).length, 8, 'The signal sounds as soon as the output is back.');
 // A browser that wants a tap first: no signal, no error, and the next tap brings the output back.
 audio.state = 'suspended';
 audio.refuseResume = true;
 assert.equal(playRestSignal('ending', 61_000), false);
 await Promise.resolve();
 await Promise.resolve();
-assert.equal(audio.oscillators.length, 8);
+assert.equal(tonesOf(audio).length, 8);
 audio.refuseResume = false;
 primeRestSound();
 assert.equal(audio.state, 'running');
 assert.equal(playRestSignal('finished', 61_000), true);
+
+// #159: the output follows the page into the background and back. Left to the phone, an iPhone can hand it
+// back silent while it still reports «running» (WebKit bugs 276687 and 291892): a look into the music player
+// between two sets is enough. The page suspends the output itself and resumes it on the return.
+assert.equal(playRestSignal('ending', 71_000), true);
+const caught = audio.oscillators.at(-1);
+assert.ok(reachesSpeakers(caught, audio));
+syncRestSoundToPage('hidden');
+assert.equal(audio.suspends, 1);
+assert.equal(audio.state, 'suspended');
+assert.equal(reachesSpeakers(caught, audio), false, 'A tone caught halfway does not finish out of nowhere after the return.');
+const resumesBeforeReturn = audio.resumes;
+syncRestSoundToPage('visible');
+assert.equal(audio.resumes, resumesBeforeReturn + 1);
+assert.equal(audio.state, 'running');
+assert.equal(playRestSignal('finished', 71_000), true);
+assert.ok(reachesSpeakers(audio.oscillators.at(-1), audio), 'After the return the signals are heard again.');
+assert.equal(contexts.length, 1, 'Still one output for the whole workout.');
+// A browser that wants a tap after the return: no error, and the tap brings the output back as before.
+syncRestSoundToPage('hidden');
+audio.refuseResume = true;
+syncRestSoundToPage('visible');
+await Promise.resolve();
+assert.equal(audio.state, 'suspended');
+audio.refuseResume = false;
+primeRestSound();
+assert.equal(audio.state, 'running');
 
 // When the warning is due: at the moment the display reaches 0:15.
 const T0 = Date.parse('2026-11-29T10:00:00.000Z');
@@ -115,16 +177,24 @@ assert.equal(shouldAlertRestEnding(extendRestTimer(rest, 30, T0 + 400_000), T0 +
 const between = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
 const v3 = fs.readFileSync('src/components/WorkoutSessionScreenV3.jsx', 'utf8').replace(/\r\n/g, '\n');
 const countdown = between(v3, 'function RestCountdown(', 'function RestTimerDock(');
-assert.match(v3, /import \{ playRestSignal, primeRestSound \} from '\.\.\/lib\/restTimerSounds\.js';/);
+assert.match(v3, /import \{ playRestSignal, primeRestSound, syncRestSoundToPage \} from '\.\.\/lib\/restTimerSounds\.js';/);
 assert.match(countdown, /if \(shouldAlertRestEnding\(timer, now\)\) playRestSignal\('ending', timer\.endsAt\);/);
 // The end sound shares the rule of the vibration: not for a rest that ended while the page was suspended.
 assert.match(countdown, /if \(!shouldAlertRestEnd\(timer, now\)\) return;\n\s*playRestSignal\('finished', timer\.endsAt\);\n\s*if \(navigator\.vibrate\) navigator\.vibrate\(\[160, 80, 160\]\);/);
 // Taps on the workout open the sound output; the listeners are removed with the screen.
 const active = between(v3, 'function ActiveWorkout(', 'function CompletedWorkout(');
-assert.match(active, /const gestures = \['click', 'touchend', 'keydown'\];\n\s*gestures\.forEach\(\(name\) => document\.addEventListener\(name, primeRestSound, true\)\);\n\s*return \(\) => gestures\.forEach\(\(name\) => document\.removeEventListener\(name, primeRestSound, true\)\);/);
+assert.match(active, /const gestures = \['click', 'touchend', 'keydown'\];/);
+assert.match(active, /gestures\.forEach\(\(name\) => document\.addEventListener\(name, primeRestSound, true\)\);/);
+assert.match(active, /gestures\.forEach\(\(name\) => document\.removeEventListener\(name, primeRestSound, true\)\);/);
+// The same effect tells the player when the page leaves the screen and comes back (#159).
+assert.match(active, /const followPage = \(\) => syncRestSoundToPage\(document\.visibilityState\);/);
+assert.match(active, /document\.addEventListener\('visibilitychange', followPage\);/);
+assert.match(active, /document\.removeEventListener\('visibilitychange', followPage\);/);
 // Synthesized in the page: no audio file to load, so the signals work offline and add nothing to the bundle.
 const sounds = fs.readFileSync('src/lib/restTimerSounds.js', 'utf8');
 assert.doesNotMatch(sounds, /new Audio\(|\.mp3|\.wav|\.ogg|fetch\(/);
+// #159: on an iPhone an audio element, or any audio session type that ignores the silent switch, stops the
+// music of the other app and does not start it again. Web Audio left alone plays over the music.
 assert.doesNotMatch(sounds, /audioSession/, 'The phone keeps deciding how the signal mixes with music and the silent switch.');
 
 // The stands are silent unless asked: they run on the developer's computer, often several at once,
@@ -145,6 +215,8 @@ globalThis.document = { querySelector: () => ({ textContent: '00:15' }) };
 globalThis.window = { location: { search: '?exercises=3&sets=3' } };
 const quiet = await import('./ui/stand-rest-sounds.js?quiet');
 quiet.primeRestSound();
+quiet.syncRestSoundToPage('hidden');
+assert.equal(audio.state, 'running', 'A silent stand leaves the real output alone.');
 assert.equal(quiet.playRestSignal('ending', 91_000), false);
 assert.equal(quiet.playRestSignal('ending', 91_000), false);
 assert.equal(quiet.playRestSignal('finished', 91_000), false);
@@ -160,7 +232,9 @@ assert.deepEqual(quiet.REST_SIGNALS, REST_SIGNALS);
 globalThis.window = { location: { search: '?exercises=3&sound=1' } };
 const audible = await import('./ui/stand-rest-sounds.js?audible');
 assert.equal(audible.playRestSignal('ending', 121_000), true);
-assert.equal(audio.oscillators.length, oscillatorsBefore + 1);
+assert.equal(audio.oscillators.length, oscillatorsBefore + PARTIALS);
+audible.syncRestSoundToPage('hidden');
+assert.equal(audio.state, 'suspended', 'An audible stand follows the page like the app.');
 assert.equal(window.__restSignals.length, 1);
 assert.match(fs.readFileSync('tests/ui/README.md', 'utf8'), /&sound=1/);
 assert.match(fs.readFileSync('tests/ui/README.md', 'utf8'), /window\.__restSignals/);
