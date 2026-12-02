@@ -13,6 +13,10 @@ export function primeRestSound() {
   if (audible) real.primeRestSound();
 }
 
+export function syncRestSoundToPage(visibilityState) {
+  if (audible) real.syncRestSoundToPage(visibilityState);
+}
+
 export function playRestSignal(kind, key) {
   // The same rule as the real player: one moment of one rest is one signal.
   const repeated = key !== undefined && lastKeys.get(kind) === key;
