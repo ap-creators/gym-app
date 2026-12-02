@@ -414,8 +414,12 @@ export async function updateExerciseNote(sessionExerciseId, note) {
   if (error) throw new Error('Не удалось сохранить заметку.');
 }
 
+// «История» of an exercise: the best set of all its completed workouts and, since issue #160, those
+// workouts themselves, newest first, each with its completed sets. The sets of every completed workout
+// are loaded anyway, to find the best one, so the table of past workouts costs no extra request.
+const noExerciseHistory = () => ({ workouts: [], best: null });
 export async function getExerciseHistorySummary(exerciseKey, currentSessionId = null) {
-  if (!exerciseKey) return { previous: null, best: null };
+  if (!exerciseKey) return noExerciseHistory();
 
   let exerciseQuery = supabase
     .from('workout_session_exercises')
@@ -432,7 +436,7 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
   if (exerciseError) throw new Error('Не удалось загрузить историю упражнения.');
 
   const rows = exerciseRows ?? [];
-  if (rows.length === 0) return { previous: null, best: null };
+  if (rows.length === 0) return noExerciseHistory();
 
   const sessionIds = [...new Set(rows.map((row) => row.workout_session_id))];
   let sessionQuery = supabase
@@ -446,12 +450,12 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
   const { data: sessions, error: sessionsError } = await sessionQuery;
   if (sessionsError) throw new Error('Не удалось загрузить историю упражнения.');
   const completedSessions = sessions ?? [];
-  if (completedSessions.length === 0) return { previous: null, best: null };
+  if (completedSessions.length === 0) return noExerciseHistory();
 
   const completedSessionIds = new Set(completedSessions.map((session) => session.id));
   const completedExerciseRows = rows.filter((row) => completedSessionIds.has(row.workout_session_id));
   const completedExerciseIds = completedExerciseRows.map((row) => row.id);
-  if (completedExerciseIds.length === 0) return { previous: null, best: null };
+  if (completedExerciseIds.length === 0) return noExerciseHistory();
 
   const { data: setRows, error: setsError } = await supabase
     .from('performed_sets')
@@ -463,9 +467,14 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 
   const sets = setRows ?? [];
   const exerciseBySession = new Map(completedExerciseRows.map((row) => [row.workout_session_id, row.id]));
-  const previousSession = completedSessions[0];
-  const previousExerciseId = exerciseBySession.get(previousSession.id);
-  const previousSets = sets.filter((set) => set.workout_session_exercise_id === previousExerciseId).map(mapSet);
+  const workouts = completedSessions.map((session) => {
+    const sessionExerciseId = exerciseBySession.get(session.id);
+    return {
+      id: session.id,
+      date: session.ended_at ?? session.started_at,
+      sets: sets.filter((set) => set.workout_session_exercise_id === sessionExerciseId).map(mapSet),
+    };
+  });
 
   let best = null;
   for (const row of sets) {
@@ -485,14 +494,11 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
     }
   }
 
-  return {
-    previous: { date: previousSession.ended_at ?? previousSession.started_at, sets: previousSets },
-    best,
-  };
+  return { workouts, best };
 }
 
 // Issue #100: for every exercise of the open workout at once, the completed sets of its latest
-// completed workout (the one «История» calls «Предыдущий результат»). Three requests in all,
+// completed workout (the top row of the «История» table). Three requests in all,
 // however many exercises the workout has. Only the most recent completed workouts are searched,
 // so an exercise last done long ago gets no hints. Resolves to Map(exercise key → sets).
 const PREVIOUS_WORKOUTS_SEARCHED = 40;

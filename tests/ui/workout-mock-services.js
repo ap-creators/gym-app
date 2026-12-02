@@ -157,15 +157,38 @@ export async function reorderPerformedSets(_, orderedSetIds) {
 export async function deletePerformedSet() { await pause(); }
 export async function deleteSessionExercise() { await pause(); }
 export async function updateExerciseNote() { await pause(); }
-// With `previous=1` «История» shows the workout the grey values come from, done a week ago (#123).
+// With `previous=1` «История» has the workout the grey values come from, done a week ago (#123), and
+// the workouts before it (#160): eleven by default, a week apart and each a little lighter, every
+// third one a set shorter, the oldest from last year. `earlier=N` sets their number (`earlier=0`
+// leaves one row), `historysets=N` the number of working sets in each (three by default).
+const earlierCount = params.has('earlier') ? Math.max(0, Number(params.get('earlier')) || 0) : 11;
+const historySets = Math.max(1, Number(params.get('historysets')) || 3);
 export async function getExerciseHistorySummary(exerciseKey) {
   await pause();
-  if (!withPrevious) return { best: null, previous: null };
-  const sets = previousSetsOf(Number(String(exerciseKey).replace('catalog-', '')));
-  const date = new Date(Date.now() - 7 * 86400000).toISOString();
+  if (!withPrevious) return { best: null, workouts: [] };
+  const lastTime = previousSetsOf(Number(String(exerciseKey).replace('catalog-', '')));
+  // Longer workouts repeat the last working set a little lighter each time.
+  const sets = Array.from({ length: historySets + 1 }, (_, index) => {
+    const source = lastTime[Math.min(index, lastTime.length - 1)];
+    const extra = Math.max(0, index - lastTime.length + 1);
+    return extra === 0 ? source : { ...source, id: `${source.id}-more-${extra}`, setNumber: index + 1, reps: source.reps === '' ? '' : String(Math.max(1, Number(source.reps) - extra)), resultV2: source.resultV2 ? { ...source.resultV2, reps: Math.max(1, source.resultV2.reps - extra) } : null };
+  });
+  const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
+  const date = daysAgo(7);
   const score = (set) => Number(set.weight) * (1 + Number(set.reps) / 30);
   const top = sets.filter((set) => !set.resultV2 && set.setType === 'working').sort((a, b) => score(b) - score(a))[0];
-  return { best: top ? { set: top, date } : null, previous: { date, sets } };
+  const lighter = (weight, step) => Math.max(Number(weight) > 0 ? 2.5 : 0, Number(weight) - 2.5 * Math.ceil((step + 1) / 2));
+  const earlier = Array.from({ length: earlierCount }, (_, step) => ({
+    id: `earlier-${step}`,
+    date: daysAgo(step === earlierCount - 1 && step > 0 ? 400 : 14 + step * 7),
+    sets: sets.slice(0, step % 3 === 2 ? sets.length - 1 : sets.length).map((set) => ({
+      ...set,
+      id: `${set.id}-earlier-${step}`,
+      weight: set.weight === '' ? '' : String(lighter(set.weight, step)),
+      resultV2: set.resultV2 ? { ...set.resultV2, weight: lighter(set.resultV2.weight, step) } : null,
+    })),
+  }));
+  return { best: top ? { set: top, date } : null, workouts: [{ id: 'previous', date, sets }, ...earlier] };
 }
 // Last time: a warm-up and three working sets of every exercise, so the 4th working set and later get no hint.
 function previousSetsOf(index) {

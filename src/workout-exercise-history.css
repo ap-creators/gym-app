@@ -1,0 +1,170 @@
+/* Issue #160: «История» of an exercise is one table that fits the sheet without scrolling.
+   A row is a completed workout, newest first; a column is a working set; a cell is the weight over
+   the reps. A value that grew since the workout before is green with an arrow, so progress is read
+   down a column. «Лучший подход» is one line here, to leave the height to the table, and a pager
+   under the table turns to older workouts. The screen takes rows away until the sheet stops
+   scrolling, so the rows have one fixed height.
+   Spacing and type scale tokens, and theme tokens for every colour, so the sheet follows the dark theme. */
+
+/* Growth: green mixed into --ink, so it is dark on the light theme and light on the dark one. */
+:root {
+  --workout-progress: color-mix(in srgb, #2e9e57 75%, var(--ink));
+}
+
+/* A long name takes two lines at most, or it would push the table out of the sheet. */
+.history-modal .workout-modal-head h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.history-modal .history-best-card {
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.history-modal .history-best-card span {
+  flex: 0 0 auto;
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+.history-modal .history-best-card strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* What the numbers are, once: the cells carry no unit. */
+.history-caption {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+}
+
+.history-log {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.history-log-row {
+  min-height: 42px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 70px repeat(var(--history-sets, 3), minmax(0, 1fr));
+  column-gap: 2px;
+  align-items: center;
+}
+.history-log-row:last-child { border-bottom: 0; }
+.history-log-row > span {
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  white-space: nowrap;
+}
+.history-log-row.head {
+  min-height: 28px;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.history-log-date {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+/* The top row is the previous workout. */
+.history-log-row.latest .history-log-date {
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+.history-log-row small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+}
+.history-log-date small {
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+.history-log-row strong {
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-bold);
+}
+.history-log-row .grew strong { color: var(--workout-progress); }
+.history-log-row strong i {
+  margin-left: 3px;
+  font-style: normal;
+}
+
+/* Five sets and more: smaller type; from six the date column narrows and green alone marks growth. */
+.history-log[data-density] .history-log-row strong {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+.history-log[data-density] .history-log-row small {
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+.history-log[data-density='tight'] .history-log-row,
+.history-log[data-density='packed'] .history-log-row {
+  padding: 0 var(--space-2);
+  grid-template-columns: 54px repeat(var(--history-sets, 6), minmax(0, 1fr));
+}
+.history-log[data-density='tight'] .history-log-row strong i,
+.history-log[data-density='packed'] .history-log-row strong i { display: none; }
+.history-log[data-density='packed'] .history-log-row strong { font-size: 11px; }
+
+/* Older and newer workouts. The sheet is anchored to the bottom, so the buttons stay under the thumb. */
+.history-pager {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.history-pager button {
+  min-width: 96px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.history-pager button:disabled {
+  color: color-mix(in srgb, var(--muted) 45%, var(--surface-2));
+  cursor: default;
+}
+.history-pager span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

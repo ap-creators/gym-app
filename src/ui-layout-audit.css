@@ -310,7 +310,6 @@ svg {
 
 .statistics-period-label span,
 .completed-result-date,
-.history-date,
 .policy-date {
   min-width: 0;
   max-width: 100%;
@@ -320,7 +319,6 @@ svg {
 
 .completed-result-card-top,
 .completed-result-meta,
-.history-table,
 .workout-date-move-options,
 .workout-date-move-options > button {
   min-width: 0;

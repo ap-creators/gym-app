@@ -83,6 +83,8 @@ assert.equal(formatResultV2(dumbbells), '10.206 кг / снаряд · 12 пов
 assert.equal(formatResultV2(dumbbells, 'lb'), '22.5 lbs / снаряд · 12 повт.');
 assert.equal(formatResultV2({ assistance_weight: 20, reps: 8 }, 'lb'), 'помощь 44.09 lbs · 8 повт.');
 assert.equal(formatResultV2({ assistance_weight: 20, reps: 8 }, 'kg'), 'помощь 20 кг · 8 повт.');
-assert.match(screen, /formatResultV2\(set\.resultV2, shownUnit\)/);
+// «История» is a table of bare numbers (#160): a results v2 weight is shown there in the unit of its workout too.
+assert.match(readFileSync('src/lib/exerciseHistoryTable.js', 'utf8'), /const shown = \(value\) => \(unit === 'lb' \? toDisplayWeight\(value, unit\) : String\(value\)\);/);
+assert.match(screen, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);/);
 
 console.log('weight unit labels: ok');

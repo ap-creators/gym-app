@@ -7,7 +7,6 @@ import { WorkoutExerciseAdder } from './WorkoutExerciseAdder.jsx';
 import { WorkoutStartChoice } from './WorkoutStartChoice.jsx';
 import {assertResultsSaved,flushPendingSetEdits,onUnsavedSetsMessageChange,registerSetFlusher} from '../lib/resultDraftGuard.js';
 import {clearSetDraft,readSetDraft,writeSetDraft} from '../lib/setDraftJournal.js';
-import { formatResultV2 } from '../lib/exerciseResultsV2.js';
 import { fromDisplayWeight, pastUnitPeriodsAfterSwitch, pastWeightUnit, toDisplayWeight, weightUnitLabel, withUnitIfOther } from '../lib/weightUnits.js';
 import { completedWorkoutExerciseRows, workingTonnage } from '../lib/completedWorkoutTonnage.js';
 import { ExerciseDetailsContent } from './ExerciseDetailsContent.jsx';
@@ -39,6 +38,8 @@ import '../workout-set-order.css';
 import '../workout-previous-hints.css';
 import '../workout-unit-question.css';
 import '../workout-past-notes.css';
+import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage } from '../lib/exerciseHistoryTable.js';
+import '../workout-exercise-history.css';
 import '../workout-unsaved-set.css';
 import '../workout-execution-settings.css';
 import { matchPreviousSets, previousLegacyValues } from '../lib/previousWorkoutHints.js';
@@ -143,11 +144,56 @@ function PastNotesModal({ exerciseName, notes, onClose }) {
   return <div className="workout-modal-shell" role="dialog" aria-modal="true"><button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={onClose} /><section className="workout-modal-card past-notes-modal"><div className="workout-modal-head"><div><span>Прошлые заметки</span><h3>{exerciseName}</h3></div><button type="button" onClick={onClose}>×</button></div>{notes.length === 0 ? <p className="history-empty">В прошлых тренировках заметок к этому упражнению нет.</p> : <ul className="past-notes-list">{notes.map((item) => <li key={item.id}><span>{formatHistoryDate(item.date)}</span><p>{item.note}</p></li>)}</ul>}</section></div>;
 }
 
+// Issue #160: «История» is one table that never scrolls. It starts with this many workouts and gives up
+// its oldest row while the sheet would have to scroll, down to the minimum.
+const HISTORY_ROWS_MAX = 8;
+const HISTORY_ROWS_MIN = 3;
+// Up to four sets a workout the cells are roomy; a longer one gets smaller type, then loses the arrows.
+const historyDensity = (columns) => (columns <= 4 ? undefined : columns === 5 ? 'dense' : columns <= 7 ? 'tight' : 'packed');
+
 function HistoryModal({ data, exerciseName, unit, pastUnits, onClose }) {
-  let working = 0; let warmup = 0;
-  // Issue #123: a past set is shown in the unit kept for its workout, which every weight here names.
+  const cardRef = useRef(null);
+  const [size, setSize] = useState(HISTORY_ROWS_MAX);
+  const [offset, setOffset] = useState(0);
+  // Issue #123: a past workout is shown in the unit kept for it; its row names a unit that is not the current one.
   const unitAt = (doneAt) => pastWeightUnit(pastUnits, doneAt, unit);
-  return <div className="workout-modal-shell" role="dialog" aria-modal="true"><button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={onClose} /><section className="workout-modal-card history-modal"><div className="workout-modal-head"><div><span>История упражнения</span><h3>{exerciseName}</h3></div><button type="button" onClick={onClose}>×</button></div>{data?.best && <div className="history-best-card"><span>Лучший подход</span><strong>{formatWeight(data.best.set.weight, unitAt(data.best.set.completedAt ?? data.best.date))} × {data.best.set.reps}</strong><small>{formatHistoryDate(data.best.date)}</small></div>}<div className="history-section-title">Предыдущий результат</div>{!data?.previous ? <p className="history-empty">Это упражнение ещё не выполнялось в завершённой тренировке.</p> : <><div className="history-date">{formatHistoryDate(data.previous.date)}</div><div className="history-table"><div className="history-row head"><span>Подход</span><span>Вес</span><span>Повторы</span></div>{data.previous.sets.map((set) => { const label = set.setType === 'warmup' ? `Р${++warmup}` : String(++working); const shownUnit = unitAt(set.completedAt ?? data.previous.date); return <div className="history-row" key={set.id}><span className={set.setType === 'warmup' ? 'history-warmup-label' : ''}>{label}</span><strong>{set.resultV2 ? formatResultV2(set.resultV2, shownUnit) : formatWeight(set.weight, shownUnit)}</strong><strong>{set.resultV2 ? '' : set.reps || '—'}</strong></div>; })}</div></>}</section></div>;
+  const rows = buildHistoryRows(data?.workouts, unitAt);
+  const page = historyPage(rows, offset, size);
+  // The sheet is as high as the screen allows (78dvh). The shell covers the screen, so when its
+  // height changes (a browser bar hides, the window is resized) the table is fitted anew.
+  const shellRef = useRef(null);
+  const [viewport, setViewport] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => { setSize(HISTORY_ROWS_MAX); setViewport(entry.contentRect.height); });
+    observer.observe(shellRef.current);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card && size > HISTORY_ROWS_MIN && card.scrollHeight > card.clientHeight + 1) setSize(size - 1);
+  }, [size, viewport]);
+  return <div ref={shellRef} className="workout-modal-shell" role="dialog" aria-modal="true">
+    <button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={onClose} />
+    <section ref={cardRef} className="workout-modal-card history-modal">
+      <div className="workout-modal-head"><div><span>История упражнения</span><h3>{exerciseName}</h3></div><button type="button" onClick={onClose}>×</button></div>
+      {data?.best && <div className="history-best-card"><span>Лучший подход</span><strong>{formatWeight(data.best.set.weight, unitAt(data.best.set.completedAt ?? data.best.date))} × {data.best.set.reps} · {formatHistoryDay(data.best.date)}</strong></div>}
+      {rows.length === 0 ? <p className="history-empty">Это упражнение ещё не выполнялось в завершённой тренировке.</p> : <>
+        <div className="history-caption">{historyCaption(page.rows, unit)}</div>
+        <div className="history-log" data-density={historyDensity(page.columns)} style={{ '--history-sets': page.columns }}>
+          <div className="history-log-row head"><span>Дата</span>{Array.from({ length: page.columns }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
+          {page.rows.map((row) => <div className={`history-log-row${row.id === rows[0].id ? ' latest' : ''}`} key={row.id}>
+            <span className="history-log-date">{formatHistoryShortDate(row.date)}{row.unit !== unit && <small>{weightUnitLabel(row.unit)}</small>}</span>
+            {row.cells.map((cell) => <span className={cell.grew ? 'grew' : undefined} key={cell.id}><strong>{cell.value}{cell.grew && <i aria-label="больше, чем в прошлый раз">↑</i>}</strong><small>{cell.detail}</small></span>)}
+          </div>)}
+        </div>
+        {rows.length > size && <div className="history-pager">
+          <button type="button" disabled={!page.hasOlder} onClick={() => setOffset(page.offset + size)}>‹ Раньше</button>
+          <span>{formatHistoryShortDate(page.rows.at(-1).date)} – {formatHistoryShortDate(page.rows[0].date)}</span>
+          <button type="button" disabled={!page.hasNewer} onClick={() => setOffset(Math.max(0, page.offset - size))}>Позже ›</button>
+        </div>}
+      </>}
+    </section>
+  </div>;
 }
 
 // Issue #123: the unit of an exercise changes only after this question is answered. «Да» shows past

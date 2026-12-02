@@ -8,7 +8,8 @@ const settings = read('src/settings-screen.css');
 const darkTokens = settings.match(/html\[data-theme='dark'\],html\[data-theme='dark'\] body\{([^}]*)\}/)?.[1] ?? '';
 const flipped = [...darkTokens.matchAll(/(--[a-z0-9-]+):/g)].map((match) => match[1]);
 for (const token of ['--bg', '--surface', '--surface-2', '--ink', '--muted', '--line']) assert.ok(flipped.includes(token), `dark theme defines ${token}`);
-const allowedTokens = new Set([...flipped, '--workout-danger', '--workout-rest-ending']);
+// --workout-progress (#160) is green mixed into --ink, like --workout-danger.
+const allowedTokens = new Set([...flipped, '--workout-danger', '--workout-rest-ending', '--workout-progress']);
 
 const files = [
   'src/workout-session.css',
@@ -16,6 +17,7 @@ const files = [
   'src/workout-session-active-v2.css',
   'src/workout-session-active-v3.css',
   'src/workout-exercise-info-media.css',
+  'src/workout-exercise-history.css',
 ];
 const rules = files.flatMap((file) => [...read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(([, selector, body]) => ({ file, selector: selector.trim().replace(/\s+/g, ' '), body })));
