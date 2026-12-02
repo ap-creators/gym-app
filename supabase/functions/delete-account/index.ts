@@ -3,6 +3,18 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const USER_STORAGE_BUCKETS = ["account-avatars", "exercise-videos", "program-covers"];
 
+// The app calls this function from the browser, so every response needs the CORS headers,
+// errors included: without them the browser hides the answer behind "Failed to fetch".
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
 async function collectFiles(admin: ReturnType<typeof createClient>, bucket: string, prefix: string): Promise<string[]> {
   const files: string[] = [];
   let offset = 0;
@@ -35,44 +47,46 @@ async function removeUserStorage(admin: ReturnType<typeof createClient>, userId:
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  // The preflight carries no token and must never reach the deletion below.
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Unauthorized" }, 401);
   }
 
   let body: { confirm?: boolean } = {};
   try { body = await req.json(); } catch { body = {}; }
   if (body.confirm !== true) {
-    return new Response(JSON.stringify({ error: "Deletion confirmation required" }), { status: 400, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Deletion confirmation required" }, 400);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
-    return new Response(JSON.stringify({ error: "Server is not configured" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Server is not configured" }, 500);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const token = authHeader.slice(7);
   const { data: { user }, error: userError } = await admin.auth.getUser(token);
   if (userError || !user) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Unauthorized" }, 401);
   }
 
   try {
     await removeUserStorage(admin, user.id);
   } catch (storageError) {
     console.error("Unable to delete account storage", storageError);
-    return new Response(JSON.stringify({ error: "Unable to delete account storage" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Unable to delete account storage" }, 500);
   }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
   if (deleteError) {
     console.error("Unable to delete auth user", deleteError);
-    return new Response(JSON.stringify({ error: "Unable to delete account" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return json({ error: "Unable to delete account" }, 500);
   }
 
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  return json({ ok: true });
 });
