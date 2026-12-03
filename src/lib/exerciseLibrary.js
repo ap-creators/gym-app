@@ -311,6 +311,28 @@ async function loadRebuiltBaseRows() {
   }
 }
 
+// Hidden search aliases are stored separately from visible muscle/equipment tags.
+// Fetch only aliases for exercises available to the current browser session.
+async function loadExerciseSearchAliases(exerciseIds) {
+  const aliasesById = new Map();
+  const ids = [...new Set((exerciseIds || []).filter(Boolean))];
+  for (let offset = 0; offset < ids.length; offset += 80) {
+    const { data, error } = await supabase.from('exercise_aliases')
+      .select('exercise_id,alias').in('exercise_id', ids.slice(offset, offset + 80));
+    if (error) {
+      console.warn('Не удалось загрузить поисковые названия упражнений.', error);
+      return new Map();
+    }
+    for (const item of data || []) {
+      if (!item.exercise_id || !item.alias) continue;
+      const entries = aliasesById.get(item.exercise_id) || [];
+      if (!entries.some(entry => entry.alias === item.alias)) entries.push({ alias: item.alias });
+      aliasesById.set(item.exercise_id, entries);
+    }
+  }
+  return aliasesById;
+}
+
 export async function listExerciseLibrary({ includeLegacy = false } = {}) {
   // Keep the argument for existing callers; browsing the complete historical
   // database is no longer an option after the deliberate base reset.
@@ -336,9 +358,14 @@ export async function listExerciseLibrary({ includeLegacy = false } = {}) {
     if (isRebuiltSharedExercise(row) || !byId.has(row.id)) byId.set(row.id, row);
   }
   const rows = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  const all = await mapExercises(rows.map(row =>
-    row.owner_id === user.id ? { ...row, ...photoFields.get(row.id) } : row
-  ), user.id);
+  const searchAliases = await loadExerciseSearchAliases(rows.map(row => row.id));
+  const all = await mapExercises(rows.map(row => {
+    const exercise = row.owner_id === user.id ? { ...row, ...photoFields.get(row.id) } : row;
+    return {
+      ...exercise,
+      aliases: [...(Array.isArray(exercise.aliases) ? exercise.aliases : []), ...(searchAliases.get(row.id) || [])],
+    };
+  }), user.id);
   const availableById = new Map(all.map(row => [row.id, row]));
   // Recent exercises must not resurrect retired or legacy-only system cards.
   const recent = (recentResult.data || []).map(item => availableById.get(item.exercise_id)).filter(Boolean);
