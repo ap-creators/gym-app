@@ -3,6 +3,8 @@ import { ExercisePhotoGallery } from './ExercisePhotoGallery.jsx';
 import ExerciseTechnique from './ExerciseTechnique.jsx';
 import { exerciseMuscleTags } from '../lib/exerciseLibrary.js';
 import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText, isRebuiltTechniqueExercise, variationPresentation } from '../lib/exerciseVariationSelection.js';
+import { exerciseAnimationUrl } from '../lib/exerciseAnimations.js';
+import { useAppTheme } from '../lib/useAppTheme.js';
 import '../training-exercise-browser.css';
 
 function isDirectVideo(url) {
@@ -56,7 +58,10 @@ export function ExerciseDetailsContent({ exercise }) {
   const variation = variationPresentation(exercise, selection);
   const photos = exercise.resolvedPhotoUrls?.length ? exercise.resolvedPhotoUrls
     : exercise.resolvedPhotoUrl ? [exercise.resolvedPhotoUrl] : [];
-  const video = variation.video;
+  const theme = useAppTheme();
+  // An uploaded video comes first; without one, the generated animation of the chosen variation (#116).
+  const animation = variation.video ? null : exerciseAnimationUrl(exercise, variation.selection, theme);
+  const video = variation.video || animation;
   const animatedImage = /\.(gif|webp)(?:$|[?#])/i.test(String(video || ''));
 
   return <>
@@ -95,7 +100,8 @@ export function ExerciseDetailsContent({ exercise }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2" /><path d="m16 10 5-3v10l5-3" /></svg>
             <span>{variation.missingVideo ? 'Видео выбранной вариации пока не добавлено' : 'Видео пока нет'}</span>
           </div>
-        : animatedImage ? <img key={video} src={video} alt={'Демонстрация упражнения ' + exercise.name} loading="lazy" />
+        : animatedImage ? <img key={video} src={video} className={animation ? 'is-generated' : undefined}
+            alt={'Демонстрация упражнения ' + exercise.name} loading="lazy" />
         : isDirectVideo(video) ? <video key={video} controls playsInline preload="metadata" src={video} />
         : <a key={video} href={video} target="_blank" rel="noreferrer">Открыть видео упражнения</a>}
     </div>
