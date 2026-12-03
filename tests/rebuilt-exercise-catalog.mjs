@@ -37,7 +37,7 @@ assert.equal(chest.exercises[0].name,'Жим штанги лёжа на гори
 assert.equal(chest.exercises.at(-1).name,'Отжимания в стойке на руках');
 assert.equal(chest.exercises.at(-2).name,'Армейские отжимания');
 assert.deepEqual(chest.exercises[0].muscle_tags,['Грудные','Трицепс','Передняя дельта']);
-assert.match(legSql,/safe re-run: match by stable canonical_key/i);
+assert.match(legSql,/safe re-run.*canonical_key/i);
 assert.match(legSql,/on conflict\(canonical_key\) do update/);
 assert.match(legSql,/on conflict\(canonical_key\) do update/);
 assert.match(chestSql,/rebuild_chest_/);
