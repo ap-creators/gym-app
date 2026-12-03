@@ -1,0 +1,70 @@
+# Technique animations of the legs exercises (#116)
+
+Makes the animations of `public/assets/exercise-animations/`: every exercise of the sheet
+«Упражнения (Ноги)» (`data/exercise-catalog/rebuilt-legs-from-sheet.json`), every combination of
+its variation options, in the light and in the dark theme: 406 variations, 812 WebP files.
+
+There are two stages.
+
+1. **The generator** (this folder, Python 3 with Pillow and numpy) describes every movement: where the
+   pelvis, the feet and the hands are at each moment of the loop, and the equipment around the figure.
+2. **The Blender stage** (`blender/`) puts those poses on a rigged model of an athlete, renders the frames
+   and composes the two files of every variation.
+
+The model of the athlete (a `.blend` file) and Blender itself are **not in the repository**: the files in
+`public/assets/exercise-animations/` are the result. The scripts are kept so that a movement can be
+changed and drawn again by whoever has the model.
+
+## Running
+
+```
+python build.py --manifest ../../src/lib/exerciseAnimationManifest.js      # the axes and options the app matches files by
+
+python blender/export_scene.py . <work>/combos/ 0 all                      # the poses of every variation, one JSON each, and jobs.json
+python blender/scan_reach.py <work>/combos                                 # the four checks of the poses: all must find nothing
+python blender/scan_floor.py <work>/combos
+python blender/scan_inside.py 0.03 <work>/combos
+python blender/scan_miss.py 0.03 <work>/combos
+
+ANIMATION_WORK=<work> BLENDER=<blender> ATHLETE_MODEL=<athlete.blend> python blender/run_all.py 4
+```
+
+`run_all.py` draws every variation whose two files are not yet in `public/assets/exercise-animations/`
+(or in `ANIMATION_OUT`), about 50 variations an hour on a laptop with four workers. A stopped run goes on
+from where it was. To draw some variations again: `python blender/redo.py <stems, comma separated> [folder with new poses]`,
+then `run_all.py`. `diff_combos.py <old folder> <new folder>` lists the variations a change of the generator has touched.
+
+A file name is `<sheet row>-<option indexes>-<theme>.webp`: `66-3-1-dark.webp` is the exercise of row 66 of the
+sheet, the fourth option of its first axis, the second of its second.
+
+## The files
+
+- `catalog.py` — which movement plays for each row of the sheet.
+- `legs_*.py`, `kit.py` — the movements and the equipment. `rig.py` solves the knees and elbows of the
+  generator's own figure.
+- `build.py` — the manifest for the app, and quick previews of the poses (`--sheet`).
+- `render3d.py`, `body_mesh.py`, `head_mesh.py`, `human_mesh.py`, `muscle_map.py`, `render.py` — the generator's own
+  small renderer, used for the previews only. The shapes of the equipment that `blender/export_scene.py` writes out
+  come from `render3d.py`.
+- `blender/export_scene.py` — the loops as JSON: the pose of the figure in every frame and every piece of equipment.
+- `blender/battery.py` — runs inside Blender: puts the model into the poses (legs, arms, grips, what the hands and
+  the body touch), builds the equipment, renders the frames.
+- `blender/compose.py` — the frames over the card colour of each theme (`--surface` of the app: `#ffffff` / `#1b1c19`),
+  written as animated WebP.
+- `blender/run_all.py`, `blender/redo.py` — the run over all variations.
+- `blender/scan_*.py`, `blender/diff_combos.py` — the checks of the poses before anything is drawn.
+
+## The previews of the generator
+
+`python build.py --sheet preview.png --rows 2 7 53 --theme light` draws three frames of each of those rows with the
+generator's own renderer. Its figure is built from two anatomy models, which are not in the repository either
+(about 80 MB of arrays); they are needed for these previews only: the files the app shows are rendered in Blender from the model of the athlete.
+
+| Model | Used for | Licence | Folder |
+| --- | --- | --- | --- |
+| ICT Face Model Light, USC Institute for Creative Technologies (github.com/ICT-VGL/ICT-FaceKit) | head and neck | MIT | `head-model/` or `HEAD_MESH_DIR` |
+| BodyParts3D 3.0, The Database Center for Life Science (lifesciencedb.jp/bp3d) | muscles and bones of the body | CC BY-SA 2.1 Japan | `body-model/` or `BODY_MESH_DIR` |
+
+- Head: `python -I models/convert_head.py <folder with the OBJ files of the model> head-model`.
+- Body: `python -I models/select_body_parts.py <BodyParts3D 3.0 folder> models/body-parts.tsv` (already
+  done: the list is kept), then `python -I models/convert_body.py <stl folder> models/body-parts.tsv body-model`.

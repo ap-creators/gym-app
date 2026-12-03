@@ -256,6 +256,8 @@ body:has(.training-exercise-page) .app-bottom-nav {
   max-height: 350px;
   object-fit: contain;
 }
+/* A generated animation (#116) is 4:3 and drawn on the card colour of the theme: its place is kept before the file loads. */
+.training-exercise-detail-video img.is-generated { aspect-ratio: 4 / 3; }
 .training-exercise-detail-video.is-empty {
   border: 1px dashed var(--line);
   background: transparent;

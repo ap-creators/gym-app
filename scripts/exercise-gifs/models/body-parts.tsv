@@ -1,0 +1,570 @@
+BP24	bone	left costal cartilage	947184
+BP28	bone	right costal cartilage	957884
+BP44	muscle	humeral head of left extensor carpi ulnaris	1585084
+BP45	muscle	humeral head of right extensor carpi ulnaris	1582284
+BP46	muscle	ulnar head of left extensor carpi ulnaris	871284
+BP47	muscle	ulnar head of right extensor carpi ulnaris	860484
+FMA10014	bone	ninth thoracic vertebra	564384
+FMA10037	bone	tenth thoracic vertebra	596484
+FMA10059	bone	eleventh thoracic vertebra	282684
+FMA10081	bone	twelfth thoracic vertebra	301984
+FMA10458	bone	intervertebral disk of first thoracic vertebra	214084
+FMA11336	muscle	linea alba	475884
+FMA12519	bone	atlas	308684
+FMA12520	bone	axis	343584
+FMA12521	bone	third cervical vertebra	263984
+FMA12522	bone	fourth cervical vertebra	211284
+FMA12523	bone	fifth cervical vertebra	237784
+FMA12524	bone	sixth cervical vertebra	317584
+FMA12525	bone	seventh cervical vertebra	261184
+FMA13072	bone	first lumbar vertebra	647384
+FMA13073	bone	second lumbar vertebra	347384
+FMA13074	bone	third lumbar vertebra	737584
+FMA13075	bone	fourth lumbar vertebra	771384
+FMA13076	bone	fifth lumbar vertebra	864184
+FMA13295	muscle	diaphragm	10533384
+FMA13322	bone	right clavicle	255684
+FMA13323	bone	left clavicle	257084
+FMA13336	muscle	right external oblique	27464784
+FMA13337	muscle	left external oblique	27318584
+FMA13346	muscle	right sternohyoid	697384
+FMA13347	muscle	left sternohyoid	688284
+FMA13348	muscle	right omohyoid	1354884
+FMA13349	muscle	left omohyoid	1348084
+FMA13350	muscle	right sternothyroid	555284
+FMA13351	muscle	left sternothyroid	545984
+FMA13352	muscle	right thyrohyoid	364484
+FMA13353	muscle	left thyrohyoid	362284
+FMA13358	muscle	right latissimus dorsi	11398984
+FMA13359	muscle	left latissimus dorsi	11369584
+FMA13375	muscle	right pectoralis minor	2268084
+FMA13376	muscle	left pectoralis minor	2239984
+FMA13377	muscle	right rectus abdominis	9560384
+FMA13378	muscle	left rectus abdominis	9443184
+FMA13381	muscle	right rhomboid major	2412784
+FMA13382	muscle	left rhomboid major	2419984
+FMA13383	muscle	right rhomboid minor	754684
+FMA13384	muscle	left rhomboid minor	753184
+FMA13388	muscle	right scalenus posterior	667484
+FMA13389	muscle	left scalenus posterior	658784
+FMA13390	muscle	right scalenus medius	1061984
+FMA13391	muscle	left scalenus medius	1060184
+FMA13392	muscle	right scalenus anterior	699284
+FMA13393	muscle	left scalenus anterior	685084
+FMA13395	bone	right scapula	5662884
+FMA13396	bone	left scapula	6090884
+FMA13398	muscle	right serratus anterior	12432084
+FMA13399	muscle	left serratus anterior	12411784
+FMA13403	muscle	right serratus posterior superior	2946984
+FMA13404	muscle	left serratus posterior superior	2915484
+FMA13405	muscle	right serratus posterior inferior	4516884
+FMA13406	muscle	left serratus posterior inferior	4500784
+FMA13408	muscle	right sternocleidomastoid	2565784
+FMA13409	muscle	left sternocleidomastoid	2514584
+FMA13411	muscle	left subclavius	407784
+FMA13412	muscle	right subclavius	407784
+FMA13414	muscle	right subscapularis	1531084
+FMA13415	muscle	left subscapularis	1533584
+FMA13495	bone	intervertebral disk of second thoracic vertebra	248584
+FMA13500	bone	intervertebral disk of third thoracic vertebra	258784
+FMA13501	bone	intervertebral disk of fourth thoracic vertebra	315484
+FMA13502	bone	intervertebral disk of fifth thoracic vertebra	366884
+FMA13503	bone	intervertebral disk of sixth thoracic vertebra	452984
+FMA13504	bone	intervertebral disk of seventh thoracic vertebra	519384
+FMA13505	bone	intervertebral disk of eighth thoracic vertebra	510184
+FMA13506	bone	intervertebral disk of ninth thoracic vertebra	252084
+FMA13507	bone	intervertebral disk of tenth thoracic vertebra	576784
+FMA13508	bone	intervertebral disk of eleventh thoracic vertebra	714084
+FMA13509	bone	intervertebral disk of twelfth thoracic vertebra	726984
+FMA13892	muscle	right internal oblique	13320684
+FMA13893	muscle	left internal oblique	13209184
+FMA13896	bone	intervertebral disk of third cervical vertebra	151684
+FMA13897	bone	intervertebral disk of fourth cervical vertebra	175884
+FMA13898	bone	intervertebral disk of fifth cervical vertebra	172284
+FMA13899	bone	intervertebral disk of sixth cervical vertebra	161984
+FMA13900	bone	intervertebral disk of seventh cervical vertebra	195684
+FMA16033	bone	intervertebral disk of first lumbar vertebra	707684
+FMA16034	bone	intervertebral disk of second lumbar vertebra	680184
+FMA16035	bone	intervertebral disk of third lumbar vertebra	713584
+FMA16036	bone	intervertebral disk of fourth lumbar vertebra	724584
+FMA16037	bone	intervertebral disk of fifth lumbar vertebra	808984
+FMA16202	bone	sacrum	2220884
+FMA16586	bone	right hip bone	485884
+FMA16587	bone	left hip bone	473584
+FMA21930	muscle	external anal sphincter	183484
+FMA21964	muscle	right inguinal ligament	603484
+FMA21965	muscle	left inguinal ligament	585284
+FMA22322	muscle	right iliacus	2220184
+FMA22323	muscle	left iliacus	2215384
+FMA22324	muscle	right obturator internus	1888584
+FMA22325	muscle	left obturator internus	1771284
+FMA22326	muscle	right obturator externus	588084
+FMA22327	muscle	left obturator externus	578184
+FMA22328	muscle	right gluteus maximus	1711384
+FMA22329	muscle	left gluteus maximus	1650484
+FMA22330	muscle	right gluteus medius	2590984
+FMA22331	muscle	left gluteus medius	2531584
+FMA22332	muscle	right gluteus minimus	3155584
+FMA22333	muscle	left gluteus minimus	3134384
+FMA22334	muscle	right gemellus superior	225684
+FMA22335	muscle	left gemellus superior	215384
+FMA22336	muscle	right gemellus inferior	488984
+FMA22337	muscle	left gemellus inferior	471284
+FMA22338	muscle	right quadratus femoris	838584
+FMA22339	muscle	left quadratus femoris	838084
+FMA22340	muscle	right piriformis	755084
+FMA22341	muscle	left piriformis	712484
+FMA22342	muscle	right psoas major	2830784
+FMA22343	muscle	left psoas major	2788384
+FMA22344	muscle	right transversus abdominis	15663584
+FMA22345	muscle	left transversus abdominis	15643184
+FMA22346	muscle	right pyramidalis	560784
+FMA22347	muscle	left pyramidalis	552284
+FMA22348	muscle	right quadratus lumborum	1294884
+FMA22349	muscle	left quadratus lumborum	1280184
+FMA22354	muscle	right sartorius	2620984
+FMA22355	muscle	left sartorius	2573784
+FMA22358	muscle	right semitendinosus	2177584
+FMA22359	muscle	left semitendinosus	2126984
+FMA22425	muscle	right tensor fasciae latae	934484
+FMA22426	muscle	left tensor fasciae latae	925784
+FMA22448	muscle	right semimembranosus	3728284
+FMA22449	muscle	left semimembranosus	3606384
+FMA22450	muscle	right pectineus	1007584
+FMA22451	muscle	left pectineus	1030784
+FMA22452	muscle	right adductor brevis	1080484
+FMA22454	muscle	left adductor brevis	1086384
+FMA22456	muscle	right adductor longus	1857184
+FMA22457	muscle	left adductor longus	1893984
+FMA22459	muscle	right adductor magnus	4098784
+FMA22460	muscle	left adductor magnus	4124584
+FMA22544	muscle	right tibialis anterior	1795784
+FMA22545	muscle	left tibialis anterior	1726184
+FMA22546	muscle	right extensor hallucis longus	1190184
+FMA22547	muscle	left extensor hallucis longus	1157384
+FMA22548	muscle	right extensor digitorum longus	3128784
+FMA22549	muscle	left extensor digitorum longus	3100484
+FMA22550	muscle	right fibularis tertius	316284
+FMA22551	muscle	left fibularis tertius	305884
+FMA22552	muscle	right fibularis longus	2910784
+FMA22553	muscle	left fibularis longus	2915784
+FMA22554	muscle	right fibularis brevis	1786784
+FMA22555	muscle	left fibularis brevis	1790784
+FMA22558	muscle	right soleus	3428384
+FMA22559	muscle	left soleus	3468484
+FMA22560	muscle	right plantaris	2351084
+FMA22561	muscle	left plantaris	2335184
+FMA22591	muscle	right popliteus	572384
+FMA22592	muscle	left popliteus	558984
+FMA22726	muscle	right splenius cervicis	2227284
+FMA22727	muscle	left splenius cervicis	2227284
+FMA22728	muscle	right splenius capitis	2663084
+FMA22729	muscle	left splenius capitis	2662184
+FMA22740	muscle	right iliocostalis lumborum	5377484
+FMA22741	muscle	left iliocostalis lumborum	5484684
+FMA22742	muscle	right iliocostalis thoracis	2896184
+FMA22743	muscle	left iliocostalis thoracis	2812884
+FMA22744	muscle	right iliocostalis cervicis	1036484
+FMA22745	muscle	left iliocostalis cervicis	992484
+FMA22751	muscle	right longissimus thoracis	5358084
+FMA22753	muscle	left longissimus thoracis	5259884
+FMA22754	muscle	right longissimus capitis	792684
+FMA22756	muscle	left longissimus capitis	768784
+FMA22757	muscle	right longissimus cervicis	938284
+FMA22758	muscle	left longissimus cervicis	903584
+FMA22779	muscle	right spinalis thoracis	2799084
+FMA22780	muscle	left spinalis thoracis	2700484
+FMA22781	muscle	right spinalis cervicis	300884
+FMA22782	muscle	left spinalis cervicis	296684
+FMA22872	muscle	right semispinalis thoracis	2529984
+FMA22873	muscle	left semispinalis thoracis	2425284
+FMA22874	muscle	right semispinalis cervicis	1308384
+FMA22875	muscle	left semispinalis cervicis	1257884
+FMA22876	muscle	right semispinalis capitis	1372784
+FMA22877	muscle	left semispinalis capitis	1369184
+FMA22878	muscle	right multifidus	3699384
+FMA22879	muscle	left multifidus	3555284
+FMA23083	muscle	thoracic rotator	4419784
+FMA23089	muscle	right lumbar rotator	1449584
+FMA23090	muscle	left lumbar rotator	1294784
+FMA23130	bone	right humerus	813484
+FMA23131	bone	left humerus	824684
+FMA23464	bone	right radius	140284
+FMA23465	bone	left radius	135784
+FMA23467	bone	right ulna	179684
+FMA23468	bone	left ulna	176984
+FMA23707	bone	interosseous membrane of right forearm	720784
+FMA23708	bone	interosseous membrane of left forearm	690484
+FMA23725	bone	right trapezoid	30884
+FMA23938	bone	middle phalanx of left index finger	56984
+FMA23940	bone	middle phalanx of left middle finger	74884
+FMA23942	bone	middle phalanx of left ring finger	67284
+FMA23944	bone	middle phalanx of left little finger	44284
+FMA23951	bone	distal phalanx of left thumb	49484
+FMA23953	bone	distal phalanx of left index finger	32584
+FMA23955	bone	distal phalanx of left middle finger	31784
+FMA23957	bone	distal phalanx of left ring finger	22484
+FMA23959	bone	distal phalanx of left little finger	22784
+FMA24435	bone	right scaphoid	53784
+FMA24436	bone	left scaphoid	53584
+FMA24437	bone	right lunate	43284
+FMA24438	bone	left lunate	43384
+FMA24439	bone	right triquetral	35284
+FMA24440	bone	left triquetral	34984
+FMA24441	bone	right pisiform	19884
+FMA24442	bone	left pisiform	19884
+FMA24443	bone	right trapezium	51384
+FMA24444	bone	left trapezium	52984
+FMA24445	bone	left trapezoid	30684
+FMA24446	bone	right capitate	64284
+FMA24447	bone	left capitate	63984
+FMA24448	bone	right hamate	57584
+FMA24449	bone	left hamate	56584
+FMA24450	bone	proximal phalanx of right thumb	68484
+FMA24451	bone	proximal phalanx of right index finger	83284
+FMA24452	bone	proximal phalanx of right middle finger	98484
+FMA24453	bone	proximal phalanx of right ring finger	81084
+FMA24454	bone	proximal phalanx of right little finger	60484
+FMA24455	bone	middle phalanx of right index finger	57084
+FMA24456	bone	middle phalanx of right middle finger	73884
+FMA24457	bone	middle phalanx of right ring finger	67584
+FMA24458	bone	middle phalanx of right little finger	45084
+FMA24459	bone	distal phalanx of right thumb	52084
+FMA24460	bone	distal phalanx of right index finger	32884
+FMA24461	bone	distal phalanx of right middle finger	32084
+FMA24462	bone	distal phalanx of right ring finger	22684
+FMA24463	bone	distal phalanx of right little finger	23384
+FMA24464	bone	right first metacarpal bone	121784
+FMA24465	bone	left first metacarpal bone	124084
+FMA24466	bone	right second metacarpal bone	160984
+FMA24467	bone	left second metacarpal bone	163284
+FMA24468	bone	right third metacarpal bone	150984
+FMA24469	bone	left third metacarpal bone	152084
+FMA24470	bone	right fourth metacarpal bone	115384
+FMA24471	bone	left fourth metacarpal bone	113584
+FMA24472	bone	right fifth metacarpal bone	108984
+FMA24473	bone	left fifth metacarpal bone	107384
+FMA24474	bone	right femur	649584
+FMA24475	bone	left femur	660184
+FMA24477	bone	right tibia	342584
+FMA24478	bone	left tibia	341184
+FMA24480	bone	right fibula	231184
+FMA24481	bone	left fibula	227284
+FMA24482	bone	right talus	298184
+FMA24483	bone	left talus	296284
+FMA24486	bone	right patella	66784
+FMA24487	bone	left patella	66984
+FMA24497	bone	right calcaneus	272484
+FMA24498	bone	left calcaneus	282684
+FMA24500	bone	navicular bone of right foot	151184
+FMA24501	bone	navicular bone of left foot	154884
+FMA24521	bone	right medial cuneiform bone	205784
+FMA24522	bone	left medial cuneiform bone	210584
+FMA24523	bone	right intermediate cuneiform bone	97484
+FMA24524	bone	left intermediate cuneiform bone	105384
+FMA24525	bone	right lateral cuneiform bone	135184
+FMA24526	bone	left lateral cuneiform bone	148484
+FMA24528	bone	right cuboid bone	181784
+FMA24529	bone	left cuboid bone	190284
+FMA25058	bone	intervertebral disk of axis	150784
+FMA258847	muscle	right calcaneal tendon	2320584
+FMA258850	muscle	right intermediate tendon	125984
+FMA264840	muscle	left intermediate tendon	115584
+FMA264844	muscle	left calcaneal tendon	2361984
+FMA32530	muscle	right rectus capitis posterior major	394684
+FMA32531	muscle	left rectus capitis posterior major	391984
+FMA32532	muscle	right rectus capitis posterior minor	219884
+FMA32533	muscle	left rectus capitis posterior minor	215184
+FMA32534	muscle	right obliquus capitis superior	359284
+FMA32535	muscle	left obliquus capitis superior	356884
+FMA32536	muscle	right obliquus capitis inferior	270684
+FMA32537	muscle	left obliquus capitis inferior	261484
+FMA32540	muscle	right levator scapulae	1566884
+FMA32541	muscle	left levator scapulae	1519284
+FMA32544	muscle	right supraspinatus	715984
+FMA32545	muscle	left supraspinatus	741084
+FMA32547	muscle	right infraspinatus muscle	1584084
+FMA32548	muscle	left infraspinatus muscle	1594984
+FMA32551	muscle	right teres major	857484
+FMA32552	muscle	left teres major	855684
+FMA32553	muscle	right teres minor	761284
+FMA32554	muscle	left teres minor	757584
+FMA33581	muscle	ascending part of right trapezius	3481684
+FMA33583	muscle	ascending part of left trapezius	3402484
+FMA33584	muscle	transverse part of right trapezius	1529284
+FMA33585	muscle	transverse part of left trapezius	1514784
+FMA33586	muscle	descending part of right trapezius	2322584
+FMA33587	muscle	descending part of left trapezius	2245184
+FMA34680	muscle	clavicular part of right deltoid	1454184
+FMA34681	muscle	clavicular part of left deltoid	1424384
+FMA34682	muscle	acromial part of right deltoid	1484184
+FMA34683	muscle	acromial part of left deltoid	1453884
+FMA34684	muscle	spinal part of right deltoid	2200584
+FMA34685	muscle	spinal part of left deltoid	2231484
+FMA34690	muscle	clavicular part of right pectoralis major	466584
+FMA34691	muscle	clavicular part of left pectoralis major	460684
+FMA35192	bone	interosseous membrane of right leg	3217884
+FMA35193	bone	interosseous membrane of left leg	3177384
+FMA37386	muscle	right abductor pollicis brevis	317684
+FMA37387	muscle	left abductor pollicis brevis	302084
+FMA37390	muscle	right opponens pollicis	395284
+FMA37391	muscle	left opponens pollicis	379184
+FMA37396	muscle	abductor digiti minimi of right hand	353784
+FMA37397	muscle	abductor digiti minimi of left hand	343584
+FMA37398	muscle	flexor digiti minimi brevis of right hand	157284
+FMA37399	muscle	flexor digiti minimi brevis of left hand	152284
+FMA37400	muscle	opponens digiti minimi of right hand	233284
+FMA37401	muscle	opponens digiti minimi of left hand	228584
+FMA37459	muscle	right abductor hallucis	857984
+FMA37460	muscle	left abductor hallucis	854984
+FMA37461	muscle	right flexor digitorum brevis	1627484
+FMA37462	muscle	left flexor digitorum brevis	1706384
+FMA37463	muscle	abductor digiti minimi of right foot	661584
+FMA37464	muscle	abductor digiti minimi of left foot	695384
+FMA37465	muscle	right flexor accessorius	590384
+FMA37466	muscle	left flexor accessorius	625384
+FMA37471	muscle	flexor digiti minimi brevis of right foot	250284
+FMA37472	muscle	flexor digiti minimi brevis of left foot	256284
+FMA37483	muscle	fourth lumbrical of right foot	150884
+FMA37484	muscle	fourth lumbrical of left foot	161384
+FMA37485	muscle	third lumbrical of right foot	172384
+FMA37486	muscle	third lumbrical of left foot	176184
+FMA37665	muscle	right coracobrachialis	582484
+FMA37666	muscle	left coracobrachialis	555684
+FMA37668	muscle	right brachialis	1749484
+FMA37669	muscle	left brachialis	1734384
+FMA37684	muscle	short head of right biceps brachii	1392084
+FMA37685	muscle	short head of left biceps brachii	1435484
+FMA37686	muscle	long head of right biceps brachii	1613384
+FMA37687	muscle	long head of left biceps brachii	1645384
+FMA37695	muscle	medial head of right triceps brachii	1344084
+FMA37696	muscle	medial head of left triceps brachii	1311384
+FMA37697	muscle	lateral head of right triceps brachii	1815684
+FMA37698	muscle	lateral head of left triceps brachii	1798784
+FMA37699	muscle	long head of right triceps brachii	1975784
+FMA37700	muscle	long head of left triceps brachii	1906484
+FMA37705	muscle	right anconeus	721884
+FMA37706	muscle	left anconeus	709184
+FMA37717	muscle	first lumbrical of right foot	246284
+FMA37718	muscle	first lumbrical of left foot	238084
+FMA37719	muscle	second lumbrical of right foot	166684
+FMA37720	muscle	second lumbrical of left foot	165484
+FMA37741	muscle	third plantar interosseous of right foot	197384
+FMA37742	muscle	third plantar interosseous of left foot	203384
+FMA37743	muscle	second plantar interosseous of right foot	216184
+FMA37744	muscle	second plantar interosseous of left foot	216984
+FMA37745	muscle	first plantar interosseous of right foot	222184
+FMA37746	muscle	first plantar interosseous of left foot	219484
+FMA38454	muscle	right pronator quadratus	733384
+FMA38455	muscle	left pronator quadratus	721884
+FMA38460	muscle	right flexor carpi radialis	836184
+FMA38461	muscle	left flexor carpi radialis	796584
+FMA38463	muscle	right palmaris longus	2220584
+FMA38464	muscle	left palmaris longus	2153184
+FMA38479	muscle	right flexor digitorum profundus	3564784
+FMA38480	muscle	left flexor digitorum profundus	3629784
+FMA38482	muscle	right flexor pollicis longus	952484
+FMA38484	muscle	left flexor pollicis longus	934984
+FMA38486	muscle	right brachioradialis	3658084
+FMA38487	muscle	left brachioradialis	3677984
+FMA38495	muscle	right extensor carpi radialis longus	1857084
+FMA38496	muscle	left extensor carpi radialis longus	1913884
+FMA38498	muscle	right extensor carpi radialis brevis	1574884
+FMA38499	muscle	left extensor carpi radialis brevis	1694784
+FMA38501	muscle	right extensor digitorum	3222284
+FMA38502	muscle	left extensor digitorum	3182884
+FMA38504	muscle	right extensor digiti minimi	1077084
+FMA38505	muscle	left extensor digiti minimi	1075584
+FMA38513	muscle	right supinator	1382584
+FMA38514	muscle	left supinator	1303684
+FMA38516	muscle	right abductor pollicis longus	1238384
+FMA38517	muscle	left abductor pollicis longus	1183384
+FMA38519	muscle	right extensor pollicis brevis	586684
+FMA38520	muscle	left extensor pollicis brevis	581284
+FMA38522	muscle	right extensor pollicis longus	811784
+FMA38523	muscle	left extensor pollicis longus	803684
+FMA38525	muscle	right extensor indicis	583584
+FMA38526	muscle	left extensor indicis	575984
+FMA38560	muscle	humeral head of right pronator teres	1298984
+FMA38561	muscle	humeral head of left pronator teres	1268884
+FMA38562	muscle	ulnar head of right pronator teres	568784
+FMA38563	muscle	ulnar head of left pronator teres	570384
+FMA38617	muscle	humeral head of right flexor carpi ulnaris	1956584
+FMA38618	muscle	humeral head of left flexor carpi ulnaris	2018384
+FMA38619	muscle	ulnar head of right flexor carpi ulnaris	760884
+FMA38620	muscle	ulnar head of left flexor carpi ulnaris	733884
+FMA38638	muscle	humeroulnar head of right flexor digitorum superficialis	6407584
+FMA38639	muscle	humeroulnar head of left flexor digitorum superficialis	6541184
+FMA38640	muscle	radial head of right flexor digitorum superficialis	638484
+FMA38641	muscle	radial head of left flexor digitorum superficialis	638384
+FMA38928	muscle	right rectus femoris	4149584
+FMA38929	muscle	left rectus femoris	4102584
+FMA38930	muscle	right vastus lateralis	4778284
+FMA38931	muscle	left vastus lateralis	4723784
+FMA38932	muscle	right vastus medialis	3290784
+FMA38933	muscle	left vastus medialis	3249084
+FMA38934	muscle	right vastus intermedius	3093384
+FMA38935	muscle	left vastus intermedius	3068784
+FMA40120	muscle	flexor retinaculum of right wrist	532484
+FMA40121	muscle	flexor retinaculum of left wrist	531784
+FMA42398	muscle	set of lumbricals of right hand	761884
+FMA42399	muscle	set of lumbricals of left hand	746584
+FMA42402	muscle	set of palmar interossei of right hand	278284
+FMA42403	muscle	set of palmar interossei of left hand	268284
+FMA42404	muscle	set of dorsal interossei of right hand	866484
+FMA42405	muscle	set of dorsal interossei of left hand	849684
+FMA43883	muscle	right gracilis	2463184
+FMA43884	muscle	left gracilis	2459784
+FMA43886	muscle	right adductor minimus	474384
+FMA43887	muscle	left adductor minimus	485184
+FMA44249	bone	right long plantar ligament	1773284
+FMA44250	bone	left long plantar ligament	1760584
+FMA45739	muscle	right platysma	3279084
+FMA45740	muscle	left platysma	3225884
+FMA45826	muscle	right stylohyoid	368984
+FMA45827	muscle	left stylohyoid	356684
+FMA45854	muscle	right pubococcygeus	1154084
+FMA45855	muscle	left pubococcygeus	1168184
+FMA45856	muscle	right puborectalis	896284
+FMA45857	muscle	left puborectalis	891984
+FMA45858	muscle	right iliococcygeus	923984
+FMA45859	muscle	left iliococcygeus	917184
+FMA45874	muscle	abdominal part of right pectoralis major	377384
+FMA45875	muscle	abdominal part of left pectoralis major	373484
+FMA45888	muscle	long head of right biceps femoris	3654984
+FMA45889	muscle	long head of left biceps femoris	3709084
+FMA45891	muscle	short head of right biceps femoris	1273984
+FMA45892	muscle	short head of left biceps femoris	1234984
+FMA45957	muscle	medial head of right gastrocnemius	3238684
+FMA45958	muscle	medial head of left gastrocnemius	3256984
+FMA45960	muscle	lateral head of right gastrocnemius	2455284
+FMA45961	muscle	lateral head of left gastrocnemius	2435584
+FMA45971	muscle	medial head of right flexor hallucis brevis	383684
+FMA45972	muscle	medial head of left flexor hallucis brevis	371984
+FMA45973	muscle	lateral head of right flexor hallucis brevis	549684
+FMA45974	muscle	lateral head of left flexor hallucis brevis	538684
+FMA46018	muscle	oblique head of right adductor hallucis	474084
+FMA46019	muscle	oblique head of left adductor hallucis	489684
+FMA46020	muscle	transverse head of right adductor hallucis	209084
+FMA46021	muscle	transverse head of left adductor hallucis	196884
+FMA46110	muscle	deep head of right flexor pollicis brevis	197684
+FMA46111	muscle	deep head of left flexor pollicis brevis	195284
+FMA46121	muscle	oblique head of right adductor pollicis	234684
+FMA46122	muscle	oblique head of left adductor pollicis	216184
+FMA46123	muscle	transverse head of right adductor pollicis	509684
+FMA46124	muscle	transverse head of left adductor pollicis	464184
+FMA46283	muscle	superior oblique part of right longus colli	583884
+FMA46284	muscle	superior oblique part of left longus colli	532484
+FMA46285	muscle	vertical intermediate part of right longus colli	871684
+FMA46286	muscle	vertical intermediate part of left longus colli	847784
+FMA46287	muscle	inferior oblique part of right longus colli	558684
+FMA46288	muscle	inferior oblique part of left longus colli	530984
+FMA46304	muscle	anterior belly of right digastric	196484
+FMA46305	muscle	anterior belly of left digastric	191184
+FMA46306	muscle	posterior belly of right digastric	652884
+FMA46307	muscle	posterior belly of left digastric	645384
+FMA46309	muscle	right longus capitis	990084
+FMA46310	muscle	left longus capitis	965084
+FMA46313	muscle	right rectus capitis anterior	201784
+FMA46314	muscle	left rectus capitis anterior	199384
+FMA46317	muscle	right rectus capitis lateralis	180884
+FMA46318	muscle	left rectus capitis lateralis	179884
+FMA46321	muscle	right mylohyoid	562984
+FMA46322	muscle	left mylohyoid	558184
+FMA46326	muscle	right geniohyoid	266084
+FMA46327	muscle	left geniohyoid	259584
+FMA46442	muscle	tendinous arch of levator ani	342284
+FMA46443	muscle	right coccygeus	486884
+FMA46444	muscle	left coccygeus	485184
+FMA51142	muscle	right extensor digitorum brevis	1610884
+FMA51143	muscle	left extensor digitorum brevis	1614084
+FMA51144	muscle	right extensor hallucis brevis	561784
+FMA51145	muscle	left extensor hallucis brevis	538984
+FMA58776	muscle	right iliotibial tract	12165484
+FMA58777	muscle	left iliotibial tract	12244284
+FMA65014	muscle	right flexor hallucis longus	2943884
+FMA65015	muscle	left flexor hallucis longus	2992984
+FMA65016	muscle	right flexor digitorum longus	3495784
+FMA65017	muscle	left flexor digitorum longus	3568384
+FMA65018	muscle	right tibialis posterior	3022684
+FMA65019	muscle	left tibialis posterior	2903184
+FMA65198	muscle	superficial head of right flexor pollicis brevis	213184
+FMA65199	muscle	superficial head of left flexor pollicis brevis	188284
+FMA65470	bone	proximal phalanx of left thumb	65784
+FMA66791	bone	proximal phalanx of left little finger	58984
+FMA71307	muscle	set of interspinales lumborum	541984
+FMA71308	muscle	set of interspinales thoracis	197884
+FMA71309	muscle	set of interspinales cervicis	342584
+FMA71442	muscle	set of anterior cervical intertransversarii	416184
+FMA71443	muscle	set of posterior cervical intertransversarii	439184
+FMA71444	muscle	set of lateral lumbar intertransversarius muscles	554584
+FMA71908	bone	proximal phalanx of left middle finger	98784
+FMA71915	bone	proximal phalanx of left index finger	84284
+FMA71916	bone	proximal phalanx of left ring finger	80884
+FMA74075	muscle	set of right levatores costarum longi	2946284
+FMA74076	muscle	set of left levatores costarum longi	2912784
+FMA74077	muscle	set of right levatores costarum breves	1484784
+FMA74078	muscle	set of left levatores costarum breves	1487084
+FMA74140	muscle	set of dorsal interossei of right foot	859984
+FMA74141	muscle	set of dorsal interossei of left foot	811584
+FMA7486	bone	manubrium	594184
+FMA7487	bone	body of sternum	995884
+FMA7488	bone	xiphoid process	204384
+FMA76775	muscle	set of medial lumbar intertransversarius muscles	1008384
+FMA7857	bone	right first rib	709784
+FMA7875	bone	right first costal cartilage	117184
+FMA7882	bone	right second rib	1184784
+FMA7886	bone	right second costal cartilage	127084
+FMA7909	bone	right third rib	1543084
+FMA7913	bone	right third costal cartilage	134784
+FMA7957	bone	right fourth rib	1924484
+FMA7976	bone	right fourth costal cartilage	174384
+FMA7987	bone	left first rib	773284
+FMA79979	muscle	sternocostal part of right pectoralis major	1800784
+FMA79980	muscle	sternocostal part of left pectoralis major	1789984
+FMA8005	bone	left first costal cartilage	110284
+FMA8012	bone	left second rib	1265284
+FMA8031	bone	left second costal cartilage	117584
+FMA8039	bone	left third rib	1560684
+FMA8058	bone	left third costal cartilage	121484
+FMA8066	bone	right fifth rib	2081784
+FMA8070	bone	right fifth costal cartilage	241584
+FMA8093	bone	left fifth rib	2078484
+FMA8112	bone	left fifth costal cartilage	226884
+FMA8148	bone	left fourth rib	1896184
+FMA8167	bone	left fourth costal cartilage	161084
+FMA8175	bone	right sixth rib	2231784
+FMA81752	muscle	right cervical rotator	773184
+FMA81753	muscle	left cervical rotator	715784
+FMA8194	bone	right sixth costal cartilage	303984
+FMA8202	bone	left sixth rib	2221784
+FMA8221	bone	left sixth costal cartilage	298384
+FMA8229	bone	right seventh rib	2157384
+FMA8248	bone	right seventh costal cartilage	524684
+FMA8256	bone	left seventh rib	2203184
+FMA8275	bone	left seventh costal cartilage	495184
+FMA8283	bone	right eighth rib	1832384
+FMA8310	bone	left eighth rib	1856784
+FMA8364	bone	right ninth rib	1713984
+FMA8391	bone	left ninth rib	1801084
+FMA8445	bone	right tenth rib	1550584
+FMA8472	bone	left tenth rib	1587984
+FMA8531	bone	right eleventh rib	1121484
+FMA8532	bone	left eleventh rib	1141384
+FMA8533	bone	right twelfth rib	663184
+FMA8534	bone	left twelfth rib	686384
+FMA86034	muscle	opponens digiti minimi of right foot	121284
+FMA86035	muscle	opponens digiti minimi of left foot	126184
+FMA9165	bone	first thoracic vertebra	280784
+FMA9187	bone	second thoracic vertebra	418084
+FMA9209	bone	third thoracic vertebra	445584
+FMA9248	bone	fourth thoracic vertebra	446584
+FMA9756	muscle	external intercostal muscle	40802884
+FMA9757	muscle	internal intercostal muscle	36157784
+FMA9758	muscle	innermost intercostal muscle	33900784
+FMA9761	muscle	right transversus thoracis	876484
+FMA9762	muscle	left transversus thoracis	869884
+FMA9922	bone	fifth thoracic vertebra	491784
+FMA9945	bone	sixth thoracic vertebra	244884
+FMA9968	bone	seventh thoracic vertebra	537084
+FMA9991	bone	eighth thoracic vertebra	260384
