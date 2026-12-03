@@ -9,7 +9,7 @@ const EXERCISE_LIST_PAGE_SIZE = 100;
 
 // The base is being rebuilt sheet by sheet. All earlier system IDs remain
 // in the database for program and session FKs but cannot enter pickers.
-export const REBUILT_BASE_SHEETS = ['Упражнения (Ноги) список', 'Упражнения (Грудь) список', 'Упражнения (Руки) список', 'Упражнения (Плечи) список'];
+export const REBUILT_BASE_SHEETS = ['Упражнения (Ноги) список', 'Упражнения (Грудь) список', 'Упражнения (Руки) список', 'Упражнения (Плечи) список', 'Упражнения (Спина) список'];
 const isRebuiltSharedExercise = row => !row?.owner_id
   && row?.status !== 'retired' && REBUILT_BASE_SHEETS.includes(row?.source_sheet);
 const isAvailableExercise = row => row?.owner_id
@@ -34,7 +34,7 @@ const REFERENCED_ROW_ERRORS = ['23503', '23001'];
 // A retired private row stays readable for programs and history, but is no longer offered.
 const isRemovedCustomExercise = row => Boolean(row?.owner_id) && row.status === 'retired';
 
-export const EXERCISE_MUSCLE_GROUPS = ['Все', 'Грудь', 'Грудные', 'Передняя дельта', 'Средняя дельта', 'Задняя дельта', 'Плечи', 'Трапеция', 'Ромбовидные', 'Спина', 'Пресс', 'ППБ', 'ЗПП', 'Икроножные', 'Приводящие', 'Бицепс', 'Предплечья', 'Икры', 'Трицепс', 'Ягодицы', 'Всё тело'];
+export const EXERCISE_MUSCLE_GROUPS = ['Все', 'Грудь', 'Грудные', 'Передняя дельта', 'Средняя дельта', 'Задняя дельта', 'Плечи', 'Трапеция', 'Ромбовидные', 'Широчайшие', 'Большая круглая', 'Разгибатели спины', 'Поднимающая лопатку', 'Спина', 'Пресс', 'ППБ', 'ЗПП', 'Икроножные', 'Приводящие', 'Бицепс', 'Предплечья', 'Икры', 'Трицепс', 'Ягодицы', 'Всё тело'];
 export const EXERCISE_EQUIPMENT = ['Все', 'Гакк', 'Гантели', 'Штанга', 'Смит', 'Турник', 'Свой вес', 'Гравитрон', 'Гири', 'Тренажёр'];
 
 // The imported legs list has movement_type="Силовое" for every row and no
@@ -105,7 +105,7 @@ export function exerciseMuscleTags(exercise) {
 // group by normalizeExerciseMuscleGroup (Квадрицепсы → Ноги); Предплечья and Шея get
 // their own filter option once an exercise uses them.
 export const CUSTOM_EXERCISE_MUSCLE_GROUPS = [
-  'Грудь', 'Грудные', 'Передняя дельта', 'Средняя дельта', 'Задняя дельта', 'Спина', 'Трапеции', 'Трапеция', 'Ромбовидные', 'Поясница', 'Плечи', 'Бицепс', 'Трицепс', 'Предплечья', 'Пресс',
+  'Грудь', 'Грудные', 'Передняя дельта', 'Средняя дельта', 'Задняя дельта', 'Спина', 'Трапеции', 'Трапеция', 'Ромбовидные', 'Широчайшие', 'Большая круглая', 'Разгибатели спины', 'Поднимающая лопатку', 'Поясница', 'Плечи', 'Бицепс', 'Трицепс', 'Предплечья', 'Пресс',
   'Ягодицы', 'Ноги', 'ППБ', 'ЗПП', 'Икроножные', 'Квадрицепсы', 'Бицепс бедра', 'Приводящие', 'Отводящие', 'Икры', 'Шея', 'Всё тело', 'Кардио',
 ];
 export const EXERCISE_MUSCLE_GROUP_OTHER = 'Другое';
