@@ -69,21 +69,24 @@ assert.equal(library.filterExerciseList(result.all,{query:'bench',equipment:'Г�
 assert.equal(library.filterExerciseList(result.recent,{muscleGroup:'Ноги',equipment:'Гантели'}).length,0);
 assert(!result.all.some(row=>row.id==='legacy'),'Recent history must not reintroduce duplicate catalogue cards');
 // Regression: a capped API may return only 50 of the requested 100 records.
- // All 288 rows from the four sheets must appear in the base, without
+ // All 345 rows from five sheets must appear in the base, without
  // treating a short response as the final page after the first 230 cards.
 const sheetSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-legs-from-sheet.json', import.meta.url),'utf8'));
 const chestSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-chest-from-sheet.json', import.meta.url),'utf8'));
 const armsSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-arms-from-sheet.json', import.meta.url),'utf8'));
 const shouldersSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-shoulders-from-sheet.json', import.meta.url),'utf8'));
+const backSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-back-from-sheet.json', import.meta.url),'utf8'));
 assert.equal(sheetSnapshot.exercises.length,113);
 assert.equal(chestSnapshot.exercises.length,65);
 assert.equal(armsSnapshot.exercises.length,52);
 assert.equal(shouldersSnapshot.exercises.length,58);
+assert.equal(backSnapshot.exercises.length,57);
 oldRows.splice(0,oldRows.length,legacy,...[
   [sheetSnapshot,'Ноги','leg'],
   [chestSnapshot,'Грудь','chest'],
   [armsSnapshot,'Руки','arm'],
   [shouldersSnapshot,'Плечи','shoulder'],
+  [backSnapshot,'Спина','back'],
 ].flatMap(([snapshot,group,prefix])=>snapshot.exercises.map(row=>({
   ...row,id:prefix+'-'+row.source_row,owner_id:null,muscle_group:group,
   source_sheet:snapshot.source_sheet,status:'legacy',
@@ -94,10 +97,14 @@ const legRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (�
 const chestRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (Грудь) список');
 const armsRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (Руки) список');
 const shouldersRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (Плечи) список');
+const backRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (Спина) список');
 assert.equal(chestRows.length,65,'All chest exercises load through rebuilt catalog');
 assert.equal(armsRows.length,52,'All active arms exercises load through rebuilt catalog');
 assert.equal(shouldersRows.length,58,'All shoulders exercises load through rebuilt catalog');
-assert.equal(loaded.all.filter(row=>row.source_sheet?.startsWith('Упражнения (')).length,288);
+assert.equal(backRows.length,57,'All back exercises load through rebuilt catalog');
+assert(library.filterExerciseList(backRows,{muscleGroup:'Широчайшие'}).length>0);
+assert.equal(library.filterExerciseList(backRows,{muscleGroup:'Спина'}).length,57);
+assert.equal(loaded.all.filter(row=>row.source_sheet?.startsWith('Упражнения (')).length,345);
 assert(library.filterExerciseList(shouldersRows,{muscleGroup:'Задняя дельта'}).length>0,
   'Shoulder muscle filters work with the expanded catalog');
 assert.equal(library.filterExerciseList(chestRows,{muscleGroup:'Грудные'}).length,
@@ -129,7 +136,8 @@ assert(requests.some(row=>row[0]==='exercises'&&row[1]===50),'Catalog continues 
 assert(requests.some(row=>row[0]==='exercises'&&row[1]===100),'Catalog loads past 100 rows');
 assert(requests.some(row=>row[0]==='exercises'&&row[1]===150),'Catalog loads beyond the first 150 records');
 assert(requests.some(row=>row[0]==='exercises'&&row[1]===200),'Catalog loads the arms and shoulder records');
-assert(requests.some(row=>row[0]==='exercises'&&row[1]===250),'Catalog loads the final shoulder records');
+assert(requests.some(row=>row[0]==='exercises'&&row[1]===250),'Catalog loads shoulder records');
+assert(requests.some(row=>row[0]==='exercises'&&row[1]===300),'Catalog loads back exercises beyond the old 288-card limit');
 failRecent = true;
 await assert.rejects(library.listExerciseLibrary(),/недавние/);
 delete globalThis.__catalogTest;
