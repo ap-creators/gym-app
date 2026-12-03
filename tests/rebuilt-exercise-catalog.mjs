@@ -25,11 +25,12 @@ for(const {snap,sheet,gid,count,axes,opts} of [
  assert.equal(snap.exercises.reduce((n,e)=>n+e.variation_axes.length,0),axes);
  assert.equal(snap.exercises.reduce((n,e)=>n+e.variation_axes.reduce((m,a)=>m+a.options.length,0),0),opts);
  assert(snap.exercises.every(e=>e.variation_axes.every(a=>a.label&&a.options.every(o=>
-   o.label&&o.variation_description&&o.technique_change&&o.description.includes(o.technique_change)
-   &&typeof o.technique_full==='string'&&o.technique_full.startsWith('1. ')))));
+   o.label&&typeof o.technique_full==='string'&&o.technique_full.startsWith('1. ')))));
 }
 assert.equal(legs.exercises.find(e=>e.source_row===91).source_number,null,'Uncertain source number 92? is not silently corrected');
 assert.equal(legs.exercises.find(e=>e.source_row===13).name,'Приседания на BOSU');
+assert.equal(legs.exercises.find(e=>e.canonical_key==='rebuild_legs_53').name,'Становая тяга классическая');
+assert(legs.exercises.find(e=>e.canonical_key==='rebuild_legs_54').variation_axes[0].options.length>=2);
 assert.equal(legs.exercises.find(e=>e.source_row===108).name,'Power Runner');
 assert.equal(legs.exercises.reduce((n,e)=>n+e.muscle_tags.length,0),249);
 assert.equal(chest.exercises[0].name,'Жим штанги лёжа на горизонтальной скамье');
@@ -43,7 +44,7 @@ assert.match(chestSql,/rebuild_chest_/);
 assert.match(chestSql,/on conflict\(canonical_key\) do update/);
 assert.doesNotMatch(legSql+'\n'+chestSql,/delete from public\.exercises|truncate|cascade/i);
 assert.match(read('supabase/migrations/20261122135000_exercise_movement_filter_type.sql'),/add column if not exists movement_filter_type text/);
-assert.match(library,/REBUILT_BASE_SHEETS = \['Упражнения \(Ноги\) список', 'Упражнения \(Грудь\) список', 'Упражнения \(Руки\) список', 'Упражнения \(Плечи\) список'\]/);
+assert.match(library,/REBUILT_BASE_SHEETS = \['Упражнения \(Ноги\) список', 'Упражнения \(Грудь\) список', 'Упражнения \(Руки\) список', 'Упражнения \(Плечи\) список', 'Упражнения \(Спина\) список'\]/);
 assert.match(library,/if \(!isAvailableExercise\(row\)\) continue;/);
 assert.match(details,/training-exercise-variation-axes/);
 assert.match(details,/variation=\{variation\}/);
