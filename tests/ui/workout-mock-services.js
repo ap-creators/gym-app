@@ -25,6 +25,7 @@ const onMachine = resultsV2 && !bodyweightV2 && Boolean(machinesParam);
 const onCable = onMachine && params.get('cable') === '1';
 const orderFails = params.get('order') === 'fail';
 const standalone = params.get('standalone') === '1';
+const supersetStand = params.get('superset') === '1';
 const addFails = params.get('add') === 'fail';
 const saveFails = params.get('save') === 'fail';
 // `planned=1`: the workout has not started, so «К тренировке» offers «Начать» and
@@ -65,7 +66,9 @@ function buildExercise(_, index) {
     metricContract: v2 ? (bodyweightV2
       ? { exercise_id: `catalog-${index}`, measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', laterality: 'bilateral', measurement_note: null }
       : { exercise_id: `catalog-${index}`, measurement_type: 'weight_reps', load_mode: onMachine ? 'stack' : 'dumbbell_each', laterality: 'bilateral', measurement_note: null }) : null,
-    sets: Array.from({ length: setCount }, (__, setIndex) => buildSet(index, setIndex, v2)),
+    // Issue #168, `&superset=1`: the second and third exercises are one superset, without warm-ups.
+    ...(supersetStand && (index === 1 || index === 2) ? { supersetGroup: 'fixture-superset', supersetRestSeconds: 90, plannedConfiguration: index === 1 ? { bench_angle_setting: '60°' } : null } : {}),
+    sets: Array.from({ length: setCount }, (__, setIndex) => buildSet(index, setIndex, v2)).filter((set) => !(supersetStand && (index === 1 || index === 2)) || set.setType !== 'warmup'),
   };
 }
 

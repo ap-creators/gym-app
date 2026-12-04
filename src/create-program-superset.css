@@ -1,0 +1,43 @@
+/* Issue #168: the superset screen of the program editor. It speaks the language of the exercise
+   card of an active workout (docs/design-system.md): 32px controls, 40px rows, type 10/12/14/16. */
+.superset-editor-content{padding:var(--space-3) var(--page-x) 120px;display:grid;gap:var(--space-3);align-content:start}
+.superset-card{background:var(--surface);border-radius:var(--radius-lg);padding:14px 16px}
+.superset-setting{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);color:var(--ink)}
+.superset-setting + .superset-setting{border-top:1px solid var(--line)}
+.superset-stepper{display:flex;align-items:center;gap:var(--space-1)}
+.superset-stepper strong{min-width:28px;text-align:center;font-size:var(--gym-type-s);font-weight:var(--weight-bold)}
+.superset-tile{width:32px;height:32px;padding:0;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;font-size:var(--gym-type-m);line-height:1}
+.superset-tile svg{width:16px;height:16px}
+.superset-tile.danger{background:transparent;color:var(--workout-danger)}
+.superset-rest{display:flex;gap:var(--space-1)}
+.superset-rest select,.superset-rest input{height:32px;border:0;border-radius:10px!important;background:var(--surface-2);color:var(--ink);font-size:var(--gym-type-s)!important;font-weight:var(--weight-semibold);padding:0 10px}
+.superset-rest input{width:64px;text-align:center}
+.superset-member-head{display:flex;align-items:flex-start;gap:var(--space-2)}
+.superset-member-title{flex:1;min-width:0;display:grid;gap:2px}
+.superset-member-title span{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.superset-member-title strong{font-size:var(--gym-type-m);line-height:var(--lh-h3);font-weight:var(--weight-bold);color:var(--ink)}
+.superset-member-tools{display:flex;gap:var(--space-1)}
+.superset-rounds{display:grid;gap:var(--space-2) 6px;align-items:center;margin-top:10px}
+.superset-rounds .head{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-semibold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.superset-rounds .head:first-child{text-align:left}
+.superset-rounds .label{font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--muted)}
+.superset-rounds input{width:100%;min-width:0;height:32px;padding:0;border:0;border-radius:10px!important;background:var(--surface-2);color:var(--ink);text-align:center;font-size:var(--gym-type-m)!important;font-weight:var(--weight-semibold)}
+.superset-rounds input::-webkit-inner-spin-button,.superset-rounds input::-webkit-outer-spin-button{appearance:none;margin:0}
+.superset-add{height:32px;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:var(--gym-type-xs);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+
+/* «Как выполнять» under an exercise name, in the superset screen and in the workout's own cards. */
+.program-exercise-how{width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:6px 0 10px;margin-top:6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--ink)}
+.program-exercise-how.empty{color:var(--muted)}
+.program-exercise-how svg{width:14px;height:14px;color:var(--muted);flex:none}
+.program-workout-exercise-card>.program-exercise-how{width:auto;margin:0 16px;padding:10px 0}
+.superset-tile:disabled{opacity:.35}
+.superset-delete{color:var(--workout-danger)!important}
+.superset-picker-hint{margin:0 0 var(--space-3);font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--muted)}
+/* The folded superset in the workout's list. */
+.program-superset-folded{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) 20px;align-items:center;gap:var(--space-3);padding:14px 16px;border:1.5px solid var(--ink);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);text-align:left}
+.program-superset-folded-copy{display:grid;gap:2px;min-width:0}
+.program-superset-folded-copy small{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.program-superset-folded-copy em{font-style:normal;font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--muted)}
+.program-superset-folded-copy strong{font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-bold)}
+.program-superset-folded svg{width:18px;height:18px;color:var(--muted)}
+.program-workout-add-superset{margin-top:var(--space-2)}

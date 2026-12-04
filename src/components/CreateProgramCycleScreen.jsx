@@ -7,6 +7,8 @@ import '../create-program-cycle.css';
 import '../exercise-library-picker.css';
 import '../create-program-cycle-standards.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
+import { ExerciseHowRow, ProgramSupersetEditor, SupersetFoldedCard, SupersetPicker } from './ProgramSupersetEditor.jsx';
+import { createSupersetMembers, dissolveSmallSupersets, groupWorkoutExercises } from '../lib/programSupersets.js';
 
 function BackIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>; }
 function PlusIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>; }
@@ -15,29 +17,29 @@ function ChevronIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="cur
 
 
 function createSet() { return { id: crypto.randomUUID(), reps: '' }; }
-function exerciseKey(exercise) { return exercise.sourceWorkoutExerciseId ?? exercise.linkedExerciseId ?? exercise.id; }
+// A member of a superset has its own `uid`: the same exercise may also stand in the workout on its own.
+function exerciseKey(exercise) { return exercise.uid ?? exercise.sourceWorkoutExerciseId ?? exercise.linkedExerciseId ?? exercise.id; }
 function normalizeExercise(exercise) { return { ...exercise, sets: Array.isArray(exercise.sets) && exercise.sets.length ? exercise.sets : [createSet()] }; }
 
+// The library for the workout's ordinary exercises (issue #168: supersets have their own picker).
+// Exercises already in the list keep their place, with supersets between them; unticked ones leave,
+// new ones are added at the end in the order they were picked.
 function ExercisePicker({ workout, onBack, onSave, onChange, draftNotice }) {
-  const existingCanonicalIds = useMemo(() => workout.exercises
-    .map((exercise) => exercise.linkedExerciseId ?? (!exercise.sourceWorkoutExerciseId ? exercise.id : null))
-    .filter(Boolean), [workout.exercises]);
+  const canonicalId = (exercise) => exercise.supersetGroup ? null : (exercise.linkedExerciseId ?? (!exercise.sourceWorkoutExerciseId ? exercise.id : null));
+  const existingCanonicalIds = useMemo(() => workout.exercises.map(canonicalId).filter(Boolean), [workout.exercises]);
   const [selectedIds, setSelectedIds] = useState(existingCanonicalIds);
   const [catalog, setCatalog] = useState([]);
 
   function selectedExercises(ids, all) {
     const byId = new Map(all.map((exercise) => [exercise.id, exercise]));
-    const existingByCanonical = new Map(workout.exercises
-      .map((exercise) => [exercise.linkedExerciseId ?? (!exercise.sourceWorkoutExerciseId ? exercise.id : null), exercise])
-      .filter(([id]) => Boolean(id)));
-    const snapshotOnly = workout.exercises.filter((exercise) => exercise.sourceWorkoutExerciseId && !exercise.linkedExerciseId);
-    const canonical = ids.map((id) => {
-      const existing = existingByCanonical.get(id);
-      if (existing) return existing;
+    const picked = new Set(ids);
+    const kept = workout.exercises.filter((exercise) => !canonicalId(exercise) || picked.has(canonicalId(exercise)));
+    const known = new Set(kept.map(canonicalId).filter(Boolean));
+    const added = ids.filter((id) => !known.has(id)).map((id) => {
       const source = byId.get(id);
       return source ? normalizeExercise({ ...source, linkedExerciseId: source.id }) : null;
     }).filter(Boolean);
-    return [...snapshotOnly, ...canonical];
+    return [...kept, ...added];
   }
 
   return <div className="phone create-program-phone program-exercise-picker-phone">
@@ -59,6 +61,10 @@ function WorkoutEditor({ workout, onBack, onSave, onChange, draftNotice }) {
   const draft = workout;
   const setDraft = onChange;
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Issue #168: `new` while the exercises of a new superset are picked, then the open superset's group.
+  const [supersetPicking, setSupersetPicking] = useState(false);
+  const [openSuperset, setOpenSuperset] = useState(null);
+  const blocks = groupWorkoutExercises(draft.exercises);
 
   function updateExercise(key, updater) {
     setDraft((current) => ({ ...current, exercises: current.exercises.map((exercise) => exerciseKey(exercise) === key ? updater(exercise) : exercise) }));
@@ -72,6 +78,19 @@ function WorkoutEditor({ workout, onBack, onSave, onChange, draftNotice }) {
     return <ExercisePicker workout={draft} draftNotice={draftNotice} onBack={() => setPickerOpen(false)} onChange={(exercises) => setDraft((current) => ({ ...current, exercises }))} onSave={(exercises) => { setDraft((current) => ({ ...current, exercises })); setPickerOpen(false); }} />;
   }
 
+  if (supersetPicking) {
+    return <SupersetPicker onBack={() => setSupersetPicking(false)} onSave={(sources) => {
+      const members = createSupersetMembers(sources);
+      setDraft((current) => ({ ...current, exercises: [...current.exercises, ...members] }));
+      setSupersetPicking(false);
+      setOpenSuperset(members[0]?.supersetGroup ?? null);
+    }} />;
+  }
+
+  if (openSuperset && draft.exercises.some((exercise) => exercise.supersetGroup === openSuperset)) {
+    return <ProgramSupersetEditor workout={draft} group={openSuperset} keyOf={exerciseKey} draftNotice={draftNotice} onChange={setDraft} onClose={() => setOpenSuperset(null)} />;
+  }
+
   return <div className="phone create-program-phone program-workout-editor-phone program-workout-draft-phone">
     <header className="create-program-header"><button className="create-program-back" type="button" aria-label="Назад к циклу" onClick={onBack}><BackIcon /></button><strong>Тренировка цикла</strong><span className="create-program-header-spacer" /></header>
     <main className="program-workout-editor-content">
@@ -79,18 +98,22 @@ function WorkoutEditor({ workout, onBack, onSave, onChange, draftNotice }) {
       <section className="program-workout-editor-intro"><label className="program-workout-name-field"><span>Название тренировки</span><input className="cycle-workout-name-input" type="text" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} maxLength={80} /></label></section>
       <section className="program-workout-editor-section">
         <div className="program-workout-editor-section-head"><div><h2>{formatRussianCount(draft.exercises.length, ['упражнение', 'упражнения', 'упражнений'])}</h2></div></div>
-        <div className="program-workout-selected-list">{draft.exercises.map((exercise, index) => {
+        <div className="program-workout-selected-list">{blocks.map((block, index) => {
+          if (block.supersetGroup) return <SupersetFoldedCard key={block.supersetGroup} number={index + 1} members={block.members} onOpen={() => setOpenSuperset(block.supersetGroup)} />;
+          const exercise = block.exercise;
           const key = exerciseKey(exercise);
           return <article className="program-workout-exercise-card" key={key}>
             <header className="program-workout-exercise-head"><span className="program-workout-exercise-number">{index + 1}</span><div><strong>{exercise.name}</strong><small>{exercise.prescription || [exercise.display_muscle_group || exercise.muscle_group, exercise.equipment || exercise.movement_type].filter(Boolean).join(' · ') || 'Нет дополнительных данных'}</small></div><button className="cycle-exercise-remove" type="button" aria-label="Удалить упражнение" onClick={() => removeExercise(key)}><TrashIcon /></button></header>
+            <ExerciseHowRow exercise={exercise} onChange={(configuration) => updateExercise(key, (item) => ({ ...item, configuration }))} />
             <div className="program-workout-sets"><div className="program-workout-set-columns"><span>Подход</span><span>Повторения</span><span /></div>{(exercise.sets ?? []).map((set, setIndex) => <div className="program-workout-set-row" key={set.id}><span className="program-workout-set-number">{setIndex + 1}</span><label><input type="number" inputMode="numeric" min="1" max="999" value={set.reps} onChange={(event) => updateExercise(key, (item) => ({ ...item, sets: item.sets.map((candidate) => candidate.id === set.id ? { ...candidate, reps: event.target.value } : candidate) }))} placeholder="—" /></label><button className="program-workout-set-remove" type="button" onClick={() => updateExercise(key, (item) => ({ ...item, sets: item.sets.filter((candidate) => candidate.id !== set.id) }))}><TrashIcon /></button></div>)}</div>
             <button className="program-workout-add-set" type="button" onClick={() => updateExercise(key, (item) => ({ ...item, sets: [...(item.sets ?? []), createSet()] }))}><PlusIcon /><span>Добавить подход</span></button>
           </article>;
         })}</div>
         <button className="program-workout-add-exercise" type="button" onClick={() => setPickerOpen(true)}><span><PlusIcon /></span><div><strong>Добавить упражнение</strong></div><ChevronIcon /></button>
+        <button className="program-workout-add-exercise program-workout-add-superset" type="button" onClick={() => setSupersetPicking(true)}><span><PlusIcon /></span><div><strong>Добавить суперсет</strong></div><ChevronIcon /></button>
       </section>
     </main>
-    <footer className="create-program-footer"><button className="create-program-next" type="button" onClick={() => onSave({ ...draft, name: draft.name.trim() || 'Без названия' })}>Сохранить тренировку</button></footer>
+    <footer className="create-program-footer"><button className="create-program-next" type="button" onClick={() => onSave({ ...draft, exercises: dissolveSmallSupersets(draft.exercises), name: draft.name.trim() || 'Без названия' })}>Сохранить тренировку</button></footer>
   </div>;
 }
 

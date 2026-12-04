@@ -1,0 +1,45 @@
+/* Issue #168: a superset in an active workout: one card, its members on top, the sets by rounds.
+   It keeps the type scale and the 32px controls of the exercise card (workout-exercise-card.css). */
+.workout-superset-card { border: 1.5px solid var(--ink) !important; }
+.superset-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.superset-card-head strong {
+  font-size: var(--gym-type-xxs);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.superset-card-head span {
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+}
+.superset-member + .superset-member { margin-top: var(--space-3); }
+.superset-round { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.superset-round h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--gym-type-xxs);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* What to do next: the first set not done yet, round by round. */
+.superset-round-row { border-radius: 12px; }
+.superset-round-row.next { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.workout-superset-card .exercise-set-number,
+.workout-superset-card .result-set-v2-number { font-size: var(--gym-type-xs); touch-action: auto; cursor: default; }
+.workout-superset-card .exercise-card-actions { margin-top: var(--space-3); }
+
+/* The report after the workout: a superset member carries its mark above the name. */
+.completed-result-superset { display: block; font-size: var(--gym-type-xxs); line-height: var(--lh-micro); font-weight: var(--weight-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

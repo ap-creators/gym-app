@@ -320,6 +320,6 @@ for (const component of [panel, picker]) {
 }
 assert.match(faq, /«Тренировки» → «Упражнения» → «Мои упражнения»/);
 // The picker no longer lists a retired exercise, so the program editor must keep it from the workout itself.
-assert.match(read('../src/components/CreateProgramCycleScreen.jsx'), /const existing = existingByCanonical\.get\(id\);\s*if \(existing\) return existing;/);
+assert.match(read('../src/components/CreateProgramCycleScreen.jsx'), /const kept = workout\.exercises\.filter\(\(exercise\) => !canonicalId\(exercise\) \|\| picked\.has\(canonicalId\(exercise\)\)\);/);
 
 console.log('My exercises: owner-only list, safe deletion, video editing and screen contracts passed.');
