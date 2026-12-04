@@ -53,9 +53,11 @@ assert.match(screen, /const drag = setDrag\?\.exerciseId === exercise\.id \? set
 const card = between(screen, '<article className="workout-exercise-card v3"', '</article>');
 const list = between(card, '<div className={`exercise-set-list', '<div className="exercise-card-actions">');
 assert.match(list, /displaySets\.map\(/);
-assert.match(list, /<ResultSetV2 key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
-assert.match(list, /<LegacySetRow key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
-assert.match(list, /onPointerDown: \(event\) => holdSetHandle\(event, exercise, set\)/);
+assert.match(list, /displaySets\.map\(\(set, setIndex\) => renderSetRow\(exercise, exerciseIndex, set, setIndex, /);
+// The rows themselves are drawn by renderSetRow, shared with the superset card (#168).
+assert.match(screen, /<ResultSetV2 key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
+assert.match(screen, /<LegacySetRow key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
+assert.match(screen, /onPointerDown: \(event\) => holdSetHandle\(event, exercise, set\)/);
 // Results v2 rows show the label of the shown order (Р1, 1, 2…) instead of the stored number.
 assert.match(resultSet, /const label=set\.displayLabel\?\?/);
 assert.match(resultSet, /<span className="result-set-v2-number" \{\.\.\.handleProps\}>\{label\}<\/span>/);

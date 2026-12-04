@@ -1,3 +1,4 @@
+import { normalizeSupersetsForSave } from './programSupersets.js';
 import { supabase } from './supabase.js';
 import { normalizeProgramDetails, normalizeProgramCategories, normalizeProgramLevel } from './programOptions.js';
 import { normalizeTrainingWeekdays } from './readyProgramSchedule.js';
@@ -59,7 +60,7 @@ function buildProgramPayload({
       workouts: week.workouts.map((workout) => ({
         name: workout.name.trim(),
         rest_days_after: normalizeRestDays(workout.restDaysAfter),
-        exercises: workout.exercises.map((exercise) => {
+        exercises: normalizeSupersetsForSave(workout.exercises).map((exercise) => {
           const exerciseId = exercise.linkedExerciseId
             ?? (exercise.sourceWorkoutExerciseId ? null : exercise.id)
             ?? null;
@@ -67,6 +68,10 @@ function buildProgramPayload({
             exercise_id: exerciseId,
             exercise_name_snapshot: nullableText(exercise.name),
             prescription_snapshot: nullableText(exercise.prescription),
+            // Issue #168: the superset the exercise belongs to, its rest after a round, and the
+            // planned execution settings (grip, stance…). Absent for an ordinary exercise.
+            ...(exercise.supersetGroup ? { superset_group: exercise.supersetGroup, superset_rest_seconds: exercise.supersetRestSeconds ?? null } : {}),
+            ...(exercise.configuration && Object.keys(exercise.configuration).length ? { configuration: exercise.configuration } : {}),
             sets: (exercise.sets ?? []).map((set) => ({ reps: normalizeReps(set.reps) })),
           };
         }),
@@ -434,7 +439,7 @@ export async function getProgram(programId) {
   if (workoutIds.length) {
     const response = await supabase
       .from('program_workout_exercises')
-      .select('id, workout_id, exercise_id, exercise_name_snapshot, prescription_snapshot, position')
+      .select('id, workout_id, exercise_id, exercise_name_snapshot, prescription_snapshot, position, superset_group, superset_rest_seconds, configuration')
       .in('workout_id', workoutIds)
       .order('position', { ascending: true });
     if (response.error) throw new Error('Не удалось загрузить упражнения программы.');
@@ -502,6 +507,9 @@ export async function getProgram(programId) {
           muscle_group: exercise.muscle_group ?? '',
           movement_type: exercise.movement_type ?? '',
           difficulty: exercise.difficulty ?? null,
+          supersetGroup: item.superset_group ?? null,
+          supersetRestSeconds: item.superset_rest_seconds ?? null,
+          configuration: item.configuration ?? null,
           sets: (setsByWorkoutExercise.get(item.id) ?? []).map((set) => ({ id: set.id, reps: set.reps ?? '' })),
         };
       }),

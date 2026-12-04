@@ -56,7 +56,7 @@ assert.match(shared,/program-detail-tags/);
 assert.doesNotMatch(catalog,/<span>Структура<\/span>/);
 assert.doesNotMatch(user,/<span>Структура<\/span>/);
 assert.match(workoutCard,/catalog-workout-exercise-count/);
-assert.match(workoutCard,/formatProgramExerciseSummary\(exercise\)/);
+assert.match(workoutCard,/formatProgramExerciseSummary\(block\.exercise\)/);
 assert.match(user,/<ProgramWorkoutBlock/);
 assert.match(catalog,/<ProgramWorkoutBlock/);
 assert.doesNotMatch(user,/program-detail-workout-accordion/);

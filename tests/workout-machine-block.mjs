@@ -301,7 +301,10 @@ assert.equal(read('src/lib/workoutSessions.js').split('canonicalKey: exercise?.c
 
 // The screen: one load, the machine's own characteristics on new sets, last workout's machine by default.
 assert.match(workout, /loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
-assert.match(workout, /executionSettings\[exercise\.id\] \|\| inheritedExecution\.get\(exercise\.id\) \|\| STANDARD_EXECUTION/);
+assert.match(workout, /executionSettings\[exercise\.id\] \|\| startingExecution\(exercise\)/);
+// Issue #168: the program's planned settings come first; without them it is last workout's, machine included.
+assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;/);
+assert.match(workout, /equipmentInstanceId: inherited\?\.equipmentInstanceId \?\? null/);
 assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2\)\?\.resultV2/);
 // A set is recorded with the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);

@@ -1,0 +1,46 @@
+/* The program builder on the dark theme (found while building supersets, #168).
+   Its screens are built from tokens, but a few things stayed light:
+   - the bottom bar is a literal light grey (rgba(243,243,240,.96) in create-program.css) and its
+     button writes #fff on --ink, which the dark theme turns near-white: a white strip with no label;
+   - a disabled button is a literal light grey plate (#d7d7d2);
+   - the sets table of an exercise is a literal near-white (#fafaf8): a white block in a dark card;
+   - the numbers of workouts and exercises, «Открыть», the summary tags and the small plates of
+     the exercise library sit on --accent-soft, a token the dark theme does not redefine, with
+     light text on it;
+   - the plus of «Добавить упражнение», «Добавить суперсет» and «Создать упражнение» writes #fff
+     on --ink.
+   Here the bar takes --surface, filled controls write --surface on --ink, and the quiet plates are
+   a dimmed --ink over --surface, like the program detail bar (program-footer-dark.css) and the
+   join screen (join-program-dark.css). Only the dark theme is overridden; the light theme is
+   unchanged. Imported in main.jsx after the global layers. */
+html[data-theme='dark'] .create-program-phone .create-program-footer {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+html[data-theme='dark'] .create-program-phone .create-program-next {
+  color: var(--surface);
+}
+
+html[data-theme='dark'] .create-program-phone .create-program-next:disabled {
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface));
+  color: var(--muted);
+}
+
+html[data-theme='dark'] .create-program-phone .program-workout-sets {
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+}
+
+html[data-theme='dark'] .create-program-phone .program-workout-exercise-number,
+html[data-theme='dark'] .create-program-phone .program-workout-number,
+html[data-theme='dark'] .create-program-phone .program-cover-icon,
+html[data-theme='dark'] .create-program-phone .program-workout-open,
+html[data-theme='dark'] .create-program-phone .program-step2-summary-meta span,
+html[data-theme='dark'] .create-program-phone .exercise-library-row-info,
+html[data-theme='dark'] .create-program-phone .exercise-library-section-title small {
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface));
+}
+
+html[data-theme='dark'] .create-program-phone .program-workout-add-exercise > span,
+html[data-theme='dark'] .create-program-phone .exercise-library-create-icon {
+  color: var(--surface);
+}

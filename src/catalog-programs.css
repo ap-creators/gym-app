@@ -476,3 +476,15 @@
   font-size: 9px;
   line-height: 1.45;
 }
+
+/* Issue #168: a superset in a program's workout: one numbered row, its members under one label. */
+.catalog-workout-superset .catalog-exercise-copy > em {
+  font-style: normal;
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.catalog-superset-member { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 2px solid var(--ink); }
+.catalog-superset-member > span { color: var(--muted); font-size: var(--text-caption); line-height: var(--lh-caption); }

@@ -23,7 +23,7 @@ const rule = (source, selector) => {
 
 // 1. The active workout renders the adder for every workout, right after the list of exercise cards.
 const active = screen.slice(screen.indexOf('function ActiveWorkout('), screen.indexOf('function CompletedWorkout('));
-assert.match(active, /<\/article>; \}\)\}<\/section><WorkoutExerciseAdder sessionId=\{session\.id\} empty=\{!workout\.exercises\.length\} standalone=\{workout\.standalone\} canAddToProgram=\{Boolean\(workout\.programWorkoutId\)\} onEntryChange=\{onEntryChange\} \/><\/main>/,
+assert.match(active, /renderExercise\(block\.exercise, block\.index\)\); \}\)\(\)\}<\/section><WorkoutExerciseAdder sessionId=\{session\.id\} empty=\{!workout\.exercises\.length\} standalone=\{workout\.standalone\} canAddToProgram=\{Boolean\(workout\.programWorkoutId\)\} onEntryChange=\{onEntryChange\} \/><\/main>/,
   'the button sits under the last exercise card, inside the scrolling content');
 assert.doesNotMatch(screen, /standalone\s*&&\s*<WorkoutExerciseAdder|StandaloneExerciseEditor/, 'not only for standalone workouts');
 assert.equal(screen.match(/<WorkoutExerciseAdder\b/g)?.length, 1, 'one button per workout');

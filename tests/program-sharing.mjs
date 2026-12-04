@@ -326,5 +326,29 @@ try {
   const adoptedForged=await scalar('select accept_program_share($1) value',[adoptedForgedCode]);
   assert.equal(await artworkOf(adoptedForged),null,'the artwork comes only from a program of the invitation author');
 
+  // Issue #168: a shared program keeps its supersets, their rest and the planned execution settings.
+  await db.exec('reset role');
+  await db.exec(read('../supabase/migrations/20261204120000_supersets_and_execution_settings.sql'));
+  await login(alice);
+  const supersetProgram=await scalar('select create_program_with_schedule($1::jsonb) value',[programOf([
+    {exercise_id:exercise,exercise_name_snapshot:'Exercise A',superset_group:'g',superset_rest_seconds:75,configuration:{grip_width_setting:'узкий'},sets:[{reps:12},{reps:10}]},
+    {exercise_name_snapshot:'Планка',superset_group:'g',superset_rest_seconds:75,sets:[{reps:60},{reps:60}]},
+    {exercise_name_snapshot:'Тяга',sets:[{reps:8}]},
+  ])]);
+  const supersetCode=await scalar('select create_program_share($1) value',[supersetProgram]);
+  await login(carol);
+  const supersetCopy=await scalar('select accept_program_share($1) value',[supersetCode]);
+  const copied=await q(`select pwe.exercise_name_snapshot name,pwe.superset_group::text grp,pwe.superset_rest_seconds rest,pwe.configuration cfg
+    from program_workout_exercises pwe join program_workouts w on w.id=pwe.workout_id join program_weeks pw on pw.id=w.week_id
+    where pw.program_id=$1 order by pwe.position`,[supersetCopy]);
+  assert.equal(copied.length,3);
+  assert.ok(copied[0].grp && copied[0].grp===copied[1].grp,'the two members stay one superset');
+  assert.equal(copied[2].grp,null,'an ordinary exercise stays ordinary');
+  assert.deepEqual(copied.map(row=>row.rest),[75,75,null],'the rest after a round is copied');
+  assert.deepEqual(copied[0].cfg,{grip_width_setting:'узкий'},'the execution settings are copied');
+  await login(alice);
+  const sourceGroup=await scalar('select superset_group::text value from program_workout_exercises where superset_group is not null limit 1');
+  assert.notEqual(sourceGroup,copied[0].grp,'the copy has its own group id');
+
   console.log('Program sharing passed: owner-only invitation, private preview, independent copy with cover and characteristics, idempotent acceptance, revocation, RLS and read access to the private exercises of a received program.');
 } finally {await db.close();}

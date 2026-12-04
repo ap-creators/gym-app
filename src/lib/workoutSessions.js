@@ -96,6 +96,16 @@ export function getWorkoutEntry(scheduledWorkoutId) {
   return withDeadline(readWorkoutEntry(scheduledWorkoutId), LOAD_DEADLINE_MS, 'Тренировка загружается слишком долго. Проверьте интернет и повторите.');
 }
 
+// Issue #168: what the program planned for the exercise besides its sets: the superset it is a
+// member of, the rest after a round of it, and the execution settings (grip, stance, bench).
+function plannedExecution(row) {
+  return {
+    supersetGroup: row.superset_group ?? null,
+    supersetRestSeconds: Number.isInteger(row.superset_rest_seconds) ? row.superset_rest_seconds : null,
+    plannedConfiguration: row.configuration && Object.keys(row.configuration).length ? row.configuration : null,
+  };
+}
+
 async function readWorkoutEntry(scheduledWorkoutId) {
   const { data: workout, error: workoutError } = await supabase
     .from('scheduled_workouts')
@@ -117,7 +127,7 @@ async function readWorkoutEntry(scheduledWorkoutId) {
 
   const { data: exerciseRows, error: exercisesError } = await supabase
     .from('scheduled_workout_exercises')
-    .select('id, exercise_id, exercise_name_snapshot, prescription_snapshot, position')
+    .select('id, exercise_id, exercise_name_snapshot, prescription_snapshot, position, superset_group, superset_rest_seconds, configuration')
     .eq('scheduled_workout_id', scheduledWorkoutId)
     .order('position', { ascending: true });
   if (exercisesError) throw new Error(describeRequestError(exercisesError, 'Не удалось загрузить упражнения тренировки.'));
@@ -155,6 +165,7 @@ async function readWorkoutEntry(scheduledWorkoutId) {
           name,
           muscleGroup: exercise?.muscle_group ?? inferMuscleGroupFromName(name),
           prescription: row.prescription_snapshot ?? '',
+          ...plannedExecution(row),
           sets: setRows
             .filter((set) => set.scheduled_workout_exercise_id === row.id)
             .map((set) => ({ id: set.id, setNumber: set.set_number, plannedReps: set.planned_reps })),
@@ -198,7 +209,7 @@ async function readWorkoutSession(sessionId) {
 
   const { data: exerciseRows, error: exerciseError } = await supabase
     .from('workout_session_exercises')
-    .select('id, exercise_id, source_scheduled_workout_exercise_id, exercise_name_snapshot, prescription_snapshot, position, note')
+    .select('id, exercise_id, source_scheduled_workout_exercise_id, exercise_name_snapshot, prescription_snapshot, position, note, superset_group, superset_rest_seconds, configuration')
     .eq('workout_session_id', sessionId)
     .order('position', { ascending: true });
   if (exerciseError) throw new Error(describeRequestError(exerciseError, 'Не удалось загрузить упражнения тренировки.'));
@@ -255,6 +266,7 @@ async function readWorkoutSession(sessionId) {
           // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
           canonicalKey: exercise?.canonical_key ?? null,
           note: row.note ?? '',
+          ...plannedExecution(row),
           // Added during the workout: there is no program exercise behind it.
           addedInWorkout: !row.source_scheduled_workout_exercise_id,
           sets: setRows.filter((set) => set.workout_session_exercise_id === row.id).map(mapSet),
