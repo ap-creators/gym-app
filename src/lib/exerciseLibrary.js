@@ -650,8 +650,43 @@ export async function deleteCustomExercise(exerciseId, { heldLocally = () => tru
   return { outcome: 'retired', usage };
 }
 
+// Search of the exercise lists (#172). A query word finds an exercise by its name, its hidden search
+// names and its tags: muscles and equipment. The description and the secondary muscles outside the tags
+// are not searched: «разгибания» used to bring every push-up whose text mentions «разгибание рук».
+const SEARCH_VOWEL_TAIL = /[аеиоуыэюяйь]+$/u;
+const SEARCH_CASE_TAIL = /(?:ам|ям|ах|ях|ов|ев|ом|ем|ым|им|ых|их|ог|ег)$/u;
+
+function exerciseSearchWords(value) {
+  return normalizeCatalogSearch(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+// One stem for the forms of a Russian word: «разгибания», «разгибание», «разгибаний» → «разгибан»;
+// «гантели», «гантелями» → «гантел». Never shorter than three letters: «жимы» → «жим», not «ж».
+export function exerciseSearchStem(word) {
+  let stem = String(word ?? '');
+  for (const tail of [SEARCH_VOWEL_TAIL, SEARCH_CASE_TAIL, SEARCH_VOWEL_TAIL]) {
+    const shorter = stem.replace(tail, '');
+    if (shorter.length >= 3) stem = shorter;
+  }
+  return stem;
+}
+
+// A query word matches a whole word: its beginning while it is being typed («разг»), or another form
+// of it. Not the middle of a word: «жим» is not «отжимания», «сгибания» is not «разгибания».
+function searchWordMatches(word, token) {
+  return word.startsWith(token) || exerciseSearchStem(word) === exerciseSearchStem(token);
+}
+
+export function exerciseMatchesSearch(exercise, query) {
+  const tokens = exerciseSearchWords(query);
+  if (!tokens.length) return true;
+  const words = exerciseSearchWords([exercise.name, exercise.family_name_ru, ...(exercise.aliases || []).map(alias => alias.alias),
+    exercise.muscle_group, exercise.target_muscle, ...(exercise.muscle_tags || []), ...exerciseMuscleTags(exercise),
+    exercise.equipment, exercise.equipment_name_ru].filter(Boolean).join(' '));
+  return tokens.every(token => words.some(word => searchWordMatches(word, token)));
+}
+
 export function filterExerciseList(exercises, { query = '', muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {}) {
-  const tokens = normalizeCatalogSearch(query).split(' ').filter(Boolean);
   return (exercises || []).filter((exercise) => {
     if (muscleGroup !== 'Все') {
       const broad = normalizeExerciseMuscleGroup(exercise.muscle_group);
@@ -663,8 +698,6 @@ export function filterExerciseList(exercises, { query = '', muscleGroup = 'Вс�
     }
     if (equipment !== 'Все' && normalizeExerciseEquipment(exercise) !== equipment) return false;
     if (movementType !== 'Все' && exerciseMovementType(exercise) !== movementType) return false;
-    const text = normalizeCatalogSearch([exercise.name, exercise.muscle_group, exercise.target_muscle, exercise.synergists, exercise.movement_type, exercise.equipment, exercise.description,
-      exercise.family_name_ru, exercise.equipment_name_ru, ...(exercise.muscle_tags || []), ...exerciseMuscleTags(exercise), ...(exercise.aliases || []).map(alias => alias.alias)].filter(Boolean).join(' '));
-    return tokens.every(token => text.includes(token));
+    return exerciseMatchesSearch(exercise, query);
   });
 }
