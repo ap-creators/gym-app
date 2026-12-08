@@ -128,7 +128,8 @@ try {
   const session = await scalar('select start_workout($1) value', [first.id]);
   assert.deepEqual(await sessionRows(session), expectedSuperset, 'the workout keeps the superset and the planned settings');
   const weekdays = await scalar('select create_program_with_schedule($1::jsonb) value', [JSON.stringify(programOf(supersetWorkout()))]);
-  const weekdaysParticipation = await scalar('select start_program_with_weekdays($1, current_date, array[1,3,5]) value', [weekdays]);
+  // Start on the next Monday (including today), regardless of the CI runner's weekday.
+  const weekdaysParticipation = await scalar('select start_program_with_weekdays($1, current_date + ((8 - extract(isodow from current_date)::int) % 7), array[1,3,5]) value', [weekdays]);
   assert.deepEqual(await plannedRows((await plan(weekdaysParticipation))[0].id), expectedSuperset, 'start on chosen weekdays keeps it');
 
   // Editing: reorder the members, drop the settings, add a third member, change the rest.
