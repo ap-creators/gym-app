@@ -1,6 +1,10 @@
 """Where the generator asks a hand for a point its arm does not reach: the hand stops short, and what it holds is drawn at the
-point that was asked for, away from the hand. For every variation: the largest miss of a hand, and what is at the point."""
+point that was asked for, away from the hand. For every variation: the largest miss of a hand, and what is at the point.
+A hand that the pose has 'placed' (the arms are the movers: chest) is placed from the model's shoulder, not
+the figure's: there the miss is how far it is past the reach of the model's arm (chest_kit.reach_along for a fist,
+REACH_PALM for a palm), the figure's own arm is not asked."""
 import json
+import math
 import os
 import sys
 
@@ -8,6 +12,33 @@ W = os.environ.get('ANIMATION_WORK', '.')            # the working folder: combo
 D = sys.argv[2] if len(sys.argv) > 2 else W + '/combos'
 jobs = json.load(open(D + '/jobs.json'))
 limit = float(sys.argv[1]) if len(sys.argv) > 1 else 0.01
+
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import chest_kit
+from rig import Body
+
+
+def model_miss(phase, side):
+    """How far the hand of this arm is past the reach of the model's arm."""
+    pose, arm = phase['pose'], phase['pose']['arms'][side]
+    body = Body(pose['pelvis'], pose.get('lean', 0.0))
+    shoulder = chest_kit.model_shoulder(body, 1.0 if side == 'r' else -1.0, pose.get('spine'))
+    if pose.get('roll'):
+        # a body turned about its long axis (pose key 'roll', the right side up)
+        roll, sign = math.radians(pose['roll']), 1.0 if side == 'r' else -1.0
+        front = [body.front[k] * math.cos(roll) + (0.0, 0.0, 1.0)[k] * math.sin(roll) for k in range(3)]
+        across = [(0.0, 0.0, 1.0)[k] * math.cos(roll) - body.front[k] * math.sin(roll) for k in range(3)]
+        forward = chest_kit.SHOULDER_FRONT - chest_kit.SHOULDER_FRONT_BEND * chest_kit.spine_bend(body.lean, pose.get('spine'))
+        middle = body.at(chest_kit.SHOULDER_UP)
+        shoulder = [middle[k] + front[k] * forward + across[k] * sign * chest_kit.SHOULDER_SIDE for k in range(3)]
+    if arm.get('shrug'):
+        # opt-in arm key 'shrug' (handstand): overhead the collarbone takes the model's shoulder this far toward the hand
+        gap = far(shoulder, arm['hand'])
+        shoulder = [shoulder[k] + (arm['hand'][k] - shoulder[k]) * arm['shrug'] / gap for k in range(3)]
+    way = [arm['hand'][k] - shoulder[k] for k in range(3)]
+    reach = chest_kit.REACH_PALM if arm.get('palm') and not arm.get('grip') else chest_kit.reach_along(body, way)
+    return far(shoulder, arm['hand']) - reach
 
 
 def far(a, b):
@@ -27,7 +58,7 @@ for job in jobs:
             arm = phase['pose']['arms'][side]
             if 'hand' not in arm:
                 continue
-            miss = far(phase['joints'][side]['hand'], arm['hand'])
+            miss = model_miss(phase, side) if arm.get('placed') else far(phase['joints'][side]['hand'], arm['hand'])
             if miss <= limit:
                 continue
             near = []
@@ -47,7 +78,7 @@ for job in jobs:
             grip = 'grip' if arm.get('grip') else 'palm' if arm.get('palm') else 'free'
             key = (side, grip, ','.join(sorted(set(near))) or '-')
             if miss > worst.get(key, (0.0, 0))[0]:
-                worst[key] = (miss, index, sum(1 for p in exercise['phases'] if far(p['joints'][side]['hand'], p['pose']['arms'][side].get('hand', p['joints'][side]['hand'])) > limit))
+                worst[key] = (miss, index, sum(1 for p in exercise['phases'] if 'hand' in p['pose']['arms'][side] and (model_miss(p, side) if p['pose']['arms'][side].get('placed') else far(p['joints'][side]['hand'], p['pose']['arms'][side]['hand'])) > limit))
     if worst:
         found += 1
         print('%-12s ex %3d  %s' % (job['stem'], exercise['number'], '  '.join('%s %s %s: %.3f at f%d, frames %d' % (*key, *value) for key, value in sorted(worst.items()))))

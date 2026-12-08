@@ -10,12 +10,19 @@ combos = sys.argv[1] if len(sys.argv) > 1 else W + '/combos'
 limit = float(sys.argv[2]) if len(sys.argv) > 2 else 0.012
 
 
+def order(stem):
+    """Legs stems ('66-3-1') first, then each other sheet ('chest-2-0-1'), rows and options as numbers."""
+    parts = stem.split('-')
+    prefix = '' if parts[0].isdigit() else parts.pop(0)
+    return (prefix, [int(v) for v in parts])
+
+
 def norm(v):
     size = math.sqrt(sum(a * a for a in v)) or 1.0
     return [a / size for a in v]
 
 
-names = sorted((name[:-5] for name in os.listdir(combos) if name.endswith('.json') and name != 'jobs.json'), key=lambda s: [int(v) for v in s.split('-')])
+names = sorted((name[:-5] for name in os.listdir(combos) if name.endswith('.json') and name != 'jobs.json'), key=order)
 found = 0
 for stem in names:
     exercise = json.load(open('%s/%s.json' % (combos, stem), encoding='utf-8'))[0]

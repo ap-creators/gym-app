@@ -99,13 +99,16 @@ def reset():
 REST_HIPS = (Vector(BONES['upperleg01.L'].head_local) + Vector(BONES['upperleg01.R'].head_local)) * 0.5
 
 
-def trunk(pelvis, lean, head_share, bend=None):
+def trunk(pelvis, lean, head_share, bend=None, roll=0.0):
     """The hips at `pelvis`; the trunk leans forward by `lean` degrees, most of it at the hips and a little along the spine.
     `bend`: how much of it is along the spine, where the pose says (a body that lies on its upper back with the hips up
     has its back rounded onto the floor, not arched off it)."""
     along = max(-8.0, min(12.0, 0.2 * lean)) if bend is None else bend
     pitch = lean - along
     PB['root'].matrix = Matrix.Translation(pelvis) @ Matrix.Rotation(math.radians(pitch), 4, X) @ Matrix.Translation(-REST_HIPS) @ BONES['root'].matrix_local
+    if roll:
+        # pose key 'roll': the whole body turned about its own long axis through the hips, the right side up (a side plank)
+        PB['root'].matrix = Matrix.Translation(pelvis) @ Matrix.Rotation(math.radians(pitch), 4, X) @ Matrix.Rotation(math.radians(-roll), 4, Z) @ Matrix.Translation(-REST_HIPS) @ BONES['root'].matrix_local
     update()
     for name, share in (('spine05', 0.25), ('spine04', 0.2), ('spine03', 0.25), ('spine02', 0.2), ('spine01', 0.1)):
         turn(name, X, along * share)
@@ -420,6 +423,26 @@ def fingers(tag, sign, degrees, thumb, together=0.85):
                 if best is None or gap < best[0]:
                     best = (gap, axis, way)
         turn(name, PB[name].matrix.to_3x3() @ best[1], best[2] * thumb)
+
+
+def thumb_to(tag, goal, most=90.0, step=5.0):
+    """Lay the tip of the thumb at `goal` (a hand on its fingertips: the thumb's tip on the floor too). Each joint in turn
+    goes a few degrees at a time the way that brings the tip nearer, no joint further than `most`."""
+    for name in ('finger1-1.' + tag, 'finger1-2.' + tag, 'finger1-3.' + tag):
+        for _ in range(int(most / step)):
+            now, best = (tail('finger1-3.' + tag) - goal).length, None
+            for axis in (X, Z):
+                for way in (1.0, -1.0):
+                    keep = PB[name].matrix.copy()
+                    turn(name, keep.to_3x3() @ axis, way * step)
+                    gap = (tail('finger1-3.' + tag) - goal).length
+                    PB[name].matrix = keep
+                    update()
+                    if best is None or gap < best[0]:
+                        best = (gap, axis, way)
+            if best[0] > now - 0.0005:
+                break
+            turn(name, PB[name].matrix.to_3x3() @ best[1], best[2] * step)
 
 
 def grip_centre(tag):
@@ -1111,6 +1134,12 @@ def arm(tag, sign, rig_arm, rig_joints, grip=None, shift=None, bars=None, plate=
         # to the floor, and its hand would be drawn over the floor.)
         hand = P(rig_arm['hand']) + (shift if shift is not None else Vector())
         pole = B(rig_arm['pole']).normalized()
+    elif rig_arm.get('placed'):
+        # A hand the pose has placed from the model's own shoulder with the model's reach (the arms are the movers: a
+        # press, a fly): it goes to that point and holds the thing there, not where the generator's longer arm from its
+        # other shoulder ends; its elbow looks where the pose's pole says.
+        hand = P(rig_arm['hand']) + (shift if shift is not None else Vector())
+        pole = B(rig_arm['pole']).normalized()
     if plate is not None and not grip:
         # the hand goes to the rim of the plate, not to where the generator has it, and the arm bends more than the
         # generator's: its elbow says nothing here
@@ -1175,13 +1204,15 @@ def arm(tag, sign, rig_arm, rig_joints, grip=None, shift=None, bars=None, plate=
         print('WRIST', tag, 'bar', 'bend %.0f side %.0f' % wrist_bend(tag), flush=True)
     elif rig_arm.get('palm'):
         palm = B(rig_arm['palm']).normalized()
-        fingers(tag, sign, 28.0 * rig_arm.get('curl', 0.3), 8.0)
+        fingers(tag, sign, 28.0 * rig_arm.get('curl', 0.3), rig_arm.get('thumb', 8.0), together=rig_arm.get('together', 0.85))
         if rig_arm.get('fingers'):
             along = B(rig_arm['fingers']).normalized()
             along = (along - palm * along.dot(palm)).normalized()
             wrist = hand - along * 0.045 - palm * (WRIST_OVER_PALM - HAND_OF_GENERATOR)
             settle(tag, sign, lambda: wrist, pole, lambda: (along, palm), bend=75.0,
                    search=(-20.0, 20.0, -40.0, 40.0, -60.0, 60.0, -80.0, 80.0, -100.0, 100.0), elbow_height=elbow.z)
+            if rig_arm.get('thumb_at'):
+                thumb_to(tag, P(rig_arm['thumb_at']) + (shift if shift is not None else Vector()))
         else:
             free_arm(tag, sign, shoulder, elbow, hand, pole, palm)
     else:
@@ -1210,8 +1241,8 @@ def hang(phase, pose, joints):
     one bar move it together. Called with the arms already posed once. Returns how far each hand moves."""
     moves = {}
     for side, tag, sign in SIDES:
-        if not pose['arms'][side].get('grip'):
-            continue
+        if not pose['arms'][side].get('grip') or pose['arms'][side].get('placed'):
+            continue                                # (a hand placed from the model's shoulder is where it should be)
         g = joints[side]
         straight = (Vector(g['hand']) - Vector(g['shoulder'])).length / ARM_OF_GENERATOR
         shoulder, hand = head('upperarm01.' + tag), P(g['hand'])
@@ -1428,8 +1459,15 @@ def machines(phase):
 def props(items):
     steel, iron, frame_mat = material('Bar steel', (0.2, 0.2, 0.21), 0.7, 0.45), material('Plates', (0.03, 0.03, 0.03), 0.2, 0.6), material('Frame', (0.2, 0.2, 0.21), 0.3, 0.6)
     boxes = []
+    WEIGHTS.clear()
     for item in items:
         kind = item['kind']
+        if kind == 'bar':
+            centre = where(item, 'centre')
+            WEIGHTS.append(('bar', centre - X * item['half'] * S, centre + X * item['half'] * S, 0.014 * S, item['radius'] * S or 0.025 * S, item['plate_at'] * S))
+        elif kind == 'dumbbell':
+            at, axis = where(item, 'at'), B(item['axis']).normalized()
+            WEIGHTS.append(('dumbbell', at - axis * 0.128 * S, at + axis * 0.128 * S, 0.013 * S, 0.05 * S, 0.07 * S))
         if FULL[0] and kind in ('bar', 'dumbbell', 'disc', 'blob'):
             continue
         if kind == 'pad':
@@ -1615,7 +1653,8 @@ def rest_report(points, table):
     nearest point is from the face of the support (below zero: that far inside it)."""
     groups = {'trunk': table[:, SEGMENTS.index('chest')] + table[:, SEGMENTS.index('pelvis')] > 0.6,
               'thighs': table[:, SEGMENTS.index('upperleg.L')] + table[:, SEGMENTS.index('upperleg.R')] > 0.6,
-              'shins': table[:, SEGMENTS.index('lowerleg.L')] + table[:, SEGMENTS.index('lowerleg.R')] > 0.6}
+              'shins': table[:, SEGMENTS.index('lowerleg.L')] + table[:, SEGMENTS.index('lowerleg.R')] > 0.6,
+              'head': table[:, SEGMENTS.index('head')] > 0.6}
     for number, (centre, axes, thin) in enumerate(SUPPORTS):
         size = np.array([axis.length for axis in axes])
         unit = np.array([list(axis.normalized()) for axis in axes])
@@ -1627,6 +1666,31 @@ def rest_report(points, table):
                 index = np.nonzero(mine)[0][out[mine].argmin()]
                 words.append('%s %.3f at %s' % (name, out[index], ' '.join('%.2f' % v for v in points[index])))
         print('REST', number, 'thin' if thin else 'thick', 'middle %s' % ' '.join('%.2f' % v for v in centre), '|', '; '.join(words), flush=True)
+
+
+WEIGHTS = []                     # (kind, a, b, radius of the middle, radius of the ends, length of the middle) of this pose, for rest=1
+
+
+def contact_report(points, table):
+    """With rest=1: how far every bar and dumbbell is from the skin of every part of the body but the hands (below zero:
+    that far in it), so that a bar laid on the chest is set from a number, not by eye."""
+    hands = table[:, SEGMENTS.index('hand.L')] + table[:, SEGMENTS.index('hand.R')] > 0.3
+    for kind, a, b, middle, ends, inner in WEIGHTS:
+        a, b = np.array(a), np.array(b)
+        line = b - a
+        size = np.linalg.norm(line)
+        unit = line / size
+        along = np.clip((points - a) @ unit, 0.0, size)
+        off = np.linalg.norm(points - (a + np.outer(along, unit)), axis=1)
+        radius = np.where(np.abs(along - size / 2) <= inner, middle, ends)
+        gap = off - radius
+        words = []
+        for name in ('head', 'chest', 'pelvis', 'upperarm', 'lowerarm', 'upperleg'):
+            mine = (sum(table[:, SEGMENTS.index(s)] for s in SEGMENTS if s.split('.')[0] == name) > 0.6) & ~hands
+            if mine.any() and gap[mine].min() < 0.15:
+                index = np.nonzero(mine)[0][gap[mine].argmin()]
+                words.append('%s %.3f at %s' % (name, gap[index], ' '.join('%.2f' % v for v in points[index])))
+        print('CONTACT', kind, '|', '; '.join(words), flush=True)
 
 
 def floor_report(points, table, world):
@@ -1696,6 +1760,7 @@ def bake():
             points = points.reshape(-1, 3)
             if name == 'Athlete Body' and options.get('rest'):
                 rest_report(points, shares(name, mesh))
+                contact_report(points, shares(name, mesh))
             points = lean_on(points, shares(name, mesh))
             mesh.vertices.foreach_set('co', points.reshape(-1))
             mesh.update()
@@ -1717,6 +1782,97 @@ def set_tint(levels):
                     node.outputs[0].default_value = levels.get(node.name[6:], 0.0)
 
 
+# The muscles of the upper body the model has no tint for: they are marked on it here, from its rest pose (an A-pose:
+# +x is the figure's left, -y forward, z up), only for an exercise that works them.
+UPPER_TINT = {'Грудные': 'chest', 'Передняя дельта': 'front_delts', 'Средняя дельта': 'side_delts', 'Трицепс': 'triceps'}
+
+
+def smooth(value, width):
+    s = np.clip(value / width + 0.5, 0.0, 1.0)
+    return s * s * (3.0 - 2.0 * s)
+
+
+def upper_masks():
+    """{name: share of every vertex of the body}: the big chest muscle under the collarbone down to the fold of the armpit,
+    the front and the side heads of the deltoid over the shoulder joint, the triceps on the back of the upper arm."""
+    mesh = body.data
+    count = len(mesh.vertices)
+    co, normal = np.empty(count * 3), np.empty(count * 3)
+    mesh.vertices.foreach_get('co', co)
+    mesh.vertices.foreach_get('normal', normal)
+    co, normal = co.reshape(-1, 3), normal.reshape(-1, 3)
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    trunk = sum(shares('Athlete Body', mesh)[:, SEGMENTS.index(s)] for s in ('chest', 'pelvis', 'upperarm.L', 'upperarm.R'))
+    chest = (smooth(x - 0.006, 0.01) * smooth(0.163 + 0.15 * (1.47 - z) - x, 0.02) * smooth(z - (1.282 + 0.42 * np.maximum(0.0, x - 0.03)), 0.02)
+             * smooth(1.468 - z, 0.015) * smooth(-normal[:, 1] + 0.1, 0.3) * smooth(-y, 0.04) * smooth(trunk - 0.5, 0.2))
+    joint, elbow = Vector(BONES['upperarm01.L'].head_local), Vector(BONES['lowerarm01.L'].head_local)
+    along = (elbow - joint).normalized()
+    out = (X - along * along.x).normalized()
+    ahead = (-Y - along * (-along.y)).normalized()
+    d = np.stack([x, y, z], 1) - np.array(joint)
+    t = d @ np.array(along)
+    r = d - np.outer(t, np.array(along))
+    size = np.maximum(np.linalg.norm(r, axis=1), 1e-6)
+    front, side = (r @ np.array(ahead)) / size, (r @ np.array(out)) / size
+    arm = smooth(t + 0.055, 0.02) * smooth(0.16 - t, 0.03) * smooth(trunk - 0.3, 0.2) * smooth(x - 0.13, 0.03)
+    front_delts = arm * smooth(front - 0.3 - np.maximum(0.0, t - 0.08) * 4.0, 0.2) * (1.0 - chest)
+    side_delts = arm * smooth(side - 0.35, 0.2) * smooth(0.6 - np.abs(front), 0.2) * (1.0 - chest)
+    triceps = smooth(t - 0.07, 0.03) * smooth(0.275 - t, 0.03) * smooth(-front - 0.2, 0.25)
+    # opt-in (pose key 'tight_delts'): the front head without the skin of the trunk under the armpit, which faces the
+    # trunk and lies further off the line of the arm (a red patch on the ribs in the front raise, chest row 43)
+    front_delts_t = front_delts * smooth(side + 0.25, 0.2) * smooth(0.085 - size, 0.02)
+    # opt-in (pose key 'tight_arms', lying presses): the triceps on the back and the outer side of the upper arm, clear of
+    # the armpit and of the inner face of the arm; the chest without the skin the upper arms carry
+    upper_arm = sum(shares('Athlete Body', mesh)[:, SEGMENTS.index(s)] for s in ('upperarm.L', 'upperarm.R'))
+    triceps_t = triceps * smooth(side + 0.1, 0.25) * smooth(-front - 0.35, 0.25) * smooth(t - 0.11, 0.03)
+    chest_t = chest * smooth(0.35 - upper_arm, 0.2)
+    return {'chest': chest, 'front_delts': front_delts, 'side_delts': side_delts, 'triceps': triceps, 'front_delts_t': front_delts_t,
+            'triceps_t': triceps_t, 'chest_t': chest_t}
+
+
+def upper_tints(names):
+    """Put the masks of `names` on the body as tint attributes and into the skin's tint sum (once)."""
+    mesh = body.data
+    wanted = [name for name in names if 'tint_' + name not in mesh.attributes]
+    if not wanted:
+        return
+    masks = upper_masks()
+    for name in wanted:
+        attribute = mesh.attributes.new('tint_' + name, 'FLOAT', 'POINT')
+        attribute.data.foreach_set('value', masks[name].astype(np.float32))
+    tree = bpy.data.materials['Skin'].node_tree
+    nodes, links = tree.nodes, tree.links
+    last = nodes['Math.009']                     # the sum of the tints, clamped, times one: the factor of the red
+    feed = last.inputs[0].links[0].from_socket
+    for name in wanted:
+        source = nodes.new('ShaderNodeAttribute')
+        source.attribute_name = 'tint_' + name
+        level = nodes.new('ShaderNodeValue')
+        level.name = 'level ' + name
+        times, plus = nodes.new('ShaderNodeMath'), nodes.new('ShaderNodeMath')
+        times.operation, plus.operation, plus.use_clamp = 'MULTIPLY', 'ADD', True
+        links.new(source.outputs.get('Fac') or source.outputs.get('Factor'), times.inputs[0])
+        links.new(level.outputs[0], times.inputs[1])
+        links.new(feed, plus.inputs[0])
+        links.new(times.outputs[0], plus.inputs[1])
+        feed = plus.outputs[0]
+    links.new(feed, last.inputs[0])
+
+
+def tint_for(exercise):
+    """The levels of the tints of an exercise: its first muscle full, the others less."""
+    muscles = exercise.get('muscles') or []
+    table = dict(TINT, **UPPER_TINT)
+    if any(phase['pose'].get('tight_delts') for phase in exercise.get('phases') or []):
+        table['Передняя дельта'] = 'front_delts_t'
+    if any(phase['pose'].get('tight_arms') for phase in exercise.get('phases') or []):
+        table.update({'Передняя дельта': 'front_delts_t', 'Трицепс': 'triceps_t', 'Грудные': 'chest_t'})
+    upper =[table[name] for name in muscles if name in UPPER_TINT]
+    if upper:
+        upper_tints(upper)
+    return {table[name]: (1.0 if place == 0 else 0.55) for place, name in enumerate(muscles) if name in table}
+
+
 def build(phase, warm=None):
     reset()
     clear_props()
@@ -1724,7 +1880,7 @@ def build(phase, warm=None):
     level = B(joints['front'])
     level.z = 0.0
     TRUNK.update(front=level.normalized(), spine=B(joints['spine']).normalized())
-    trunk(P(pose['pelvis']), pose.get('lean', 0.0), pose.get('head', 0.35), pose.get('spine'))
+    trunk(P(pose['pelvis']), pose.get('lean', 0.0), pose.get('head', 0.35), pose.get('spine'), pose.get('roll', 0.0))
     for side, tag, sign in SIDES:
         leg(tag, pose['legs'][side], joints[side])
     shift = apart(pose['arms'], joints)
@@ -1856,8 +2012,9 @@ def fit(yaw, margin=0.12):
     points = []
     for pb in PB:
         points += [pb.head, pb.tail]
+    top = float(options.get('fit_top', 0.0))         # opt-in: equipment above this height (m) may run out of the frame
     for ob in MADE:
-        points += [ob.matrix_world @ Vector(corner) for corner in ob.bound_box]
+        points += [p for p in (ob.matrix_world @ Vector(corner) for corner in ob.bound_box) if not top or p.z <= top]
     azimuth, elevation = math.radians(yaw - 90.0 + float(options.get('spin', 0.0))), math.radians(float(options.get('tilt', 8.0)))
     away = Vector((math.sin(azimuth) * math.cos(elevation), -math.cos(azimuth) * math.cos(elevation), math.sin(elevation)))
     right = Vector((away.y, -away.x, 0.0)).normalized() * -1.0
@@ -1885,9 +2042,26 @@ if plain:
         wanted.update(range(int(low), int(high or low) + 1))
 phases = [int(v) for v in plain[1].split(',')] if len(plain) > 1 else [0, 1, 2]
 TINT = {'Передняя поверхность бедра (ППБ)': 'quads', 'Задняя поверхность бедра (ЗПБ)': 'hams', 'Ягодицы': 'glutes', 'Приводящие': 'adductors', 'Икроножные': 'calves'}
+TILT_GIVEN = 'tilt' in options
+
+
+def view_of(exercise):
+    """The camera's elevation: the command line's, else the exercise's own ('tilt' of the poses file), else 8 degrees."""
+    if not TILT_GIVEN:
+        options.pop('tilt', None)
+        if 'tilt' in exercise:
+            options['tilt'] = str(exercise['tilt'])
+    options.pop('fit_top', None)
+    if 'fit_top' in exercise:
+        options['fit_top'] = str(exercise['fit_top'])
+
+
 for exercise in ([] if 'anim' in options else exercises):
     if wanted and exercise['number'] not in wanted:
         continue
+    view_of(exercise)
+    if options.get('tint') == '1':
+        set_tint(tint_for(exercise))
     boxes = []
     built = []
     for index in phases:
@@ -2135,7 +2309,7 @@ def render_loop(exercise):
         k, n = [int(v) for v in options['part'].split('/')]
         different = different[k::n]
     options['bake'] = '1'
-    levels = {TINT[name]: (1.0 if place == 0 else 0.55) for place, name in enumerate(exercise.get('muscles') or []) if name in TINT}
+    levels = tint_for(exercise)
     set_tint(levels if options.get('tint', '1') != '0' else {})
     # the floor takes the shadow of the figure and nothing else
     if 'Floor' not in bpy.data.objects:
@@ -2176,6 +2350,7 @@ def render_loop(exercise):
 for exercise in (exercises if 'anim' in options else []):
     if wanted and exercise['number'] not in wanted:
         continue
+    view_of(exercise)
     try:
         if options['anim'] in ('solve', 'all') and not (options['anim'] == 'all' and os.path.exists('%s/solve-%s.json' % (out_dir, stem_of(exercise)))):
             solve_loop(exercise)

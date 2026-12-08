@@ -23,7 +23,8 @@ function bindingFor(exercise) {
 function axisFor(axes, label, assetKey) {
   // Filenames keep the historical render coordinates, while the catalog uses stable IDs.
   const current = label === "Направление стоп" ? "Положение стоп"
-    : label === "Положение стоп" && HEIGHT_ASSETS.has(assetKey) ? "Высота опоры стоп" : label;
+    : label === "Положение стоп" && HEIGHT_ASSETS.has(assetKey) ? "Высота опоры стоп"
+    : label === "Работа руками" ? "Количество рук" : label;
   let index = axes.findIndex(axis => axis.label === current);
   if (index < 0 && current !== label) index = axes.findIndex(axis => axis.label === label);
   return index;
@@ -43,8 +44,16 @@ export function exerciseAnimationFile(exercise, selection, theme) {
   if (!drawn) return null;
   const axes = normalizedVariationAxes(exercise);
   // A new/removed axis may change the movement; do not silently select the first old clip.
-  if (axes.length !== drawn.length) return null;
+  // `fixed` names the one option of a later axis that the clip does depict: only that choice gets it.
+  const fixed = Object.entries(binding.fixed ?? {});
+  if (axes.length !== drawn.length + fixed.length) return null;
   const used = new Set();
+  for (const [label, depicted] of fixed) {
+    const own = axes.findIndex(axis => axis.label === label);
+    if (own < 0 || used.has(own)) return null;
+    used.add(own);
+    if ((selection?.[own] ?? axes[own].options[0].label) !== depicted) return null;
+  }
   const indexes = [];
   for (const [label, options] of drawn) {
     const own = axisFor(axes, label, binding.assetKey);

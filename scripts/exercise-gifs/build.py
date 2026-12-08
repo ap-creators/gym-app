@@ -18,23 +18,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image, ImageDraw
 import render3d as r3
-from catalog import CLIPS
+from catalog import CLIPS, SHEETS, PREFIX
 
-SOURCE = os.path.join(HERE, '..', '..', 'data', 'exercise-catalog', 'rebuilt-legs-from-sheet.json')
+DATA = os.path.join(HERE, '..', '..', 'data', 'exercise-catalog')
+SOURCE = os.path.join(DATA, 'rebuilt-legs-from-sheet.json')
+SOURCES = {'legs': None, 'chest': os.path.join(DATA, 'rebuilt-chest-from-sheet.json')}     # None: SOURCE
 FRAMES = 28
 WORKERS = 5               # more do not help: the frames are bound by memory, not by the number of cores
 STILLS = (0.0, 0.25, 0.46)
 FORMAT = 'webp'           # of the files and of the manifest: 'gif' or 'webp'
 
 
-def frame_count(row):
+def frame_count(row, sheet='legs'):
     """Clips with two repetitions in one loop (walking lunges) get more frames."""
-    spec = CLIPS[row]
+    spec = SHEETS[sheet][row]
     return spec[3] if len(spec) > 3 else FRAMES
 
 
-def exercises():
-    with open(SOURCE, encoding='utf-8') as file:
+def view(spec, options):
+    """(yaw, camera elevation or None) of a catalogue entry for these options."""
+    yaw = spec[2](options) if callable(spec[2]) else spec[2]
+    return (yaw[0], yaw[1]) if isinstance(yaw, tuple) else (yaw, None)
+
+
+def exercises(sheet='legs', source=None):
+    with open(source or SOURCES[sheet] or SOURCE, encoding='utf-8') as file:
         return {item['source_row']: item for item in json.load(file)['exercises']}
 
 
@@ -82,11 +90,16 @@ class Clip:
 
 def write_manifest(path):
     """What the app needs to find the file of a variation: the axes of every row, in the order of the file names."""
-    table = exercises()
-    rows = {str(row): [[axis['label'], [option['label'] for option in axis['options']]] for axis in (table[row].get('variation_axes') or [])]
-            for row in sorted(CLIPS)}
+    rows = {}
+    for sheet, clips in SHEETS.items():
+        if not clips:
+            continue
+        table = exercises(sheet)
+        rows.update({PREFIX[sheet] + str(row): [[axis['label'], [option['label'] for option in axis['options']]] for axis in (table[row].get('variation_axes') or [])]
+                     for row in sorted(clips)})
     lines = ['// Written by `python scripts/exercise-gifs/build.py --manifest <this file>`: do not edit by hand.',
-             '// Sheet row of the legs catalogue -> its variation axes [label, option labels], in the order of the file names.',
+             '// Render key (the row of the sheet a clip was drawn from; legs: "2", other sheets with their prefix: "chest-2")',
+             '// -> the variation axes it was drawn with [label, option labels], in the order of the file names.',
              "export const EXERCISE_ANIMATION_FORMAT = '%s';" % FORMAT,
              'export const EXERCISE_ANIMATIONS = ' + json.dumps(rows, ensure_ascii=False, separators=(',', ':')) + ';', '']
     with open(path, 'w', encoding='utf-8', newline=chr(10)) as file:
