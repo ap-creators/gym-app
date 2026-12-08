@@ -16,6 +16,13 @@ BALL, ANKLE_HEIGHT = 0.118, 0.08
 RISE, BACK, UP = 0.0366 / S, 0.1474 / S, 0.0393 / S
 
 
+def order(stem):
+    """Legs stems ('66-3-1') first, then each other sheet ('chest-2-0-1'), rows and options as numbers."""
+    parts = stem.split('-')
+    prefix = '' if parts[0].isdigit() else parts.pop(0)
+    return (prefix, [int(v) for v in parts])
+
+
 def norm(v):
     size = math.sqrt(sum(a * a for a in v)) or 1.0
     return [a / size for a in v]
@@ -36,7 +43,7 @@ def model_ankle(leg, joints):
 
 jobs = json.load(open(combos + '/jobs.json'))
 found = 0
-for job in sorted(jobs, key=lambda j: [int(v) for v in j['stem'].split('-')]):
+for job in sorted(jobs, key=lambda j: order(j['stem'])):
     exercise = json.load(open('%s/%s.json' % (combos, job['stem']), encoding='utf-8'))[0]
     worst = {}
     for index, phase in enumerate(exercise['phases']):
@@ -46,6 +53,11 @@ for job in sorted(jobs, key=lambda j: [int(v) for v in j['stem'].split('-')]):
             joints = phase['joints'][side]
             hip = list(joints['hip'])
             hip[2] = phase['pose']['pelvis'][2] + sign * HIP_HALF_M
+            if phase['pose'].get('roll'):
+                # a body turned about its long axis (pose key 'roll', the right side up): the hips are one over the other
+                lean, roll = math.radians(phase['pose'].get('lean', 0.0)), math.radians(phase['pose']['roll'])
+                across = (-math.cos(lean) * math.sin(roll), math.sin(lean) * math.sin(roll), math.cos(roll))
+                hip = [phase['pose']['pelvis'][k] + across[k] * sign * HIP_HALF_M for k in range(3)]
             ankle = model_ankle(phase['pose']['legs'][side], joints)
             short = math.dist(hip, ankle) - (LEG_M - 0.003 / S)
             if short > worst.get(side, (limit, 0))[0]:

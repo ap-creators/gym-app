@@ -134,3 +134,24 @@ CLIPS = {
     113: (pr.bridge, {'support': 'bench', 'machine': 'smith'}, PROFILE),
     114: (pr.bridge, {'support': 'bench', 'one_leg': True, 'machine': 'smith'}, PROFILE),
 }
+
+# The sheet «Упражнения (Грудь)»: every family of movements keeps its own rows in its module (CLIPS there, same form as
+# above; the yaw may be (yaw, camera elevation) for a view from higher up), so they can be worked on apart.
+import chest_press
+import chest_fly
+import chest_pushup
+import chest_dips
+
+CHEST = {}
+for _family in (chest_press, chest_fly, chest_pushup, chest_dips):
+    CHEST.update(_family.CLIPS)
+CHEST.update(__import__('chest_press_seated').CLIPS)            # presses sitting and standing, rows 22-30
+
+# Sheet -> its rows, and the prefix of its file stems (and of its keys in the app's manifest): '66-3-1' is a legs
+# variation, 'chest-2-0-1-1' a chest one.
+SHEETS = {'legs': CLIPS, 'chest': CHEST}
+PREFIX = {'legs': '', 'chest': 'chest-'}
+
+
+def stem(sheet, row, indexes=()):
+    return PREFIX[sheet] + '-'.join([str(row)] + [str(i) for i in indexes])

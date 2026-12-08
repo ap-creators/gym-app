@@ -2,7 +2,8 @@
 touches (as before) and every piece of the equipment as a plain shape, so that the machines can be built again elsewhere.
 python export_scene.py <scripts dir of the generator> <out.json> <frames, 0 = as in the generator, 3 = the three stills> [rows 59,57 | all] [catalogue json]
 python export_scene.py <scripts dir of the generator> <out dir>/ 0 all [catalogue json]     every variation of every exercise, one file each,
-                                                                                      and jobs.json: the files in the order to draw them"""
+                                                                                      and jobs.json: the files in the order to draw them
+sheet=chest anywhere after the generator dir: the rows of that sheet (catalog.SHEETS); its stems are 'chest-<row>-...'."""
 import json
 import sys
 
@@ -10,7 +11,7 @@ sys.path.insert(0, sys.argv[1])
 import build
 import rig
 import render3d as r3
-from catalog import CLIPS
+from catalog import SHEETS, stem as stem_of
 
 NAMES = {index: name for name, index in r3.MAT.items()}
 
@@ -132,9 +133,10 @@ def shape(item):
 
 
 import os
-if len(sys.argv) > 5:
-    build.SOURCE = sys.argv[5]                    # the catalogue of the legs sheet, when not the one beside the generator
-table = build.exercises()
+sheet = next((a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('sheet=')), 'legs')
+sys.argv = [a for a in sys.argv if not a.startswith('sheet=')]
+CLIPS = SHEETS[sheet]
+table = build.exercises(sheet, sys.argv[5] if len(sys.argv) > 5 else None)     # the catalogue of the sheet, when not the one of the repository
 frames_wanted = int(sys.argv[3])
 rows = sorted(CLIPS) if len(sys.argv) < 5 or sys.argv[4] == 'all' else [int(v) for v in sys.argv[4].split(',')]
 every = sys.argv[2].endswith('/')
@@ -143,9 +145,9 @@ failed, kinds = 0, {}
 
 def loop_of(row, indexes, options):
     global failed
-    function, kwargs, yaw = CLIPS[row][:3]
-    yaw = yaw(options) if callable(yaw) else yaw
-    count = frames_wanted or build.frame_count(row)
+    function, kwargs = CLIPS[row][:2]
+    yaw, tilt = build.view(CLIPS[row], options)
+    count = frames_wanted or build.frame_count(row, sheet)
     phases = []
     for t in ([i / count for i in range(count)] if frames_wanted != 3 else list(build.STILLS)):
         scene = Stage(yaw)
@@ -155,7 +157,7 @@ def loop_of(row, indexes, options):
             failed += 1
             print('row', row, indexes, 't', t, repr(error))
             continue
-        pose = {key: value for key, value in scene.pose.items() if key in ('pelvis', 'lean', 'head', 'spine', 'legs', 'arms')}
+        pose = {key: value for key, value in scene.pose.items() if key in ('pelvis', 'lean', 'head', 'spine', 'roll', 'tight_delts', 'tight_arms', 'legs', 'arms')}
         owner = {}
         for number, record in enumerate(scene.props):
             for index in range(*record['shapes']):
@@ -169,9 +171,17 @@ def loop_of(row, indexes, options):
             kinds[(entry['type'], entry['mat'])] = kinds.get((entry['type'], entry['mat']), 0) + 1
             shapes.append(entry)
         phases.append({'t': t, 'pose': plain(pose), 'joints': plain(scene.joints), 'props': plain(scene.props), 'shapes': plain(shapes)})
-    return {'row': row, 'number': row - 1, 'name': table[row].get('name') or table[row].get('title') or '', 'yaw': yaw, 'phases': phases,
+    loop = {'row': row, 'number': row - 1, 'name': table[row].get('name') or table[row].get('title') or '', 'yaw': yaw, 'phases': phases,
             'muscles': table[row].get('muscle_tags') or [], 'options': options, 'indexes': list(indexes),
-            'stem': '-'.join([str(row)] + [str(i) for i in indexes])}
+            'stem': stem_of(sheet, row, indexes)}
+    if sheet != 'legs':
+        loop['sheet'] = sheet
+    if tilt is not None:
+        loop['tilt'] = tilt                   # the camera's elevation, degrees (battery.py: 8 unless said)
+    spec = CLIPS[row][2](options) if callable(CLIPS[row][2]) else CLIPS[row][2]
+    if isinstance(spec, tuple) and len(spec) > 2:
+        loop['fit_top'] = spec[2]             # the frame is fitted to the figure and to the equipment below this height, metres
+    return loop
 
 
 if every:

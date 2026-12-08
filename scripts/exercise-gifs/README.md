@@ -1,4 +1,4 @@
-# Technique animations of the legs exercises (#116)
+# Technique animations of the legs (#116) and chest (#170) exercises
 
 Makes the animations of `public/assets/exercise-animations/`: every exercise of the sheet
 «Упражнения (Ноги)» (`data/exercise-catalog/rebuilt-legs-from-sheet.json`), every combination of
@@ -33,6 +33,12 @@ ANIMATION_WORK=<work> BLENDER=<blender> ATHLETE_MODEL=<athlete.blend> python ble
 (or in `ANIMATION_OUT`), about 50 variations an hour on a laptop with four workers. A stopped run goes on
 from where it was. To draw some variations again: `python blender/redo.py <stems, comma separated> [folder with new poses]`,
 then `run_all.py`. `diff_combos.py <old folder> <new folder>` lists the variations a change of the generator has touched.
+
+The chest sheet («Упражнения (Грудь)», `rebuilt-chest-from-sheet.json`, #170) goes the same way with `sheet=chest`:
+`python blender/export_scene.py . <work>/combos/ 0 all [catalogue json] sheet=chest`. Its movements are in
+`chest_press.py`, `chest_press_seated.py`, `chest_fly.py`, `chest_pushup.py`, `chest_dips.py` (each with its own `CLIPS`),
+the shared pieces and the measurements of the model in `chest_kit.py`. Its files are
+`chest-<original render row>-<option indexes>-<theme>.webp`, its render keys in the manifest `chest-<row>`.
 
 A file name is `<original render row>-<option indexes>-<theme>.webp` (the row is a fixed asset key, not the current spreadsheet row): `66-3-1-dark.webp` is the exercise of row 66 of the
 sheet, the fourth option of its first axis, the second of its second.

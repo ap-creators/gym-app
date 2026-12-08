@@ -614,3 +614,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - «Группа мышц», «Оборудование» and «Тип движения» narrow the list as before; the movement type is a filter and is not searched as text.
 - A hidden name is a search word of its exercise, so it decides what a query lists. The eight hyperextensions carried «разгибания спины» and came up for «разгибания»; the owner wanted the extensions only, and `20261207120000_drop_back_extension_search_alias.sql` removes that name. They are found by «гиперэкстензия». When adding a hidden name, check which common queries its words will now answer.
 - Logic: `exerciseMatchesSearch`, `exerciseSearchStem` and `filterExerciseList` in `src/lib/exerciseLibrary.js`. Check: `tests/exercise-search-relevance.mjs` (`test:catalog-db`), which runs the search over the five sheets of the base.
+
+## Technique animations of the chest exercises — December 2026 (#170)
+- The chest exercises have the same generated animations as the legs (#116): one for every combination of the variation options, in the light and the dark theme. Same place on the exercise screen, same look, size and rules; nothing new in the interface.
+- Files: `public/assets/exercise-animations/chest-<render row>-<option indexes>-<theme>.webp` (372 files: 186 variations of 59 exercises). The legs files keep their bare row numbers; every other sheet carries its prefix.
+- An exercise finds its clips by its permanent catalogue number or UUID (`src/lib/exerciseAnimationBindings.js`), never by a sheet row; the chest numbers are 115–172 and 284.
+- The catalogue changed after the clips were drawn, and a clip is never shown for a choice it does not depict:
+  - «Работа руками» is now «Количество рук»: the same options, the same clips (`axisFor` in `src/lib/exerciseAnimations.js`).
+  - Five push-up exercises got a second axis «Оборудование». The clip shows one of its two options (`fixed` in the binding: «Силовая рама», «Скамья», «Скамья», «Упоры», «Гимнастические кольца»); the other option («Тренажёр Смита», «Платформа», «Паралетсы», «Подвесные петли») shows the placeholder until it is drawn.
+  - Six presses that moved out of the chest list (retired records without a catalogue number) were drawn but are not shipped; «Жим сидя в блочном тренажёре вперёд» is new and has no clip yet.
+- Generator: one module per family of movements (`chest_press.py`, `chest_press_seated.py`, `chest_fly.py`, `chest_pushup.py`, `chest_dips.py`, shared equipment in `chest_kit.py`), wired in `catalog.py` as the sheet `chest`. Check: `tests/exercise-animations.mjs` (`test:ui-audit`).

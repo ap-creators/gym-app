@@ -453,5 +453,256 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   "113": {
     "uuid": "ce9d7876-2d01-4a19-855d-b8b018376d83",
     "assetKey": "114"
+  },
+  "115": {
+    "uuid": "57225368-be75-4da3-9655-8082f21b893b",
+    "assetKey": "chest-2"
+  },
+  "116": {
+    "uuid": "851d44d2-41be-4397-beef-21a44eb1c636",
+    "assetKey": "chest-3"
+  },
+  "117": {
+    "uuid": "fbf87c77-5580-4862-b57f-ed5444fd8ca2",
+    "assetKey": "chest-4"
+  },
+  "118": {
+    "uuid": "554ebfb5-5ac0-4bb7-a7b5-d6d4b6e560c9",
+    "assetKey": "chest-5"
+  },
+  "119": {
+    "uuid": "91ca729f-3ed3-4924-99f0-398670b56e29",
+    "assetKey": "chest-6"
+  },
+  "120": {
+    "uuid": "2cd16904-7c03-4db8-ad55-9abc05cd8665",
+    "assetKey": "chest-7"
+  },
+  "121": {
+    "uuid": "73587d7e-997d-4ad0-a628-dfab8e92f277",
+    "assetKey": "chest-8"
+  },
+  "122": {
+    "uuid": "8f42a3cf-2ee7-4472-8d13-8f44a761e879",
+    "assetKey": "chest-9"
+  },
+  "123": {
+    "uuid": "299ab5e7-2db6-4e7c-9d3c-646fef4661f1",
+    "assetKey": "chest-10"
+  },
+  "124": {
+    "uuid": "83fef712-63e8-44b8-9e1f-19e5e03e96d2",
+    "assetKey": "chest-11"
+  },
+  "125": {
+    "uuid": "da17faa9-222c-43a4-91f7-5048ba0db4c4",
+    "assetKey": "chest-12"
+  },
+  "126": {
+    "uuid": "f638390f-f231-4522-980e-382d6b071890",
+    "assetKey": "chest-13"
+  },
+  "127": {
+    "uuid": "71f012e1-dd97-41a8-a2f2-8d0541324db7",
+    "assetKey": "chest-14"
+  },
+  "128": {
+    "uuid": "7c0a5c97-a760-4251-b443-fdabc0012cff",
+    "assetKey": "chest-15"
+  },
+  "129": {
+    "uuid": "14ff3b2b-194b-4953-a1ff-a281bb4b50e1",
+    "assetKey": "chest-16"
+  },
+  "130": {
+    "uuid": "bb4e2b97-ad3c-4849-b41d-8aa0f88f52c9",
+    "assetKey": "chest-17"
+  },
+  "131": {
+    "uuid": "ad5fac7c-1291-4582-9e78-b6c44c5d0dbd",
+    "assetKey": "chest-18"
+  },
+  "132": {
+    "uuid": "1a3106d5-487c-4cd5-8c6c-925c0210b1e6",
+    "assetKey": "chest-19"
+  },
+  "133": {
+    "uuid": "8b596ba6-3ef1-445e-bbb3-30d08cfc9ea8",
+    "assetKey": "chest-20"
+  },
+  "134": {
+    "uuid": "83623a91-010c-40d0-a673-1984d9a38910",
+    "assetKey": "chest-21"
+  },
+  "135": {
+    "uuid": "162c401e-efb1-42af-a272-73cbe8a46687",
+    "assetKey": "chest-25"
+  },
+  "136": {
+    "uuid": "3ea3c8d2-51d8-46df-98fe-77fe104ed915",
+    "assetKey": "chest-27"
+  },
+  "137": {
+    "uuid": "b494db89-2789-40cc-b56e-26c6d5649365",
+    "assetKey": "chest-29"
+  },
+  "138": {
+    "uuid": "4b3aa4de-448d-4d01-ab3e-8d7f29dbe84b",
+    "assetKey": "chest-30"
+  },
+  "139": {
+    "uuid": "e0aa9efc-f13f-4a7d-b1a2-502706098224",
+    "assetKey": "chest-31"
+  },
+  "140": {
+    "uuid": "54a9e693-da93-430e-bd42-9baecb05fbaf",
+    "assetKey": "chest-32"
+  },
+  "141": {
+    "uuid": "02baa79f-41e9-493e-a157-d4b961e7adde",
+    "assetKey": "chest-33"
+  },
+  "142": {
+    "uuid": "4734a46b-1ad2-4cb5-94ab-44f4f378cfea",
+    "assetKey": "chest-34"
+  },
+  "143": {
+    "uuid": "eb60c290-9d3a-4388-8cad-e5664b9cf779",
+    "assetKey": "chest-35"
+  },
+  "144": {
+    "uuid": "863bc0ad-df67-4919-8a43-ac6230e01104",
+    "assetKey": "chest-36"
+  },
+  "145": {
+    "uuid": "0f90b241-8dec-4eaf-b81a-c1c25eca7ebe",
+    "assetKey": "chest-37"
+  },
+  "146": {
+    "uuid": "39d274d6-f5a3-49c0-8f63-0131673a83d6",
+    "assetKey": "chest-38"
+  },
+  "147": {
+    "uuid": "f6b80721-f7c4-47ef-9b81-4c23eec05b18",
+    "assetKey": "chest-39"
+  },
+  "148": {
+    "uuid": "a51cbdbf-ff19-4ee3-9c91-f1411f67649f",
+    "assetKey": "chest-40"
+  },
+  "149": {
+    "uuid": "47b012f2-38d2-4ef5-910b-4e41e74d80c5",
+    "assetKey": "chest-41"
+  },
+  "150": {
+    "uuid": "260304bd-d703-4852-a74e-934687cb965f",
+    "assetKey": "chest-42"
+  },
+  "151": {
+    "uuid": "15009c01-28df-4e54-a6d8-4dec5004e87b",
+    "assetKey": "chest-44"
+  },
+  "152": {
+    "uuid": "1ae334f9-e552-4738-bef1-0472b02bf800",
+    "assetKey": "chest-45"
+  },
+  "153": {
+    "uuid": "95ad072c-ce53-4fca-b25d-1b46393771b9",
+    "assetKey": "chest-46"
+  },
+  "154": {
+    "uuid": "59afe810-f4ea-4c1d-b3cd-77e372d2db7e",
+    "assetKey": "chest-47",
+    "fixed": {
+      "Оборудование": "Силовая рама"
+    }
+  },
+  "155": {
+    "uuid": "99e5f9b2-697e-4e75-9acc-e12be0547ba8",
+    "assetKey": "chest-48",
+    "fixed": {
+      "Оборудование": "Скамья"
+    }
+  },
+  "156": {
+    "uuid": "f284755a-31a1-4d3b-9e7a-6db5dfb835f9",
+    "assetKey": "chest-49",
+    "fixed": {
+      "Оборудование": "Скамья"
+    }
+  },
+  "157": {
+    "uuid": "80b8b479-324a-4df2-91a3-7831f8b60781",
+    "assetKey": "chest-50",
+    "fixed": {
+      "Оборудование": "Упоры"
+    }
+  },
+  "158": {
+    "uuid": "49c88d39-464c-4b25-8f03-9095a36f1474",
+    "assetKey": "chest-51",
+    "fixed": {
+      "Оборудование": "Гимнастические кольца"
+    }
+  },
+  "159": {
+    "uuid": "af9d3806-beb0-4e84-80c4-63232ab7e387",
+    "assetKey": "chest-52"
+  },
+  "160": {
+    "uuid": "5d6ca1be-b427-4172-99f7-56304d44ea2d",
+    "assetKey": "chest-53"
+  },
+  "161": {
+    "uuid": "b12203ed-5654-4c6e-9dff-07ffa3952644",
+    "assetKey": "chest-54"
+  },
+  "162": {
+    "uuid": "ba493d44-66a3-4e02-965f-ba807d888f94",
+    "assetKey": "chest-55"
+  },
+  "163": {
+    "uuid": "71543921-4e43-4187-9a13-f1d9952ce4ee",
+    "assetKey": "chest-56"
+  },
+  "164": {
+    "uuid": "bdb6e5b0-1e24-4fe0-9a24-a96b0fae9877",
+    "assetKey": "chest-57"
+  },
+  "165": {
+    "uuid": "3f886f43-85a8-457f-91c1-04805a7578b9",
+    "assetKey": "chest-58"
+  },
+  "166": {
+    "uuid": "e920981c-e99d-4c8b-8d5e-32b6168e360a",
+    "assetKey": "chest-59"
+  },
+  "167": {
+    "uuid": "1ec82937-4458-418c-8949-294b8b95b12a",
+    "assetKey": "chest-60"
+  },
+  "168": {
+    "uuid": "1f85e201-2a3f-48c8-8281-9c8788d9fca6",
+    "assetKey": "chest-61"
+  },
+  "169": {
+    "uuid": "be8a1ba0-fdfb-45fa-8556-d5b4b618aaa8",
+    "assetKey": "chest-62"
+  },
+  "170": {
+    "uuid": "0d921adc-1c52-44ff-94db-cf8a0fe48a4c",
+    "assetKey": "chest-63"
+  },
+  "171": {
+    "uuid": "58a0a386-7711-415b-ae12-44556734fd71",
+    "assetKey": "chest-64"
+  },
+  "172": {
+    "uuid": "06f09b77-07e6-47ef-87f1-aec15f3c60d6",
+    "assetKey": "chest-65"
+  },
+  "284": {
+    "uuid": "54193def-5d9c-4263-a8bf-911f4f349bc2",
+    "assetKey": "chest-66"
   }
 };
