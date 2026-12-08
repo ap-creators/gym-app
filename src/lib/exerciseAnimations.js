@@ -1,34 +1,62 @@
-// Generated technique animations of the legs catalogue (#116).
-// scripts/exercise-gifs/build.py draws one file for every combination of the variation options
-// and for both themes: public/assets/exercise-animations/<sheet row>-<option indexes>-<theme>.<format>.
-// An uploaded video of the exercise or of the chosen option always comes first; the animation
-// fills the place only where the catalogue has no video.
+// Generated technique animations. The render manifest describes immutable existing filenames.
+// Resolve by permanent catalogue ID (or existing exercise UUID for older snapshots), never by sheet row.
+// Uploaded exercise/variation video still takes precedence in ExerciseDetailsContent.
 import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT } from './exerciseAnimationManifest.js';
+import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
+const bindingByUuid = new Map(Object.entries(EXERCISE_ANIMATION_BINDINGS).map(([id, binding]) => [binding.uuid, id]));
+const HEIGHT_ASSETS = new Set(['60', '61', '77']);
 
-function sheetRow(exercise) {
-  return /^rebuild_legs_(\d+)$/.exec(String(exercise?.canonical_key || ''))?.[1] || null;
+function bindingFor(exercise) {
+  if (!exercise || exercise.owner_id) return null;
+  const uuid = exercise.linkedExerciseId ?? exercise.exercise_id ?? exercise.exerciseId ?? exercise.id;
+  const known = bindingByUuid.get(String(uuid ?? ""));
+  const value = exercise.catalog_number ?? exercise.catalogNumber;
+  const number = value == null ? known : String(value).trim();
+  if (!number || (known && known !== number)) return null;
+  return Object.prototype.hasOwnProperty.call(EXERCISE_ANIMATION_BINDINGS, number)
+    ? EXERCISE_ANIMATION_BINDINGS[number] : null;
 }
 
-// The file of the chosen combination, or null when the exercise has no generated animation.
-// Options are matched by the labels of the sheet, not by their place in the database row,
-// so a reordered or extended axis can never show the animation of another variation.
+function axisFor(axes, label, assetKey) {
+  // Filenames keep the historical render coordinates, while the catalog uses stable IDs.
+  const current = label === "Направление стоп" ? "Положение стоп"
+    : label === "Положение стоп" && HEIGHT_ASSETS.has(assetKey) ? "Высота опоры стоп" : label;
+  let index = axes.findIndex(axis => axis.label === current);
+  if (index < 0 && current !== label) index = axes.findIndex(axis => axis.label === label);
+  return index;
+}
+
+function optionIndex(options, chosen) {
+  const exact = options.indexOf(chosen);
+  if (exact >= 0) return exact;
+  // The old combined squat clip renders a dumbbell (kit.py + single_leg_squat).
+  // Never reuse it for the newly separated kettlebell option.
+  return chosen === "гантели" ? options.indexOf("гиря или гантели") : -1;
+}
+
 export function exerciseAnimationFile(exercise, selection, theme) {
-  const row = sheetRow(exercise);
-  const drawn = row ? EXERCISE_ANIMATIONS[row] : null;
+  const binding = bindingFor(exercise);
+  const drawn = binding ? EXERCISE_ANIMATIONS[binding.assetKey] : null;
   if (!drawn) return null;
   const axes = normalizedVariationAxes(exercise);
+  // A new/removed axis may change the movement; do not silently select the first old clip.
+  if (axes.length !== drawn.length) return null;
+  const used = new Set();
   const indexes = [];
   for (const [label, options] of drawn) {
-    const own = axes.findIndex(axis => axis.label === label);
-    const chosen = own < 0 ? options[0] : (selection?.[own] ?? axes[own].options[0].label);
-    const index = options.indexOf(chosen);
+    const own = axisFor(axes, label, binding.assetKey);
+    if (own < 0 || used.has(own)) return null;
+    used.add(own);
+    const chosen = selection?.[own] ?? axes[own].options[0].label;
+    if (!axes[own].options.some(option => option.label === chosen)) return null;
+    const index = optionIndex(options, chosen);
     if (index < 0) return null;
     indexes.push(index);
   }
-  return [row, ...indexes, theme === 'dark' ? 'dark' : 'light'].join('-') + '.' + EXERCISE_ANIMATION_FORMAT;
+  return [binding.assetKey, ...indexes, theme === 'dark' ? 'dark' : 'light'].join('-') + '.' + EXERCISE_ANIMATION_FORMAT;
 }
 
 export function exerciseAnimationUrl(exercise, selection, theme, base = import.meta.env?.BASE_URL || '/') {

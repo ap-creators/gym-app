@@ -34,7 +34,7 @@ ANIMATION_WORK=<work> BLENDER=<blender> ATHLETE_MODEL=<athlete.blend> python ble
 from where it was. To draw some variations again: `python blender/redo.py <stems, comma separated> [folder with new poses]`,
 then `run_all.py`. `diff_combos.py <old folder> <new folder>` lists the variations a change of the generator has touched.
 
-A file name is `<sheet row>-<option indexes>-<theme>.webp`: `66-3-1-dark.webp` is the exercise of row 66 of the
+A file name is `<original render row>-<option indexes>-<theme>.webp` (the row is a fixed asset key, not the current spreadsheet row): `66-3-1-dark.webp` is the exercise of row 66 of the
 sheet, the fourth option of its first axis, the second of its second.
 
 ## The files
@@ -68,3 +68,7 @@ generator's own renderer. Its figure is built from two anatomy models, which are
 - Head: `python -I models/convert_head.py <folder with the OBJ files of the model> head-model`.
 - Body: `python -I models/select_body_parts.py <BodyParts3D 3.0 folder> models/body-parts.tsv` (already
   done: the list is kept), then `python -I models/convert_body.py <stl folder> models/body-parts.tsv body-model`.
+
+## Stable catalogue identity
+
+The renderer still uses the frozen source rows in `rebuilt-legs-from-sheet.json`; regenerating `exerciseAnimationManifest.js` describes these immutable file names. `src/lib/exerciseAnimationBindings.js` maps each permanent `exercises.catalog_number` and existing UUID to the corresponding render key. Maintain this mapping explicitly when adding assets; never derive it from a current spreadsheet row or renumber existing IDs. `exerciseAnimations.js` handles the reviewed axis renames and maps the old combined dumbbell/kettlebell squat clip only to the dumbbell choice (or the original combined label). The three new kettlebell choices and six Hammer extension combinations need their own renders; the existing files are not substitutes. The catalog fixture in `tests/exercise-animations.mjs` verifies that all 812 original assets remain reachable by stable IDs.
