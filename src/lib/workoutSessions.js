@@ -426,6 +426,18 @@ export async function updateExerciseNote(sessionExerciseId, note) {
   if (error) throw new Error('Не удалось сохранить заметку.');
 }
 
+// Issue #173: how the exercise is done in this workout (grip, stance, bench), kept on the workout's own
+// exercise row. An exercise without a measurement contract has no results v2 sets to carry these
+// settings, so the row is their only record. Every field the sheet reports is kept, the ones set to
+// «Не выбрано» as null: the row is then the whole choice, and neither a reload nor the next workout
+// brings an older value back into a field that was cleared (startingExecution, getPreviousWorkout).
+export async function updateExerciseConfiguration(sessionExerciseId, configuration) {
+  const chosen = Object.fromEntries(Object.entries(configuration ?? {}).map(([field, value]) => [field, value == null || String(value).trim() === '' ? null : String(value).trim()]));
+  const { error } = await settled(supabase.from('workout_session_exercises')
+    .update({ configuration: Object.keys(chosen).length ? chosen : null }).eq('id', sessionExerciseId));
+  if (error) throw new Error(describeRequestError(error, 'Не удалось сохранить настройки выполнения.'));
+}
+
 // «История» of an exercise: the best set of all its completed workouts and, since issue #160, those
 // workouts themselves, newest first, each with its completed sets. The sets of every completed workout
 // are loaded anyway, to find the best one, so the table of past workouts costs no extra request.
@@ -515,9 +527,21 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 // so an exercise last done long ago gets no hints. Resolves to Map(exercise key → sets).
 const PREVIOUS_WORKOUTS_SEARCHED = 40;
 export async function getPreviousWorkoutSets(exerciseKeys, currentSessionId = null) {
+  return (await getPreviousWorkout(exerciseKeys, currentSessionId)).sets;
+}
+
+// Issue #173: the same three requests also tell how each exercise was done last time. `settings` is
+// Map(exercise key → execution settings), read from the cards of the exercise in those workouts, laid
+// oldest first with each newer card over it. A card written in a workout names every field (null: set
+// to «Не выбрано»), a card planned by a program only its own fields, and a card nobody touched holds
+// null and is passed over. So the settings chosen once stay with the exercise until they are changed,
+// and a cleared field stays cleared. Resolves to { sets, settings }.
+export async function getPreviousWorkout(exerciseKeys, currentSessionId = null) {
   const keys = new Set((exerciseKeys ?? []).filter(Boolean).map(String));
   const found = new Map();
-  if (keys.size === 0) return found;
+  const settings = new Map();
+  const result = { sets: found, settings };
+  if (keys.size === 0) return result;
 
   let sessionQuery = supabase
     .from('workout_sessions')
@@ -529,24 +553,27 @@ export async function getPreviousWorkoutSets(exerciseKeys, currentSessionId = nu
   const { data: sessions, error: sessionsError } = await withDeadline(Promise.resolve(sessionQuery), LOAD_DEADLINE_MS);
   if (sessionsError) throw new Error('Не удалось загрузить прошлую тренировку.');
   const sessionOrder = new Map((sessions ?? []).map((session, index) => [session.id, index]));
-  if (sessionOrder.size === 0) return found;
+  if (sessionOrder.size === 0) return result;
 
   const { data: exerciseRows, error: exercisesError } = await withDeadline(Promise.resolve(supabase
     .from('workout_session_exercises')
-    .select('id, exercise_id, exercise_name_snapshot, workout_session_id, position')
+    .select('id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration')
     .in('workout_session_id', [...sessionOrder.keys()])), LOAD_DEADLINE_MS);
   if (exercisesError) throw new Error('Не удалось загрузить прошлую тренировку.');
 
   // The newest workout wins; inside one workout, the exercise's first card.
   const rank = (row) => sessionOrder.get(row.workout_session_id) * 1000 + (row.position ?? 0);
   const latestRowByKey = new Map();
+  const settingsRowsByKey = new Map();
   for (const row of exerciseRows ?? []) {
     const key = String(snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot));
     if (!keys.has(key)) continue;
     const current = latestRowByKey.get(key);
     if (!current || rank(row) < rank(current)) latestRowByKey.set(key, row);
+    if (row.configuration && typeof row.configuration === 'object' && !Array.isArray(row.configuration)) settingsRowsByKey.set(key, [...(settingsRowsByKey.get(key) ?? []), row]);
   }
-  if (latestRowByKey.size === 0) return found;
+  for (const [key, rows] of settingsRowsByKey) settings.set(key, Object.assign({}, ...rows.sort((a, b) => rank(b) - rank(a)).map((row) => row.configuration)));
+  if (latestRowByKey.size === 0) return result;
 
   const { data: setRows, error: setsError } = await withDeadline(Promise.resolve(supabase
     .from('performed_sets')
@@ -559,7 +586,7 @@ export async function getPreviousWorkoutSets(exerciseKeys, currentSessionId = nu
   for (const [key, row] of latestRowByKey) {
     found.set(key, (setRows ?? []).filter((set) => set.workout_session_exercise_id === row.id).map(mapSet));
   }
-  return found;
+  return result;
 }
 
 // Issue #124: for every exercise of the open workout at once, the notes left on it in completed

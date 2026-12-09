@@ -23,9 +23,12 @@ const DownIcon = () => <Icon d="m6 10 6 6 6-6" />;
 const muscleOf = (exercise) => exercise.display_muscle_group || exercise.muscle_group || '';
 // Which execution settings an exercise of a program can plan: the exercise's own ones (grip, stance,
 // bench), never a machine's. Machines belong to the user and are chosen in the workout.
+// The fields follow the exercise's main group (`muscle_group`: «Ноги»), as the workout card does, not
+// the muscle shown in the card («ППБ», «Грудные»): a saved program keeps only the main group, so a
+// squat would offer a grip until the program is reopened, and the workout would drop it (#173).
 export function plannedSettingFields(exercise) {
   const canonicalKey = exercise.canonical_key ?? exercise.canonicalKey ?? null;
-  return settingFieldsFor({ canonicalKey, muscleGroup: muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]) }).exercise;
+  return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]) }).exercise;
 }
 const filledSettings = (configuration) => Object.fromEntries(Object.entries(configuration ?? {}).filter(([, value]) => value != null && String(value).trim() !== ''));
 
