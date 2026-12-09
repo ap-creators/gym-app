@@ -1,0 +1,136 @@
+// Issue #173: «как выполняю» (grip, stance, bench: what the owner calls the variation of an exercise)
+// can be chosen for any exercise of a workout, a one-off workout included, and the next workout opens
+// the exercise with what was chosen. Before, the line stood only
+// in cards of exercises with a measurement contract, and no exercise of the shared base has one: in a
+// program the settings are planned in the editor, in a one-off workout there was nowhere to choose them.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { settingFieldsFor } from '../src/lib/executionSettingFields.js';
+
+// Windows checkouts get CRLF: the matches below are written with \n.
+const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+const between = (source, from, to) => {
+  const start = source.indexOf(from);
+  assert.notEqual(start, -1, `${from} not found`);
+  const end = source.indexOf(to, start + from.length);
+  assert.notEqual(end, -1, `${to} not found`);
+  return source.slice(start, end);
+};
+
+// --- Saving. A stand-in for supabase-js that keeps the workout's exercise rows.
+const rows = [
+  { id: 'row-bench', workout_session_id: 'session', configuration: null },
+  { id: 'row-squat', workout_session_id: 'session', configuration: { stance_width_setting: 'узкая' } },
+];
+const world = { fail: null, updates: [] };
+function query(table) {
+  assert.equal(table, 'workout_session_exercises');
+  const filters = [];
+  let payload = null;
+  const builder = {
+    update(values) { payload = values; return builder; },
+    eq(key, wanted) { filters.push((row) => row[key] === wanted); return builder; },
+    then(resolve, reject) {
+      return Promise.resolve().then(() => {
+        if (world.fail) return { data: null, error: world.fail };
+        const targets = rows.filter((row) => filters.every((test) => test(row)));
+        world.updates.push({ ids: targets.map((row) => row.id), payload });
+        targets.forEach((row) => Object.assign(row, payload));
+        return { data: null, error: null };
+      }).then(resolve, reject);
+    },
+  };
+  return builder;
+}
+globalThis.__settingsAnyExerciseTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+const sessionsSource = read('src/lib/workoutSessions.js')
+  .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__settingsAnyExerciseTest.client;')
+  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__settingsAnyExerciseTest.results;')
+  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__settingsAnyExerciseTest.resilience;');
+assert.doesNotMatch(sessionsSource, /from '\.\//, 'the service is loaded with every import replaced');
+const { updateExerciseConfiguration } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
+
+// What the sheet hands over: every field of the exercise, the ones left alone as null or ''.
+await updateExerciseConfiguration('row-bench', { grip_width_setting: 'узкий', grip_type_setting: ' обратный ', bench_angle_setting: null, heels_setting: '  ' });
+assert.deepEqual(rows[0].configuration, { grip_width_setting: 'узкий', grip_type_setting: 'обратный', bench_angle_setting: null, heels_setting: null },
+  'every field the sheet reports is kept, the ones not chosen as null');
+assert.deepEqual(world.updates.at(-1).ids, ['row-bench'], 'only this exercise of this workout');
+assert.deepEqual(rows[1].configuration, { stance_width_setting: 'узкая' }, 'another card keeps its own');
+// Everything set back to «Не выбрано» is a choice too: the fields stay in the row as null, so neither
+// the value planned by the program nor last time's comes back into them.
+await updateExerciseConfiguration('row-squat', { stance_width_setting: '', toes_direction_setting: null });
+assert.deepEqual(rows[1].configuration, { stance_width_setting: null, toes_direction_setting: null });
+await updateExerciseConfiguration('row-bench', null);
+assert.equal(rows[0].configuration, null, 'nothing reported, nothing kept');
+// A refusal and a dead connection both say what was not saved.
+const silenced = console.error;
+console.error = () => {};
+try {
+  world.fail = { code: '42501', message: 'permission denied' };
+  await assert.rejects(updateExerciseConfiguration('row-bench', { grip_width_setting: 'узкий' }), (error) => error.message === 'Не удалось сохранить настройки выполнения.');
+  world.fail = new TypeError('Failed to fetch');
+  await assert.rejects(updateExerciseConfiguration('row-bench', { grip_width_setting: 'узкий' }), (error) => error.message.startsWith('Не удалось сохранить настройки выполнения. '));
+} finally { console.error = silenced; world.fail = null; }
+
+// The stored row comes back as the settings the card opens with, on this phone or another one.
+assert.match(sessionsSource, /plannedConfiguration: row\.configuration && Object\.keys\(row\.configuration\)\.length \? row\.configuration : null,/);
+const reader = between(sessionsSource, 'async function readWorkoutSession(', 'export async function startWorkout(');
+assert.match(reader, /\.from\('workout_session_exercises'\)\s*\.select\('[^']*\bconfiguration\b[^']*'\)/);
+assert.match(reader, /\.\.\.plannedExecution\(row\),/);
+
+// --- The card. An exercise of the shared base has no contract, yet it has settings to choose.
+for (const [muscleGroup, field] of [['Грудь', 'grip_width_setting'], ['Грудь', 'bench_angle_setting'], ['Ноги', 'stance_width_setting'], ['Спина', 'grip_type_setting'], ['Плечи', 'bench_angle_setting'], ['Руки', 'grip_type_setting']]) {
+  const fields = settingFieldsFor({ canonicalKey: 'rebuild_any_1', muscleGroup, onMachine: false });
+  assert.ok(fields.exercise.includes(field), `${muscleGroup}: ${field}`);
+  assert.deepEqual(fields.machine, [], 'no machine without a contract');
+}
+
+const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
+// Both cards (an exercise alone and a member of a superset): the memo no longer asks for a contract,
+// only the machine's line does.
+const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{(?:member\.)?exercise\.metricContract && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/><\/div>\}/g) || [];
+assert.equal(memos.length, 2, 'the single card and the superset member');
+assert.doesNotMatch(active, /metricContract && <div className="exercise-execution-settings">/, 'the memo itself does not depend on the contract');
+assert.equal((active.match(/<MachineRow /g) || []).length, (active.match(/metricContract && <MachineRow /g) || []).length, 'a machine only with a contract');
+// Without a contract there are no machines to wait for: the line is there at once.
+assert.match(active, /const settingsStatusOf = \(exercise\) => \(exercise\.metricContract \? equipment\.status : 'ready'\);/);
+// The sheet opens for any exercise; «Тренажёр» still needs the contract.
+assert.match(active, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(exercise\.metricContract \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
+assert.match(active, /exerciseId=\{settingsExercise\.metricContract\?\.exercise_id \?\? null\}/);
+assert.doesNotMatch(active, /settingsExercise\.metricContract\.exercise_id/, 'no crash on an exercise without a contract');
+// What is chosen shows in the card at once and is written to the workout's exercise row; a failed
+// write is reported in the footer like every other failure of this screen.
+assert.match(active, /function changeExecutionConfiguration\(exercise, configuration\) \{\s*patchExecutionSettings\(exercise, \{ configuration \}\);\s*updateExerciseConfiguration\(exercise\.id, configuration\)\.catch\(\(e\) => setLocalError\(e\.message\)\);\s*\}/);
+assert.match(active, /onChange=\{\(configuration\) => changeExecutionConfiguration\(settingsExercise, configuration\)\}/);
+assert.match(workout, /\n  updateExerciseConfiguration,\n/);
+// The row's settings are what a card starts with when this phone holds no choice of its own.
+assert.match(active, /if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;\s*return \{ configuration: \{ \.\.\.inherited\?\.configuration, \.\.\.exercise\.plannedConfiguration \}/);
+
+// --- Last time's settings. Sets of results v2 carry them (#149); an exercise without a contract takes
+// them from the cards of its past workouts, loaded together with the grey hints of the sets.
+assert.match(workout, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousSettings\(found\.settings\); \} \}\)/);
+assert.match(workout, /if \(last\) return \[exercise\.id, \{ configuration: parseConfigurationKey\(last\.configuration_key \|\| 'standard'\), equipmentInstanceId: last\.equipment_instance_id \|\| null \}\];/, 'results v2 sets come first, as before');
+assert.match(workout, /const kept = previousSettings\.get\(String\(exercise\.exerciseId\)\);\s*return \[exercise\.id, kept \? \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.kept \}, equipmentInstanceId: null \} : null\];/);
+assert.match(workout, /\[workout\.exercises, previousSets, previousSettings\]\);/, 'the cards follow the settings once they load');
+assert.match(sessionsSource, /\.select\('id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration'\)/);
+
+// --- The program editor offers the same fields as the workout: by the main group («Ноги»), not by
+// the muscle shown in the card («ППБ»), which no list knows and which a saved program does not keep.
+const editor = read('src/components/ProgramSupersetEditor.jsx');
+assert.match(editor, /settingFieldsFor\(\{ canonicalKey, muscleGroup: exercise\.muscle_group \|\| muscleOf\(exercise\) \|\| null, /);
+assert.notDeepEqual(settingFieldsFor({ muscleGroup: 'Ноги' }).exercise, settingFieldsFor({ muscleGroup: 'ППБ' }).exercise, 'the shown muscle would offer a grip for a squat');
+
+// --- The stand and the documents.
+const mock = read('tests/ui/workout-mock-services.js');
+assert.match(mock, /export async function updateExerciseConfiguration\(sessionExerciseId, configuration\) \{/);
+assert.match(mock, /window\.__configurationSaves \?\?= \[\]\)\.push\(\{ sessionExerciseId, configuration \}\)/);
+assert.match(mock, /params\.get\('settings'\) === 'fail'/);
+assert.match(mock, /export async function getPreviousWorkout\(exerciseKeys\) \{/);
+assert.match(mock, /params\.get\('lastsettings'\) === '1'/);
+assert.match(read('tests/ui/README.md'), /#173[\s\S]*?&settings=fail[\s\S]*?&lastsettings=1/);
+const design = read('docs/design-system.md');
+assert.match(design, /## «Как выполняю» in every exercise card — December 2026 \(#173\)/);
+assert.match(read('package.json'), /"test:ui-audit": "[^"]*node tests\/workout-settings-any-exercise\.mjs/);
+
+console.log('Execution settings for any exercise passed: chosen in a one-off workout, kept on the workout\'s exercise row, taken by the next workout, same fields in the program editor.');

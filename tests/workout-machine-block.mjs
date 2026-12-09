@@ -236,7 +236,8 @@ assert.doesNotMatch(css.slice(css.indexOf('.exercise-execution-settings {'), css
 assert.match(css, /\.execution-settings-sub \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.execution-settings-main\.empty \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.exercise-execution-settings:empty \{\s*display: none;/);
-assert.match(workout, /<div className="exercise-execution-settings"><MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/><ExecutionSettingsRow equipmentStatus=\{equipment\.status\} fields=\{settingFieldsOf\(exercise\)\.exercise\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
+// Issue #173: the machine's line needs the measurement contract, the settings line does not.
+assert.match(workout, /<div className="exercise-execution-settings">\{exercise\.metricContract && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
 
 // The sheet is the shared bottom sheet of this screen, opened at the root of the screen like «История».
 assert.match(editor, /<div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label=\{ofMachine\?'Тренажёр':'Настройки выполнения'\}>\s*<button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick=\{close\} \/>\s*<section className="workout-modal-card execution-settings-sheet">/);
@@ -246,7 +247,7 @@ assert.match(editor, /\{ofMachine&&!list&&head\('Тренажёр'\)\}/);
 assert.match(picker, /return <>\{renderHead\('Тренажёр'\)\}<div className="machine-picker">/);
 assert.match(picker, /if\(form\)return <>\{renderHead\(form\.id\?'Изменить тренажёр':'Новый тренажёр'\)\}<div className="machine-form">/);
 assert.match(workout, /\{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key=[\s\S]*?kind=\{settingsSheet\.kind\}[\s\S]*?machineFields=\{settingFieldsOf\(settingsExercise\)\.machine\} settingFields=\{settingFieldsOf\(settingsExercise\)\.exercise\}[\s\S]*?onClose=\{\(\) => setSettingsSheet\(null\)\} \/>\}\{history && <HistoryModal /);
-assert.match(workout, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && exercise\.metricContract\) \|\| null : null;/);
+assert.match(workout, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(exercise\.metricContract \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
 assert.match(editor, /Не удалось загрузить тренажёры\.<\/span><button type="button" onClick=\{onEquipmentRetry\}>Повторить<\/button>/);
 // A listed condition is chosen, so the same grip is always written the same way; «Другое…» opens a line
 // for a value of the user's own. A seat position is typed, as numbered on the machine.

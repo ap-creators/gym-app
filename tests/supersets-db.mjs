@@ -182,5 +182,19 @@ try {
     { name: 'Присед', group: null, rest: null, cfg: null, reps: [15, 15, 15, 15] },
   ], 'a catalog superset is adopted with its sets; a plain row still parses its prescription');
 
+  // Issue #173: the settings chosen during a workout are written to its own exercise row by its owner
+  // (updateExerciseConfiguration in the app). Another user cannot change them, and only an object fits.
+  const chosenRow = await scalar('select id value from workout_session_exercises where workout_session_id = $1 order by position limit 1', [session]);
+  const chosenSettings = { grip_width_setting: 'узкий', grip_type_setting: 'обратный', bench_angle_setting: null };
+  await q('update workout_session_exercises set configuration = $1::jsonb where id = $2', [JSON.stringify(chosenSettings), chosenRow]);
+  assert.deepEqual(await scalar('select configuration value from workout_session_exercises where id = $1', [chosenRow]), chosenSettings, 'the owner writes the settings of a started workout');
+  await assert.rejects(q("update workout_session_exercises set configuration = '[]'::jsonb where id = $1", [chosenRow]), /configuration_check/, 'only an object of settings');
+  await login(bob);
+  await q("update workout_session_exercises set configuration = '{\"grip_width_setting\":\"широкий\"}'::jsonb where id = $1", [chosenRow]);
+  await login(alice);
+  assert.deepEqual(await scalar('select configuration value from workout_session_exercises where id = $1', [chosenRow]), chosenSettings, 'another user changes nothing');
+  await q('update workout_session_exercises set configuration = null where id = $1', [chosenRow]);
+  assert.equal(await scalar('select configuration value from workout_session_exercises where id = $1', [chosenRow]), null, 'and clears them');
+
   console.log('Supersets passed: saved with rest and settings, validated, carried to the plan and the workout, follow program edits, keep started workouts, adopted from the catalog, old programs unchanged.');
 } finally { await db.close(); }

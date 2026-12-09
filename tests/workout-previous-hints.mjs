@@ -58,11 +58,17 @@ const tables = {
     { id: 'gave-up', status: 'abandoned', started_at: '2026-11-10T10:00:00Z', ended_at: '2026-11-10T10:10:00Z' },
   ],
   workout_session_exercises: [
-    { id: 'ex-old', workout_session_id: 'old', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 1 },
-    { id: 'ex-last', workout_session_id: 'last', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 2 },
+    { id: 'ex-old', workout_session_id: 'old', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 1, configuration: { grip_width_setting: 'узкий', grip_type_setting: 'обратный' } },
+    { id: 'ex-last', workout_session_id: 'last', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 2, configuration: null },
     { id: 'ex-custom', workout_session_id: 'old', exercise_id: null, exercise_name_snapshot: 'Моё упражнение', position: 2 },
     { id: 'ex-other', workout_session_id: 'last', exercise_id: 'squat', exercise_name_snapshot: 'Присед', position: 1 },
-    { id: 'ex-gave-up', workout_session_id: 'gave-up', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 1 },
+    { id: 'ex-gave-up', workout_session_id: 'gave-up', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 1, configuration: { grip_width_setting: 'широкий' } },
+    // Issue #173. A bench press: chosen in full in the older workout, then planned by a program (its own field only).
+    { id: 'bench-old', workout_session_id: 'old', exercise_id: 'bench', exercise_name_snapshot: 'Жим лёжа', position: 3, configuration: { grip_width_setting: 'узкий', grip_type_setting: null, bench_angle_setting: '30°' } },
+    { id: 'bench-last', workout_session_id: 'last', exercise_id: 'bench', exercise_name_snapshot: 'Жим лёжа', position: 3, configuration: { bench_angle_setting: '45°' } },
+    // Dips: chosen in the older workout, everything set back to «Не выбрано» in the last one.
+    { id: 'dips-old', workout_session_id: 'old', exercise_id: 'dips', exercise_name_snapshot: 'Брусья', position: 4, configuration: { grip_width_setting: 'широкий', grip_type_setting: null } },
+    { id: 'dips-last', workout_session_id: 'last', exercise_id: 'dips', exercise_name_snapshot: 'Брусья', position: 4, configuration: { grip_width_setting: null, grip_type_setting: null } },
   ],
   performed_sets: [
     { id: 'a', workout_session_exercise_id: 'ex-old', set_number: 1, set_type: 'working', completed: true, reps: 6, weight: null, result_v2: null },
@@ -100,7 +106,7 @@ const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__previousTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__previousTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__previousTest.resilience;');
-const { getPreviousWorkoutSets } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
+const { getPreviousWorkoutSets, getPreviousWorkout } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 
 const found = await getPreviousWorkoutSets(['pull-up', 'snapshot:Моё упражнение', 'new-exercise', 'pull-up'], 'current');
 assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets'], 'three requests for the whole workout');
@@ -109,6 +115,21 @@ assert.equal(found.get('pull-up')[0].resultV2.reps, 8);
 assert.deepEqual(found.get('snapshot:Моё упражнение').map((set) => set.reps), ['12'], 'an exercise without a catalog id is found by its name');
 assert.equal(found.has('new-exercise'), false, 'an exercise never done gets nothing');
 assert.equal(found.has('squat'), false, 'only the exercises of this workout');
+
+// Issue #173: the same three requests also tell how each exercise was done last time.
+requests.length = 0;
+const previous = await getPreviousWorkout(['pull-up', 'bench', 'dips', 'snapshot:Моё упражнение'], 'current');
+assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets'], 'no request more for the settings');
+assert.deepEqual(previous.sets.get('pull-up').map((set) => set.id), ['b1', 'b2'], 'the sets as before');
+assert.deepEqual(previous.settings.get('pull-up'), { grip_width_setting: 'узкий', grip_type_setting: 'обратный' },
+  'a card nobody touched is passed over, so the older choice stays; an abandoned workout does not count');
+assert.deepEqual(previous.settings.get('bench'), { grip_width_setting: 'узкий', grip_type_setting: null, bench_angle_setting: '45°' },
+  'a card planned by a program names only its own fields; the rest stay as chosen before');
+assert.deepEqual(previous.settings.get('dips'), { grip_width_setting: null, grip_type_setting: null }, 'a field set back to «Не выбрано» does not return');
+assert.equal(previous.settings.has('snapshot:Моё упражнение'), false, 'no settings were ever kept for it');
+assert.equal(previous.settings.has('squat'), false, 'only the exercises of this workout');
+const nothing = await getPreviousWorkout([], 'current');
+assert.deepEqual([nothing.sets.size, nothing.settings.size], [0, 0]);
 requests.length = 0;
 assert.equal((await getPreviousWorkoutSets([], 'current')).size, 0);
 assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
@@ -116,7 +137,7 @@ assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
 // --- Wiring: both kinds of set rows get last time's set and show it as a placeholder.
 const screen = read('src/components/WorkoutSessionScreenV3.jsx');
 const resultSet = read('src/components/ResultSetV2.jsx');
-assert.match(screen, /getPreviousWorkoutSets\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) setPreviousSets\(found\); \}\)\.catch\(\(\) => \{\}\)/,
+assert.match(screen, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousSettings\(found\.settings\); \} \}\)\.catch\(\(\) => \{\}\)/,
   'the hints load once per workout and a failure leaves the cells empty, without an error');
 assert.match(screen, /const previousBySet = matchPreviousSets\(displaySets, previousSets\.get\(String\(exercise\.exerciseId\)\)\);/);
 assert.match(screen, /<ResultSetV2 key=\{set\.id\} set=\{set\} previous=\{previousBySet\.get\(set\.id\)\}/);

@@ -160,6 +160,13 @@ export async function reorderPerformedSets(_, orderedSetIds) {
 export async function deletePerformedSet() { await pause(); }
 export async function deleteSessionExercise() { await pause(); }
 export async function updateExerciseNote() { await pause(); }
+// Issue #173: the settings chosen under «как выполняю», as they would be written to the workout's
+// exercise row. `settings=fail`: the write fails as on a dead connection.
+export async function updateExerciseConfiguration(sessionExerciseId, configuration) {
+  await pause();
+  if (params.get('settings') === 'fail') throw new Error('Не удалось сохранить настройки выполнения.');
+  (window.__configurationSaves ??= []).push({ sessionExerciseId, configuration });
+}
 // With `previous=1` «История» has the workout the grey values come from, done a week ago (#123), and
 // the workouts before it (#160): eleven by default, a week apart and each a little lighter, every
 // third one a set shorter, the oldest from last year. `earlier=N` sets their number (`earlier=0`
@@ -203,6 +210,11 @@ function previousSetsOf(index) {
     weight: v2 ? '' : String(weight), reps: v2 ? '' : String(reps), completed: true, completedAt: null,
     resultV2: v2 ? { metric_version: 'v2', measurement_type: bodyweightV2 ? 'bodyweight_reps' : 'weight_reps', load_mode: bodyweightV2 ? 'bodyweight' : onMachine ? 'stack' : 'dumbbell_each', weight_unit: 'kg', weight, reps, completed: true, configuration_key: onMachine && machinesParam === '2' ? configurationKey(onCable ? { grip_width_setting: 'широкий', grip_type_setting: 'прямой' } : { toes_direction_setting: 'параллельно', toes_pitch_setting: 'на себя' }) : 'standard', equipment_instance_id: onMachine && machinesParam === '2' ? 'machine-1' : null } : null,
   }));
+}
+// Issue #173: with `lastsettings=1` every exercise was done with a narrow reverse grip last time.
+export async function getPreviousWorkout(exerciseKeys) {
+  const settings = new Map(params.get('lastsettings') === '1' ? (exerciseKeys ?? []).map((key) => [String(key), { grip_width_setting: 'узкий', grip_type_setting: 'обратный' }]) : []);
+  return { sets: await getPreviousWorkoutSets(exerciseKeys), settings };
 }
 export async function getPreviousWorkoutSets(exerciseKeys) {
   await pause(400);
