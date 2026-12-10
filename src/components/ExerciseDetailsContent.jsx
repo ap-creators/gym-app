@@ -60,7 +60,11 @@ export function ExerciseDetailsContent({ exercise }) {
     : exercise.resolvedPhotoUrl ? [exercise.resolvedPhotoUrl] : [];
   const theme = useAppTheme();
   // An uploaded video comes first; without one, the generated animation of the chosen variation (#116).
-  const animation = variation.video ? null : exerciseAnimationUrl(exercise, variation.selection, theme);
+  // An exercise of the old catalogue has no animation of its own: it shows the one of its new card (#189).
+  const source = exercise.animationSource;
+  const animation = variation.video ? null
+    : source ? exerciseAnimationUrl(source, source.selection, theme)
+    : exerciseAnimationUrl(exercise, variation.selection, theme);
   const video = variation.video || animation;
   const animatedImage = /\.(gif|webp)(?:$|[?#])/i.test(String(video || ''));
 

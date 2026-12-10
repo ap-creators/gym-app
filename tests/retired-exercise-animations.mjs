@@ -1,0 +1,113 @@
+// Issue #189: programs built before the catalogue rebuild keep exercises of the old catalogue. Their information
+// page in a workout shows the technique clip of the new card that is the same movement, in the variation the old
+// name describes; the old record keeps its own name and text.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { RETIRED_EXERCISE_SUCCESSORS, retiredExerciseSuccessor, successorSelection } from '../src/lib/retiredExerciseSuccessors.js';
+import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
+import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile } from '../src/lib/exerciseAnimations.js';
+
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+
+// --- every exercise the old catalogue offered is matched, or listed here as having no counterpart ---
+// The rebuilt catalogue has no abs exercises, burpees or farmer's walk.
+const WITHOUT_SUCCESSOR = {
+  '3419a7c8-e645-4717-b607-f8e00cca9baf': 'Бёрпи без отжимания',
+  'a55d109a-6981-4c18-b144-f53c2fdc6b92': 'Бёрпи с отжиманием',
+  '1bb75302-939d-443a-a0d6-c0c3eadb5b26': 'Фермерская прогулка с гантелями',
+  'c173db45-f7cb-4230-9b8e-a292afee2eae': 'Боковая планка на предплечье',
+  'efba8624-e1ad-4110-b7eb-386c802ac857': 'Подъём коленей в висе',
+  '3c5fc9fe-3854-4621-baff-0ae6e3ae1fb5': 'Подъём прямых ног в висе',
+  '7ffc6ed2-a1b2-4819-8f7a-73b4fa7efbe5': 'Подъём туловища лёжа',
+  'c261e0b9-970b-4f7f-9460-3614082c838e': 'Роллаут с роликом для пресса',
+  '0340bd88-0bd9-40ff-af47-d08bec834226': 'Скручивания в тренажёре',
+  'f6cd9c4c-3cdc-43dd-920b-26f32940fe6c': 'Скручивания на верхнем блоке',
+  '7d17b5df-2ff4-47cb-822f-fba5c59aa87f': 'Скручивания с поворотом корпуса',
+  '7e7d540a-dca0-4073-b1db-b29e6f6379f0': 'Упражнение «Мёртвый жук»',
+  '2b1ce373-7755-48a8-a870-db23596eea1a': 'Упражнение «Птица-собака»',
+  '7050855d-6dd5-41fe-ab7b-8ad7de6e00b3': 'Скручивания лёжа на полу',
+  'f2b017bd-f9df-4430-8f0c-3c149be66346': 'Обратные скручивания лёжа',
+  '3c8e4d1c-8f3a-4668-a102-b2f869a48152': 'Планка на предплечьях',
+};
+const oldCatalogue = new Map(JSON.parse(read('docs/exercise-catalog-v2/required-catalog-manifest.json'))
+  .map(item => [item.exercise_id, item.required_name]));
+assert.equal(oldCatalogue.size, 109, 'the old catalogue: 88 new records and 21 kept from the first base');
+const matched = Object.entries(RETIRED_EXERCISE_SUCCESSORS);
+assert.equal(matched.length, 93);
+assert.deepEqual([...matched.map(([id]) => id), ...Object.keys(WITHOUT_SUCCESSOR)].sort(), [...oldCatalogue.keys()].sort(),
+  'each old exercise is either matched or listed without a counterpart, once');
+for (const [id, name] of Object.entries(WITHOUT_SUCCESSOR)) assert.equal(name, oldCatalogue.get(id));
+for (const [id, successor] of matched) {
+  assert.equal(successor.old, oldCatalogue.get(id), 'the name beside ' + id + ' is the old record\'s');
+  assert.ok(Number.isInteger(successor.number) && successor.number > 0, successor.old + ': a catalogue number');
+}
+
+// --- the options the map names exist on the new card (labels of the live catalogue, see the fixture) ---
+const axesOf = JSON.parse(read('tests/fixtures/retired-successor-axes.json')).axes;
+const card = number => ({
+  catalog_number:number,
+  id:EXERCISE_ANIMATION_BINDINGS[number]?.uuid,
+  variation_axes:(axesOf[number] ?? []).map(([label, options]) => ({ label, options:(options ?? []).map(option => ({ label:option })) })),
+});
+for (const [, successor] of matched) {
+  assert.ok(axesOf[successor.number], successor.old + ': card ' + successor.number + ' is in the snapshot');
+  const axes = card(successor.number).variation_axes.filter(axis => axis.options.length);
+  const selection = successorSelection(card(successor.number), successor.options);
+  for (const [label, option] of Object.entries(successor.options)) {
+    const index = axes.findIndex(axis => axis.label === label);
+    assert.ok(index >= 0, successor.old + ': card ' + successor.number + ' has the axis «' + label + '»');
+    assert.equal(selection[index], option, successor.old + ': «' + label + '» is «' + option + '»');
+  }
+  // An axis the old name does not describe keeps the card's first option, as the card itself opens.
+  axes.forEach((axis, index) => {
+    if (!(axis.label in successor.options)) assert.equal(selection[index], axis.options[0].label);
+  });
+}
+
+// --- a card that has animations gives a shipped file, in both themes ---
+const dir = path.join('public', EXERCISE_ANIMATION_DIR);
+let drawn = 0;
+for (const [, successor] of matched) {
+  if (!EXERCISE_ANIMATION_BINDINGS[successor.number]) continue;
+  drawn += 1;
+  const source = card(successor.number);
+  const selection = successorSelection(source, successor.options);
+  for (const theme of ['light', 'dark']) {
+    const file = exerciseAnimationFile(source, selection, theme);
+    assert.ok(file, successor.old + ': card ' + successor.number + ' resolves a clip for ' + selection.join(', '));
+    assert.ok(fs.existsSync(path.join(dir, file)), successor.old + ': ' + file + ' is shipped');
+  }
+}
+assert.equal(drawn, 51, 'today the legs and chest cards have clips: 35 + 16 old exercises show one');
+
+// The example of the issue: both legs, feet parallel.
+const legExtension = RETIRED_EXERCISE_SUCCESSORS['57454a7c-cb67-4531-be51-3c03d303b601'];
+assert.equal(legExtension.old, 'Разгибание ног сидя в тренажёре');
+assert.deepEqual(successorSelection(card(45), legExtension.options), ['две', 'параллельно']);
+assert.equal(exerciseAnimationFile(card(45), ['две', 'параллельно'], 'light'), '46-0-1-light.webp');
+assert.equal(exerciseAnimationFile(card(45), ['две', 'параллельно'], 'dark'), '46-0-1-dark.webp');
+
+// --- only records of the shared old catalogue borrow a clip ---
+assert.ok(retiredExerciseSuccessor({ id:'57454a7c-cb67-4531-be51-3c03d303b601', owner_id:null, status:'retired' }));
+assert.equal(retiredExerciseSuccessor({ id:'57454a7c-cb67-4531-be51-3c03d303b601', owner_id:'some-user' }), null);
+assert.equal(retiredExerciseSuccessor({ id:EXERCISE_ANIMATION_BINDINGS[45].uuid }), null, 'a current card uses its own clip');
+assert.equal(retiredExerciseSuccessor(null), null);
+// The old record has no variation of its own: its information page shows no clip without the borrowed one.
+assert.equal(exerciseAnimationFile({ id:'57454a7c-cb67-4531-be51-3c03d303b601', variation_axes:[] }, [], 'light'), null);
+
+// --- wiring: the workout's information page loads the new card and shows its clip ---
+const details = read('src/lib/workoutSessionExperience.js');
+assert.match(details, /const successor = retiredExerciseSuccessor\(exercise\);/);
+assert.match(details, /\.select\('id, catalog_number, variation_axes'\)\s*\.eq\('catalog_number', successor\.number\)\s*\.is\('owner_id', null\)/);
+assert.match(details, /selection: successorSelection\(data, successor\.options\)/);
+assert.match(details, /animationSource: await animationSourceRequest/);
+assert.match(details, /if \(error \|\| !data\) return null;[\s\S]*catch \{\s*return null;/, 'a failed request leaves the page as it was');
+const content = read('src/components/ExerciseDetailsContent.jsx');
+assert.match(content, /const source = exercise\.animationSource;/);
+assert.match(content, /variation\.video \? null\s*: source \? exerciseAnimationUrl\(source, source\.selection, theme\)\s*: exerciseAnimationUrl\(exercise, variation\.selection, theme\)/);
+const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+assert.match(screen, /const resolved = \{\s*\.\.\.\(details \|\| \{\}\),/, 'the workout passes the loaded details, animationSource included');
+assert.match(screen, /getExerciseDetails\(exercise\.linkedExerciseId\)/);
+
+console.log('Retired exercise animations: ' + matched.length + ' old exercises matched, ' + drawn + ' show a clip today.');
