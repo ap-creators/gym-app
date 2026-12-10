@@ -169,7 +169,8 @@ assert.equal(exerciseAnimationFile({canonical_key:squat.canonical_key, variation
 // --- the exercise screen: an uploaded video first, then the animation of the chosen variation and theme ---
 const screen = read('src/components/ExerciseDetailsContent.jsx');
 assert.match(screen, /const theme = useAppTheme\(\);/);
-assert.match(screen, /const animation = variation\.video \? null : exerciseAnimationUrl\(exercise, variation\.selection, theme\);/);
+// An exercise of the old catalogue takes the clip of its new card instead (#189, tests/retired-exercise-animations.mjs).
+assert.match(screen, /const animation = variation\.video \? null\s*: source \? exerciseAnimationUrl\(source, source\.selection, theme\)\s*: exerciseAnimationUrl\(exercise, variation\.selection, theme\);/);
 assert.match(screen, /const video = variation\.video \|\| animation;/);
 assert.match(screen, /<img key=\{video\} src=\{video\} className=\{animation \? 'is-generated' : undefined\}/);
 const hook = read('src/lib/useAppTheme.js');

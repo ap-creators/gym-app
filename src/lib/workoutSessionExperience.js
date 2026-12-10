@@ -1,7 +1,27 @@
 import { supabase } from './supabase.js';
 import { signVariationMedia } from './exerciseVariationSelection.js';
+import { retiredExerciseSuccessor, successorSelection } from './retiredExerciseSuccessors.js';
 
 const EXERCISE_VIDEOS_BUCKET = 'exercise-videos';
+
+// Issue #189: an exercise of the old catalogue borrows the technique clip of its new card.
+// Only the clip depends on this request: if it fails, the page shows the old record as before.
+async function getAnimationSource(exercise) {
+  const successor = retiredExerciseSuccessor(exercise);
+  if (!successor) return null;
+  try {
+    const { data, error } = await supabase
+      .from('exercises')
+      .select('id, catalog_number, variation_axes')
+      .eq('catalog_number', successor.number)
+      .is('owner_id', null)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { ...data, selection: successorSelection(data, successor.options) };
+  } catch {
+    return null;
+  }
+}
 
 export async function getExerciseDetails(exerciseId) {
   if (!exerciseId) return null;
@@ -12,6 +32,7 @@ export async function getExerciseDetails(exerciseId) {
     .maybeSingle();
   if (error) throw new Error('Не удалось загрузить информацию об упражнении.');
   if (!data) return null;
+  const animationSourceRequest = getAnimationSource(data);
 
   const variation_axes = await signVariationMedia(data.variation_axes, async path => {
     const { data: signed, error: signError } = await supabase.storage
@@ -39,6 +60,7 @@ export async function getExerciseDetails(exerciseId) {
     resolvedVideoUrl: signedVideoUrl || data.video_url || null,
     resolvedPhotoUrls,
     resolvedPhotoUrl: resolvedPhotoUrls[0] || null,
+    animationSource: await animationSourceRequest,
   };
 }
 

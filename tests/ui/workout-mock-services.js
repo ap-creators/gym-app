@@ -1,6 +1,8 @@
 // Test-only services for the active workout stand: no production requests or account writes.
 export * from './mock-services.js';
 import { configurationKey } from '../../src/lib/exerciseConfiguration.js';
+import { EXERCISE_ANIMATION_BINDINGS } from '../../src/lib/exerciseAnimationBindings.js';
+import { retiredExerciseSuccessor, successorSelection } from '../../src/lib/retiredExerciseSuccessors.js';
 
 const params = new URLSearchParams(location.search);
 // `exercises=0` opens a workout without exercises.
@@ -33,6 +35,27 @@ const saveFails = params.get('save') === 'fail';
 const markFails = params.get('mark') === 'fail';
 // `info=fail`: the first load of exercise information fails, the next ones succeed (#104).
 let infoFailsLeft = params.get('info') === 'fail' ? 1 : 0;
+// `info=old`: the information is that of an exercise of the old catalogue, the live record of
+// «Разгибание ног сидя в тренажёре», which borrows the clip of its new card «Разгибания ног в блоке» (#189).
+const oldCatalogueInfo = params.get('info') === 'old';
+const OLD_LEG_EXTENSION = {
+  id: '57454a7c-cb67-4531-be51-3c03d303b601', name: 'Разгибание ног сидя в тренажёре', owner_id: null, status: 'retired',
+  source_sheet: 'catalog_v2', catalog_number: null, variation_axes: [], muscle_group: 'Ноги', target_muscle: 'Четырёхглавая мышца бедра',
+  exercise_type: 'strength', difficulty: 2, movement_type: 'Разгибание колена', equipment: 'Тренажёр', equipment_tag: null, muscle_tags: [],
+  technique: '1. Разогните колени, поднимая валик.\n2. Остановитесь в контролируемой верхней позиции.\n3. Плавно согните колени, не бросая стек.',
+  description: 'Разгибание коленей против сопротивления валика для передней поверхности бедра.',
+  short_description: 'Разгибание коленей против сопротивления валика для передней поверхности бедра.',
+  setup_instructions: ['Совместите ось коленного сустава с осью машины и установите валик на нижнюю часть голени.'],
+  execution_steps: ['Разогните колени, поднимая валик.', 'Остановитесь в контролируемой верхней позиции.', 'Плавно согните колени, не бросая стек.'],
+  technique_cues: ['Удерживайте таз на сиденье и избегайте подбрасывания валика.'],
+  common_mistakes: ['Помощь движением туловища и отрыв таза.'],
+  safety_notes: ['Проверьте положение валика: он не должен лежать на стопе.'],
+  measurement_note: 'Указанный вес и повторения; для машины фиксировать экземпляр и способ нагрузки.',
+};
+const LEG_EXTENSION_CARD = { id: EXERCISE_ANIMATION_BINDINGS[45].uuid, catalog_number: 45, variation_axes: [
+  { label: 'Рабочие ноги', options: [{ label: 'две' }, { label: 'одна' }] },
+  { label: 'Положение стоп', options: [{ label: 'носки внутрь' }, { label: 'параллельно' }, { label: 'носки наружу' }] },
+] };
 let stage = params.get('planned') === '1' ? 'planned' : 'active';
 let markedEntry = null;
 const pause = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -257,6 +280,11 @@ export async function changeCompletedWorkoutDate() { throw new Error('Не ис�
 export async function getExerciseDetails(id) {
   await pause();
   if (infoFailsLeft > 0) { infoFailsLeft -= 1; throw new Error('Не удалось загрузить информацию об упражнении.'); }
+  if (oldCatalogueInfo) {
+    const successor = retiredExerciseSuccessor(OLD_LEG_EXTENSION);
+    return { ...OLD_LEG_EXTENSION, resolvedVideoUrl: null, resolvedPhotoUrls: [], resolvedPhotoUrl: null,
+      animationSource: successor && { ...LEG_EXTENSION_CARD, selection: successorSelection(LEG_EXTENSION_CARD, successor.options) } };
+  }
   return {
     id,
     name: 'Тестовое упражнение',
