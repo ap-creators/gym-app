@@ -79,13 +79,21 @@ const motion = mediaRule('(prefers-reduced-motion: reduce)', [styleRule('.spin',
 const foreignSheet = { get cssRules() { throw new Error('SecurityError'); } };
 const listeners = {};
 const lockRequests = [];
+const rootStyle = {};
+const safetyChecks = [];
 globalThis.document = {
-  documentElement: { dataset: {} },
+  documentElement: {
+    dataset: {},
+    style: { setProperty: (name, value) => { rootStyle[name] = value; }, removeProperty: (name) => { delete rootStyle[name]; } },
+  },
   styleSheets: [foreignSheet, { cssRules: [page, plain, own, narrow, motion] }],
+  visibilityState: 'visible',
+  addEventListener: (type, listener) => { listeners[`document:${type}`] = listener; },
 };
 globalThis.window = {
   ...phone({ orientation: 0, innerWidth: 390, innerHeight: 844 }),
   addEventListener: (type, listener) => { listeners[type] = listener; },
+  setInterval: (callback, ms) => { safetyChecks.push({ callback, ms }); },
 };
 window.screen.orientation = {
   lock: (mode) => { lockRequests.push(mode); return Promise.reject(new Error('NotSupportedError')); },
@@ -103,11 +111,17 @@ installPortraitLock();
 installPortraitLock();
 assert.deepEqual(lockRequests, ['portrait'], 'The system is asked once to hold the app upright; a refusal is not an error.');
 assert.ok(listeners.orientationchange && listeners.resize && listeners['screen:change']);
+assert.ok(listeners.pageshow && listeners['document:visibilitychange'], 'The phone may be turned while the app is in the background.');
+assert.equal(safetyChecks.length, 1);
+assert.equal(safetyChecks[0].ms, 1000, 'The lock also looks once a second, in case the phone sends no event after the turn.');
 assert.equal(lock(), undefined, 'Nothing is turned while the phone is upright.');
+assert.deepEqual(rootStyle, {});
 assert.equal(page.style.cssText, 'width: min(100vw, 430px); height: 100dvh;');
 
 turnPhone(90);
 assert.equal(lock(), '90');
+assert.deepEqual(rootStyle, { '--portrait-lock-width': '844px', '--portrait-lock-height': '390px' },
+  'The turned page is sized by the size measured now: on an iPhone 100vw and 100dvh lag behind the turn (#181).');
 assert.equal(page.style.cssText, 'width: min(calc(100 * var(--portrait-lock-vw)), 430px); height: calc(100 * var(--portrait-lock-vh));');
 assert.equal(narrow.media.mediaText, '(max-height: 370px)');
 assert.equal(sheetInside.style.cssText, 'max-height: calc(88 * var(--portrait-lock-vh));', 'Rules inside a media query are turned too.');
@@ -122,6 +136,7 @@ assert.equal(narrow.media.mediaText, '(max-height: 370px)');
 
 turnPhone(0);
 assert.equal(lock(), undefined);
+assert.deepEqual(rootStyle, {}, 'Upright again, the measured size is gone.');
 assert.equal(page.style.cssText, 'width: min(100vw, 430px); height: 100dvh;', 'Upright again, the stylesheets are as written.');
 assert.equal(narrow.media.mediaText, '(max-width: 370px)');
 assert.equal(sheetInside.style.cssText, 'max-height: 88dvh;');
@@ -130,6 +145,55 @@ turnPhone(90);
 assert.equal(lock(), '90');
 assert.equal(narrow.media.mediaText, '(max-height: 370px)', 'And it works on the next turn.');
 turnPhone(0);
+
+// #181: an iPhone reports the turn late. In a Home Screen app the events of the turn arrive while
+// the page still has its upright size, and the size changes afterwards with no event of its own.
+{
+  const frames = [];
+  window.requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
+  const realNow = Date.now;
+  let clock = realNow() + 60_000;
+  Date.now = () => clock;
+  const runFrame = () => { const due = frames.splice(0); due.forEach((callback) => callback()); return due.length; };
+  const upright = { innerWidth: 390, innerHeight: 844 };
+  const onItsSide = { innerWidth: 844, innerHeight: 390 };
+
+  Object.assign(window, { orientation: 90 }, upright);
+  listeners.orientationchange();
+  listeners.resize();
+  assert.equal(lock(), undefined, 'The events of the turn come while the page is still upright.');
+  clock += 300;
+  Object.assign(window, onItsSide);
+  assert.equal(runFrame(), 1, 'After an event of the turn the lock looks on every frame.');
+  assert.equal(lock(), '90', 'The first frame after the late size turns the app back.');
+  assert.deepEqual(rootStyle, { '--portrait-lock-width': '844px', '--portrait-lock-height': '390px' });
+  clock += 1300;
+  runFrame();
+  assert.equal(frames.length, 0, 'It stops looking on every frame once the size has had time to settle.');
+
+  // No event at all: the check once a second notices.
+  Object.assign(window, { orientation: 0 }, upright);
+  safetyChecks[0].callback();
+  assert.equal(lock(), undefined, 'Turned upright without an event, the app is left as it is.');
+  assert.deepEqual(rootStyle, {});
+  Object.assign(window, { orientation: -90 }, onItsSide);
+  safetyChecks[0].callback();
+  assert.equal(lock(), '270', 'Turned on its side without an event, the app is turned back within a second.');
+  assert.equal(frames.length, 0, 'The check once a second does not start the frame-by-frame look.');
+
+  // Back from the background on the other side, or upright.
+  clock += 5000;
+  Object.assign(window, { orientation: 90 }, onItsSide);
+  listeners['document:visibilitychange']();
+  assert.equal(lock(), '90', 'Back from the background the lock looks again.');
+  Object.assign(window, { orientation: 0 }, upright);
+  listeners.pageshow();
+  assert.equal(lock(), undefined);
+  assert.equal(page.style.cssText, 'width: min(100vw, 430px); height: 100dvh;');
+
+  Date.now = realNow;
+  delete window.requestAnimationFrame;
+}
 
 // Source contracts.
 const lockSource = read('src/lib/portraitLock.js');
@@ -149,8 +213,10 @@ const cssRule = (selector) => {
   return lockCss.slice(start, lockCss.indexOf('}', start));
 };
 assert.match(cssRule('html[data-portrait-lock] body'), /position:\s*fixed;[\s\S]*width:\s*calc\(100 \* var\(--portrait-lock-vw\)\);[\s\S]*height:\s*calc\(100 \* var\(--portrait-lock-vh\)\);[\s\S]*transform-origin:\s*0 0;/);
-assert.match(cssRule('html[data-portrait-lock="90"] body'), /transform:\s*translate\(var\(--portrait-lock-top\), 100dvh\) rotate\(-90deg\);/);
-assert.match(cssRule('html[data-portrait-lock="270"] body'), /transform:\s*translate\(calc\(100vw - var\(--portrait-lock-top\)\), 0\) rotate\(90deg\);/);
+// The turned page is placed and sized by the size the script measured (#181), the units only stand in before it.
+assert.match(cssRule('html[data-portrait-lock]'), /--portrait-lock-vw:\s*calc\(var\(--portrait-lock-height, 100dvh\) \/ 100\);[\s\S]*--portrait-lock-vh:\s*calc\(\(var\(--portrait-lock-width, 100vw\) - var\(--portrait-lock-top\)\) \/ 100\);/);
+assert.match(cssRule('html[data-portrait-lock="90"] body'), /transform:\s*translate\(var\(--portrait-lock-top\), var\(--portrait-lock-height, 100dvh\)\) rotate\(-90deg\);/);
+assert.match(cssRule('html[data-portrait-lock="270"] body'), /transform:\s*translate\(calc\(var\(--portrait-lock-width, 100vw\) - var\(--portrait-lock-top\)\), 0\) rotate\(90deg\);/);
 assert.match(cssRule('html[data-portrait-lock="90"]'), /--portrait-lock-top:\s*env\(safe-area-inset-left, 0px\);/, 'The camera cutout is on the left of the turned page.');
 assert.match(cssRule('html[data-portrait-lock="270"]'), /--portrait-lock-top:\s*env\(safe-area-inset-right, 0px\);/);
 assert.match(cssRule('html[data-portrait-lock] #root'), /height:\s*100%;[\s\S]*align-items:\s*flex-start;[\s\S]*overflow-y:\s*auto;/,

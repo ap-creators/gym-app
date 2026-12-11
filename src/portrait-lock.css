@@ -1,12 +1,14 @@
 /* The app stays upright when the phone is turned on its side (#102).
    `lib/portraitLock.js` sets <html data-portrait-lock> to the quarter turn of the page, "90" or
    "270", only on a phone whose system did turn the page. <body> is then turned back by it and
-   takes the place of the screen: fixed layers hang on it, and #root scrolls instead of the page. */
+   takes the place of the screen: fixed layers hang on it, and #root scrolls instead of the page.
+   The size of the turned page comes from the script, `--portrait-lock-width` and `-height`: on an
+   iPhone `100vw` and `100dvh` keep their upright values for a moment after the turn (#181). */
 
 html[data-portrait-lock] {
   /* One hundredth of the app's width and height: the stylesheets' vw and vh while the lock is on. */
-  --portrait-lock-vw: 1dvh;
-  --portrait-lock-vh: calc((100vw - var(--portrait-lock-top)) / 100);
+  --portrait-lock-vw: calc(var(--portrait-lock-height, 100dvh) / 100);
+  --portrait-lock-vh: calc((var(--portrait-lock-width, 100vw) - var(--portrait-lock-top)) / 100);
   overflow: hidden;
 }
 
@@ -29,10 +31,10 @@ html[data-portrait-lock] body {
   transform-origin: 0 0;
 }
 html[data-portrait-lock="90"] body {
-  transform: translate(var(--portrait-lock-top), 100dvh) rotate(-90deg);
+  transform: translate(var(--portrait-lock-top), var(--portrait-lock-height, 100dvh)) rotate(-90deg);
 }
 html[data-portrait-lock="270"] body {
-  transform: translate(calc(100vw - var(--portrait-lock-top)), 0) rotate(90deg);
+  transform: translate(calc(var(--portrait-lock-width, 100vw) - var(--portrait-lock-top)), 0) rotate(90deg);
 }
 
 /* The page cannot scroll under a turned <body>, so #root scrolls in its place. Screens keep their
