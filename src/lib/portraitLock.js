@@ -9,8 +9,17 @@
 // screen (vh/vw units, width and height media queries) is therefore about the wrong side while the
 // lock is on, and is re-pointed in the loaded stylesheets for that time, then put back.
 // Touch coordinates stay those of the turned page: gestures read them through `appPoint`/`appBox`.
+//
+// An iPhone reports the turn late (#181): in a Home Screen app the size of the page, `100vw` and
+// `100dvh` can keep their upright values for a moment after the events of the turn. So the lock looks
+// again on every frame for a while after each event, and once a second besides, and sizes the
+// turned page by the size it measures, not by the CSS units.
 
 const PHONE_SHORT_SIDE = 600;
+// How long after an event of the turn the lock looks again on every frame.
+const SETTLE_MS = 1500;
+// The lock looks once a second besides, in case the phone sends no event after the turn at all.
+const SAFETY_CHECK_MS = 1000;
 const STYLE_RULE = 1;
 const MEDIA_RULE = 4;
 const OWN_RULE = '[data-portrait-lock';
@@ -132,16 +141,47 @@ function restoreStylesheets() {
   turnedSheetCount = -1;
 }
 
+// The turned screen as measured, for `portrait-lock.css`: the width and height of the page.
+let measuredSize = '';
+function setMeasuredSize(root, width, height) {
+  const size = width ? `${width}x${height}` : '';
+  if (size === measuredSize) return;
+  measuredSize = size;
+  if (size) {
+    root.style.setProperty('--portrait-lock-width', `${width}px`);
+    root.style.setProperty('--portrait-lock-height', `${height}px`);
+  } else {
+    root.style.removeProperty('--portrait-lock-width');
+    root.style.removeProperty('--portrait-lock-height');
+  }
+}
+
 function sync() {
   const root = document.documentElement;
   const turn = portraitLockTurn(window);
   if (turn) {
-    root.dataset.portraitLock = String(turn);
+    setMeasuredSize(root, window.innerWidth, window.innerHeight);
+    if (root.dataset.portraitLock !== String(turn)) root.dataset.portraitLock = String(turn);
     turnStylesheets();
   } else if (root.dataset.portraitLock) {
     delete root.dataset.portraitLock;
+    setMeasuredSize(root, 0, 0);
     restoreStylesheets();
   }
+}
+
+// After an event of the turn the lock looks on every frame until the size has had time to settle.
+let settleUntil = 0;
+function settle() {
+  sync();
+  const looking = settleUntil > Date.now();
+  settleUntil = Date.now() + SETTLE_MS;
+  if (looking || typeof window.requestAnimationFrame !== 'function') return;
+  const step = () => {
+    sync();
+    if (Date.now() < settleUntil) window.requestAnimationFrame(step);
+  };
+  window.requestAnimationFrame(step);
 }
 
 let installed = false;
@@ -154,9 +194,13 @@ export function installPortraitLock() {
     const locking = window.screen?.orientation?.lock?.('portrait');
     locking?.catch?.(() => {});
   } catch { /* not offered here */ }
-  window.addEventListener('orientationchange', sync);
-  // The size of the turned page arrives after `orientationchange`, with `resize`.
-  window.addEventListener('resize', sync);
-  window.screen?.orientation?.addEventListener?.('change', sync);
-  sync();
+  window.addEventListener('orientationchange', settle);
+  // The size of the turned page arrives after `orientationchange`, with `resize`, or later still.
+  window.addEventListener('resize', settle);
+  window.screen?.orientation?.addEventListener?.('change', settle);
+  // The phone may have been turned while the app was in the background.
+  window.addEventListener('pageshow', settle);
+  document.addEventListener?.('visibilitychange', () => { if (document.visibilityState !== 'hidden') settle(); });
+  window.setInterval?.(sync, SAFETY_CHECK_MS);
+  settle();
 }
