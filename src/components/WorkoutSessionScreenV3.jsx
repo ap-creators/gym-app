@@ -469,6 +469,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   }).filter(([, settings]) => settings)), [workout.exercises, previousSets, previousSettings]);
   // Issue #149: the user's machines for the exercises of this workout, in one load. `byExercise` has an
   // entry only for an exercise done on a machine; the others keep the plain settings fields.
+  // Issue #183: each entry lists only the machines created in that exercise.
   const [equipment, setEquipment] = useState({ status: RESULTS_V2 ? 'loading' : 'ready', byExercise: {} });
   const [equipmentReload, setEquipmentReload] = useState(0);
   const equipmentKeys = JSON.stringify([...new Set(workout.exercises.map((exercise) => exercise.metricContract?.exercise_id).filter(Boolean).map(String))].sort());
@@ -635,17 +636,16 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
       return next;
     });
   }
-  // A created or changed machine joins the list of every exercise it can serve and is chosen for this
-  // one. Its characteristics belong to this exercise only; elsewhere it keeps the ones it had there.
+  // Issue #183: a created or changed machine joins the list of this exercise only and is chosen for it.
+  // No other exercise of the workout gets it, even one loaded the same way.
   function applySavedMachine(exercise, machine) {
     const savedFor = String(exercise.metricContract?.exercise_id);
-    setEquipment((current) => ({ ...current, byExercise: Object.fromEntries(Object.entries(current.byExercise).map(([exerciseId, machines]) => {
-      if (!machines.profiles.some((profile) => profile.id === machine.machine_profile_id)) return [exerciseId, machines];
-      const known = machines.instances.find((instance) => instance.id === machine.id);
-      const settings = exerciseId === savedFor ? machine.settings : known?.settings ?? Object.fromEntries(Object.keys(machine.settings).map((key) => [key, null]));
-      const merged = { ...machine, settings };
-      return [exerciseId, { ...machines, instances: known ? machines.instances.map((instance) => (instance.id === machine.id ? merged : instance)) : [...machines.instances, merged] }];
-    })) }));
+    setEquipment((current) => {
+      const machines = current.byExercise[savedFor];
+      if (!machines) return current;
+      const known = machines.instances.some((instance) => instance.id === machine.id);
+      return { ...current, byExercise: { ...current.byExercise, [savedFor]: { ...machines, instances: known ? machines.instances.map((instance) => (instance.id === machine.id ? machine : instance)) : [...machines.instances, machine] } } };
+    });
     patchExecutionSettings(exercise, { equipmentInstanceId: machine.id });
   }
   const settingFieldsOf = (exercise) => settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machinesOf(exercise)) });
@@ -662,7 +662,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   // The sheet belongs to a card: when its exercise is removed or replaced, the sheet goes with it.
   // «Тренажёр» opens only for an exercise with a contract; «Настройки выполнения» for any.
   const settingsExercise = settingsSheet ? workout.exercises.find((exercise) => exercise.id === settingsSheet.id && (exercise.metricContract || settingsSheet.kind === 'settings')) || null : null;
-  // A removed machine leaves the list of every exercise. A card that had it chosen falls back to
+  // A removed machine leaves the list of its exercise. A card that had it chosen falls back to
   // «Тренажёр не выбран» by itself: `getExecutionSettings` no longer finds it.
   function applyRemovedMachine(machineId) {
     setEquipment((current) => ({ ...current, byExercise: Object.fromEntries(Object.entries(current.byExercise).map(([exerciseId, machines]) => [exerciseId, { ...machines, instances: machines.instances.filter((instance) => instance.id !== machineId) }])) }));

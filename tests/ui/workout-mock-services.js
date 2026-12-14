@@ -25,6 +25,11 @@ const machinesParam = params.get('machines');
 const onMachine = resultsV2 && !bodyweightV2 && Boolean(machinesParam);
 // `cable=1`, with `machines`: the machine exercise is a lat pulldown, whose machine also has «Рукоять».
 const onCable = onMachine && params.get('cable') === '1';
+// Issue #183, `abduction=1`, with `machines`: the third exercise is a hip abduction, loaded the same way
+// as the second. Every machine stays in the exercise it was created in; with `machines=2&previous=1` the
+// abduction was done last time on a machine of the second exercise, so its card says «Тренажёр не выбран».
+const withAbduction = onMachine && params.get('abduction') === '1';
+const isAbduction = (index) => withAbduction && index === 2;
 const orderFails = params.get('order') === 'fail';
 const standalone = params.get('standalone') === '1';
 const supersetStand = params.get('superset') === '1';
@@ -76,14 +81,15 @@ function buildSet(exerciseIndex, setIndex, empty) {
 }
 
 function buildExercise(_, index) {
-  const v2 = resultsV2 && index === 1;
+  const abduction = isAbduction(index);
+  const v2 = resultsV2 && (index === 1 || abduction);
   return {
     id: `exercise-${index}`,
     exerciseId: `catalog-${index}`,
     linkedExerciseId: `catalog-${index}`,
-    canonicalKey: v2 && onMachine ? (onCable ? 'lat_pulldown' : 'seated_leg_extension') : null,
-    name: v2 ? (bodyweightV2 ? 'Подтягивания прямым хватом' : onMachine ? (onCable ? 'Тяга верхнего блока к груди' : 'Разгибание ног сидя в тренажёре') : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
-    muscleGroup: v2 ? (bodyweightV2 ? 'Спина' : onMachine ? (onCable ? 'Спина' : 'Ноги') : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
+    canonicalKey: abduction ? 'seated_hip_abduction' : v2 && onMachine ? (onCable ? 'lat_pulldown' : 'seated_leg_extension') : null,
+    name: abduction ? 'Отведение ног сидя в тренажёре' : v2 ? (bodyweightV2 ? 'Подтягивания прямым хватом' : onMachine ? (onCable ? 'Тяга верхнего блока к груди' : 'Разгибание ног сидя в тренажёре') : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
+    muscleGroup: abduction ? 'Ягодицы' : v2 ? (bodyweightV2 ? 'Спина' : onMachine ? (onCable ? 'Спина' : 'Ноги') : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
     prescription: '',
     note: '',
     metricContract: v2 ? (bodyweightV2
@@ -225,7 +231,7 @@ export async function getExerciseHistorySummary(exerciseKey) {
 }
 // Last time: a warm-up and three working sets of every exercise, so the 4th working set and later get no hint.
 function previousSetsOf(index) {
-  const v2 = resultsV2 && index === 1;
+  const v2 = resultsV2 && (index === 1 || isAbduction(index));
   const legacy = [[20, 15], [40, 10], [45, 8], [45, 6]];
   const results = bodyweightV2 ? [[0, 12], [0, 8], [0, 5], [5, 4]] : [[8, 15], [22.5, 10], [22.5, 9], [20, 8]];
   return (v2 ? results : legacy).map(([weight, reps], setIndex) => ({
@@ -306,15 +312,17 @@ const SETTING_KEYS = ['seat_setting', 'back_setting', 'foot_support_setting', 'h
 export const emptyMachineSettings = () => Object.fromEntries(SETTING_KEYS.map((key) => [key, null]));
 const MACHINE_PROFILES = [{ id: 'profile-stack', name_ru: 'Блочный тренажёр со стеком' }, { id: 'profile-lever', name_ru: 'Рычажный тренажёр с дисками' }];
 const machineStore = machinesParam === '2' ? [
-  { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3', ...(onCable ? { handle_setting: 'широкая прямая', handle_position_setting: 'сверху' } : {}) } },
-  { id: 'machine-2', custom_name: 'Рычажный у окна, красный, с длинным названием', machine_profile_id: 'profile-lever', settings: emptyMachineSettings() },
+  { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', exercise_id: 'catalog-1', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3', ...(onCable ? { handle_setting: 'широкая прямая', handle_position_setting: 'сверху' } : {}) } },
+  { id: 'machine-2', custom_name: 'Рычажный у окна, красный, с длинным названием', machine_profile_id: 'profile-lever', exercise_id: 'catalog-1', settings: emptyMachineSettings() },
 ] : [];
 let machineSettingsFailLeft = params.get('machine') === 'half' ? 1 : 0;
 export async function loadExerciseEquipment(exerciseIds) {
   await pause(300);
   if (machinesParam === 'fail' && !window.__machinesOnline) { throw new Error('Не удалось загрузить тренажёры. Проверьте интернет и повторите.'); }
   if (!onMachine) return {};
-  return Object.fromEntries(exerciseIds.filter((id) => id === 'catalog-1').map((id) => [id, { profiles: MACHINE_PROFILES, instances: machineStore.map((machine) => ({ ...machine })) }]));
+  // Issue #183: an exercise lists only the machines created in it.
+  const machineExercises = ['catalog-1', ...(withAbduction ? ['catalog-2'] : [])];
+  return Object.fromEntries(exerciseIds.filter((id) => machineExercises.includes(id)).map((id) => [id, { profiles: MACHINE_PROFILES, instances: machineStore.filter((machine) => machine.exercise_id === id).map((machine) => ({ ...machine })) }]));
 }
 export async function archiveEquipmentInstance(id) {
   await pause(300);
@@ -323,17 +331,17 @@ export async function archiveEquipmentInstance(id) {
   if (index >= 0) machineStore.splice(index, 1);
   (window.__machineRemovals ??= []).push(id);
 }
-export async function saveEquipmentInstance({ id = null, profileId, name, settings = {} }) {
+export async function saveEquipmentInstance({ id = null, exerciseId, profileId, name, settings = {} }) {
   await pause(300);
   if (params.get('machine') === 'fail') throw new Error('Не удалось сохранить тренажёр. Проверьте интернет и повторите.');
   const fields = { custom_name: name.trim() };
   let machine = machineStore.find((item) => item.id === id);
   if (machine) Object.assign(machine, fields);
-  else { machine = { id: `machine-${crypto.randomUUID()}`, machine_profile_id: profileId, settings: emptyMachineSettings(), ...fields }; machineStore.push(machine); }
+  else { machine = { id: `machine-${crypto.randomUUID()}`, machine_profile_id: profileId, exercise_id: exerciseId, settings: emptyMachineSettings(), ...fields }; machineStore.push(machine); }
   if (machineSettingsFailLeft > 0) {
     machineSettingsFailLeft -= 1;
     const failure = new Error('Тренажёр сохранён, но его характеристики записать не удалось. Нажмите «Сохранить» ещё раз.');
-    failure.instance = { id: machine.id, custom_name: machine.custom_name, machine_profile_id: machine.machine_profile_id };
+    failure.instance = { id: machine.id, custom_name: machine.custom_name, machine_profile_id: machine.machine_profile_id, exercise_id: machine.exercise_id };
     throw failure;
   }
   machine.settings = Object.fromEntries(SETTING_KEYS.map((key) => [key, String(settings[key] ?? '').trim() || null]));
