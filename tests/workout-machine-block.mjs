@@ -87,7 +87,7 @@ const useWorld = () => (globalThis.__machineBlockTest = createWorld());
   const created = await saveEquipmentInstance({ exerciseId: LEG_EXTENSION, profileId: 'profile-stack', name: '  Hammer в Меркурии ', settings: { seat_setting: ' 4 ', back_setting: '2', handle_setting: '', grip_width_setting: 'широкий', stance_width_setting: 'узкая' } });
   assert.equal(world.tables.equipment_instances.length, 1);
   assert.deepEqual({ ...world.tables.equipment_instances[0], id: null, archived_at: null, updated_at: null },
-    { id: null, archived_at: null, updated_at: null, custom_name: 'Hammer в Меркурии', owner_user_id: ALICE, machine_profile_id: 'profile-stack' });
+    { id: null, archived_at: null, updated_at: null, custom_name: 'Hammer в Меркурии', owner_user_id: ALICE, machine_profile_id: 'profile-stack', exercise_id: LEG_EXTENSION });
   assert.equal(created.custom_name, 'Hammer в Меркурии');
   assert.deepEqual(created.settings, { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2' });
   const [stored] = world.tables.exercise_configurations;
@@ -110,8 +110,10 @@ const useWorld = () => (globalThis.__machineBlockTest = createWorld());
   assert.deepEqual(Object.keys(loaded).sort(), [LEG_CURL, LEG_EXTENSION].sort(), 'an exercise without machine types has no entry');
   assert.deepEqual(loaded[LEG_EXTENSION].profiles.map((profile) => profile.id).sort(), ['profile-lever', 'profile-stack']);
   assert.deepEqual(loaded[LEG_EXTENSION].instances.map((machine) => [machine.custom_name, machine.settings.seat_setting]), [['Hammer в Меркурии', '4']]);
-  // The same machine serves another exercise with its own characteristics.
-  assert.deepEqual(loaded[LEG_CURL].instances.map((machine) => [machine.custom_name, machine.settings.seat_setting]), [['Hammer в Меркурии', null]]);
+  // Issue #183: the machine stays in the exercise it was created in. The leg curl is loaded the same
+  // way (the same machine profile) and still does not list it.
+  assert.deepEqual(loaded[LEG_CURL].profiles.map((profile) => profile.id), ['profile-stack']);
+  assert.deepEqual(loaded[LEG_CURL].instances, []);
 
   // Changing the machine updates it and its characteristics in place.
   const changed = await saveEquipmentInstance({ id: created.id, exerciseId: LEG_EXTENSION, profileId: 'profile-stack', name: 'Hammer у окна', settings: { ...created.settings, seat_setting: '5' } });
@@ -124,12 +126,25 @@ const useWorld = () => (globalThis.__machineBlockTest = createWorld());
   assert.equal(world.tables.exercise_configurations[0].name, 'Hammer у окна');
   assert.equal((await loadExerciseEquipment([LEG_EXTENSION]))[LEG_EXTENSION].instances[0].settings.seat_setting, '5');
 
-  // Characteristics set in another exercise do not touch these.
-  await saveEquipmentInstance({ id: created.id, exerciseId: LEG_CURL, name: 'Hammer у окна', settings: { seat_setting: '7' } });
+  // Changing a machine never moves it to another exercise.
+  assert.equal(world.tables.equipment_instances[0].exercise_id, LEG_EXTENSION);
+
+  // Issue #183: a machine created in the leg curl is listed there only, even under the same name.
+  const curl = await saveEquipmentInstance({ exerciseId: LEG_CURL, profileId: 'profile-stack', name: 'Hammer у окна', settings: { seat_setting: '7' } });
+  assert.notEqual(curl.id, created.id);
+  assert.equal(world.tables.equipment_instances.find((row) => row.id === curl.id).exercise_id, LEG_CURL);
   assert.equal(world.tables.exercise_configurations.length, 2);
   const both = await loadExerciseEquipment([LEG_EXTENSION, LEG_CURL]);
-  assert.equal(both[LEG_EXTENSION].instances[0].settings.seat_setting, '5');
-  assert.equal(both[LEG_CURL].instances[0].settings.seat_setting, '7');
+  assert.deepEqual(both[LEG_EXTENSION].instances.map((machine) => [machine.id, machine.settings.seat_setting]), [[created.id, '5']]);
+  assert.deepEqual(both[LEG_CURL].instances.map((machine) => [machine.id, machine.settings.seat_setting]), [[curl.id, '7']]);
+
+  // Left from before #183: characteristics the extension's machine once got in the leg curl do not
+  // bring it back there, and a machine without an exercise is listed nowhere.
+  world.tables.exercise_configurations.push({ id: 'left-over', exercise_id: LEG_CURL, equipment_instance_id: created.id, owner_user_id: ALICE, name: 'Hammer у окна', seat_setting: '9', archived_at: null, updated_at: ++world.clock });
+  world.tables.equipment_instances.push({ id: 'no-exercise', custom_name: 'Без упражнения', machine_profile_id: 'profile-stack', exercise_id: null, owner_user_id: ALICE, archived_at: null, updated_at: ++world.clock });
+  const after = await loadExerciseEquipment([LEG_EXTENSION, LEG_CURL]);
+  assert.deepEqual(after[LEG_EXTENSION].instances.map((machine) => machine.id), [created.id]);
+  assert.deepEqual(after[LEG_CURL].instances.map((machine) => machine.id), [curl.id]);
 }
 
 {
@@ -212,6 +227,21 @@ for (const name of ['loadExerciseEquipment', 'saveEquipmentInstance', 'archiveEq
   assert.match(service, new RegExp(`export (async function|const) ${name}\\b`));
   assert.match(mock, new RegExp(`export (async function|const) ${name}\\b`));
 }
+
+// Issue #183: a machine is listed by its exercise, never by the way of loading it shares with other
+// exercises, and is created with its exercise. On the screen a saved machine joins the list of its
+// exercise only. The database side is checked in tests/machine-per-exercise-db.mjs.
+assert.match(service, /const INSTANCE_COLUMNS='id,custom_name,machine_profile_id,exercise_id';/);
+assert.match(service, /from\('equipment_instances'\)\.select\(INSTANCE_COLUMNS\)\.in\('exercise_id',linkedIds\)\.is\('archived_at',null\)/);
+assert.doesNotMatch(service, /from\('equipment_instances'\)[^\n]*\.in\('machine_profile_id'/);
+assert.match(service, /filter\(instance=>String\(instance\.exercise_id\)===exerciseId&&own\.has\(instance\.machine_profile_id\)\)/);
+assert.match(service, /insert\(\{\.\.\.fields,owner_user_id:user\.id,machine_profile_id:profileId,exercise_id:exerciseId\}\)/);
+assert.match(service, /const fields=\{custom_name:customName\};/, 'a change rewrites the name only, never the exercise');
+assert.match(workout, /const machines = current\.byExercise\[savedFor\];\s*if \(!machines\) return current;/);
+assert.match(workout, /byExercise: \{ \.\.\.current\.byExercise, \[savedFor\]: \{ \.\.\.machines, instances: /);
+assert.doesNotMatch(workout, /machines\.profiles\.some\(\(profile\) => profile\.id === machine\.machine_profile_id\)/, 'a saved machine is not handed to other exercises');
+assert.match(mock, /machineStore\.filter\(\(machine\) => machine\.exercise_id === id\)/);
+assert.match(mock, /machine_profile_id: profileId, exercise_id: exerciseId,/);
 
 // In the card: one line that opens the sheet, and nothing that unfolds. On a machine exercise it is the
 // chosen machine's name without its characteristics; elsewhere the values of the exercise's own fields.
