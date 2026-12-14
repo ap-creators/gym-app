@@ -22,7 +22,8 @@ from catalog import CLIPS, SHEETS, PREFIX
 
 DATA = os.path.join(HERE, '..', '..', 'data', 'exercise-catalog')
 SOURCE = os.path.join(DATA, 'rebuilt-legs-from-sheet.json')
-SOURCES = {'legs': None, 'chest': os.path.join(DATA, 'rebuilt-chest-from-sheet.json')}     # None: SOURCE
+SOURCES = {'legs': None, 'chest': os.path.join(DATA, 'rebuilt-chest-from-sheet.json'),
+           'back': os.path.join(DATA, 'rebuilt-back-from-sheet.json')}     # None: SOURCE
 FRAMES = 28
 WORKERS = 5               # more do not help: the frames are bound by memory, not by the number of cores
 STILLS = (0.0, 0.25, 0.46)

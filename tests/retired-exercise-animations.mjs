@@ -79,7 +79,7 @@ for (const [, successor] of matched) {
     assert.ok(fs.existsSync(path.join(dir, file)), successor.old + ': ' + file + ' is shipped');
   }
 }
-assert.equal(drawn, 51, 'today the legs and chest cards have clips: 35 + 16 old exercises show one');
+assert.equal(drawn, 66, 'today the legs, chest and back cards have clips: 35 + 16 + 15 old exercises show one');
 
 // The example of the issue: both legs, feet parallel.
 const legExtension = RETIRED_EXERCISE_SUCCESSORS['57454a7c-cb67-4531-be51-3c03d303b601'];

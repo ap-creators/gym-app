@@ -45,8 +45,11 @@ export function exerciseAnimationFile(exercise, selection, theme) {
   const axes = normalizedVariationAxes(exercise);
   // A new/removed axis may change the movement; do not silently select the first old clip.
   // `fixed` names the one option of a later axis that the clip does depict: only that choice gets it.
+  // `pinned` names the one drawn option the exercise still performs on a drawn axis the catalogue no longer offers
+  // (its options were removed): the other options of that axis have no clip.
   const fixed = Object.entries(binding.fixed ?? {});
-  if (axes.length !== drawn.length + fixed.length) return null;
+  const pinned = binding.pinned ?? {};
+  if (axes.length !== drawn.length - Object.keys(pinned).length + fixed.length) return null;
   const used = new Set();
   for (const [label, depicted] of fixed) {
     const own = axes.findIndex(axis => axis.label === label);
@@ -56,6 +59,12 @@ export function exerciseAnimationFile(exercise, selection, theme) {
   }
   const indexes = [];
   for (const [label, options] of drawn) {
+    if (Object.prototype.hasOwnProperty.call(pinned, label)) {
+      const index = options.indexOf(pinned[label]);
+      if (index < 0 || axisFor(axes, label, binding.assetKey) >= 0) return null;
+      indexes.push(index);
+      continue;
+    }
     const own = axisFor(axes, label, binding.assetKey);
     if (own < 0 || used.has(own)) return null;
     used.add(own);

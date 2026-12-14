@@ -147,10 +147,15 @@ for _family in (chest_press, chest_fly, chest_pushup, chest_dips):
     CHEST.update(_family.CLIPS)
 CHEST.update(__import__('chest_press_seated').CLIPS)            # presses sitting and standing, rows 22-30
 
+# The sheet «Упражнения (Спина)», the same way.
+BACK = {}
+for _name in ('back_pullup', 'back_pulldown', 'back_row', 'back_bent', 'back_pullover', 'back_shrug', 'back_hyper'):
+    BACK.update(__import__(_name).CLIPS)
+
 # Sheet -> its rows, and the prefix of its file stems (and of its keys in the app's manifest): '66-3-1' is a legs
 # variation, 'chest-2-0-1-1' a chest one.
-SHEETS = {'legs': CLIPS, 'chest': CHEST}
-PREFIX = {'legs': '', 'chest': 'chest-'}
+SHEETS = {'legs': CLIPS, 'chest': CHEST, 'back': BACK}
+PREFIX = {'legs': '', 'chest': 'chest-', 'back': 'back-'}
 
 
 def stem(sheet, row, indexes=()):
