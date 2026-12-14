@@ -1,4 +1,4 @@
-# Technique animations of the legs (#116) and chest (#170) exercises
+# Technique animations of the legs (#116), chest (#170) and back (#175) exercises
 
 Makes the animations of `public/assets/exercise-animations/`: every exercise of the sheet
 «Упражнения (Ноги)» (`data/exercise-catalog/rebuilt-legs-from-sheet.json`), every combination of
@@ -39,6 +39,15 @@ The chest sheet («Упражнения (Грудь)», `rebuilt-chest-from-shee
 `chest_press.py`, `chest_press_seated.py`, `chest_fly.py`, `chest_pushup.py`, `chest_dips.py` (each with its own `CLIPS`),
 the shared pieces and the measurements of the model in `chest_kit.py`. Its files are
 `chest-<original render row>-<option indexes>-<theme>.webp`, its render keys in the manifest `chest-<row>`.
+
+The back sheet («Упражнения (Спина)», `rebuilt-back-from-sheet.json`, #175) goes the same way with `sheet=back`:
+`python blender/export_scene.py . <work>/combos/ 0 all [catalogue json] sheet=back`. Its movements are in
+`back_pullup.py`, `back_pulldown.py`, `back_row.py`, `back_bent.py`, `back_pullover.py`, `back_shrug.py`, `back_hyper.py`
+(each with its own `CLIPS`), the shared crossover and Smith machine in `back_kit.py`; it also uses pieces of the chest
+modules. Its files are `back-<original render row>-<option indexes>-<theme>.webp`, its render keys in the manifest
+`back-<row>`. The back muscles are tinted by `back_masks` in `blender/battery.py`. The fixes of the owner's edit rounds
+(#188, #192, #195, #220, #228, #229) are opt-in pose keys there (`fill`, `root`, `tri_lean`, `grip_hold`, `front_fold`
+and others, each described where it is read), so a pose without them, every legs and chest pose, is drawn as before.
 
 A file name is `<original render row>-<option indexes>-<theme>.webp` (the row is a fixed asset key, not the current spreadsheet row): `66-3-1-dark.webp` is the exercise of row 66 of the
 sheet, the fourth option of its first axis, the second of its second.

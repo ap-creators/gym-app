@@ -704,5 +704,272 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   "284": {
     "uuid": "54193def-5d9c-4263-a8bf-911f4f349bc2",
     "assetKey": "chest-66"
+  },
+  "285": {
+    "uuid": "964dcfd6-0f29-4855-bb43-bb732aec91ec",
+    "assetKey": "back-2"
+  },
+  "286": {
+    "uuid": "458b1a0f-e03c-467a-b6fa-f92060ea5d85",
+    "assetKey": "back-3"
+  },
+  "287": {
+    "uuid": "0d2c4acf-0ccb-4e5c-bb54-6e5951a02287",
+    "assetKey": "back-4"
+  },
+  "288": {
+    "uuid": "6c1ce5ac-921a-4b35-b563-9a1ce013922f",
+    "assetKey": "back-5"
+  },
+  "289": {
+    "uuid": "cf332a71-8894-433c-bab8-f84b4f5fade5",
+    "assetKey": "back-6",
+    "fixed": {
+      "Отягощение": "пояс с отягощением"
+    }
+  },
+  "290": {
+    "uuid": "5d717e26-06dd-4c32-95aa-6464da0f1680",
+    "assetKey": "back-7",
+    "fixed": {
+      "Отягощение": "пояс с отягощением"
+    }
+  },
+  "291": {
+    "uuid": "2a42ab6f-2b50-42af-96b8-02c0e9fec9d1",
+    "assetKey": "back-8",
+    "fixed": {
+      "Отягощение": "пояс с отягощением"
+    }
+  },
+  "292": {
+    "uuid": "e20f1178-2d32-47a6-9885-8d5afbb2a098",
+    "assetKey": "back-9",
+    "fixed": {
+      "Отягощение": "пояс с отягощением"
+    }
+  },
+  "293": {
+    "uuid": "7304353f-0b09-4230-8408-c054d933ea9d",
+    "assetKey": "back-10",
+    "fixed": {
+      "Поддержка": "резиновая лента"
+    }
+  },
+  "294": {
+    "uuid": "51932f26-7c42-4d4f-81c4-be6ddebec462",
+    "assetKey": "back-11",
+    "fixed": {
+      "Поддержка": "резиновая лента"
+    }
+  },
+  "295": {
+    "uuid": "237c4774-0aba-4edc-82f9-0cbe0a4e6b1a",
+    "assetKey": "back-12",
+    "fixed": {
+      "Поддержка": "резиновая лента"
+    }
+  },
+  "296": {
+    "uuid": "2cdad8df-0e0f-4f9c-b55d-bf082c0820a5",
+    "assetKey": "back-13",
+    "fixed": {
+      "Поддержка": "резиновая лента"
+    }
+  },
+  "297": {
+    "uuid": "ed0e4ea0-3c26-4f16-a150-0c0ac89ef9c9",
+    "assetKey": "back-14"
+  },
+  "298": {
+    "uuid": "cba2f815-0ab4-4a0a-8da5-1920e851d94a",
+    "assetKey": "back-15"
+  },
+  "299": {
+    "uuid": "c82b6ab3-6f07-4016-95b9-86d62d81cbbe",
+    "assetKey": "back-16"
+  },
+  "300": {
+    "uuid": "fd210a54-d9ce-4e3b-bd62-28cdfc515ac0",
+    "assetKey": "back-17"
+  },
+  "301": {
+    "uuid": "d09c73c0-0b42-4a88-bbd1-403c6a79da7e",
+    "assetKey": "back-18"
+  },
+  "302": {
+    "uuid": "9b070faa-9279-44ef-a661-aeed21685b24",
+    "assetKey": "back-19"
+  },
+  "303": {
+    "uuid": "0e6a10d1-3363-49c3-b9e4-f0f19d9526a0",
+    "assetKey": "back-20"
+  },
+  "304": {
+    "uuid": "8deedbe9-44f3-4fd3-b083-c742d42966ff",
+    "assetKey": "back-21",
+    "pinned": {
+      "Хват": "прямой",
+      "Количество рук": "две"
+    }
+  },
+  "305": {
+    "uuid": "9be54072-2a56-42b5-8798-7dbf1dcf0c4b",
+    "assetKey": "back-22"
+  },
+  "306": {
+    "uuid": "abc8bed5-6de4-4db6-a431-6038e7feeb68",
+    "assetKey": "back-23"
+  },
+  "307": {
+    "uuid": "a8b7c887-a812-488f-a611-c36d70e95b72",
+    "assetKey": "back-24"
+  },
+  "308": {
+    "uuid": "3b2aa8df-0a4e-4c75-bfa6-62f1f22efe47",
+    "assetKey": "back-25"
+  },
+  "309": {
+    "uuid": "aa68e250-e1e8-4ef3-a483-ea0154f834c5",
+    "assetKey": "back-26",
+    "pinned": {
+      "Количество рук": "две"
+    }
+  },
+  "310": {
+    "uuid": "7d6a5495-832e-4872-bcce-1906ff34e51a",
+    "assetKey": "back-27",
+    "pinned": {
+      "Количество рук": "две"
+    }
+  },
+  "311": {
+    "uuid": "7d7e334d-8f94-4173-b4cf-7c544cae44e1",
+    "assetKey": "back-28",
+    "pinned": {
+      "Количество рук": "две"
+    }
+  },
+  "312": {
+    "uuid": "d12f68d2-64fd-4eb3-9572-f0e4ee8366bd",
+    "assetKey": "back-30",
+    "pinned": {
+      "Количество рук": "две"
+    }
+  },
+  "313": {
+    "uuid": "45672e97-a7cf-40ad-b088-33b71e4c265a",
+    "assetKey": "back-31",
+    "pinned": {
+      "Количество рук": "две"
+    }
+  },
+  "314": {
+    "uuid": "c80a678a-2684-4b83-a301-4d609e7f76c0",
+    "assetKey": "back-32"
+  },
+  "315": {
+    "uuid": "021a5270-e660-4acb-9332-a55ff28f97d7",
+    "assetKey": "back-33"
+  },
+  "316": {
+    "uuid": "d851b7a2-dfbc-4f1b-9e0c-a7bd84d1b3c1",
+    "assetKey": "back-34"
+  },
+  "317": {
+    "uuid": "4d866a7a-6f22-4d41-8b34-86ad7762fd86",
+    "assetKey": "back-35"
+  },
+  "318": {
+    "uuid": "a0bb26e8-2312-4ef2-b6dd-c50a4dd88efc",
+    "assetKey": "back-36"
+  },
+  "319": {
+    "uuid": "ddd54328-62bc-4458-9e53-5fb07cbd3e80",
+    "assetKey": "back-37"
+  },
+  "320": {
+    "uuid": "f7663cea-86c2-468f-8e90-2251cd7e1b4f",
+    "assetKey": "back-38"
+  },
+  "321": {
+    "uuid": "69061318-d60e-4738-bee6-292497e52df4",
+    "assetKey": "back-39"
+  },
+  "322": {
+    "uuid": "2c2f6928-3734-4f78-a4ee-a2d94763d061",
+    "assetKey": "back-40"
+  },
+  "323": {
+    "uuid": "b5db6dcc-bbe9-4025-8a2c-5231c2008270",
+    "assetKey": "back-41"
+  },
+  "324": {
+    "uuid": "69712bc4-761b-4d89-a832-480d58699d61",
+    "assetKey": "back-42"
+  },
+  "325": {
+    "uuid": "efef775a-fc2b-4e74-9c97-3267aa1d6c55",
+    "assetKey": "back-43"
+  },
+  "326": {
+    "uuid": "a7cfbba0-1341-4585-97d8-bd87750d07ff",
+    "assetKey": "back-44"
+  },
+  "327": {
+    "uuid": "6205b700-277e-4967-8b09-94fa0ca5c385",
+    "assetKey": "back-45"
+  },
+  "328": {
+    "uuid": "f36fb675-04cd-415f-864d-e7f2e1896e11",
+    "assetKey": "back-46"
+  },
+  "329": {
+    "uuid": "43649514-7c88-4f7d-af58-a108d9d84630",
+    "assetKey": "back-47"
+  },
+  "330": {
+    "uuid": "faf4eaeb-69a3-47e9-b45c-bea04fe79255",
+    "assetKey": "back-48"
+  },
+  "331": {
+    "uuid": "8eaf3216-d41a-4225-b046-69df89531c19",
+    "assetKey": "back-49"
+  },
+  "332": {
+    "uuid": "bed53502-2ad6-4188-8cf0-b664bab5586d",
+    "assetKey": "back-50"
+  },
+  "333": {
+    "uuid": "faf2b219-cb48-4b21-9742-313856141fad",
+    "assetKey": "back-51"
+  },
+  "334": {
+    "uuid": "b78d9969-3e0f-4950-be6e-4ec7207af08d",
+    "assetKey": "back-52"
+  },
+  "335": {
+    "uuid": "84c25980-e883-49ac-9006-2d670b584bc2",
+    "assetKey": "back-53"
+  },
+  "336": {
+    "uuid": "6a9af485-9b71-47c9-8b96-5f80ef6e015b",
+    "assetKey": "back-54"
+  },
+  "337": {
+    "uuid": "e3080782-bfe3-42c4-b42d-b0275d1d5031",
+    "assetKey": "back-55"
+  },
+  "338": {
+    "uuid": "925accd0-07da-4ae1-b476-8ecd4d930b4c",
+    "assetKey": "back-56"
+  },
+  "339": {
+    "uuid": "0125df46-056e-4c17-97ac-d4a73d987d5f",
+    "assetKey": "back-57"
+  },
+  "340": {
+    "uuid": "8febf6b8-fe5e-4d99-b3ce-8f6502702314",
+    "assetKey": "back-29"
   }
 };
