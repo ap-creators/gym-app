@@ -140,7 +140,11 @@ assert.deepEqual(hammer.exercise,['grip_type_setting','variation:Количес�
 assert.deepEqual(hammer.definitions.map(d=>d.options),[['прямой','параллельный'],['две','одна']]);
 const hammerValue=catalogSettingValues({grip_width_setting:'широкий',grip_type_setting:'прямой','variation:Количество рук':'одна'},hammer.definitions);
 assert.deepEqual(hammerValue,{grip_type_setting:'прямой','variation:Количество рук':'одна'});
-assert.deepEqual(describeSettings(parseConfigurationKey(configurationKey(hammerValue))),['Прямой хват','Количество рук: одна']);
+assert.deepEqual(describeSettings(parseConfigurationKey(configurationKey(hammerValue))),['Прямой хват','В одну руку']);
+const hammerBoth={...hammerValue,'variation:Количество рук':'две'};
+assert.deepEqual(describeSettings(parseConfigurationKey(configurationKey(hammerBoth))),['Прямой хват','В две руки']);
+assert.deepEqual(describeSettings({'variation:Количество рук':'В одну руку'}),['В одну руку']);
+assert.deepEqual(describeSettings({'variation:Количество рук':'попеременно'}),['Количество рук: попеременно']);
 await updateExerciseConfiguration('row-bench',hammerValue);
 assert.deepEqual(rows[0].configuration,hammerValue);
 assert.deepEqual(settingFieldsFor({canonicalKey:'rebuild_back_1',muscleGroup:'Спина',variationAxes:[]}).exercise,[]);

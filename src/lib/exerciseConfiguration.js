@@ -83,6 +83,11 @@ const labelOf=configurationFieldLabel;
 // How one chosen value reads in a card or a history line: «Узкая постановка ног», «Носки наружу»,
 // «Скамья 45°». A value of the user's own is shown under the name of its field.
 function phrase(field,value) {
+  if(field===variationField('Количество рук')){
+    const hands=value.toLocaleLowerCase('ru');
+    if(hands==='две'||hands==='в две руки')return 'В две руки';
+    if(hands==='одна'||hands==='в одну руку')return 'В одну руку';
+  }
   if(!listed(field,value))return `${labelOf(field)}: ${value}`;
   switch(field){
     case 'grip_width_setting':return `${capital(value)} хват`;
