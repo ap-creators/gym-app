@@ -64,15 +64,15 @@ assert.match(active, /<\/footer>[\s\S]*\{exerciseInfo && <ExerciseInfoScreen /);
 
 // 4. It opens at its top, and Back returns the list to where it was scrolled.
 assert.match(active, /<main ref=\{contentRef\} className="workout-session-content active v3">/);
-assert.match(active, /listScrollRef\.current = contentRef\.current\?\.closest\('\.phone'\)\?\.scrollTop \?\? 0;\s*setExerciseInfo\(\{ exercise, details: null \}\)/);
+assert.match(active, /listScrollRef\.current = contentRef\.current\?\.closest\('\.phone'\)\?\.scrollTop \?\? 0;\s*setExerciseInfo\(\{ exercise, details: null, configuration: getExecutionSettings\(exercise\)\.own \}\)/);
 assert.match(active, /useLayoutEffect\(\(\) => \{\s*const phone = contentRef\.current\?\.closest\('\.phone'\);\s*if \(!phone\) return;\s*if \(infoOpen\) phone\.scrollTop = 0;\s*else if \(infoWasOpenRef\.current\) phone\.scrollTop = listScrollRef\.current;\s*infoWasOpenRef\.current = infoOpen;\s*\}, \[infoOpen\]\);/);
 // Back tapped while the description loads must not reopen the screen.
-assert.match(active, /setExerciseInfo\(\(current\) => current\?\.exercise === exercise \? \{ exercise, details \} : current\);/);
+assert.match(active, /setExerciseInfo\(\(current\) => current\?\.exercise === exercise \? \{ \.\.\.current, details \} : current\);/);
 
 // Issue #104: a failed load shows its error in the footer; the next attempt clears it before loading,
 // so the error does not stay next to information that has loaded.
 const openInfo = between(active, 'async function openInfo(exercise) {', 'async function removeExercise(');
-assert.match(openInfo, /setExerciseInfo\(\{ exercise, details: null \}\); setInfoLoading\(true\);[\s\S]*?setLocalError\(''\);[\s\S]*?await getExerciseDetails\(/, 'The earlier error is cleared before the new load starts.');
+assert.match(openInfo, /setExerciseInfo\(\{ exercise, details: null, configuration: getExecutionSettings\(exercise\)\.own \}\); setInfoLoading\(true\);[\s\S]*?setLocalError\(''\);[\s\S]*?await getExerciseDetails\(/, 'The earlier error is cleared before the new load starts.');
 assert.ok(openInfo.includes("setLocalError('')") && openInfo.indexOf("setLocalError('')") < openInfo.indexOf('try {'), 'The error is cleared outside try, whatever the load ends with.');
 // Only the latest request reports a failure or ends the loading state.
 assert.match(active, /const infoRequestRef = useRef\(0\);/);

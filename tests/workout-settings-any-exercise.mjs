@@ -5,7 +5,8 @@
 // program the settings are planned in the editor, in a one-off workout there was nowhere to choose them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { settingFieldsFor } from '../src/lib/executionSettingFields.js';
+import { settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../src/lib/executionSettingFields.js';
+import { configurationKey, parseConfigurationKey, describeSettings } from '../src/lib/exerciseConfiguration.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -120,6 +121,32 @@ assert.match(sessionsSource, /\.select\('id, exercise_id, exercise_name_snapshot
 const editor = read('src/components/ProgramSupersetEditor.jsx');
 assert.match(editor, /settingFieldsFor\(\{ canonicalKey, muscleGroup: exercise\.muscle_group \|\| muscleOf\(exercise\) \|\| null, /);
 assert.notDeepEqual(settingFieldsFor({ muscleGroup: 'Ноги' }).exercise, settingFieldsFor({ muscleGroup: 'ППБ' }).exercise, 'the shown muscle would offer a grip for a squat');
+
+// --- Every catalog exercise uses its exact variation axes, including arbitrary labels.
+for (const name of ['legs','chest','arms','shoulders','back']) {
+  const snapshot=JSON.parse(read('data/exercise-catalog/rebuilt-'+name+'-from-sheet.json'));
+  for(const exercise of snapshot.exercises){
+    const axes=catalogVariationAxesOf(exercise);
+    const resolved=settingFieldsFor({canonicalKey:exercise.canonical_key,variationAxes:axes});
+    assert.deepEqual(resolved.definitions.map(d=>[d.label,d.options]),
+      (exercise.variation_axes??[]).filter(a=>a.options.length).map(a=>[a.label,a.options.map(o=>typeof o==='string'?o:o.label)]), exercise.name);
+    const chosen=Object.fromEntries(resolved.definitions.map(d=>[d.field,d.options.at(-1)]));
+    assert.deepEqual(catalogSettingValues(parseConfigurationKey(configurationKey(chosen)),resolved.definitions),chosen,exercise.name);
+  }
+}
+const hammerAxes=[{label:'Хват',options:['прямой','параллельный']},{label:'Количество рук',options:['две','одна']}];
+const hammer=settingFieldsFor({canonicalKey:'rebuild_back_31',muscleGroup:'Спина',variationAxes:hammerAxes});
+assert.deepEqual(hammer.exercise,['grip_type_setting','variation:Количество рук']);
+assert.deepEqual(hammer.definitions.map(d=>d.options),[['прямой','параллельный'],['две','одна']]);
+const hammerValue=catalogSettingValues({grip_width_setting:'широкий',grip_type_setting:'прямой','variation:Количество рук':'одна'},hammer.definitions);
+assert.deepEqual(hammerValue,{grip_type_setting:'прямой','variation:Количество рук':'одна'});
+assert.deepEqual(describeSettings(parseConfigurationKey(configurationKey(hammerValue))),['Прямой хват','Количество рук: одна']);
+await updateExerciseConfiguration('row-bench',hammerValue);
+assert.deepEqual(rows[0].configuration,hammerValue);
+assert.deepEqual(settingFieldsFor({canonicalKey:'rebuild_back_1',muscleGroup:'Спина',variationAxes:[]}).exercise,[]);
+assert.match(active,/variationAxes: catalogVariationAxesOf\(exercise\)/);
+assert.match(reader,/variationAxes: exercise\?\.variation_axes/);
+assert.match(editor,/variationAxes: catalogVariationAxesOf\(exercise\)/);
 
 // --- The stand and the documents.
 const mock = read('tests/ui/workout-mock-services.js');

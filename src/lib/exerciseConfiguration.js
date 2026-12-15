@@ -37,8 +37,16 @@ export const settingOptions = {
 // «v2» names this list. No recorded set carried a «settings-v1» key (grip width, bench angle…) when
 // the list changed, so an older or unknown key reads as no settings.
 const prefix='settings-v2:';
+// The catalog can define arbitrarily named variation axes. Keep the existing positional
+// settings-v2 representation for old records and append named axes only when present.
+const VARIATION_PREFIX='variation:';
+export const variationField = label => VARIATION_PREFIX + String(label).trim();
+export const isVariationField = field => typeof field === 'string' && field.startsWith(VARIATION_PREFIX) && field.length > VARIATION_PREFIX.length;
+export const configurationFieldLabel = field => configurationFields.find(([key])=>key===field)?.[1] ??
+  (isVariationField(field) ? field.slice(VARIATION_PREFIX.length) : field);
 export function normalizeConfiguration(input={}) {
-  return Object.fromEntries(configurationFields.map(([key,label])=>{
+  const dynamic=Object.keys(input ?? {}).filter(isVariationField).sort().map(key=>[key,configurationFieldLabel(key)]);
+  return Object.fromEntries([...configurationFields,...dynamic].map(([key,label])=>{
     const raw=input?.[key];
     if(raw==null || String(raw).trim()==='')return [key,null];
     const text=String(raw).trim();
@@ -50,17 +58,27 @@ export function configurationKey(input) {
   const normalized=normalizeConfiguration(input);
   if(Object.values(normalized).every(v=>v==null))return 'standard';
   // Snapshot VALUES, never a mutable template id. Machine id is compared separately.
-  return prefix+JSON.stringify(configurationFields.map(([key])=>normalized[key]));
+  const values=configurationFields.map(([key])=>normalized[key]);
+  const extra=Object.fromEntries(Object.entries(normalized).filter(([key,value])=>isVariationField(key)&&value!=null));
+  if(Object.keys(extra).length)values.push(extra);
+  return prefix+JSON.stringify(values);
 }
 export function parseConfigurationKey(key) {
   if(!key||!key.startsWith(prefix))return normalizeConfiguration({});
-  try {const values=JSON.parse(key.slice(prefix.length));return normalizeConfiguration(Object.fromEntries(configurationFields.map(([field],i)=>[field,values[i]])));}
+  try {
+    const values=JSON.parse(key.slice(prefix.length));
+    if(!Array.isArray(values))return normalizeConfiguration({});
+    const extra=values[configurationFields.length];
+    const named=extra && typeof extra==='object' && !Array.isArray(extra)
+      ? Object.fromEntries(Object.entries(extra).filter(([field])=>isVariationField(field))) : {};
+    return normalizeConfiguration({...Object.fromEntries(configurationFields.map(([field],i)=>[field,values[i]])),...named});
+  }
   catch {return normalizeConfiguration({});}
 }
 
 const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
 const listed=(field,value)=>settingOptions[field]?.includes(value);
-const labelOf=field=>configurationFields.find(([key])=>key===field)?.[1]??field;
+const labelOf=configurationFieldLabel;
 
 // How one chosen value reads in a card or a history line: «Узкая постановка ног», «Носки наружу»,
 // «Скамья 45°». A value of the user's own is shown under the name of its field.
@@ -80,7 +98,7 @@ function phrase(field,value) {
 // The phrases shown for the settings `fields` of `settings`, in the order of the list above. The width
 // and the kind of a grip read as one («Широкий обратный хват»), and so do a handle and where it hangs
 // («Рукоять канат, сверху») and the two things said about the toes («Носки параллельно, на себя»). A machine's own settings are named shortly: «Сиденье 4», «Упор 3».
-export function describeSettings(settings,fields=configurationFields.map(([field])=>field)) {
+export function describeSettings(settings,fields=[...configurationFields.map(([field])=>field),...Object.keys(settings ?? {}).filter(isVariationField)]) {
   const value=field=>fields.includes(field)&&settings?.[field]!=null&&String(settings[field]).trim()!==''?String(settings[field]).trim():null;
   const phrases=[];
   for(const [field,short] of [['seat_setting','Сиденье'],['back_setting','Спинка'],['foot_support_setting','Упор']]){
@@ -101,5 +119,6 @@ export function describeSettings(settings,fields=configurationFields.map(([field
   for(const field of ['platform_height_setting','heels_setting','bench_angle_setting']){
     if(value(field))phrases.push(phrase(field,value(field)));
   }
+  for(const field of fields.filter(isVariationField))if(value(field))phrases.push(phrase(field,value(field)));
   return phrases;
 }

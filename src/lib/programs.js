@@ -463,7 +463,7 @@ export async function getProgram(programId) {
   if (exerciseIds.length) {
     const response = await supabase
       .from('exercises')
-      .select('id, name, muscle_group, movement_type, difficulty')
+      .select('id, name, muscle_group, movement_type, difficulty, canonical_key, variation_axes, owner_id')
       .in('id', exerciseIds);
     if (response.error) throw new Error('Не удалось загрузить данные упражнений.');
     exercises = response.data ?? [];
@@ -506,6 +506,9 @@ export async function getProgram(programId) {
           prescription: item.prescription_snapshot ?? '',
           muscle_group: exercise.muscle_group ?? '',
           movement_type: exercise.movement_type ?? '',
+          canonical_key: exercise.canonical_key ?? null,
+          variation_axes: exercise.variation_axes,
+          owner_id: exercise.owner_id ?? null,
           difficulty: exercise.difficulty ?? null,
           supersetGroup: item.superset_group ?? null,
           supersetRestSeconds: item.superset_rest_seconds ?? null,

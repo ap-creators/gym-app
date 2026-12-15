@@ -5,7 +5,8 @@
 // the machine is for, not on how it is loaded: the same «блочный со стеком» serves a leg extension and a
 // chest press. So the lists belong to the exercise, by its catalog `canonical_key`. They were agreed
 // with the owner on 2026-11-29; the handle is for cables, where it is changed.
-import {machineCharacteristics} from './exerciseConfiguration.js';
+import {machineCharacteristics,variationField} from './exerciseConfiguration.js';
+import {normalizedVariationAxes} from './exerciseVariationSelection.js';
 
 const SEAT='seat_setting',BACK='back_setting',FOOT='foot_support_setting';
 // A handle is its kind and where it hangs; a grip is its width and its kind. They go together.
@@ -73,8 +74,42 @@ const split=fields=>({machine:fields.filter(field=>machineCharacteristics.includ
 // `onMachine`: the catalog ties the exercise to machine types. A machine exercise added to the catalog
 // later gets every condition of its half of the body until it is given its own list above.
 // Resolves to `{ machine, exercise }`: the fields of the machine's form and the fields of the exercise.
-export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false}={}) {
-  if(onMachine)return split(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP]));
-  if(!muscleGroup)return split(WITHOUT_MACHINE['Всё тело']);
-  return split(WITHOUT_MACHINE[muscleGroup]??[...GRIP]);
+// Preserve the common historical configuration keys where the label is equivalent;
+// every other axis has its own stable, descriptive key (not its position in the sheet).
+const LEGACY_VARIATION_FIELD = {
+  'Хват':'grip_type_setting','Ширина хвата':'grip_width_setting',
+  'Угол скамьи':'bench_angle_setting','Пятки':'heels_setting','Постановка ног':'stance_width_setting',
+};
+export function catalogVariationFields(variationAxes) {
+  return normalizedVariationAxes({variation_axes:variationAxes}).map(axis=>({
+    field:LEGACY_VARIATION_FIELD[axis.label] ?? variationField(axis.label),
+    label:axis.label, options:axis.options.map(option=>option.label),
+  }));
+}
+export function catalogVariationAxesOf(exercise) {
+  // A rebuilt card with zero axes explicitly has no execution variations. A legacy/retired
+  // card with no catalog data keeps its legacy controls, rather than inventing a catalog entry.
+  const axes=exercise?.variationAxes ?? exercise?.variation_axes;
+  const key=exercise?.canonicalKey ?? exercise?.canonical_key;
+  return Array.isArray(axes) && (axes.length>0 || /^rebuild_/.test(key ?? '') || exercise?.owner_id)
+    ? axes : undefined;
+}
+export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false,variationAxes}={}) {
+  const fallback=onMachine
+    ? split(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP]))
+    : split(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело']));
+  if(!Array.isArray(variationAxes))return fallback;
+  const definitions=catalogVariationFields(variationAxes);
+  return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};
+}
+// Do not present an invalid historical selection as a current catalog option. Preserve
+// recorded data in history, while returning only actual choices for the editable card.
+export function catalogSettingValues(value, definitions) {
+  if(!definitions)return value ?? {};
+  return Object.fromEntries(definitions.map(({field,options})=>{
+    const raw=value?.[field];
+    const normalized=String(raw??'').trim().toLocaleLowerCase('ru').replace(/ хват$/,'');
+    const chosen=options.find(option=>option===raw) ?? options.find(option=>option.toLocaleLowerCase('ru').replace(/ хват$/,'')===normalized);
+    return [field,chosen ?? null];
+  }));
 }

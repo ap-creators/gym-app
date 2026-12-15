@@ -24,15 +24,15 @@ assert.equal(back.imported_count, 57);
 assert.equal(back.exercises.length, 57);
 assert.equal(back.description_source_columns, 'K');
 assert.equal(back.variation_technique_source_columns, 'L:S; T:AA');
-assert.equal(back.variation_technique_count, 113);
-assert.equal(back.complete_variation_technique_count, 97);
-assert.equal(back.missing_variation_technique_count, 16);
-assert.equal(back.missing_variation_techniques.length, 16);
+assert.equal(back.variation_technique_count, 121);
+assert.equal(back.complete_variation_technique_count, 103);
+assert.equal(back.missing_variation_technique_count, 18);
+assert.equal(back.missing_variation_techniques.length, 18);
 assert.equal(new Set(back.exercises.map(x => x.source_row)).size, 57);
 assert.equal(new Set(back.exercises.map(x => x.name.toLocaleLowerCase('ru'))).size, 57);
-assert.equal(back.exercises.reduce((n, item) => n + item.variation_axes.length, 0), 52);
+assert.equal(back.exercises.reduce((n, item) => n + item.variation_axes.length, 0), 56);
 assert.equal(back.exercises.reduce((n, item) =>
-  n + item.variation_axes.reduce((m, axis) => m + axis.options.length, 0), 0), 113);
+  n + item.variation_axes.reduce((m, axis) => m + axis.options.length, 0), 0), 121);
 assert.equal(back.exercises[0].name, 'Подтягивания на перекладине прямым хватом');
 assert.equal(back.exercises.at(-1).name, 'Обратная гиперэкстензия («лягушка»)');
 assert.match(lib, /'Упражнения \(Спина\) список'/);
@@ -75,8 +75,8 @@ for (const exercise of back.exercises) {
     }
   }
 }
-assert.equal(fullCount, 97);
-assert.equal(missingCount, 16);
+assert.equal(fullCount, 103);
+assert.equal(missingCount, 18);
 
 const all = [legs, chest, arms, shoulders, back].flatMap(snapshot => snapshot.exercises);
 assert.equal(all.length, 345);
@@ -95,4 +95,4 @@ assert.deepEqual(repeated, [
 assert.equal(legs.exercises.find(item => item.canonical_key === 'rebuild_legs_53').name,
   'Становая тяга классическая', 'Renamed exercise retains its stable canonical key');
 
-console.log('Back catalog: 57 exercises, 113 options, 97 full techniques, 16 source gaps. Five-sheet catalog: 345 cards.');
+console.log('Back catalog: 57 exercises, 121 options, 103 full techniques, 18 source gaps. Five-sheet catalog: 345 cards.');

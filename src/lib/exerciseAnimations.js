@@ -1,7 +1,7 @@
 // Generated technique animations. The render manifest describes immutable existing filenames.
 // Resolve by permanent catalogue ID (or existing exercise UUID for older snapshots), never by sheet row.
 // Uploaded exercise/variation video still takes precedence in ExerciseDetailsContent.
-import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT } from './exerciseAnimationManifest.js';
+import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAILABLE } from './exerciseAnimationManifest.js';
 import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
 
@@ -74,7 +74,9 @@ export function exerciseAnimationFile(exercise, selection, theme) {
     if (index < 0) return null;
     indexes.push(index);
   }
-  return [binding.assetKey, ...indexes, theme === 'dark' ? 'dark' : 'light'].join('-') + '.' + EXERCISE_ANIMATION_FORMAT;
+  const stem=[binding.assetKey,...indexes].join('-');
+  if(!EXERCISE_ANIMATION_AVAILABLE.has(stem))return null;
+  return [stem, theme === 'dark' ? 'dark' : 'light'].join('-') + '.' + EXERCISE_ANIMATION_FORMAT;
 }
 
 export function exerciseAnimationUrl(exercise, selection, theme, base = import.meta.env?.BASE_URL || '/') {

@@ -4,6 +4,7 @@ import ExerciseTechnique from './ExerciseTechnique.jsx';
 import { exerciseMuscleTags } from '../lib/exerciseLibrary.js';
 import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText, isRebuiltTechniqueExercise, variationPresentation } from '../lib/exerciseVariationSelection.js';
 import { exerciseAnimationUrl } from '../lib/exerciseAnimations.js';
+import { catalogVariationFields, catalogSettingValues } from '../lib/executionSettingFields.js';
 import { useAppTheme } from '../lib/useAppTheme.js';
 import '../training-exercise-browser.css';
 
@@ -48,13 +49,23 @@ function ExerciseDescription({ exercise, variation, activeAxisIndex }) {
   </section>;
 }
 
+// The info screen opened during a workout starts at the variation actually selected
+// in the workout; switching tabs here is a preview and does not change recorded results.
+function initialSelection(exercise) {
+  const defaults=defaultVariationSelection(exercise);
+  if(!exercise.executionConfiguration)return defaults;
+  const fields=catalogVariationFields(exercise.variation_axes);
+  const values=catalogSettingValues(exercise.executionConfiguration,fields);
+  return fields.map(({field},i)=>values[field] ?? defaults[i]);
+}
+
 export function ExerciseDetailsContent({ exercise }) {
-  const [selection, setSelection] = useState(() => defaultVariationSelection(exercise));
+  const [selection, setSelection] = useState(() => initialSelection(exercise));
   const [activeTechniqueAxisIndex, setActiveTechniqueAxisIndex] = useState(0);
   useEffect(() => {
-    setSelection(defaultVariationSelection(exercise));
+    setSelection(initialSelection(exercise));
     setActiveTechniqueAxisIndex(0);
-  }, [exercise.id, exercise.variation_axes]);
+  }, [exercise.id, exercise.variation_axes, exercise.executionConfiguration]);
   const variation = variationPresentation(exercise, selection);
   const photos = exercise.resolvedPhotoUrls?.length ? exercise.resolvedPhotoUrls
     : exercise.resolvedPhotoUrl ? [exercise.resolvedPhotoUrl] : [];
@@ -65,7 +76,10 @@ export function ExerciseDetailsContent({ exercise }) {
   const animation = variation.video ? null
     : source ? exerciseAnimationUrl(source, source.selection, theme)
     : exerciseAnimationUrl(exercise, variation.selection, theme);
-  const video = variation.video || animation;
+  const requestedVideo = variation.video || animation;
+  const [failedVideo,setFailedVideo]=useState(null);
+  useEffect(()=>setFailedVideo(null),[requestedVideo]);
+  const video = failedVideo===requestedVideo ? null : requestedVideo;
   const animatedImage = /\.(gif|webp)(?:$|[?#])/i.test(String(video || ''));
 
   return <>
@@ -102,10 +116,10 @@ export function ExerciseDetailsContent({ exercise }) {
       {!video
         ? <div className="training-exercise-video-empty">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2" /><path d="m16 10 5-3v10l5-3" /></svg>
-            <span>{variation.missingVideo ? 'Видео выбранной вариации пока не добавлено' : 'Видео пока нет'}</span>
+            <span>{failedVideo ? 'Не удалось загрузить видео' : variation.hasVariation || variation.missingVideo ? 'Видео выбранной вариации пока не добавлено' : 'Видео пока нет'}</span>
           </div>
         : animatedImage ? <img key={video} src={video} className={animation ? 'is-generated' : undefined}
-            alt={'Демонстрация упражнения ' + exercise.name} loading="lazy" />
+            alt={'Демонстрация упражнения ' + exercise.name} loading="lazy" onError={()=>setFailedVideo(video)} />
         : isDirectVideo(video) ? <video key={video} controls playsInline preload="metadata" src={video} />
         : <a key={video} href={video} target="_blank" rel="noreferrer">Открыть видео упражнения</a>}
     </div>

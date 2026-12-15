@@ -807,11 +807,7 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   },
   "304": {
     "uuid": "8deedbe9-44f3-4fd3-b083-c742d42966ff",
-    "assetKey": "back-21",
-    "pinned": {
-      "Хват": "прямой",
-      "Количество рук": "две"
-    }
+    "assetKey": "back-21"
   },
   "305": {
     "uuid": "9be54072-2a56-42b5-8798-7dbf1dcf0c4b",
@@ -832,36 +828,33 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   "309": {
     "uuid": "aa68e250-e1e8-4ef3-a483-ea0154f834c5",
     "assetKey": "back-26",
-    "pinned": {
-      "Количество рук": "две"
+    "fixed": {
+      "Тренажер": "кроссовер"
     }
   },
   "310": {
     "uuid": "7d6a5495-832e-4872-bcce-1906ff34e51a",
     "assetKey": "back-27",
-    "pinned": {
-      "Количество рук": "две"
+    "fixed": {
+      "Тренажер": "кроссовер"
     }
   },
   "311": {
     "uuid": "7d7e334d-8f94-4173-b4cf-7c544cae44e1",
     "assetKey": "back-28",
-    "pinned": {
-      "Количество рук": "две"
+    "fixed": {
+      "Тренажер": "кроссовер"
     }
   },
   "312": {
     "uuid": "d12f68d2-64fd-4eb3-9572-f0e4ee8366bd",
-    "assetKey": "back-30",
-    "pinned": {
-      "Количество рук": "две"
-    }
+    "assetKey": "back-30"
   },
   "313": {
     "uuid": "45672e97-a7cf-40ad-b088-33b71e4c265a",
     "assetKey": "back-31",
-    "pinned": {
-      "Количество рук": "две"
+    "fixed": {
+      "Хват": "прямой"
     }
   },
   "314": {

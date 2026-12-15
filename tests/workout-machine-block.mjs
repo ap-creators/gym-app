@@ -253,7 +253,7 @@ assert.match(editor, /return <Line main=\{selected\?selected\.custom_name:''\} s
 assert.match(workout, /<MachineRow equipmentStatus=\{equipment\.status\} machines=\{machinesOf\(exercise\)\} machineFields=\{settingFieldsOf\(exercise\)\.machine\}/);
 assert.match(editor, /if\(equipmentStatus!=='ready'\|\|!machines\)return null;/, 'only a machine exercise has the machine line');
 assert.match(editor, /if\(equipmentStatus==='loading'\|\|!fields\.length\)return null;/, 'no line for an exercise without settings of its own');
-assert.match(editor, /return <Line main=\{describeSettings\(value,fields\)\.join\(' · '\)\} empty=\{settingsHint\(fields\)\} onOpen=\{onOpen\}\/>;/);
+assert.match(editor, /return <Line main=\{describeSettings\(value,fields\)\.join\(' · '\)\} empty=\{definitions \? definitions\.map\(d=>d\.label\)\.join\(' · '\) : settingsHint\(fields\)\} onOpen=\{onOpen\}\/>;/);
 // An empty place says in grey what goes there, by the fields the exercise has.
 assert.match(editor, /const settingsHint=fields=>\[fields\.some\(field=>GRIP\.includes\(field\)\)&&'Хват',fields\.some\(field=>STANCE\.includes\(field\)\)&&'Постановка ног',fields\.includes\('bench_angle_setting'\)&&'Угол скамьи'\]\.filter\(Boolean\)\.join\(' · '\);/);
 assert.match(editor, /<button type="button" className="execution-settings-row" onClick=\{onOpen\}>\s*<span className="execution-settings-text">\s*<span className=\{`execution-settings-main\$\{main\?'':' empty'\}`\}>\{main\|\|empty\}<\/span>\s*\{sub&&<span className="execution-settings-sub">\{sub\}<\/span>\}\s*<\/span><ChevronIcon \/>\s*<\/button>/);
@@ -267,7 +267,7 @@ assert.match(css, /\.execution-settings-sub \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.execution-settings-main\.empty \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.exercise-execution-settings:empty \{\s*display: none;/);
 // Issue #173: the machine's line needs the measurement contract, the settings line does not.
-assert.match(workout, /<div className="exercise-execution-settings">\{exercise\.metricContract && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
+assert.match(workout, /<div className="exercise-execution-settings">\{exercise\.metricContract && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} definitions=\{settingFieldsOf\(exercise\)\.definitions\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
 
 // The sheet is the shared bottom sheet of this screen, opened at the root of the screen like «История».
 assert.match(editor, /<div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label=\{ofMachine\?'Тренажёр':'Настройки выполнения'\}>\s*<button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick=\{close\} \/>\s*<section className="workout-modal-card execution-settings-sheet">/);
@@ -281,12 +281,12 @@ assert.match(workout, /const settingsExercise = settingsSheet \? workout\.exerci
 assert.match(editor, /Не удалось загрузить тренажёры\.<\/span><button type="button" onClick=\{onEquipmentRetry\}>Повторить<\/button>/);
 // A listed condition is chosen, so the same grip is always written the same way; «Другое…» opens a line
 // for a value of the user's own. A seat position is typed, as numbered on the machine.
-assert.match(fields, /const options=settingOptions\[field\];/);
-assert.match(fields, /<option value="">Не выбрано<\/option>\s*\{options\.map\(option=><option key=\{option\} value=\{option\}>\{capital\(option\)\}<\/option>\)\}\s*<option value=\{OTHER\}>Другое…<\/option>/);
-assert.match(fields, /\{other&&<input aria-label=\{`\$\{label\}: своё значение`\} value=\{current\}/);
+assert.match(fields, /const options=catalogOptions \?\? settingOptions\[field\];/);
+assert.match(fields, /<option value="">Не выбрано<\/option>\s*\{options\.map\(option=><option key=\{option\} value=\{option\}>\{capital\(option\)\}<\/option>\)\}\s*\{!catalogOptions&&<option value=\{OTHER\}>Другое…<\/option>\}/);
+assert.match(fields, /\{other&&!catalogOptions&&<input aria-label=\{`\$\{label\}: своё значение`\} value=\{current\}/);
 assert.match(fields, /setOther\(next===OTHER\);onChange\(next===OTHER\?'':next\);/);
 // An exercise without a machine: its fields, kept however the sheet is closed.
-assert.match(editor, /\{!ofMachine&&<>\{head\('Настройки выполнения'\)\}<div className="machine-form">\s*<ExecutionSettingFields fields=\{settingFields\} value=\{draft\} onChange=\{setDraft\}\/>\s*<button type="button" className="primary" onClick=\{close\}>Готово<\/button>/);
+assert.match(editor, /\{!ofMachine&&<>\{head\('Настройки выполнения'\)\}<div className="machine-form">\s*<ExecutionSettingFields fields=\{settingFields\} definitions=\{settingDefinitions\} value=\{draft\} onChange=\{setDraft\}\/>\s*<button type="button" className="primary" onClick=\{close\}>Готово<\/button>/);
 assert.match(editor, /if\(!ofMachine&&JSON\.stringify\(draft\)!==JSON\.stringify\(value\)\)onChange\(draft\);\s*onClose\(\);/);
 
 // The list of machines: a tap chooses one and closes the sheet, the pencil opens its form.
@@ -327,7 +327,7 @@ assert.match(workout, /onEquipmentRemoved=\{applyRemovedMachine\}/);
 assert.match(css, /\.execution-settings-sheet button\.danger \{[^}]*background: transparent;[^}]*color: var\(--workout-danger\);/);
 // Only the characteristics this exercise has are asked for and shown.
 assert.match(fields, /configurationFields\.filter\(\(\[field\]\)=>fields\.includes\(field\)\)/);
-assert.match(workout, /const settingFieldsOf = \(exercise\) => settingFieldsFor\(\{ canonicalKey: exercise\.canonicalKey, muscleGroup: exercise\.muscleGroup, onMachine: Boolean\(machinesOf\(exercise\)\) \}\);/);
+assert.match(workout, /const settingFieldsOf = \(exercise\) => settingFieldsFor\(\{ canonicalKey: exercise\.canonicalKey, muscleGroup: exercise\.muscleGroup, onMachine: Boolean\(machinesOf\(exercise\)\), variationAxes: catalogVariationAxesOf\(exercise\) \}\);/);
 assert.equal(read('src/lib/workoutSessions.js').split('canonicalKey: exercise?.canonical_key ?? null,').length, 3, 'both ways a workout is loaded carry the catalog key');
 
 // The screen: one load, the machine's own characteristics on new sets, last workout's machine by default.
@@ -339,7 +339,7 @@ assert.match(workout, /equipmentInstanceId: inherited\?\.equipmentInstanceId \?\
 assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2\)\?\.resultV2/);
 // A set is recorded with the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);
-assert.match(workout, /const own = pick\(chosen\.configuration, fields\.exercise\);/);
+assert.match(workout, /const own = catalogSettingValues\(pick\(chosen\.configuration, fields\.exercise\), fields\.definitions\);/);
 // An exercise without machine types never records a machine, and only its own fields are recorded.
 assert.match(workout, /if \(!machines\) return \[exercise\.id, \{ configuration: own, equipmentInstanceId: null, own \}\];/);
 assert.match(workout, /const pick = \(settings, keys\) => Object\.fromEntries\(Object\.entries\(settings \?\? \{\}\)\.filter\(\(\[key\]\) => keys\.includes\(key\)\)\);/);

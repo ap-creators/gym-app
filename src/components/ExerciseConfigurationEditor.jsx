@@ -34,15 +34,15 @@ const STANCE=['stance_width_setting','toes_direction_setting','toes_pitch_settin
 const settingsHint=fields=>[fields.some(field=>GRIP.includes(field))&&'Хват',fields.some(field=>STANCE.includes(field))&&'Постановка ног',fields.includes('bench_angle_setting')&&'Угол скамьи'].filter(Boolean).join(' · ');
 
 // How the exercise is done, in the words it is said in: «Широкий обратный хват», «Носки наружу».
-export function ExecutionSettingsRow({equipmentStatus='ready',fields,value,onOpen}) {
+export function ExecutionSettingsRow({equipmentStatus='ready',fields,definitions,value,onOpen}) {
   if(equipmentStatus==='loading'||!fields.length)return null;
-  return <Line main={describeSettings(value,fields).join(' · ')} empty={settingsHint(fields)} onOpen={onOpen}/>;
+  return <Line main={describeSettings(value,fields).join(' · ')} empty={definitions ? definitions.map(d=>d.label).join(' · ') : settingsHint(fields)} onOpen={onOpen}/>;
 }
 
 // The sheet a line opens, built like «История» and «Прошлые заметки». `kind="machine"`: «Тренажёр», the
 // user's machines and the form of one machine with its characteristics. `kind="settings"`: «Настройки
 // выполнения» with the exercise's own fields, taken when the sheet is closed.
-export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseId,equipmentStatus='ready',machines=null,machineFields=[],settingFields=[],onEquipmentRetry,equipmentInstanceId,value,onChange,onEquipmentChange,onEquipmentSaved,onEquipmentRemoved,onClose}) {
+export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseId,equipmentStatus='ready',machines=null,machineFields=[],settingFields=[],settingDefinitions,onEquipmentRetry,equipmentInstanceId,value,onChange,onEquipmentChange,onEquipmentSaved,onEquipmentRemoved,onClose}) {
   const [draft,setDraft]=useState(value);
   const ofMachine=kind==='machine';
   const list=ofMachine&&equipmentStatus==='ready'&&machines?machines:null;
@@ -62,7 +62,7 @@ export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseI
       {ofMachine&&equipmentStatus==='ready'&&!machines&&<p className="execution-settings-status">Это упражнение выполняется без тренажёра.</p>}
       {list&&<EquipmentInstancePicker exerciseId={exerciseId} profiles={list.profiles} instances={list.instances} settingFields={machineFields} value={equipmentInstanceId} onChange={onEquipmentChange} onSaved={onEquipmentSaved} onRemoved={onEquipmentRemoved} onClose={onClose} renderHead={head}/>}
       {!ofMachine&&<>{head('Настройки выполнения')}<div className="machine-form">
-        <ExecutionSettingFields fields={settingFields} value={draft} onChange={setDraft}/>
+        <ExecutionSettingFields fields={settingFields} definitions={settingDefinitions} value={draft} onChange={setDraft}/>
         <button type="button" className="primary" onClick={close}>Готово</button>
       </div></>}
     </section>

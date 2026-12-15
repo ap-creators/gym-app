@@ -8,9 +8,9 @@
   "movement_source_column": "J",
   "description_source_columns": "K",
   "variation_technique_source_columns": "L:S; T:AA",
-  "variation_technique_count": 115,
+  "variation_technique_count": 121,
   "complete_variation_technique_count": 103,
-  "missing_variation_technique_count": 12,
+  "missing_variation_technique_count": 18,
   "missing_variation_techniques": [
     {
       "source_row": 21,
@@ -53,6 +53,16 @@
       "variation": "Количество рук: одна"
     },
     {
+      "source_row": 26,
+      "name": "Горизонтальная тяга в кроссовере прямым хватом",
+      "variation": "Тренажер: блочный тренажер"
+    },
+    {
+      "source_row": 26,
+      "name": "Горизонтальная тяга в кроссовере прямым хватом",
+      "variation": "Тренажер: кроссовер"
+    },
+    {
       "source_row": 27,
       "name": "Горизонтальная тяга в кроссовере параллельным хватом",
       "variation": "Количество рук: две"
@@ -63,6 +73,16 @@
       "variation": "Количество рук: одна"
     },
     {
+      "source_row": 27,
+      "name": "Горизонтальная тяга в кроссовере параллельным хватом",
+      "variation": "Тренажер: блочный тренажер"
+    },
+    {
+      "source_row": 27,
+      "name": "Горизонтальная тяга в кроссовере параллельным хватом",
+      "variation": "Тренажер: кроссовер"
+    },
+    {
       "source_row": 28,
       "name": "Горизонтальная тяга в кроссовере обратным хватом",
       "variation": "Количество рук: две"
@@ -71,6 +91,16 @@
       "source_row": 28,
       "name": "Горизонтальная тяга в кроссовере обратным хватом",
       "variation": "Количество рук: одна"
+    },
+    {
+      "source_row": 28,
+      "name": "Горизонтальная тяга в кроссовере обратным хватом",
+      "variation": "Тренажер: блочный тренажер"
+    },
+    {
+      "source_row": 28,
+      "name": "Горизонтальная тяга в кроссовере обратным хватом",
+      "variation": "Тренажер: кроссовер"
     }
   ],
   "exercises": [
@@ -841,6 +871,19 @@
               "label": "одна"
             }
           ]
+        },
+        {
+          "label": "Тренажер",
+          "options": [
+            {
+              "label": "блочный тренажер",
+              "equipment_tag": "Блочный тренажёр"
+            },
+            {
+              "label": "кроссовер",
+              "equipment_tag": "Кроссовер"
+            }
+          ]
         }
       ],
       "equipment": "Кроссовер",
@@ -886,6 +929,19 @@
               "label": "одна"
             }
           ]
+        },
+        {
+          "label": "Тренажер",
+          "options": [
+            {
+              "label": "блочный тренажер",
+              "equipment_tag": "Блочный тренажёр"
+            },
+            {
+              "label": "кроссовер",
+              "equipment_tag": "Кроссовер"
+            }
+          ]
         }
       ],
       "equipment": "Кроссовер",
@@ -925,6 +981,19 @@
             },
             {
               "label": "одна"
+            }
+          ]
+        },
+        {
+          "label": "Тренажер",
+          "options": [
+            {
+              "label": "блочный тренажер",
+              "equipment_tag": "Блочный тренажёр"
+            },
+            {
+              "label": "кроссовер",
+              "equipment_tag": "Кроссовер"
             }
           ]
         }

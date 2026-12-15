@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ExerciseLibraryPicker } from './ExerciseLibraryPicker.jsx';
 import ExerciseConfigurationEditor from './ExerciseConfigurationEditor.jsx';
 import { describeSettings, normalizeConfiguration } from '../lib/exerciseConfiguration.js';
-import { machineSettingFields, settingFieldsFor } from '../lib/executionSettingFields.js';
+import { machineSettingFields, settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../lib/executionSettingFields.js';
 import {
   MAX_SUPERSET_ROUNDS, SUPERSET_REST_PRESETS, formatSupersetClock, formatSupersetRest, moveSupersetMember, parseSupersetRest,
   removeSuperset, removeSupersetMember, replaceSupersetMembers, setSupersetRest, setSupersetRounds, supersetMembers,
@@ -26,22 +26,24 @@ const muscleOf = (exercise) => exercise.display_muscle_group || exercise.muscle_
 // The fields follow the exercise's main group (`muscle_group`: «Ноги»), as the workout card does, not
 // the muscle shown in the card («ППБ», «Грудные»): a saved program keeps only the main group, so a
 // squat would offer a grip until the program is reopened, and the workout would drop it (#173).
-export function plannedSettingFields(exercise) {
+function plannedSettings(exercise) {
   const canonicalKey = exercise.canonical_key ?? exercise.canonicalKey ?? null;
-  return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]) }).exercise;
+  return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]), variationAxes: catalogVariationAxesOf(exercise) });
 }
+export function plannedSettingFields(exercise) { return plannedSettings(exercise).exercise; }
 const filledSettings = (configuration) => Object.fromEntries(Object.entries(configuration ?? {}).filter(([, value]) => value != null && String(value).trim() !== ''));
 
 // «Как выполнять»: one line under the exercise name, as the memo of the exercise card in a workout.
 // It opens the same «Настройки выполнения» sheet the workout has. An exercise without settings has no line.
 export function ExerciseHowRow({ exercise, onChange }) {
   const [open, setOpen] = useState(false);
-  const fields = plannedSettingFields(exercise);
+  const {exercise:fields,definitions}=plannedSettings(exercise);
   if (!fields.length) return null;
-  const text = describeSettings(exercise.configuration, fields).join(' · ');
+  const configuration=catalogSettingValues(normalizeConfiguration(exercise.configuration),definitions);
+  const text = describeSettings(configuration, fields).join(' · ');
   return <>
     <button className={`program-exercise-how${text ? '' : ' empty'}`} type="button" onClick={() => setOpen(true)}><span>{text || 'Как выполнять'}</span><ChevronIcon /></button>
-    {open && <ExerciseConfigurationEditor kind="settings" exerciseName={exercise.name} settingFields={fields} value={normalizeConfiguration(exercise.configuration)}
+    {open && <ExerciseConfigurationEditor kind="settings" exerciseName={exercise.name} settingFields={fields} settingDefinitions={definitions} value={configuration}
       onChange={(configuration) => onChange(filledSettings(configuration))} onClose={() => setOpen(false)} />}
   </>;
 }
