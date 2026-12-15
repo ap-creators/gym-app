@@ -22,7 +22,7 @@
 .sportpit-info-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sportpit-info-dialog h2{font-size:var(--text-h2,20px);line-height:var(--lh-h2,24px);margin:0}
 .sportpit-info-dialog p{color:var(--muted);font-size:var(--text-body,14px);line-height:1.6;margin:18px 0}
-.sportpit-info-close{width:36px;height:36px;flex:none;border:0;background:var(--surface-2);border-radius:12px;color:var(--ink);font-size:24px;cursor:pointer}
+.sportpit-info-close{width:36px;height:36px;flex:none;border:0;background:var(--surface-2);border-radius:12px;color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
 .sportpit-info-done{width:100%;min-height:46px;border:0;border-radius:var(--radius-md,16px);background:var(--ink);color:var(--surface);font-weight:700;cursor:pointer}
 /* The root navigation is intentionally absent on the product subpage. */
 body:has(.sportpit-detail-screen) .app-bottom-nav{display:none!important}
@@ -75,6 +75,10 @@ body:has(.sportpit-detail-screen) .app-bottom-nav{display:none!important}
 }
 .sportpit-detail-screen .sportpit-detail-card li{padding:var(--space-3) 0}
 .sportpit-detail-screen .sportpit-kbju{gap:var(--space-2);margin-top:var(--space-3)}
+.sportpit-detail-screen .sportpit-kbju span{
+  font-size:var(--gym-type-xs)!important;
+  line-height:var(--lh-caption)!important;
+}
 .sportpit-detail-screen .sportpit-kbju-head h2{margin:0!important}
 .sportpit-detail-screen .sportpit-kbju-head span{
   display:block;
@@ -111,7 +115,7 @@ body:has(.sportpit-detail-screen) .app-bottom-nav{display:none!important}
   margin:0;
   text-align:center;
   overflow-wrap:anywhere;
-  font-size:var(--text-h1);
+  font-size:var(--gym-type-xl);
   line-height:var(--lh-h1);
   font-weight:var(--weight-bold);
   letter-spacing:-.65px;
@@ -155,8 +159,7 @@ body:has(.sportpit-detail-screen) .app-bottom-nav{display:none!important}
 .sportpit-detail-screen .sportpit-composition-card>h2{margin-bottom:var(--space-3)!important}
 .sportpit-detail-screen .sportpit-composition-card ul{
   margin:0;
-  padding:var(--space-3) 0 0 var(--space-5);
-  border-top:1px solid var(--line);
+  padding:0 0 0 var(--space-5);
   list-style:disc outside!important;
 }
 .sportpit-detail-screen .sportpit-composition-card li{

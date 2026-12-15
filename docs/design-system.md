@@ -107,13 +107,14 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 
 ## Typography and spacing — sportpit detail (current)
 - Family: **Inter**, fallbacks Arial/sans-serif.
-- Product title in topbar: **28px / 32px**, weight **700** (H1, enlarged from 18px). It may wrap at word boundaries but cannot break words with hyphens.
+- Product title in topbar: **24px / 32px**, weight **700**. It may wrap at word boundaries but cannot break words with hyphens.
+- Nutrition grid labels: **12px / 16px**. The information dialog uses a centered 20px SVG inside its 36px close button.
 - Section headings: **20px / 24px**, weight **700**; description, recommendations and composition: **14px / 20px**, weight **400**, muted color.
 - Secondary captions and notices: **12px / 16px**, weight **500**. Info icon: **12px** in a **22×22px** circle.
 - Page horizontal padding: **18px** (16px on narrow screens); between sections: **16px**; below heading: **12px**; text group spacing: **8px**.
 - Sportpit cards: **16px** inner padding (`--sportpit-card-padding`), **24px** rounding, 12px between independent card items.
 - Photo container: **230px** high with **24px** rounding. The photo fits its full height or width without cropping, while remaining margins are filled from its own border textures. Rendering is up to **2× device resolution** with light edge sharpening; native detail cannot be restored from the original 128×128px sources.
-- Composition format: heading → **1px divider** → bulleted list; **12px** between divider and bullet content; **8px** between bullet items; matching body font/color/line-height of recommendations.
+- Composition format: heading → **12px** gap → bulleted list without a divider; **8px** between items; matching body font/color/line-height of recommendations.
 - Justified body text has **no automatic hyphenation** (`hyphens:none`); natural wrapping between whole words remains enabled.
 
 ## Pull-to-refresh gesture

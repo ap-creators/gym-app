@@ -114,7 +114,13 @@ function SupplementDetails({ item, onBack }){
     {infoOpen && <div className="sportpit-info-overlay">
       <button type="button" className="sportpit-info-scrim" aria-label="Закрыть информацию" onClick={() => setInfoOpen(false)} />
       <section className="sportpit-info-dialog" role="dialog" aria-modal="true" aria-labelledby="sportpit-info-title">
-        <header><h2 id="sportpit-info-title">Важно знать</h2><button type="button" className="sportpit-info-close" onClick={() => setInfoOpen(false)} aria-label="Закрыть" autoFocus>×</button></header>
+        <header><h2 id="sportpit-info-title">Важно знать</h2>
+          <button type="button" className="sportpit-info-close" onClick={() => setInfoOpen(false)} aria-label="Закрыть" autoFocus>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M5 5L15 15M15 5L5 15" />
+            </svg>
+          </button>
+        </header>
         <p>{item.caution || 'Перед применением спортивных добавок проконсультируйтесь со специалистом.'}</p>
         <button type="button" className="sportpit-info-done" onClick={() => setInfoOpen(false)}>Понятно</button>
       </section>
