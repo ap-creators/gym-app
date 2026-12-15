@@ -1,3 +1,5 @@
+import { countryOfTrace } from './supabaseRoute.js';
+
 // Browsers give fetch no deadline of its own, so on a weak mobile connection a
 // request can stay pending indefinitely and leave a spinner or a disabled button
 // on screen. Everything the workout flow waits for has to end, one way or another.
@@ -23,6 +25,18 @@ function hasWriteDeadline(input) {
 // something new. Anything else may have been applied before its answer was lost.
 function isReplayableWrite(input) {
   return /\/auth\/v1\/token\b|\/storage\/v1\/object\/sign\//.test(String(input?.url ?? input));
+}
+
+// The size a request body takes, as far as it can be told without reading it.
+function bodyBytes(body) {
+  if (!body) return 0;
+  if (typeof body === 'string') return body.length;
+  if (typeof body.size === 'number') return body.size;
+  if (typeof body.byteLength === 'number') return body.byteLength;
+  if (typeof body.entries !== 'function') return 0;
+  let total = 0;
+  for (const [, part] of body.entries()) total += bodyBytes(part);
+  return total;
 }
 
 export function createResilientFetch(baseFetch, {
@@ -62,7 +76,7 @@ export function createResilientFetch(baseFetch, {
     if (!['GET', 'HEAD'].includes(method)) {
       const timeoutMs = hasWriteDeadline(input) ? writeTimeoutMs : 0;
       if (!routed) return send(null, timeoutMs);
-      const route = router.route;
+      const route = router.routeFor(bodyBytes(init.body));
       try {
         return await send(route, timeoutMs);
       } catch (error) {
@@ -150,5 +164,21 @@ export async function isReachable(url, baseFetch = (...args) => fetch(...args), 
     return true;
   } catch {
     return false;
+  }
+}
+
+// The country of the address a request leaves the phone from, as Cloudflare sees it:
+// with a VPN it is the VPN's country. Empty when the answer names no country, null
+// when there was no answer at all.
+export async function readExitCountry(url, timeoutMs = REACHABILITY_TIMEOUT_MS, baseFetch = (...args) => fetch(...args)) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await baseFetch(url, { cache: 'no-store', signal: controller.signal });
+    return countryOfTrace(await response.text());
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
