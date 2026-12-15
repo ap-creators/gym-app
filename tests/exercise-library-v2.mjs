@@ -69,7 +69,7 @@ assert.equal(library.filterExerciseList(result.all,{query:'bench',equipment:'Г�
 assert.equal(library.filterExerciseList(result.recent,{muscleGroup:'Ноги',equipment:'Гантели'}).length,0);
 assert(!result.all.some(row=>row.id==='legacy'),'Recent history must not reintroduce duplicate catalogue cards');
 // Regression: a capped API may return only 50 of the requested 100 records.
- // All 345 rows from five sheets must appear in the base, without
+ // All 344 rows from five sheets must appear in the base, without
  // treating a short response as the final page after the first 230 cards.
 const sheetSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-legs-from-sheet.json', import.meta.url),'utf8'));
 const chestSnapshot = JSON.parse(readFileSync(new URL('../data/exercise-catalog/rebuilt-chest-from-sheet.json', import.meta.url),'utf8'));
@@ -80,8 +80,8 @@ assert.equal(sheetSnapshot.exercises.length,113);
 assert.equal(chestSnapshot.exercises.length,65);
 assert.equal(armsSnapshot.exercises.length,52);
 assert.equal(shouldersSnapshot.exercises.length,58);
-assert.equal(backSnapshot.exercises.length,57);
-oldRows.splice(0,oldRows.length,legacy,...[
+assert.equal(backSnapshot.exercises.length,56);
+oldRows.splice(0,oldRows.length,legacy,{id:'back-29',canonical_key:'rebuild_back_29',name:'Горизонтальная тяга в блочном тренажёре',owner_id:null,muscle_group:'Спина',source_sheet:backSnapshot.source_sheet,status:'retired',catalog_number:340},...[
   [sheetSnapshot,'Ноги','leg'],
   [chestSnapshot,'Грудь','chest'],
   [armsSnapshot,'Руки','arm'],
@@ -101,10 +101,11 @@ const backRows=loaded.all.filter(row=>row.source_sheet==='Упражнения (
 assert.equal(chestRows.length,65,'All chest exercises load through rebuilt catalog');
 assert.equal(armsRows.length,52,'All active arms exercises load through rebuilt catalog');
 assert.equal(shouldersRows.length,58,'All shoulders exercises load through rebuilt catalog');
-assert.equal(backRows.length,57,'All back exercises load through rebuilt catalog');
+assert.equal(backRows.length,56,'All back exercises load through rebuilt catalog');
 assert(library.filterExerciseList(backRows,{muscleGroup:'Широчайшие'}).length>0);
-assert.equal(library.filterExerciseList(backRows,{muscleGroup:'Спина'}).length,57);
-assert.equal(loaded.all.filter(row=>row.source_sheet?.startsWith('Упражнения (')).length,345);
+assert.equal(library.filterExerciseList(backRows,{muscleGroup:'Спина'}).length,56);
+assert(!loaded.all.some(row=>row.id==='back-29'),'The merged retired cable row stays out of the rebuilt picker');
+assert.equal(loaded.all.filter(row=>row.source_sheet?.startsWith('Упражнения (')).length,344);
 assert(library.filterExerciseList(shouldersRows,{muscleGroup:'Задняя дельта'}).length>0,
   'Shoulder muscle filters work with the expanded catalog');
 assert.equal(library.filterExerciseList(chestRows,{muscleGroup:'Грудные'}).length,

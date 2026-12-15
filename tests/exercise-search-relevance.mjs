@@ -27,7 +27,7 @@ const sheets = { legs: 'Ноги', chest: 'Грудь', arms: 'Руки', should
 const catalog = Object.entries(sheets).flatMap(([file, group]) =>
   JSON.parse(readFileSync(new URL(`../data/exercise-catalog/rebuilt-${file}-from-sheet.json`, import.meta.url), 'utf8')).exercises
     .map(row => ({ ...row, muscle_group: group, movement_type: 'Силовое', aliases: hiddenNames(row.name).map(alias => ({ alias })) })));
-assert.equal(catalog.length, 345);
+assert.equal(catalog.length, 344);
 
 const search = (query, rows = catalog) => filterExerciseList(rows, { query });
 const names = (query) => search(query).map(row => row.name);
@@ -124,7 +124,7 @@ assert(!names('стоя').some(name => !/стоя/i.test(name) && /стопы/i.
 assert(filterExerciseList(catalog, { query: 'разгибания', muscleGroup: 'Ноги' }).every(row => row.muscle_group === 'Ноги'));
 assert.equal(filterExerciseList(catalog, { query: 'разгибания', equipment: 'Гантели' })
   .every(row => row.equipment === 'Гантели'), true);
-assert.equal(filterExerciseList(catalog).length, 345, 'No query and no filters: the whole list');
+assert.equal(filterExerciseList(catalog).length, 344, 'No query and no filters: the whole list');
 
 // --- Source contract ----------------------------------------------------------------------------
 const matcher = source.slice(source.indexOf('export function exerciseMatchesSearch'), source.indexOf('export function filterExerciseList'));
