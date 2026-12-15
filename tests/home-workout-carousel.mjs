@@ -2,14 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   firstWorkoutSlide,
-  workoutAwaitsAction,
   workoutCarouselAutoplays,
   workoutsOfDay,
 } from '../src/lib/homeWorkoutCarousel.js';
 
 // #142: on a day with several workouts the home «Тренировка» card showed one of them.
 // Now it has a page for each: the pages change by swipe and by the dots, and by
-// themselves, like the advertising banner, once nothing on the day is left to do.
+// themselves, like the advertising banner, regardless of workout status.
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -38,18 +37,15 @@ assert.equal(firstWorkoutSlide([done('a')]), 0);
 assert.equal(firstWorkoutSlide([]), 0);
 assert.equal(firstWorkoutSlide(null), 0);
 
-// --- The pages turn by themselves only when no page asks for an action. ---
-assert.equal(workoutAwaitsAction(todo('a')), true, '«Начать»');
-assert.equal(workoutAwaitsAction(running('a')), true, '«Продолжить»');
-assert.equal(workoutAwaitsAction({ id: 'a', status: 'scheduled', recovery: true }), true, '«Перенести на сегодня»');
-assert.equal(workoutAwaitsAction(done('a')), false);
-assert.equal(workoutAwaitsAction(skipped('a')), false);
-assert.equal(workoutAwaitsAction(null), false);
+// Scheduled and active workouts keep their priority without stopping the carousel.
+assert.equal(workoutCarouselAutoplays([todo('a'), todo('b')]), true);
+assert.equal(workoutCarouselAutoplays([todo('a'), done('b')]), true);
+assert.equal(workoutCarouselAutoplays([todo('a')]), false);
 assert.equal(workoutCarouselAutoplays([done('a'), done('b')]), true, 'More than one workout done and nothing to do: like the banner.');
 assert.equal(workoutCarouselAutoplays([done('a'), done('b'), done('s')]), true);
 assert.equal(workoutCarouselAutoplays([done('a'), skipped('b')]), true);
-assert.equal(workoutCarouselAutoplays([done('a'), done('b'), todo('c')]), false, '«Начать» must not slide away from the finger.');
-assert.equal(workoutCarouselAutoplays([done('a'), running('b')]), false);
+assert.equal(workoutCarouselAutoplays([done('a'), done('b'), todo('c')]), true);
+assert.equal(workoutCarouselAutoplays([done('a'), running('b')]), true);
 assert.equal(workoutCarouselAutoplays([done('a')]), false, 'One workout has nowhere to go.');
 assert.equal(workoutCarouselAutoplays([]), false);
 assert.equal(workoutCarouselAutoplays(null), false);
@@ -92,7 +88,7 @@ assert.match(home, /function openScheduleEditor\(workout\) \{\n    if \(!workout
 const carousel = home.slice(home.indexOf('function WorkoutCarousel('), home.indexOf('function DailySummary('));
 assert.ok(carousel.length > 0, 'WorkoutCarousel is defined before DailySummary.');
 assert.match(carousel, /const autoplay = workoutCarouselAutoplays\(workouts\);/);
-assert.match(carousel, /if \(!autoplay \|\| held\) return undefined;/, 'No autoplay while a workout waits, or while a finger is on the card.');
+assert.match(carousel, /if \(!autoplay \|\| held\) return undefined;/, 'Pause while a finger is on the card.');
 assert.match(carousel, /window\.setTimeout\(\(\) => \{\s*changeSlide\(\(slide \+ 1\) % count, 1\);\s*\}, BANNER_AUTOPLAY_MS\);/, 'The six seconds of the banner.');
 assert.match(carousel, /onTouchStart=\{beginTouch\} onTouchEnd=\{endTouch\} onTouchCancel=\{cancelTouch\}/);
 // The finger is read through appPoint(): the page is turned while the phone is on its side (#102).

@@ -3,11 +3,6 @@ import { pickWorkoutOfDay } from './workoutLifecycle.js';
 // #142: the home «Тренировка» card pages through every workout of the day.
 // Pure helpers: no Supabase and no React here, so tests can run them.
 
-// A workout the card still asks the user to act on: «Продолжить», «Начать», «Перенести на сегодня».
-export function workoutAwaitsAction(workout) {
-  return Boolean(workout) && (Boolean(workout.active) || Boolean(workout.recovery) || workout.status === 'scheduled');
-}
-
 // The page the card opens on. A running workout comes first; otherwise the rule of #140 holds:
 // the first workout still to do, and with nothing left to do the first of the day.
 export function firstWorkoutSlide(workouts) {
@@ -16,11 +11,9 @@ export function firstWorkoutSlide(workouts) {
   return Math.max(0, list.indexOf(first));
 }
 
-// The card turns its pages by itself, like the advertising banner, only when the day is settled.
-// While a workout waits to be started or continued, its button must not slide away from the finger.
+// Status determines the initial page only. Touch handling pauses the timer in WorkoutCarousel.
 export function workoutCarouselAutoplays(workouts) {
-  const list = workouts ?? [];
-  return list.length > 1 && !list.some(workoutAwaitsAction);
+  return (workouts?.length ?? 0) > 1;
 }
 
 // The workouts of the day in the order of the pages: the workouts of the programs as the
