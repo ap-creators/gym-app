@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { createResilientFetch, isReachable } from './requestResilience.js';
+import { createResilientFetch, isReachable, readExitCountry } from './requestResilience.js';
 import { createSupabaseRouter } from './supabaseRoute.js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-// A gateway that forwards the same API from a host mobile operators let through.
-// Without it every request goes to the project directly, as before.
+// A gateway in Yandex Cloud that forwards the same API. Requests take it from Russia,
+// where mobile operators block the project, and go to the project directly from
+// anywhere else. Without it every request goes to the project directly.
 const supabaseProxyUrl = import.meta.env.VITE_SUPABASE_PROXY_URL;
 
 function browserStorage() {
@@ -17,7 +18,17 @@ const supabaseRouter = createSupabaseRouter({
   proxyUrl: supabaseProxyUrl,
   storage: browserStorage(),
   probe: (url, timeoutMs) => isReachable(url, undefined, timeoutMs),
+  locate: (url, timeoutMs) => readExitCountry(url, timeoutMs),
 });
+
+// A VPN is turned on or off in another app, and the phone changes networks on the way
+// to the gym: the route is looked at again when the page is back on the screen.
+if (supabaseRouter.enabled && typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') supabaseRouter.recheck();
+  });
+  window.addEventListener('online', () => supabaseRouter.recheck());
+}
 
 const resilientFetch = createResilientFetch((...args) => fetch(...args), { router: supabaseRouter });
 
