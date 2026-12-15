@@ -20,19 +20,19 @@ const {
 
 assert.equal(back.source_sheet, 'Упражнения (Спина) список');
 assert.equal(back.source_sheet_gid, 1843021862);
-assert.equal(back.imported_count, 57);
-assert.equal(back.exercises.length, 57);
+assert.equal(back.imported_count, 56);
+assert.equal(back.exercises.length, 56);
 assert.equal(back.description_source_columns, 'K');
 assert.equal(back.variation_technique_source_columns, 'L:S; T:AA');
-assert.equal(back.variation_technique_count, 121);
-assert.equal(back.complete_variation_technique_count, 103);
-assert.equal(back.missing_variation_technique_count, 18);
-assert.equal(back.missing_variation_techniques.length, 18);
-assert.equal(new Set(back.exercises.map(x => x.source_row)).size, 57);
-assert.equal(new Set(back.exercises.map(x => x.name.toLocaleLowerCase('ru'))).size, 57);
-assert.equal(back.exercises.reduce((n, item) => n + item.variation_axes.length, 0), 56);
+assert.equal(back.variation_technique_count, 117);
+assert.equal(back.complete_variation_technique_count, 101);
+assert.equal(back.missing_variation_technique_count, 16);
+assert.equal(back.missing_variation_techniques.length, 16);
+assert.equal(new Set(back.exercises.map(x => x.source_row)).size, 56);
+assert.equal(new Set(back.exercises.map(x => x.name.toLocaleLowerCase('ru'))).size, 56);
+assert.equal(back.exercises.reduce((n, item) => n + item.variation_axes.length, 0), 54);
 assert.equal(back.exercises.reduce((n, item) =>
-  n + item.variation_axes.reduce((m, axis) => m + axis.options.length, 0), 0), 121);
+  n + item.variation_axes.reduce((m, axis) => m + axis.options.length, 0), 0), 117);
 assert.equal(back.exercises[0].name, 'Подтягивания на перекладине прямым хватом');
 assert.equal(back.exercises.at(-1).name, 'Обратная гиперэкстензия («лягушка»)');
 assert.match(lib, /'Упражнения \(Спина\) список'/);
@@ -40,6 +40,15 @@ for (const tag of ['Широчайшие', 'Большая круглая', 'Р�
   assert(lib.includes(tag), `${tag} must be a filter and custom exercise choice`);
 }
 assert.match(techniqueSource, /'Упражнения \(Спина\) список'/);
+assert.deepEqual(back.retired_duplicates.map(x=>[x.catalog_number,x.retired_in_favor_of]), [[340,[309,310]]]);
+assert(!back.exercises.some(x=>x.canonical_key==='rebuild_back_29'));
+for (const [row, grip] of [[26,'прямым'],[27,'параллельным'],[28,'обратным']]) {
+  const exercise=back.exercises.find(x=>x.canonical_key==='rebuild_back_'+row);
+  assert.equal(exercise.name,'Горизонтальная тяга '+grip+' хватом');
+  assert.deepEqual(exercise.variation_axes.find(x=>x.label==='Тренажер').options.map(o=>o.label),['блочный тренажер','кроссовер']);
+  if(row!==28)assert(exercise.variation_axes.find(x=>x.label==='Тренажер').options[0].technique_full.includes('блочного тренажёра'));
+}
+assert.match(sql, /canonical_key='rebuild_back_29' and catalog_number=340/);
 assert.match(sql, /on conflict\(canonical_key\) do update/);
 assert.doesNotMatch(sql, /delete from public\.exercises|truncate|cascade/i);
 
@@ -75,18 +84,18 @@ for (const exercise of back.exercises) {
     }
   }
 }
-assert.equal(fullCount, 103);
-assert.equal(missingCount, 18);
+assert.equal(fullCount, 101);
+assert.equal(missingCount, 16);
 
 const all = [legs, chest, arms, shoulders, back].flatMap(snapshot => snapshot.exercises);
-assert.equal(all.length, 345);
-assert.equal(new Set(all.map(exercise => exercise.canonical_key)).size, 345);
+assert.equal(all.length, 344);
+assert.equal(new Set(all.map(exercise => exercise.canonical_key)).size, 344);
 const byName = new Map();
 for (const exercise of all) {
   const name = exercise.name.toLocaleLowerCase('ru');
   byName.set(name, (byName.get(name) || 0) + 1);
 }
-assert.equal(byName.size, 343);
+assert.equal(byName.size, 342);
 const repeated = [...byName.entries()].filter(([, count]) => count > 1).map(([name]) => name).sort();
 assert.deepEqual(repeated, [
   'гиперэкстензия в горизонтальном тренажёре',
@@ -95,4 +104,4 @@ assert.deepEqual(repeated, [
 assert.equal(legs.exercises.find(item => item.canonical_key === 'rebuild_legs_53').name,
   'Становая тяга классическая', 'Renamed exercise retains its stable canonical key');
 
-console.log('Back catalog: 57 exercises, 121 options, 103 full techniques, 18 source gaps. Five-sheet catalog: 345 cards.');
+console.log('Back catalog: 56 exercises, 117 options, 101 full techniques, 16 source gaps. Five-sheet catalog: 344 cards.');

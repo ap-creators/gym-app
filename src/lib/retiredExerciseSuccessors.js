@@ -105,7 +105,7 @@ export const RETIRED_EXERCISE_SUCCESSORS = {
   '057b4232-4702-4916-bd17-58e46e1df631': { old: 'Тяга гантели одной рукой в наклоне', number: 324, options: {} },
   '3a80ece1-6a6c-4add-ae56-ed2dc9041398': { old: 'Шраги со штангой', number: 331, options: { 'Положение грифа': 'перед собой' } },
   'a14e2f75-cfff-4f9f-a1bf-2b9a5c943db2': { old: 'Шраги с гантелями', number: 332, options: {} },
-  '3b7cd8b5-7908-4cea-b5ff-e22961f0075b': { old: 'Тяга горизонтального блока сидя', number: 340, options: { 'Хват': 'параллельный', 'Количество рук': 'две' } },
+  '3b7cd8b5-7908-4cea-b5ff-e22961f0075b': { old: 'Тяга горизонтального блока сидя', number: 310, options: { 'Ширина хвата': 'средний', 'Количество рук': 'две', 'Тренажер': 'блочный тренажер' } },
 };
 
 export function retiredExerciseSuccessor(exercise) {

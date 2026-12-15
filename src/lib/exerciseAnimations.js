@@ -38,9 +38,20 @@ function optionIndex(options, chosen) {
   return chosen === "гантели" ? options.indexOf("гиря или гантели") : -1;
 }
 
+// A card can use multiple originally drawn assets for distinct apparatus choices.
+// They share a stable exercise ID, but each must match its exact axes before it can render.
 export function exerciseAnimationFile(exercise, selection, theme) {
   const binding = bindingFor(exercise);
-  const drawn = binding ? EXERCISE_ANIMATIONS[binding.assetKey] : null;
+  if (!binding) return null;
+  for (const candidate of [binding, ...(binding.alternates ?? [])]) {
+    const file = animationFileForBinding(exercise, selection, theme, candidate);
+    if (file) return file;
+  }
+  return null;
+}
+
+function animationFileForBinding(exercise, selection, theme, binding) {
+  const drawn = EXERCISE_ANIMATIONS[binding.assetKey];
   if (!drawn) return null;
   const axes = normalizedVariationAxes(exercise);
   // A new/removed axis may change the movement; do not silently select the first old clip.
