@@ -28,6 +28,12 @@ export function createRestTimer({ sessionId, setId = null, exerciseName = '', se
   return { id: `${setId ?? 'manual'}:${now}`, sessionId, setId, exerciseName, duration: seconds, endsAt: now + seconds * 1000 };
 }
 
+// A completed set starts its rest. A set whose save failed keeps the rest it started (#186), and the
+// second tap that sends it again continues that rest instead of counting it from the beginning.
+export function startRestOfSet(current, next) {
+  return current && current.setId === next.setId ? current : next;
+}
+
 export function extendRestTimer(timer, seconds, now) {
   const running = timer.endsAt > now;
   // After the end, extra time counts from now: added to a past end it could still be over.

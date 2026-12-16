@@ -8,9 +8,11 @@ import { createRestTimer, extendRestTimer, shortenRestTimer, shouldAlertRestEndi
 // A stand-in for Web Audio that records what was scheduled and where each node leads.
 const contexts = [];
 class FakeAudioContext {
-  constructor() { this.state = 'suspended'; this.currentTime = 10; this.destination = { name: 'speakers' }; this.oscillators = []; this.buffers = 0; this.resumes = 0; this.suspends = 0; contexts.push(this); }
+  constructor() { this.state = 'suspended'; this.clock = 10; this.stalled = false; this.destination = { name: 'speakers' }; this.oscillators = []; this.buffers = 0; this.resumes = 0; this.suspends = 0; contexts.push(this); }
   resume() { this.resumes += 1; if (this.refuseResume) return Promise.reject(new Error('needs a tap')); this.state = 'running'; return Promise.resolve(); }
-  suspend() { this.suspends += 1; this.state = 'suspended'; return Promise.resolve(); }
+  suspend() { this.suspends += 1; this.state = 'suspended'; this.stalled = false; return Promise.resolve(); }
+  // The clock of a healthy output moves on; the one of a stalled output stands still.
+  get currentTime() { if (this.state === 'running' && !this.stalled) this.clock += 0.001; return this.clock; }
   createBuffer() { return {}; }
   createBufferSource() { const audio = this; return { connect() {}, start() { audio.buffers += 1; } }; }
   createGain() {
@@ -152,6 +154,35 @@ assert.equal(audio.state, 'suspended');
 audio.refuseResume = false;
 primeRestSound();
 assert.equal(audio.state, 'running');
+
+// #186: after a visit to another app (a VPN is turned on in one) the output can say «running» with its clock
+// standing still. It is restarted, after the return and after a signal, and a healthy one is left alone.
+const clockChecked = () => new Promise((resolve) => setTimeout(resolve, 300));
+await clockChecked();
+const suspendsBefore = audio.suspends;
+assert.equal(playRestSignal('ending', 81_000), true);
+await clockChecked();
+assert.equal(audio.suspends, suspendsBefore, 'A healthy output is not interrupted.');
+audio.stalled = true;
+assert.equal(playRestSignal('finished', 81_000), true);
+await clockChecked();
+assert.equal(audio.suspends, suspendsBefore + 1, 'A stalled output is restarted when a signal meets it.');
+assert.equal(audio.state, 'running');
+assert.ok(reachesSpeakers(audio.oscillators.at(-1), audio), 'The tones that were waiting play after the restart.');
+syncRestSoundToPage('hidden');
+syncRestSoundToPage('visible');
+audio.stalled = true;
+await clockChecked();
+assert.equal(audio.suspends, suspendsBefore + 3, 'A stalled output is restarted after the return, before any signal.');
+assert.equal(audio.state, 'running');
+// A page that is hidden again before the check stays silent.
+syncRestSoundToPage('hidden');
+syncRestSoundToPage('visible');
+syncRestSoundToPage('hidden');
+await clockChecked();
+assert.equal(audio.state, 'suspended');
+syncRestSoundToPage('visible');
+await clockChecked();
 
 // When the warning is due: at the moment the display reaches 0:15.
 const T0 = Date.parse('2026-11-29T10:00:00.000Z');

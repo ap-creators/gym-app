@@ -11,7 +11,7 @@ const setCount = Math.max(1, Number(params.get('sets')) || 6);
 // `v2=1`: the second exercise has a measurement contract, so (with VITE_EXERCISE_RESULTS_V2=true)
 // its empty sets are results v2 rows. `order=fail`: saving a new set order fails.
 // `standalone=1`: a workout without a program. `add=fail`: adding an exercise fails.
-// `save=fail`: saving a set fails as on a dead connection (#64).
+// `save=fail`: saving a set fails as on a dead connection (#64), until `window.__saveOnline = true`.
 // `v2=bodyweight`: the same, but pull-ups with «Повторения» and «Дополнительный вес, кг».
 // `previous=1`: the last workout had these exercises, so empty cells show its values in grey (#100).
 const resultsV2 = ['1', 'bodyweight'].includes(params.get('v2'));
@@ -172,7 +172,7 @@ export async function addSessionExercise(_, exerciseId, scope = 'session') {
 }
 export async function updatePerformedSet(_, values) {
   await pause();
-  if (saveFails) throw new Error('Не удалось сохранить подход. Проверьте интернет и повторите.');
+  if (saveFails && !window.__saveOnline) throw new Error('Не удалось сохранить подход. Проверьте интернет и повторите.');
   // What a set is recorded with (#149): its machine and settings are in `resultV2`.
   (window.__setSaves ??= []).push(values);
   return values;
