@@ -491,6 +491,12 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The skipped workout stays in history: «Пропущена» in the program schedule, and on its own date in the home calendar the card «Пропущенная тренировка» with a disabled «Пропущена» button. It can still be returned to the schedule or marked done with the pencil on that date.
 - Check: `tests/workout-lifecycle-contracts.mjs` (`test:lifecycle`).
 
+## Home calendar: no dot for a missed workout — December 2026 (#237)
+- A dot under a date means «done» or «still ahead»: a finished workout on any date, a planned one today or later, and a finished one-off workout on the day it ended.
+- A missed workout has no dot, whether it was skipped on purpose («Пропустить», an abandoned session) or its day passed without training; neither has a cancelled one. The dot of an undone workout goes when its day is over, without a reload. A date that also holds a finished workout keeps its dot.
+- Only the dot goes. The date still opens the card of the missed workout, and the pencil there returns it to the schedule or marks it done; for a skipped workout this is the only place to do so. Moved to today or later, or marked done, it has a dot again. The «График» tab of the program keeps «Пропущена» and «Просрочена».
+- Logic: `calendarWorkoutDates` in `src/lib/homeCalendar.js`. Check: `tests/home-calendar-missed.mjs` (`test:ui-audit`).
+
 ## Several workouts on one day — November 2026 (#140)
 - A day can hold more than one workout: two programs that meet on a date, or the next workout of a program moved to the day of the previous one. The server now accepts such a move; before #140 it answered «Выберите дату позже предыдущей тренировки программы», so after one finished workout the next could not be done the same day.
 - The home card opens on one workout of the day. It is the first one still to do (`scheduled`), in the order of the program, so a finished workout no longer hides the next one. When nothing is left to do, the card opens on the first workout of the day, finished or skipped, as before. A running workout keeps the card as «Активная тренировка».
