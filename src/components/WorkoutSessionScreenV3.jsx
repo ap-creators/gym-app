@@ -64,6 +64,7 @@ import {
   shortenRestTimer,
   shouldAlertRestEnd,
   shouldAlertRestEnding,
+  startRestOfSet,
   workoutElapsedSeconds,
   writeRestAutostart,
   writeRestTimer,
@@ -694,16 +695,13 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   }
   async function saveV2(exercise, set) {
     applySetToRest(exercise, set);
-    try {
-      // The stored number may predate a reorder that is still on its way; the order stays the screen's.
-      const {setNumber:_storedNumber,...saved}=await updatePerformedSet(set.id, set);
-      patchSet(exercise.id, set.id, saved);
-    } catch(e) {
-      if(set.completed)cancelRestOfSet(set.id);
-      throw e;
-    }
+    // The stored number may predate a reorder that is still on its way; the order stays the screen's.
+    const {setNumber:_storedNumber,...saved}=await updatePerformedSet(set.id, set);
+    patchSet(exercise.id, set.id, saved);
   }
   function cancelRestOfSet(setId) { setRestTimer((current) => current?.setId === setId ? null : current); }
+  // Issue #186: the rest follows the tap, not the server. A save that fails on a slow connection, with a
+  // VPN for one, used to take the running countdown away up to 20 seconds later, and both sound signals with it.
   function applySetToRest(exercise, set) {
     if (!set.completed) { cancelRestOfSet(set.id); return; }
     // Issue #168: between the exercises of a superset there is no rest; after the last one of a round
@@ -711,7 +709,9 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     const superset = isWarmupSet(set) ? null : supersetOf(workout.exercises, exercise.id);
     const seconds = superset ? supersetRestOf(superset.members, getRestSeconds(exercise)) : getRestSeconds(exercise);
     if (superset && (!closesSupersetRound(superset.members, exercise.id, set) || !seconds)) return;
-    if (restAutostart) setRestTimer(createRestTimer({ sessionId: session.id, setId: set.id, exerciseName: superset ? 'Суперсет' : exercise.name, seconds, now: Date.now() }));
+    if (!restAutostart) return;
+    const rest = createRestTimer({ sessionId: session.id, setId: set.id, exerciseName: superset ? 'Суперсет' : exercise.name, seconds, now: Date.now() });
+    setRestTimer((current) => startRestOfSet(current, rest));
   }
   function changeRestAutostart(enabled) {
     setRestAutostart(enabled);
@@ -729,7 +729,6 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
       await updatePerformedSet(set.id,next);
       return true;
     } catch(e) {
-      if(next.completed)cancelRestOfSet(set.id);
       patchSet(exercise.id,set.id,{completed:set.completed});
       setLocalError(e.message);
       return false;

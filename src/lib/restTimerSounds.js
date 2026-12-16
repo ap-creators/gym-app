@@ -26,6 +26,7 @@ const ATTACK_SECONDS = 0.01;
 const RELEASE_SECONDS = 0.06;
 const START_DELAY_SECONDS = 0.02;
 const RESUME_WAIT_MS = 1000;
+const CLOCK_CHECK_MS = 250;
 
 let context = null;
 // What the tones of the current stay on screen play through; cut off when the page is hidden.
@@ -68,9 +69,21 @@ export function syncRestSoundToPage(visibilityState) {
       output?.disconnect();
       output = null;
     }
-    const changed = visibilityState === 'hidden' ? context.suspend() : context.resume();
-    if (changed?.catch) changed.catch(() => {});
+    const audio = context;
+    const changed = visibilityState === 'hidden' ? audio.suspend() : audio.resume();
+    if (changed?.then) changed.then(() => { if (visibilityState !== 'hidden') reviveStalledOutput(audio); }).catch(() => {});
   } catch {}
+}
+
+// After a visit to another app (the player, a VPN) an iPhone can also return an output that says «running»
+// while its clock stands still: nothing sounds (WebKit bug 276016, #186). Suspending and resuming it starts
+// the clock again, and tones already scheduled on it then play.
+function reviveStalledOutput(audio) {
+  const clock = audio.currentTime;
+  setTimeout(() => {
+    if (audio.state !== 'running' || audio.currentTime !== clock) return;
+    try { audio.suspend().then(() => { if (globalThis.document?.visibilityState !== 'hidden') return audio.resume(); }).catch(() => {}); } catch {}
+  }, CLOCK_CHECK_MS);
 }
 
 // The same moment of the same rest sounds once, even if the countdown is mounted again while it lasts.
@@ -123,6 +136,7 @@ function scheduleTones(audio, tones) {
         oscillator.stop(to + 0.02);
       }
     }
+    reviveStalledOutput(audio);
     return true;
   } catch { return false; }
 }

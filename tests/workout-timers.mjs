@@ -14,6 +14,7 @@ import {
   restRemainingSeconds,
   shortenRestTimer,
   shouldAlertRestEnd,
+  startRestOfSet,
   workoutElapsedSeconds,
   writeRestAutostart,
   writeRestTimer,
@@ -167,7 +168,24 @@ assert.match(between(v3, 'function RestCountdown(', 'function RestTimerDock('), 
 assert.match(footer, /<RestTimerDock /, 'The controls stay reachable wherever the list is scrolled.');
 assert.doesNotMatch(list, /RestCountdown|RestTimerDock/, 'A timer inside the list moves the cards when it appears.');
 assert.equal(active.match(/<RestTimerDock /g).length, 1, 'One timer on the screen.');
-assert.match(active, /if \(restAutostart\) setRestTimer\(createRestTimer/, 'A set starts the rest only while the timer is on.');
+assert.match(active, /if \(!restAutostart\) return;\s*const rest = createRestTimer\(/, 'A set starts the rest only while the timer is on.');
+assert.match(active, /setRestTimer\(\(current\) => startRestOfSet\(current, rest\)\);/);
+// #186: a save that fails on a slow connection (a VPN) leaves the countdown and its sounds alone.
+for (const [from, to] of [['async function saveV2(', 'function cancelRestOfSet('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
+  const save = between(v3, from, to);
+  assert.match(save, /applySetToRest\(exercise, ?(set|next)\);/);
+  assert.doesNotMatch(save, /cancelRestOfSet|setRestTimer/, 'A failed save does not stop the rest.');
+}
+assert.match(between(v3, 'function applySetToRest(', 'function changeRestAutostart('), /if \(!set\.completed\) \{ cancelRestOfSet\(set\.id\); return; \}/, 'Taking the mark off still stops the rest.');
+{
+  const started = createRestTimer({ sessionId: 's1', setId: 'set-1', seconds: 90, now: T0 });
+  const again = createRestTimer({ sessionId: 's1', setId: 'set-1', seconds: 90, now: T0 + 25_000 });
+  const another = createRestTimer({ sessionId: 's1', setId: 'set-2', seconds: 90, now: T0 + 25_000 });
+  assert.equal(startRestOfSet(null, started), started);
+  assert.equal(startRestOfSet(started, again), started, 'Sending the same set again continues its rest.');
+  assert.equal(startRestOfSet(started, another), another, 'The next set starts its own rest.');
+  assert.equal(startRestOfSet(createRestTimer({ sessionId: 's1', seconds: 90, now: T0 }), started), started, 'A set replaces a rest started by hand.');
+}
 assert.match(active, /if \(!enabled\) setRestTimer\(null\)/, 'Turning the timer off also stops the running countdown.');
 assert.match(active, /useState\(\(\) => readRestTimer\(session\.id, Date\.now\(\)\)\)/);
 assert.match(active, /if \(restTimer\) writeRestTimer\(restTimer\); else clearRestTimer\(\)/);
