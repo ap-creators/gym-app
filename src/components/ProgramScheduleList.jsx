@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { formatExerciseCount } from '../lib/formatRussianCount.js';
 import { appBox, appHeight, appPoint } from '../lib/portraitLock.js';
-import { canSwapWorkout, hasLaterHistory, isAllowedStartDate, localToday, nearestScheduledWorkoutId, scheduleRowStatus, startDateHint } from '../lib/programSchedule.js';
+import { hasLaterHistory, isAllowedStartDate, localToday, scheduleRowStatus, startDateHint } from '../lib/programSchedule.js';
+import { moveInQueue, workoutQueue } from '../lib/workoutOrder.js';
 import '../program-schedule-list.css';
 
 const DAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' });
@@ -9,8 +11,6 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('ru-RU', { month: 'short' });
 // How close to the edge of the scrolling area a dragged row starts scrolling it, and how fast.
 const SCROLL_EDGE = 56;
 const SCROLL_STEP = 10;
-// A row is the target while the finger is over it or this close to it: the gap between two rows belongs to the nearer one.
-const TARGET_REACH = 12;
 
 function ChevronIcon() { return <svg className="owned-schedule-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>; }
 function GripIcon() { return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>; }
@@ -27,36 +27,41 @@ function scrollParent(element) {
 // The «График» tab of a running program: every scheduled workout is one row
 // of one list. The row shows the date, the name and the status; its actions
 // open under it, one row at a time (#119).
-// With `reordering` the rows are closed and a workout still to do is dragged
-// by its grip onto another one: the two trade places, the rest stay.
-export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reordering = false, onOpenResult, onMarkComplete, onReschedule, onSwap, onSkip }) {
+// The workouts still to do are always dragged by their grips (#223): the dates
+// stay and the workouts move along them. The ones that are done or skipped
+// stand folded above.
+export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy = false, onOpenResult, onMarkComplete, onReschedule, onMove, onDoToday, onSkip, onReturn }) {
   const today = localToday();
-  // undefined: the user has not chosen a row yet, so the nearest workout is open.
-  const [chosenId, setChosenId] = useState(undefined);
+  const [openId, setOpenId] = useState(null);
+  const [showPast, setShowPast] = useState(false);
   const [panel, setPanel] = useState(null);
   const [rescheduleDate, setRescheduleDate] = useState(today);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // The dragged row: { id, offset, targetId, targetOffset }. Once dropped it is
-  // `settled`: both rows hold their new places until the plan comes back swapped.
+  // The dragged row: { id, offset, to, height }. Once dropped it is `settled`:
+  // the rows hold their new places until the plan comes back rearranged.
   const [drag, setDrag] = useState(null);
   const dragState = useRef(null);
   const rowNodes = useRef(new Map());
-  const openId = chosenId === undefined ? nearestScheduledWorkoutId(workouts) : chosenId;
+  const busy = saving || orderBusy;
   const hint = startDateHint(scheduleMode);
-  const swappable = reordering ? workouts.filter((item) => canSwapWorkout(item, today)) : [];
-  const swapOrder = swappable.map((item) => item.id).join(' ');
-  // A settled preview belongs to the order it was dropped in: the swapped plan shows without it.
-  const preview = drag && (!drag.settled || drag.order === swapOrder) ? drag : null;
-  const previewTarget = preview?.targetId ? swappable.find((item) => item.id === preview.targetId) : null;
-  const previewSource = previewTarget ? swappable.find((item) => item.id === preview.id) : null;
+  const queue = workoutQueue(workouts, today);
+  const past = workouts.filter((item) => item.status !== 'scheduled');
+  const overdue = workouts.filter((item) => item.status === 'scheduled' && !queue.includes(item));
+  const rows = [...past, ...overdue, ...queue];
+  const queueOrder = queue.map((item) => item.id).join(' ');
+  // A settled preview belongs to the order it was dropped in: the new plan shows without it.
+  const preview = drag && (!drag.settled || drag.order === queueOrder) ? drag : null;
+  const from = preview ? queue.findIndex((item) => item.id === preview.id) : -1;
+  const arranged = from >= 0 ? moveInQueue(queue, from, preview.to) : queue;
 
-  useEffect(() => { setPanel(null); setError(''); }, [reordering]);
   useEffect(() => () => cancelAnimationFrame(dragState.current?.frame), []);
+  // The plan came back rearranged: the open row has done its work.
+  useEffect(() => { setOpenId(null); setPanel(null); }, [queueOrder]);
 
   function toggle(item) {
     if (busy) return;
-    setChosenId(openId === item.id ? null : item.id);
+    setOpenId(openId === item.id ? null : item.id);
     setPanel(null); setError('');
   }
 
@@ -64,63 +69,50 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
     if (busy || !rescheduleDate) return;
     if (rescheduleDate < today) { setError('Новая дата не может быть в прошлом.'); return; }
     if (!isAllowedStartDate(rescheduleDate, scheduleMode)) { setError(hint); return; }
-    setBusy(true); setError('');
+    setSaving(true); setError('');
     try {
       await onReschedule(item, rescheduleDate);
       setPanel(null);
     } catch (actionError) {
       setError(actionError?.message || 'Не удалось перенести тренировку.');
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 
-  async function submitSkip(item) {
+  async function submitReturn(item) {
     if (busy) return;
-    setBusy(true); setError('');
+    setSaving(true); setError('');
     try {
-      await onSkip(item);
-      // The skipped row has nothing left to do: open the next workout instead.
-      setPanel(null); setChosenId(undefined);
+      await onReturn(item);
+      setOpenId(null);
     } catch (actionError) {
-      setError(actionError?.message || 'Не удалось пропустить тренировку.');
+      setError(actionError?.message || 'Не удалось вернуть тренировку.');
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 
-  async function submitSwap(item, target) {
-    if (busy || !target) return;
-    setBusy(true); setError('');
-    try {
-      await onSwap(item, target);
-    } catch (actionError) {
-      setError(actionError?.message || 'Не удалось поменять тренировки местами.');
-    } finally {
-      setBusy(false); setDrag(null);
-    }
+  async function submitMove(item, target) {
+    try { await onMove(item, target); } finally { setDrag(null); }
   }
 
-  // Where the dragged row is now and which workout lies under the finger. That
-  // workout is shown in the place the dragged one left, so the list reads as it
-  // will after the drop. Places are the ones measured when the drag began: the
-  // preview moves rows, and a moved row must not stop being the target.
+  // Where the dragged row is now and which place it would take. Places are the
+  // ones measured when the drag began: the preview moves rows, and a moved row
+  // must not change the answer.
   function trackDrag() {
     const state = dragState.current;
     if (!state) return;
-    const scrolled = state.scroller.scrollTop - state.startScroll;
-    const pointer = state.pointerY + scrolled;
-    const distance = (candidate) => {
-      const place = state.places.get(candidate.id);
-      return Math.max(place.top - pointer, pointer - place.bottom, 0);
-    };
-    const nearest = state.candidates.reduce((best, candidate) => (distance(candidate) < distance(best) ? candidate : best));
-    const target = nearest.id !== state.item.id && distance(nearest) <= TARGET_REACH ? nearest : null;
-    state.target = target;
-    setDrag({
-      id: state.item.id, offset: state.pointerY - state.startY + scrolled, targetId: target?.id ?? null,
-      targetOffset: target ? state.places.get(state.item.id).top - state.places.get(target.id).top : 0,
+    const offset = state.pointerY - state.startY + state.scroller.scrollTop - state.startScroll;
+    const own = state.places[state.from];
+    let to = state.from;
+    state.places.forEach((place, index) => {
+      const middle = (place.top + place.bottom) / 2;
+      if (index > state.from && own.bottom + offset > middle) to = index;
+      if (index < state.from && own.top + offset < middle) to = Math.min(to, index);
     });
+    state.to = to;
+    setDrag({ id: state.item.id, offset, to, height: state.height });
   }
 
   // A long plan does not fit the screen: near its edge the list scrolls under the row.
@@ -131,7 +123,8 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
     const top = Math.max(box.top, 0);
     const bottom = Math.min(box.bottom, appHeight());
     const step = state.pointerY < top + SCROLL_EDGE ? -SCROLL_STEP : state.pointerY > bottom - SCROLL_EDGE ? SCROLL_STEP : 0;
-    if (step) { state.scroller.scrollTop += step; trackDrag(); }
+    // A finger that only pressed a grip near the edge has not asked for anything yet.
+    if (step && state.moved) { state.scroller.scrollTop += step; trackDrag(); }
     state.frame = requestAnimationFrame(scrollWhileDragging);
   }
 
@@ -142,20 +135,25 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
     // that is already gone cannot be captured; the drag then just ends.
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* nothing to capture */ }
     const scroller = scrollParent(event.currentTarget);
-    const places = new Map(swappable.map((candidate) => {
+    // Rows are measured by their heads: an open row closes as the drag begins.
+    flushSync(() => { setOpenId(null); setPanel(null); setError(''); });
+    const places = queue.map((candidate) => {
       const box = appBox(rowNodes.current.get(candidate.id));
-      return [candidate.id, { top: box.top, bottom: box.bottom }];
-    }));
+      return { top: box.top, bottom: box.bottom };
+    });
+    const index = queue.findIndex((candidate) => candidate.id === item.id);
+    const gap = places.length > 1 ? places[1].top - places[0].bottom : 0;
     const finger = appPoint(event).y;
-    dragState.current = { item, candidates: swappable, places, pointerId: event.pointerId, startY: finger, pointerY: finger, scroller, startScroll: scroller.scrollTop, target: null, frame: 0 };
+    dragState.current = { item, queue, from: index, to: index, places, height: places[index].bottom - places[index].top + gap, pointerId: event.pointerId, startY: finger, pointerY: finger, scroller, startScroll: scroller.scrollTop, moved: false, frame: 0 };
     dragState.current.frame = requestAnimationFrame(scrollWhileDragging);
-    setDrag({ id: item.id, offset: 0, targetId: null, targetOffset: 0 });
+    setDrag({ id: item.id, offset: 0, to: index, height: 0 });
   }
 
   function moveDrag(event) {
     const state = dragState.current;
     if (!state || event.pointerId !== state.pointerId) return;
     state.pointerY = appPoint(event).y;
+    if (Math.abs(state.pointerY - state.startY) > 6) state.moved = true;
     trackDrag();
   }
 
@@ -164,38 +162,50 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
     if (!state || event.pointerId !== state.pointerId) return;
     cancelAnimationFrame(state.frame);
     dragState.current = null;
-    if (!drop || !state.target) { setDrag(null); return; }
-    // Both rows stay where the preview put them while the swap is saved.
-    const offset = state.places.get(state.target.id).top - state.places.get(state.item.id).top;
-    setDrag({ id: state.item.id, offset, targetId: state.target.id, targetOffset: -offset, settled: true, order: swapOrder });
-    submitSwap(state.item, state.target);
+    if (!drop || state.to === state.from) { setDrag(null); return; }
+    // Every row stays where the preview put it while the new order is saved.
+    const offset = state.to > state.from
+      ? state.places[state.to].bottom - state.places[state.from].bottom
+      : state.places[state.to].top - state.places[state.from].top;
+    setDrag({ id: state.item.id, offset, to: state.to, height: state.height, settled: true, order: queueOrder });
+    submitMove(state.item, state.queue[state.to]);
   }
 
-  // Without a pointer: the arrows swap the workout with the one before or after it.
-  function swapWithArrow(event, item) {
+  // Without a pointer: the arrows move the workout by one place.
+  async function moveWithArrow(event, item) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
-    const index = swappable.findIndex((candidate) => candidate.id === item.id);
-    submitSwap(item, swappable[index + (event.key === 'ArrowUp' ? -1 : 1)]);
+    const target = queue[queue.findIndex((candidate) => candidate.id === item.id) + (event.key === 'ArrowUp' ? -1 : 1)];
+    if (busy || !target) return;
+    await submitMove(item, target);
+    rowNodes.current.get(item.id)?.querySelector('.owned-schedule-row-grip')?.focus();
   }
 
-  return <ol className={`owned-schedule-list${reordering ? ' reordering' : ''}${preview && !preview.settled ? ' dragging' : ''}`} aria-label="График тренировок">
-    {reordering && error && <li className="owned-schedule-error" role="alert">{error}</li>}
-    {workouts.map((item) => {
+  return <ol className={`owned-schedule-list${preview && !preview.settled ? ' dragging' : ''}`} aria-label="График тренировок">
+    {past.length > 0 && <li className="owned-schedule-past">
+      <button type="button" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>
+        <span>Выполненные и пропущенные: {past.length}</span><ChevronIcon />
+      </button>
+    </li>}
+    {rows.map((item) => {
+      if (item.status !== 'scheduled' && !showPast) return null;
       const status = scheduleRowStatus(item, today);
       const actionable = item.status === 'scheduled';
-      const expandable = actionable || item.status === 'completed';
-      const open = !reordering && expandable && openId === item.id;
+      const expandable = actionable || item.status === 'completed' || item.status === 'skipped';
+      const open = expandable && openId === item.id;
       const laterHistory = actionable && hasLaterHistory(workouts, item);
-      const movable = swappable.length > 1 && swappable.includes(item);
+      const place = queue.indexOf(item);
+      const movable = place >= 0 && queue.length > 1;
       const dragging = preview?.id === item.id;
-      const swapTarget = previewTarget?.id === item.id;
-      // In the preview of a swap each of the two rows already shows the date it will get.
-      const scheduledDate = previewTarget && dragging ? previewTarget.scheduledDate : swapTarget ? previewSource.scheduledDate : item.scheduledDate;
+      const shift = !preview || dragging || place < 0 ? 0
+        : place > from && place <= preview.to ? -preview.height : place < from && place >= preview.to ? preview.height : 0;
+      // While a row is dragged every row already shows the date it will get.
+      const scheduledDate = place >= 0 ? queue[arranged.indexOf(item)].scheduledDate : item.scheduledDate;
+      const isToday = actionable && scheduledDate === today;
       const date = scheduledDate ? new Date(`${scheduledDate}T12:00:00`) : null;
       const bodyId = `owned-schedule-row-${item.id}`;
-      const rowClass = ['owned-schedule-row', `status-${status.key}`, open && 'open', reordering && !movable && 'locked',
-        dragging && 'dragging', swapTarget && 'swap-target', preview?.settled && (dragging || swapTarget) && 'swapping'].filter(Boolean).join(' ');
+      const rowClass = ['owned-schedule-row', `status-${status.key}`, isToday && 'today', open && 'open',
+        dragging && 'dragging', preview?.settled && 'settling'].filter(Boolean).join(' ');
       const head = <>
         <span className="owned-schedule-row-date">{date
           ? <><strong>{DAY_FORMAT.format(date)}</strong><small>{MONTH_FORMAT.format(date)}</small></>
@@ -204,31 +214,39 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
           <strong>{item.workoutName}</strong>
           <span className="owned-schedule-row-meta">
             {status.label && <span className="owned-schedule-row-status">{status.label}</span>}
+            {isToday && <span className="owned-schedule-row-status">Сегодня</span>}
             <span>{isCycle ? `Цикл ${item.cycleNumber ?? 1}` : `Этап ${item.weekNumber}`}</span>
             <span>{formatExerciseCount((item.exercises ?? []).length)}</span>
           </span>
         </span>
-        {!reordering && expandable && <ChevronIcon />}
-        {movable && <button type="button" className="owned-schedule-row-grip" disabled={busy}
-          aria-label={`Перетащить «${item.workoutName}» на другую тренировку, чтобы поменять их местами. Стрелки вверх и вниз меняют с соседней.`}
-          onPointerDown={(event) => startDrag(event, item)} onPointerMove={moveDrag}
-          onPointerUp={(event) => endDrag(event, true)} onPointerCancel={(event) => endDrag(event, false)} onLostPointerCapture={(event) => endDrag(event, false)}
-          onKeyDown={(event) => swapWithArrow(event, item)}><GripIcon /></button>}
+        {!movable && expandable && <ChevronIcon />}
       </>;
       return <li key={item.id} ref={(node) => { if (node) rowNodes.current.set(item.id, node); else rowNodes.current.delete(item.id); }}
-        className={rowClass} style={dragging || swapTarget ? { transform: `translateY(${dragging ? preview.offset : preview.targetOffset}px)` } : undefined}>
-        {expandable && !reordering
-          ? <button type="button" className="owned-schedule-row-head" aria-expanded={open} aria-controls={bodyId} onClick={() => toggle(item)}>{head}</button>
-          : <div className="owned-schedule-row-head">{head}</div>}
+        className={rowClass} style={dragging || shift ? { transform: `translateY(${dragging ? preview.offset : shift}px)` } : undefined}>
+        <div className={`owned-schedule-row-line${movable ? ' movable' : ''}`}>
+          {expandable
+            ? <button type="button" className="owned-schedule-row-head" aria-expanded={open} aria-controls={bodyId} onClick={() => toggle(item)}>{head}</button>
+            : <div className="owned-schedule-row-head">{head}</div>}
+          {movable && <button type="button" className="owned-schedule-row-grip" aria-disabled={busy || undefined}
+            aria-label={`Переместить «${item.workoutName}» на другую дату. Стрелки вверх и вниз двигают на одно место.`}
+            onPointerDown={(event) => startDrag(event, item)} onPointerMove={moveDrag}
+            onPointerUp={(event) => endDrag(event, true)} onPointerCancel={(event) => endDrag(event, false)} onLostPointerCapture={(event) => endDrag(event, false)}
+            onKeyDown={(event) => moveWithArrow(event, item)}><GripIcon /></button>}
+        </div>
         {open && <div className="owned-schedule-row-body" id={bodyId}>
           {item.status === 'completed' && <button type="button" className="owned-schedule-action" onClick={() => onOpenResult(item)}>Посмотреть / изменить веса</button>}
-          {actionable && panel === null && <>
+          {item.status === 'skipped' && <>
+            <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => submitReturn(item)}>Вернуть на сегодня</button>
             <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => onMarkComplete(item)}>Отметить выполненной</button>
-            <div className={`owned-schedule-action-pair${laterHistory ? ' single' : ''}`}>
-              {!laterHistory && <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => { setRescheduleDate(item.scheduledDate < today ? today : item.scheduledDate); setPanel('reschedule'); setError(''); }}>Перенести</button>}
-              <button type="button" className="owned-schedule-action danger" disabled={busy} onClick={() => { setPanel('skip'); setError(''); }}>Пропустить</button>
+          </>}
+          {actionable && panel === null && <>
+            <div className={`owned-schedule-action-pair${isToday ? ' single' : ''}`}>
+              {!isToday && <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => onDoToday(item)}>Сделать сегодня</button>}
+              <button type="button" className="owned-schedule-action danger" disabled={busy} onClick={() => onSkip(item)}>Пропустить</button>
             </div>
-            {laterHistory && <p className="owned-schedule-note">Перенос недоступен: после этой тренировки уже сохранён результат. Её можно только пропустить.</p>}
+            {!laterHistory && <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => { setRescheduleDate(item.scheduledDate < today ? today : item.scheduledDate); setPanel('reschedule'); setError(''); }}>Перенести на другую дату</button>}
+            <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => onMarkComplete(item)}>Отметить выполненной</button>
+            {laterHistory && <p className="owned-schedule-note">Перенести на другую дату нельзя: после этой тренировки уже есть выполненная.</p>}
           </>}
           {actionable && panel === 'reschedule' && !laterHistory && <div className="owned-schedule-confirm">
             <label><span>Новая дата</span><input type="date" min={today} value={rescheduleDate} onChange={(event) => { setRescheduleDate(event.target.value); setError(''); }} /></label>
@@ -237,14 +255,6 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, reorderin
             <div className="owned-schedule-action-pair">
               <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => setPanel(null)}>Отмена</button>
               <button type="button" className="owned-schedule-action primary" disabled={busy || !rescheduleDate || !isAllowedStartDate(rescheduleDate, scheduleMode)} onClick={() => submitReschedule(item)}>{busy ? 'Переносим…' : 'Сохранить'}</button>
-            </div>
-          </div>}
-          {actionable && panel === 'skip' && <div className="owned-schedule-confirm">
-            <strong>Пропустить тренировку?</strong>
-            <p>Она останется в истории со статусом «Пропущена». Остальные даты не изменятся.</p>
-            <div className="owned-schedule-action-pair">
-              <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => setPanel(null)}>Отмена</button>
-              <button type="button" className="owned-schedule-action danger" disabled={busy} onClick={() => submitSkip(item)}>{busy ? 'Пропускаем…' : 'Да, пропустить'}</button>
             </div>
           </div>}
           {error && <div className="owned-schedule-error" role="alert">{error}</div>}

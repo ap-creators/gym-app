@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { hasLaterHistory, isAllowedStartDate, nearestScheduledWorkoutId, scheduleRowStatus, startDateHint } from '../src/lib/programSchedule.js';
+import { hasLaterHistory, isAllowedStartDate, scheduleRowStatus, startDateHint } from '../src/lib/programSchedule.js';
 
 // #119: the «График» tab of a running program showed the same workouts twice:
 // a short «date — name» list and, below it, cards with the actions. Now every
@@ -24,27 +24,26 @@ assert.doesNotMatch(screen, /Запланированные тренировки
 assert.doesNotMatch(screen, /scheduled-workout-controls\.css/);
 assert.ok(!fs.existsSync('src/scheduled-workout-controls.css'), 'The stylesheet of the old cards is removed.');
 assert.doesNotMatch(refresh, /program-schedule-timeline/, 'The styles of the old short list are removed.');
-assert.equal(list.split('workouts.map(').length - 1, 1, 'The list walks the workouts once: one row per workout.');
+assert.equal(list.split('rows.map(').length - 1, 1, 'The list walks the workouts once: one row per workout.');
+assert.match(list, /const rows = \[\.\.\.past, \.\.\.overdue, \.\.\.queue\];/, 'Done and skipped ones first, then the overdue ones, then the plan ahead.');
 assert.match(list, /<li key=\{item\.id\}/);
 
 // --- Nothing the two lists could do is lost. ---
 assert.match(panel, /onOpenResult=\{\(item\) => onOpenWorkout\?\.\(item\.id\)\}/);
 assert.match(panel, /onMarkComplete=\{\(item\) => \{ setManualWorkoutId\(item\.id\);/);
-assert.match(panel, /onReschedule=\{async \(item, date\) => \{ await rescheduleScheduledWorkout\(item\.id, date\); await reloadProgram\(\); \}\}/);
-assert.match(panel, /onSkip=\{async \(item\) => \{ await skipScheduledWorkout\(item\.id\); await reloadProgram\(\); \}\}/);
-assert.match(panel, /из \{program\.scheduledWorkouts\.length\}/, 'The «выполнено из» summary stays above the list.');
-for (const label of ['Посмотреть / изменить веса', 'Отметить выполненной', 'Перенести', 'Пропустить', 'Да, пропустить', 'Сохранить']) {
+assert.match(panel, /onReschedule=\{async \(item, date\) => \{ order\.dismiss\(\); await rescheduleScheduledWorkout\(item\.id, date\); await reloadProgram\(\); \}\}/);
+assert.match(panel, /onReturn=\{async \(item\) => \{ order\.dismiss\(\); await rescheduleScheduledWorkoutScoped\(item\.id, localToday\(\), 'single'\); await reloadProgram\(\); \}\}/, 'A skipped workout can come back (#223).');
+assert.match(panel, /Осталось \{remainingSchedule\.length\}/, 'The summary above the list says what is left (#223).');
+for (const label of ['Посмотреть / изменить веса', 'Отметить выполненной', 'Сделать сегодня', 'Перенести на другую дату', 'Пропустить', 'Вернуть на сегодня', 'Выполненные и пропущенные', 'Сохранить']) {
   assert.ok(list.includes(label), `The list keeps «${label}».`);
 }
-assert.match(list, /Перенос недоступен: после этой тренировки уже сохранён результат/);
+assert.match(list, /Перенести на другую дату нельзя: после этой тренировки уже есть выполненная/);
 
-// --- A row opens its actions; the nearest workout is open from the start. ---
+// --- A row opens its actions, one at a time; after the plan changes none is open (#223). ---
 assert.match(list, /aria-expanded=\{open\} aria-controls=\{bodyId\}/);
-assert.match(list, /const expandable = actionable \|\| item\.status === 'completed';/, 'Skipped and cancelled rows have nothing to open.');
-assert.match(list, /const openId = chosenId === undefined \? nearestScheduledWorkoutId\(workouts\) : chosenId;/);
-assert.match(list, /await onSkip\(item\);[\s\S]*?setChosenId\(undefined\);/, 'After a skip the next workout opens.');
-assert.equal(nearestScheduledWorkoutId([{ id: 'a', status: 'completed' }, { id: 'b', status: 'skipped' }, { id: 'c', status: 'scheduled' }, { id: 'd', status: 'scheduled' }]), 'c');
-assert.equal(nearestScheduledWorkoutId([{ id: 'a', status: 'completed' }]), null);
+assert.match(list, /const expandable = actionable \|\| item\.status === 'completed' \|\| item\.status === 'skipped';/, 'Cancelled rows have nothing to open.');
+assert.match(list, /const \[openId, setOpenId\] = useState\(null\);/);
+assert.match(list, /useEffect\(\(\) => \{ setOpenId\(null\); setPanel\(null\); \}, \[queueOrder\]\);/);
 
 // --- Statuses of a row. ---
 const today = '2026-11-16';
@@ -55,9 +54,10 @@ assert.deepEqual(scheduleRowStatus({ status: 'scheduled', scheduledDate: '2026-1
 assert.deepEqual(scheduleRowStatus({ status: 'scheduled', scheduledDate: today }, today), { key: 'scheduled', label: '' }, 'Today is not overdue.');
 assert.deepEqual(scheduleRowStatus({ status: 'scheduled', scheduledDate: '2026-11-17' }, today), { key: 'scheduled', label: '' });
 
-// --- Rescheduling rules moved with the list, unchanged. ---
+// --- Rescheduling rules. ---
 const plan = [{ sequenceNumber: 1, status: 'completed' }, { sequenceNumber: 2, status: 'scheduled' }, { sequenceNumber: 3, status: 'skipped' }, { sequenceNumber: 4, status: 'scheduled' }];
-assert.equal(hasLaterHistory(plan, plan[1]), true, 'A later skipped workout closes rescheduling.');
+assert.equal(hasLaterHistory(plan, plan[1]), false, 'A later skipped workout takes no day and closes nothing (#223).');
+assert.equal(hasLaterHistory([...plan, { sequenceNumber: 5, status: 'completed' }], plan[1]), true, 'A later completed one does.');
 assert.equal(hasLaterHistory(plan, plan[3]), false);
 assert.equal(isAllowedStartDate('2026-11-16', 'weekly_mwf'), true, 'Monday fits Пн/Ср/Пт.');
 assert.equal(isAllowedStartDate('2026-11-17', 'weekly_mwf'), false);

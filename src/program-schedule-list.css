@@ -121,29 +121,39 @@ button.owned-schedule-row-head{cursor:pointer}
   font-size:var(--text-caption);line-height:var(--lh-caption);
 }
 
-/* Swapping two workouts: with the list in this mode a row is dragged by its
-   grip onto the row it trades places with. That row slides into the place
-   the dragged one left, so the list already reads as it will after the drop;
-   nothing else moves. */
-.owned-schedule-list.reordering{user-select:none;-webkit-user-select:none}
-.owned-schedule-list.reordering .owned-schedule-row{position:relative}
-/* Rows glide only while a finger is down. Once it lifts they are already in
-   place, and the swapped plan must replace the preview without a second move. */
-.owned-schedule-list.dragging .owned-schedule-row{transition:transform .18s ease}
-.owned-schedule-row.locked .owned-schedule-row-head{opacity:.45}
+/* Changing the order (#223): a workout still to do is dragged by its grip. The
+   rows between its old and new place shift by one, and every date tile already
+   shows the date its workout will get. */
+.owned-schedule-row{position:relative}
+.owned-schedule-row-line.movable{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center}
+.owned-schedule-row-line.movable .owned-schedule-row-head{padding-right:0}
+.owned-schedule-row.today .owned-schedule-row-date{background:var(--ink);color:var(--surface)}
 .owned-schedule-row-grip{
-  width:44px;height:44px;margin-right:calc(-1 * var(--space-2));
+  width:48px;height:64px;padding:0;
   display:grid;place-content:center;
   border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);
-  cursor:grab;touch-action:none;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 .owned-schedule-row-grip svg{width:22px;height:22px}
-.owned-schedule-row-grip:disabled{cursor:default}
+.owned-schedule-row-grip[aria-disabled='true']{opacity:.4;cursor:default}
+/* Rows glide only while a finger is down. Once it lifts they are already in
+   place, and the new plan must replace the preview without a second move. */
+.owned-schedule-list.dragging{user-select:none;-webkit-user-select:none}
+.owned-schedule-list.dragging .owned-schedule-row{transition:transform .18s ease}
 .owned-schedule-list.dragging .owned-schedule-row.dragging{
   z-index:2;border-color:var(--ink);
   box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 24%,transparent);
   transition:none;
 }
 .owned-schedule-list.dragging .owned-schedule-row.dragging .owned-schedule-row-grip{cursor:grabbing;color:var(--ink)}
-.owned-schedule-list.dragging .owned-schedule-row.swap-target{border-color:var(--ink)}
-.owned-schedule-row.swapping .owned-schedule-row-grip{opacity:.4}
+@media(prefers-reduced-motion:reduce){.owned-schedule-list.dragging .owned-schedule-row{transition:none}}
+
+/* What is done or skipped is folded into one line, so the plan ahead comes first. */
+.owned-schedule-past button{
+  width:100%;min-height:44px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  padding:var(--space-2) var(--space-3);border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold);
+  text-align:left;cursor:pointer;
+}
+.owned-schedule-past button[aria-expanded='true'] .owned-schedule-row-chevron{transform:rotate(180deg)}

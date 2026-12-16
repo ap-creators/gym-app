@@ -488,13 +488,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 
 ## Skipped workout stays skipped — November 2026 (#117)
 - On today's home card, «Пропущенная тренировка» with «Перенести на сегодня» offers only the earliest past workout that is still `scheduled`: a day the user simply did not train. A workout skipped on purpose («Пропустить» → «Да, пропустить» in the program schedule) is settled: it no longer comes back to the home screen; before #117 it did, so skipping looked as if it had no effect.
-- The skipped workout stays in history: «Пропущена» in the program schedule, and on its own date in the home calendar the card «Пропущенная тренировка» with a disabled «Пропущена» button. It can still be returned to the schedule or marked done with the pencil on that date.
+- The skipped workout stays in history: «Пропущена» in the program schedule, and on its own date in the home calendar the card «Пропущенная тренировка» with a disabled «Пропущена» button. It can still be returned to the schedule or marked done with the pencil on that date, or under its row of the «График» tab. Since #223 the next workout usually takes over the day of a skipped one; the home card then shows only that workout.
 - Check: `tests/workout-lifecycle-contracts.mjs` (`test:lifecycle`).
 
 ## Home calendar: no dot for a missed workout — December 2026 (#237)
 - A dot under a date means «done» or «still ahead»: a finished workout on any date, a planned one today or later, and a finished one-off workout on the day it ended.
 - A missed workout has no dot, whether it was skipped on purpose («Пропустить», an abandoned session) or its day passed without training; neither has a cancelled one. The dot of an undone workout goes when its day is over, without a reload. A date that also holds a finished workout keeps its dot.
-- Only the dot goes. The date still opens the card of the missed workout, and the pencil there returns it to the schedule or marks it done; for a skipped workout this is the only place to do so. Moved to today or later, or marked done, it has a dot again. The «График» tab of the program keeps «Пропущена» and «Просрочена».
+- Only the dot goes. The date still opens the card of the missed workout, and the pencil there returns it to the schedule or marks it done; a skipped workout can also be returned on the «График» tab (#223). Moved to today or later, or marked done, it has a dot again. The «График» tab of the program keeps «Пропущена» and «Просрочена».
 - Logic: `calendarWorkoutDates` in `src/lib/homeCalendar.js`. Check: `tests/home-calendar-missed.mjs` (`test:ui-audit`).
 
 ## Several workouts on one day — November 2026 (#140)
@@ -519,13 +519,23 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Code: `WorkoutCarousel`, `DailySummary` and `loadDayWorkoutCards` in `src/components/HomeScreen.jsx`; the rules of the first page and of the autoplay in `src/lib/homeWorkoutCarousel.js`; styles in `src/home-workout-carousel.css`, imported in `src/main.jsx` after `home-workout-done.css`. Check: `tests/home-workout-carousel.mjs` (`test:ui-audit`).
 
 ## Program schedule tab: one list — November 2026 (#119)
-- The «График» tab of a running program is the «График тренировок» summary («N тренировок выполнено из M») and **one** list, `ProgramScheduleList`. Before #119 the same workouts came twice: a short «date — name» list and, below it, cards with the actions.
+- The «График» tab of a running program is the «График тренировок» summary («Осталось N, последняя D декабря») and **one** list, `ProgramScheduleList`. Before #119 the same workouts came twice: a short «date — name» list and, below it, cards with the actions.
 - A row is 64px high: a 44px date tile (day over short month), the workout name, and one caption line «status · Цикл N / Этап N · N упражнений». The line never wraps: a part that does not fit is dropped whole, so a 375px phone may lose the exercise count on a long status.
 - Status is read twice, by the tile and by the word. Done: filled tile (`--ink`) and «Выполнена». Overdue: warm tile and «Просрочена». Skipped and cancelled: the row at 60% opacity with «Пропущена» / «Отменена». A workout planned for today or later has a neutral tile (`--surface-2`) and no status word: its date says it.
-- Actions live under the row and open by tapping it (chevron, `aria-expanded`), one row at a time. The nearest workout still to do is open from the start, and after «Да, пропустить» the next one opens. A planned or overdue row: «Отметить выполненной», then «Перенести» and «Пропустить» side by side; a done row: «Посмотреть / изменить веса». Skipped and cancelled rows do not open. The date picker of «Перенести» and the confirmation of «Пропустить» replace the buttons inside the same row.
+- Actions live under the row and open by tapping it (chevron, `aria-expanded`), one row at a time. No row is open from the start. A planned or overdue row: «Сделать сегодня» (not on today's) and «Пропустить» side by side, then «Перенести на другую дату» and «Отметить выполненной»; a done row: «Посмотреть / изменить веса»; a skipped row: «Вернуть на сегодня» and «Отметить выполненной». Cancelled rows do not open. The date picker of «Перенести на другую дату» replaces the buttons inside the same row, «Пропустить» opens a sheet (#223).
 - Buttons are 44px high. Colours are theme tokens, so the list follows the dark theme; the only literals are the `--schedule-*` warm and danger tones in `src/program-schedule-list.css`, with dark values under `html[data-theme='dark']`.
 - Class names start with `owned-schedule-`: `program-schedule-list` and `program-schedule-error` belong to the create-program schedule screens.
 - Check: `tests/program-schedule-single-list.mjs` (`test:ui-audit`).
+
+## Order of the workouts of a program — December 2026 (#223)
+- The workouts still to do are a queue that stands on the dates of the plan: changing the order moves the workouts along the dates, the dates stay. There is no separate mode and no confirmation step; every change is followed by a message with «Вернуть», which takes it back.
+- Home, today's card: the ⇄ button (a 28px plate in the top right corner, level with the label, with a 44px touch area) opens «Что делаем сегодня?» with the nearest workout of every other name. A tap puts it on today, the others shift by one. It is shown only when there is something to choose. An overdue workout offered for today has it too; that workout then stays overdue.
+- Home, the card of a later date: «Сделать сегодня» instead of «Начать». If today has no workout, only the chosen one moves and the others keep their dates.
+- «Пропустить» asks «Только один раз» or «До конца программы». For the second the workouts to drop are ticked by name, and at least one name stays. The rest move up to the freed dates, so the program gets shorter. A skipped overdue workout frees nothing.
+- «График»: every workout from today on has a grip that is always visible. A dragged row is inserted, the rows between shift by one, and the date tiles show the result while the finger is still down. The arrow keys move a row by one place. Done and skipped rows are folded into «Выполненные и пропущенные: N» above the plan.
+- The message is dark in both themes and goes after 10 seconds. On the home screen it stands at the top: at the bottom it would cover «Начать».
+- A skipped workout takes no day: it neither blocks a move nor shifts the dates when the program is saved. The server refuses any change of order during a running workout.
+- Code: `src/components/WorkoutOrder.jsx`, `src/lib/workoutOrder.js`, `src/workout-order.css`, migration `20261216180000_flexible_workout_order.sql`. Checks: `tests/program-schedule-order.mjs` (`test:ui-audit`), `tests/flexible-workout-order-db.mjs` (`test:lifecycle`).
 
 ## Program detail bottom bar on the dark theme — November 2026
 - The fixed bar under a program («Редактировать программу», «Начать программу», and «Присоединиться к программе» in the catalog) was a white strip with an unreadable label on the dark theme: the bar is a literal white, its filled buttons write `#fff` on `--ink`, and the secondary button sits on `--accent-soft`, which the dark theme does not redefine.

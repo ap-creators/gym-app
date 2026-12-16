@@ -30,21 +30,9 @@ export function scheduleRowStatus(item, today) {
   return { key: 'scheduled', label: '' };
 }
 
-// The workout the user is most likely to act on: the earliest one still to do.
-export function nearestScheduledWorkoutId(workouts) {
-  return workouts.find((item) => item.status === 'scheduled')?.id ?? null;
-}
-
 // Rescheduling shifts the rest of the plan, so it is closed once a later
-// workout already has a saved outcome.
+// workout has been done. A skipped one is no obstacle: it takes no day (#223).
 export function hasLaterHistory(workouts, item) {
   return workouts.some((candidate) => candidate.sequenceNumber > item.sequenceNumber
-    && ['completed', 'skipped'].includes(candidate.status));
-}
-
-// Two workouts can trade places while both are still to do and neither is
-// overdue: a swap hands each workout the other's date, and nobody is handed
-// a date that has passed.
-export function canSwapWorkout(item, today) {
-  return item.status === 'scheduled' && Boolean(item.scheduledDate) && item.scheduledDate >= today;
+    && candidate.status === 'completed');
 }
