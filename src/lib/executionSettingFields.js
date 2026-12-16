@@ -7,6 +7,7 @@
 // with the owner on 2026-11-29; the handle is for cables, where it is changed.
 import {machineCharacteristics,variationField} from './exerciseConfiguration.js';
 import {normalizedVariationAxes} from './exerciseVariationSelection.js';
+import {rebuiltExerciseMachines} from './rebuiltExerciseMachines.js';
 
 const SEAT='seat_setting',BACK='back_setting',FOOT='foot_support_setting';
 // A handle is its kind and where it hangs; a grip is its width and its kind. They go together.
@@ -95,9 +96,12 @@ export function catalogVariationAxesOf(exercise) {
     ? axes : undefined;
 }
 export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false,variationAxes}={}) {
-  const fallback=onMachine
+  const withoutMachine=()=>split(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело']));
+  // Issue #233: a rebuilt card has its machine's characteristics listed; how it is done comes from its axes.
+  const rebuilt=rebuiltExerciseMachines[canonicalKey];
+  const fallback=onMachine&&rebuilt ? {machine:rebuilt.fields,exercise:withoutMachine().exercise} : onMachine
     ? split(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP]))
-    : split(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело']));
+    : withoutMachine();
   if(!Array.isArray(variationAxes))return fallback;
   const definitions=catalogVariationFields(variationAxes);
   return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};

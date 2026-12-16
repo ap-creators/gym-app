@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../src/lib/executionSettingFields.js';
-import { configurationKey, parseConfigurationKey, describeSettings } from '../src/lib/exerciseConfiguration.js';
+import { configurationKey, MACHINE_CHOICE_KEY, parseConfigurationKey, describeSettings } from '../src/lib/exerciseConfiguration.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -89,30 +89,48 @@ for (const [muscleGroup, field] of [['Грудь', 'grip_width_setting'], ['Гр
 const workout = read('src/components/WorkoutSessionScreenV3.jsx');
 const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
 // Both cards (an exercise alone and a member of a superset): the memo no longer asks for a contract,
-// only the machine's line does.
-const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{(?:member\.)?exercise\.metricContract && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/><\/div>\}/g) || [];
+// and since #233 neither does the machine's line.
+const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{hasMachineRow\((?:member\.)?exercise\) && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/><\/div>\}/g) || [];
 assert.equal(memos.length, 2, 'the single card and the superset member');
 assert.doesNotMatch(active, /metricContract && <div className="exercise-execution-settings">/, 'the memo itself does not depend on the contract');
-assert.equal((active.match(/<MachineRow /g) || []).length, (active.match(/metricContract && <MachineRow /g) || []).length, 'a machine only with a contract');
+// Issue #233: no exercise of the shared base has a contract, so a machine that waited for one was never
+// shown. The catalog's link decides; the machines are loaded and kept by the exercise itself.
+assert.doesNotMatch(active, /metricContract && <MachineRow|metricContract\?\.exercise_id/, 'a machine does not need a contract');
+assert.match(active, /const machinesOf = \(exercise\) => equipment\.byExercise\[String\(exercise\.linkedExerciseId\)\] \|\| null;/);
+assert.match(active, /workout\.exercises\.map\(\(exercise\) => exercise\.linkedExerciseId\)\.filter\(Boolean\)/);
+assert.match(active, /const hasMachineRow = \(exercise\) => Boolean\(machinesOf\(exercise\) \|\| exercise\.metricContract \|\| rebuiltExerciseMachines\[exercise\.canonicalKey\]\);/);
 // Without a contract there are no machines to wait for: the line is there at once.
 assert.match(active, /const settingsStatusOf = \(exercise\) => \(exercise\.metricContract \? equipment\.status : 'ready'\);/);
-// The sheet opens for any exercise; «Тренажёр» still needs the contract.
-assert.match(active, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(exercise\.metricContract \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
-assert.match(active, /exerciseId=\{settingsExercise\.metricContract\?\.exercise_id \?\? null\}/);
+// The sheet opens for any exercise; «Тренажёр» for one with the machine's line.
+assert.match(active, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(hasMachineRow\(exercise\) \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
+assert.match(active, /exerciseId=\{settingsExercise\.linkedExerciseId \?\? null\}/);
 assert.doesNotMatch(active, /settingsExercise\.metricContract\.exercise_id/, 'no crash on an exercise without a contract');
 // What is chosen shows in the card at once and is written to the workout's exercise row; a failed
 // write is reported in the footer like every other failure of this screen.
-assert.match(active, /function changeExecutionConfiguration\(exercise, configuration\) \{\s*patchExecutionSettings\(exercise, \{ configuration \}\);\s*updateExerciseConfiguration\(exercise\.id, configuration\)\.catch\(\(e\) => setLocalError\(e\.message\)\);\s*\}/);
+assert.match(active, /function changeExecutionConfiguration\(exercise, configuration\) \{\s*patchExecutionSettings\(exercise, \{ configuration \}\);/);
+assert.match(active, /updateExerciseConfiguration\(exercise\.id, row\)\.catch\(\(e\) => setLocalError\(e\.message\)\);/);
+// Issue #233: the row also keeps the machine. Either change adds to the row and leaves the other's part.
+assert.equal(MACHINE_CHOICE_KEY, 'equipment_instance_id');
+assert.match(active, /MACHINE_CHOICE_KEY in kept \? \{ \.\.\.configuration, \[MACHINE_CHOICE_KEY\]: kept\[MACHINE_CHOICE_KEY\] \} : configuration/);
+assert.match(active, /saveExerciseRow\(exercise, \{ \.\.\.exercise\.plannedConfiguration, \[MACHINE_CHOICE_KEY\]: equipmentInstanceId \}\);/);
+assert.match(active, /\{ \.\.\.item, plannedConfiguration: row \}/, 'the next change starts from this row');
+assert.match(active, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachine\(settingsExercise, equipmentInstanceId\)\}/);
+// A machine is not a setting: it never gets into the key a set is recorded with.
+assert.equal(configurationKey({ [MACHINE_CHOICE_KEY]: 'machine' }), 'standard');
+// A replaced exercise keeps its row but not the machine and the grip of the one that left.
+assert.match(sessionsSource, /note: null, configuration: null \}\)/);
+assert.match(active, /!chosen\.exerciseId \|\| chosen\.exerciseId === exercise\.exerciseId/);
+assert.match(active, /\.\.\.patch, exerciseId: exercise\.exerciseId \}/);
 assert.match(active, /onChange=\{\(configuration\) => changeExecutionConfiguration\(settingsExercise, configuration\)\}/);
 assert.match(workout, /\n  updateExerciseConfiguration,\n/);
 // The row's settings are what a card starts with when this phone holds no choice of its own.
-assert.match(active, /if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;\s*return \{ configuration: \{ \.\.\.inherited\?\.configuration, \.\.\.exercise\.plannedConfiguration \}/);
+assert.match(active, /if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;[\s\S]{0,200}?const \{ \[MACHINE_CHOICE_KEY\]: machineId, \.\.\.planned \} = exercise\.plannedConfiguration;\s*return \{ configuration: \{ \.\.\.inherited\?\.configuration, \.\.\.planned \}/);
 
 // --- Last time's settings. Sets of results v2 carry them (#149); an exercise without a contract takes
 // them from the cards of its past workouts, loaded together with the grey hints of the sets.
 assert.match(workout, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousSettings\(found\.settings\); \} \}\)/);
 assert.match(workout, /if \(last\) return \[exercise\.id, \{ configuration: parseConfigurationKey\(last\.configuration_key \|\| 'standard'\), equipmentInstanceId: last\.equipment_instance_id \|\| null \}\];/, 'results v2 sets come first, as before');
-assert.match(workout, /const kept = previousSettings\.get\(String\(exercise\.exerciseId\)\);\s*return \[exercise\.id, kept \? \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.kept \}, equipmentInstanceId: null \} : null\];/);
+assert.match(workout, /const kept = previousSettings\.get\(String\(exercise\.exerciseId\)\);\s*if \(!kept\) return \[exercise\.id, null\];\s*const \{ \[MACHINE_CHOICE_KEY\]: machineId = null, \.\.\.settings \} = kept;\s*return \[exercise\.id, \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.settings \}, equipmentInstanceId: machineId \}\];/);
 assert.match(workout, /\[workout\.exercises, previousSets, previousSettings\]\);/, 'the cards follow the settings once they load');
 assert.match(sessionsSource, /\.select\('id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration'\)/);
 

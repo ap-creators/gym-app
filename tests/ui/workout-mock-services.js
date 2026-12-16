@@ -30,6 +30,9 @@ const onCable = onMachine && params.get('cable') === '1';
 // abduction was done last time on a machine of the second exercise, so its card says «Тренажёр не выбран».
 const withAbduction = onMachine && params.get('abduction') === '1';
 const isAbduction = (index) => withAbduction && index === 2;
+// Issue #233, `base=1`, with `machines`: the first exercise is a gravitron pull-up of the rebuilt base. It
+// has no measurement contract, and still has its machines. With `lastmachine=1` the gravitron was used last time.
+const onBase = Boolean(machinesParam) && params.get('base') === '1';
 const orderFails = params.get('order') === 'fail';
 const standalone = params.get('standalone') === '1';
 const supersetStand = params.get('superset') === '1';
@@ -82,6 +85,13 @@ function buildSet(exerciseIndex, setIndex, empty) {
 
 function buildExercise(_, index) {
   const abduction = isAbduction(index);
+  if (onBase && index === 0) return {
+    id: 'exercise-0', exerciseId: 'catalog-0', linkedExerciseId: 'catalog-0', canonicalKey: 'rebuild_back_17',
+    name: 'Подтягивания в гравитроне прямым хватом', muscleGroup: 'Спина', prescription: '', note: '', metricContract: null,
+    variationAxes: [{ label: 'Ширина хвата', options: [{ label: 'средний' }, { label: 'широкий' }, { label: 'узкий' }] }],
+    plannedConfiguration: { grip_width_setting: 'широкий' },
+    sets: Array.from({ length: 3 }, (__, setIndex) => ({ ...buildSet(0, setIndex + 1, true) })),
+  };
   const v2 = resultsV2 && (index === 1 || abduction);
   return {
     id: `exercise-${index}`,
@@ -243,6 +253,7 @@ function previousSetsOf(index) {
 // Issue #173: with `lastsettings=1` every exercise was done with a narrow reverse grip last time.
 export async function getPreviousWorkout(exerciseKeys) {
   const settings = new Map(params.get('lastsettings') === '1' ? (exerciseKeys ?? []).map((key) => [String(key), { grip_width_setting: 'узкий', grip_type_setting: 'обратный' }]) : []);
+  if (onBase && params.get('lastmachine') === '1') settings.set('catalog-0', { ...settings.get('catalog-0'), equipment_instance_id: 'machine-gravitron' });
   return { sets: await getPreviousWorkoutSets(exerciseKeys), settings };
 }
 export async function getPreviousWorkoutSets(exerciseKeys) {
@@ -314,15 +325,16 @@ const MACHINE_PROFILES = [{ id: 'profile-stack', name_ru: 'Блочный тре
 const machineStore = machinesParam === '2' ? [
   { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', exercise_id: 'catalog-1', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3', ...(onCable ? { handle_setting: 'широкая прямая', handle_position_setting: 'сверху' } : {}) } },
   { id: 'machine-2', custom_name: 'Рычажный у окна, красный, с длинным названием', machine_profile_id: 'profile-lever', exercise_id: 'catalog-1', settings: emptyMachineSettings() },
+  ...(onBase ? [{ id: 'machine-gravitron', custom_name: 'Гравитрон у окна', machine_profile_id: 'profile-assisted', exercise_id: 'catalog-0', settings: emptyMachineSettings() }] : []),
 ] : [];
 let machineSettingsFailLeft = params.get('machine') === 'half' ? 1 : 0;
 export async function loadExerciseEquipment(exerciseIds) {
   await pause(300);
   if (machinesParam === 'fail' && !window.__machinesOnline) { throw new Error('Не удалось загрузить тренажёры. Проверьте интернет и повторите.'); }
-  if (!onMachine) return {};
+  if (!onMachine && !onBase) return {};
   // Issue #183: an exercise lists only the machines created in it.
-  const machineExercises = ['catalog-1', ...(withAbduction ? ['catalog-2'] : [])];
-  return Object.fromEntries(exerciseIds.filter((id) => machineExercises.includes(id)).map((id) => [id, { profiles: MACHINE_PROFILES, instances: machineStore.filter((machine) => machine.exercise_id === id).map((machine) => ({ ...machine })) }]));
+  const machineExercises = [...(onBase ? ['catalog-0'] : []), ...(onMachine ? ['catalog-1'] : []), ...(withAbduction ? ['catalog-2'] : [])];
+  return Object.fromEntries(exerciseIds.filter((id) => machineExercises.includes(id)).map((id) => [id, { profiles: onBase && id === 'catalog-0' ? [{ id: 'profile-assisted', name_ru: 'Тренажёр с противовесом' }] : MACHINE_PROFILES, instances: machineStore.filter((machine) => machine.exercise_id === id).map((machine) => ({ ...machine })) }]));
 }
 export async function archiveEquipmentInstance(id) {
   await pause(300);

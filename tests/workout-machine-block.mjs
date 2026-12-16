@@ -266,8 +266,8 @@ assert.doesNotMatch(css.slice(css.indexOf('.exercise-execution-settings {'), css
 assert.match(css, /\.execution-settings-sub \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.execution-settings-main\.empty \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.exercise-execution-settings:empty \{\s*display: none;/);
-// Issue #173: the machine's line needs the measurement contract, the settings line does not.
-assert.match(workout, /<div className="exercise-execution-settings">\{exercise\.metricContract && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} definitions=\{settingFieldsOf\(exercise\)\.definitions\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
+// Issue #233: the machine's line follows the catalog's link to machines, not the measurement contract.
+assert.match(workout, /<div className="exercise-execution-settings">\{hasMachineRow\(exercise\) && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} definitions=\{settingFieldsOf\(exercise\)\.definitions\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
 
 // The sheet is the shared bottom sheet of this screen, opened at the root of the screen like «История».
 assert.match(editor, /<div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label=\{ofMachine\?'Тренажёр':'Настройки выполнения'\}>\s*<button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick=\{close\} \/>\s*<section className="workout-modal-card execution-settings-sheet">/);
@@ -277,7 +277,7 @@ assert.match(editor, /\{ofMachine&&!list&&head\('Тренажёр'\)\}/);
 assert.match(picker, /return <>\{renderHead\('Тренажёр'\)\}<div className="machine-picker">/);
 assert.match(picker, /if\(form\)return <>\{renderHead\(form\.id\?'Изменить тренажёр':'Новый тренажёр'\)\}<div className="machine-form">/);
 assert.match(workout, /\{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key=[\s\S]*?kind=\{settingsSheet\.kind\}[\s\S]*?machineFields=\{settingFieldsOf\(settingsExercise\)\.machine\} settingFields=\{settingFieldsOf\(settingsExercise\)\.exercise\}[\s\S]*?onClose=\{\(\) => setSettingsSheet\(null\)\} \/>\}\{history && <HistoryModal /);
-assert.match(workout, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(exercise\.metricContract \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
+assert.match(workout, /const settingsExercise = settingsSheet \? workout\.exercises\.find\(\(exercise\) => exercise\.id === settingsSheet\.id && \(hasMachineRow\(exercise\) \|\| settingsSheet\.kind === 'settings'\)\) \|\| null : null;/);
 assert.match(editor, /Не удалось загрузить тренажёры\.<\/span><button type="button" onClick=\{onEquipmentRetry\}>Повторить<\/button>/);
 // A listed condition is chosen, so the same grip is always written the same way; «Другое…» opens a line
 // for a value of the user's own. A seat position is typed, as numbered on the machine.
@@ -332,10 +332,10 @@ assert.equal(read('src/lib/workoutSessions.js').split('canonicalKey: exercise?.c
 
 // The screen: one load, the machine's own characteristics on new sets, last workout's machine by default.
 assert.match(workout, /loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
-assert.match(workout, /executionSettings\[exercise\.id\] \|\| startingExecution\(exercise\)/);
+assert.match(workout, /chosenExecution\(exercise\) \|\| startingExecution\(exercise\)/);
 // Issue #168: the program's planned settings come first; without them it is last workout's, machine included.
 assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;/);
-assert.match(workout, /equipmentInstanceId: inherited\?\.equipmentInstanceId \?\? null/);
+assert.match(workout, /equipmentInstanceId: machineId !== undefined \? machineId : inherited\?\.equipmentInstanceId \?\? null/);
 assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2\)\?\.resultV2/);
 // A set is recorded with the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);
@@ -344,8 +344,8 @@ assert.match(workout, /const own = catalogSettingValues\(pick\(chosen\.configura
 assert.match(workout, /if \(!machines\) return \[exercise\.id, \{ configuration: own, equipmentInstanceId: null, own \}\];/);
 assert.match(workout, /const pick = \(settings, keys\) => Object\.fromEntries\(Object\.entries\(settings \?\? \{\}\)\.filter\(\(\[key\]\) => keys\.includes\(key\)\)\);/);
 // Choosing, creating or changing a machine leaves the exercise's own settings alone.
-assert.match(workout, /patchExecutionSettings\(exercise, \{ equipmentInstanceId: machine\.id \}\);/);
-assert.match(workout, /onEquipmentChange=\{\(equipmentInstanceId\) => patchExecutionSettings\(settingsExercise, \{ equipmentInstanceId \}\)\}/);
+assert.match(workout, /chooseMachine\(exercise, machine\.id\);/);
+assert.match(workout, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachine\(settingsExercise, equipmentInstanceId\)\}/);
 assert.match(workout, /import '\.\.\/workout-execution-settings\.css';/);
 
 // One stylesheet and one type scale, from the tokens only. No field has a hint inside it.
