@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js';
 import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
+import { calendarWorkoutDates } from '../lib/homeCalendar.js';
 import { firstWorkoutSlide, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
 import '../home-dynamic.css';
 import '../home-schedule-edit.css';
@@ -519,7 +520,8 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const todayKey = toDateKey(today);
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
   const [selectionPinned, setSelectionPinned] = useState(false);
-  const [scheduledWorkoutDates, setScheduledWorkoutDates] = useState([]);
+  const [calendarRows, setCalendarRows] = useState([]);
+  const [standaloneWorkoutDates, setStandaloneWorkoutDates] = useState([]);
   const [calendarStatus, setCalendarStatus] = useState('loading');
   const [loadedWorkouts, setLoadedWorkouts] = useState(NO_WORKOUTS);
   const [loadedWorkoutDateKey, setLoadedWorkoutDateKey] = useState(null);
@@ -546,7 +548,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   useEffect(() => {
     let alive = true;
     Promise.all([
-      supabase.from('scheduled_workouts').select('scheduled_date, status, user_programs!inner(status)').eq('user_programs.status', 'active').neq('status', 'cancelled').order('scheduled_date', { ascending: true }),
+      supabase.from('scheduled_workouts').select('scheduled_date, status, user_programs!inner(status)').eq('user_programs.status', 'active').in('status', ['scheduled', 'completed']).order('scheduled_date', { ascending: true }),
       supabase.from('workout_sessions').select('ended_at, scheduled_workouts!inner(standalone_owner_id)').eq('status', 'completed').not('scheduled_workouts.standalone_owner_id', 'is', null).not('ended_at', 'is', null),
     ]).then(([programResponse, standaloneResponse]) => {
       if (!alive) return;
@@ -555,9 +557,8 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
         setCalendarStatus('error');
         return;
       }
-      const programDates = (programResponse.data ?? []).map((row) => row.scheduled_date).filter(Boolean);
-      const standaloneDates = (standaloneResponse.data ?? []).map((row) => toDateKey(new Date(row.ended_at))).filter(Boolean);
-      setScheduledWorkoutDates([...new Set([...programDates, ...standaloneDates])]);
+      setCalendarRows(programResponse.data ?? []);
+      setStandaloneWorkoutDates((standaloneResponse.data ?? []).map((row) => toDateKey(new Date(row.ended_at))).filter(Boolean));
       setCalendarStatus('success');
     });
     return () => { alive = false; };
@@ -583,7 +584,8 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
 
   const selectedDate = useMemo(() => dateFromKey(selectedDateKey), [selectedDateKey]);
   const isTodaySelected = selectedDateKey === todayKey;
-  const effectiveWorkoutDates = useMemo(() => [...new Set([...workoutDates, ...scheduledWorkoutDates])], [workoutDates, scheduledWorkoutDates]);
+  // #237: counted from todayKey, so a workout nobody did loses its dot when its day is over.
+  const effectiveWorkoutDates = useMemo(() => [...new Set([...workoutDates, ...calendarWorkoutDates(calendarRows, todayKey), ...standaloneWorkoutDates])], [workoutDates, calendarRows, todayKey, standaloneWorkoutDates]);
   const loadedForSelectedDate = loadedWorkoutDateKey === selectedDateKey ? loadedWorkouts : NO_WORKOUTS;
   const propTodayWorkout = isTodaySelected ? todaysWorkout : null;
   const effectiveWorkouts = useMemo(() => (propTodayWorkout ? [propTodayWorkout] : loadedForSelectedDate), [propTodayWorkout, loadedForSelectedDate]);
