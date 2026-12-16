@@ -48,7 +48,7 @@ assert.doesNotMatch(sportpit,/function SportPitBottomNav\(/);
 
 // Execution settings belong to the exercise block, not each set.
 assert.match(workout,/exercise-execution-settings/);
-assert.match(workout,/executionSettings\[exercise\.id\]/);
+assert.match(workout,/const chosen = settings\[exercise\.id\];/);
 assert.match(workout,/EXECUTION_SETTINGS_STORAGE_PREFIX/);
 assert.match(workout,/configurationKeyValue=\{configurationKey\(execution\.configuration\)\}/);
 assert.match(workout,/equipmentInstanceId=\{execution\.equipmentInstanceId\}/);

@@ -435,6 +435,8 @@ export async function updateExerciseNote(sessionExerciseId, note) {
 // settings, so the row is their only record. Every field the sheet reports is kept, the ones set to
 // «Не выбрано» as null: the row is then the whole choice, and neither a reload nor the next workout
 // brings an older value back into a field that was cleared (startingExecution, getPreviousWorkout).
+// Issue #233: the same row keeps the chosen machine under MACHINE_CHOICE_KEY (exerciseConfiguration.js; null: «Без тренажёра»).
+// A change of the machine alone adds only that key to what the row already says.
 export async function updateExerciseConfiguration(sessionExerciseId, configuration) {
   const chosen = Object.fromEntries(Object.entries(configuration ?? {}).map(([field, value]) => [field, value == null || String(value).trim() === '' ? null : String(value).trim()]));
   const { error } = await settled(supabase.from('workout_session_exercises')
@@ -638,10 +640,12 @@ export async function listWorkoutExerciseCatalog() {
   return data ?? [];
 }
 
+// Issue #233: the machine and the settings on the row were chosen for the exercise that leaves; the new
+// one opens on its own machine of last time.
 export async function replaceSessionExercise(sessionExerciseId, exerciseId) {
   const { error } = await settled(supabase
     .from('workout_session_exercises')
-    .update({ exercise_id: exerciseId, exercise_name_snapshot: null, prescription_snapshot: null, note: null })
+    .update({ exercise_id: exerciseId, exercise_name_snapshot: null, prescription_snapshot: null, note: null, configuration: null })
     .eq('id', sessionExerciseId));
   if (error) throw new Error(describeRequestError(error, 'Не удалось заменить упражнение.'));
 }

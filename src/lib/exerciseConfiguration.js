@@ -18,6 +18,10 @@ export const configurationFields = [
 ];
 export const machineCharacteristics=['seat_setting','back_setting','foot_support_setting','handle_setting','handle_position_setting'];
 
+// Issue #233: the machine chosen for an exercise, kept beside these settings on the workout's exercise
+// row. It is not a setting: it never enters a set's key or a program.
+export const MACHINE_CHOICE_KEY='equipment_instance_id';
+
 // The lists a value is chosen from, agreed with the owner on 2026-11-29 and worded as the exercise
 // catalog words its variations («параллельный» хват, носки «наружу», платформа «посередине»).
 // A field without a list is typed; a listed field also takes a value of the user's own («Другое»).
