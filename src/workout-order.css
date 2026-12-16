@@ -1,0 +1,90 @@
+/* #223: changing the order of the workouts of a running program. The sheets «Что делаем
+   сегодня?» and «Пропустить», the message with «Вернуть» and the ⇄ button of the home card.
+   Used by the home screen and the «График» tab. Colours come from the theme tokens. */
+.workout-order-shell{
+  position:fixed;inset:0;z-index:90;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.workout-order-scrim{position:absolute;inset:0;width:100%;border:0;background:rgba(17,17,17,.42)}
+.workout-order-sheet{
+  --order-danger:#9a3f35;
+  position:relative;width:min(100%,430px);max-height:86dvh;box-sizing:border-box;overflow-y:auto;
+  display:grid;gap:var(--space-2);
+  padding:var(--space-5) var(--page-x) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius:var(--radius-xl) var(--radius-xl) 0 0;outline:none;
+  background:var(--surface);color:var(--ink);
+}
+html[data-theme='dark'] .workout-order-sheet{--order-danger:#e9958a}
+.workout-order-sheet h2{
+  margin:0;font-size:var(--gym-type-l);line-height:var(--lh-h2);font-weight:var(--weight-bold);
+  overflow-wrap:anywhere;
+}
+.workout-order-sheet p{margin:0 0 var(--space-1);color:var(--muted);font-size:var(--gym-type-s);line-height:var(--lh-body)}
+.workout-order-option{
+  width:100%;min-height:56px;box-sizing:border-box;
+  display:grid;gap:2px;align-content:center;
+  padding:10px 14px;border:1px solid var(--line);border-radius:14px;
+  background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+}
+.workout-order-option strong{
+  font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);overflow-wrap:anywhere;
+}
+.workout-order-option span{color:var(--muted);font-size:var(--gym-type-xs);line-height:var(--lh-caption)}
+.workout-order-option[aria-pressed='true']{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.workout-order-names{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:var(--space-1) 0}
+.workout-order-names button{
+  min-height:44px;max-width:100%;padding:var(--space-2) 14px;
+  border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  overflow-wrap:anywhere;cursor:pointer;
+}
+.workout-order-names button[aria-pressed='true']{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.workout-order-submit{
+  min-height:var(--control-h);border:0;border-radius:var(--radius-md);
+  background:var(--ink);color:var(--surface);
+  font:inherit;font-size:var(--gym-type-s);font-weight:var(--weight-bold);cursor:pointer;
+}
+.workout-order-quiet{
+  min-height:44px;border:0;background:transparent;color:var(--order-danger);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  overflow-wrap:anywhere;cursor:pointer;
+}
+.workout-order-sheet button:disabled{opacity:.5;cursor:default}
+.workout-order-error{
+  padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);
+  background:color-mix(in srgb,var(--order-danger) 12%,var(--surface));color:var(--order-danger);
+  font-size:var(--gym-type-xs);line-height:var(--lh-caption);
+}
+
+/* The message stands above the button bar of a program. On the home screen it is at the top:
+   below it would cover «Начать», which is what one presses right after choosing a workout.
+   It is dark in both themes, like the home card. */
+.workout-order-notice{
+  position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);z-index:60;
+  width:min(calc(100vw - 36px),394px);box-sizing:border-box;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  padding:6px 6px 6px 14px;border-radius:14px;
+  background:#2b2b2b;color:#fff;box-shadow:var(--shadow-float);
+  font-size:var(--gym-type-xs);line-height:var(--lh-caption);
+}
+.workout-order-notice span{min-width:0;overflow-wrap:anywhere}
+.workout-order-notice button{
+  flex:none;min-height:44px;padding:0 var(--space-3);border:0;background:transparent;color:#fff;
+  font:inherit;font-size:var(--gym-type-s);font-weight:var(--weight-bold);cursor:pointer;
+}
+html[data-theme='dark'] .workout-order-notice{background:#3a3a38}
+.workout-order-notice.top{top:calc(env(safe-area-inset-top) + 14px);bottom:auto}
+
+/* The home card: ⇄ in its corner, level with the «Тренировка» label, for today's workout. The plate
+   is 28px and ends where «Начать» ends; the taps are taken by the 44px around it. */
+.summary-col.workout.has-order .summary-label{padding-right:36px}
+.workout-order-open{
+  /* Above the label: its opacity makes it a layer of its own, which would take the taps. */
+  position:absolute;top:0;right:8px;z-index:1;width:44px;height:44px;
+  display:grid;place-items:center;padding:0;border:0;background:none;color:#fff;cursor:pointer;
+}
+.workout-order-open::before{content:'';position:absolute;inset:8px;border-radius:9px;background:rgba(255,255,255,.14)}
+.workout-order-open:active::before{background:rgba(255,255,255,.26)}
+.workout-order-open svg{position:relative;width:16px;height:16px}
+/* «Сделать сегодня» stays on one line in the narrow card of a 375px phone. */
+.summary-col.workout.ahead .workout-btn{padding:0 var(--space-1);white-space:nowrap}

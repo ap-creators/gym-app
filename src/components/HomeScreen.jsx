@@ -10,6 +10,8 @@ import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
 import { appPoint } from '../lib/portraitLock.js';
 import { completedWorkoutFacts, tonnageFromSetRows } from '../lib/completedWorkoutFacts.js';
+import { todayChoices } from '../lib/workoutOrder.js';
+import { OtherWorkoutIcon, useWorkoutOrder, WorkoutOrderLayer } from './WorkoutOrder.jsx';
 
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GENITIVE = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -221,15 +223,20 @@ function CompletedWorkoutSummary({ workout, onOpenWorkout }) {
   return <section className="summary-col workout workout-done"><div className="summary-label"><span className="workout-done-check"><DoneCheckIcon /></span>Выполнена</div><WorkoutTitle title={workout.title} />{facts.length > 0 && <dl className="workout-done-facts">{facts.map((fact) => <div key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}<button className="workout-btn" type="button" aria-label="Посмотреть результат" onClick={() => onOpenWorkout?.(workout.id)}>Результат</button></section>;
 }
 
-function WorkoutSummary({ workout, status, isToday, onOpenWorkout, onRetry, onEditWorkout }) {
+function WorkoutSummary({ workout, status, isToday, todayKey, onOpenWorkout, onRetry, onEditWorkout, onChooseOther, onDoToday, orderBusy }) {
   if (status === 'loading') return <section className="summary-col workout home-empty-card" aria-live="polite"><div className="summary-label">Тренировка</div><div className="home-empty-copy"><h3>Загружаем…</h3><p>Проверяем расписание на выбранную дату</p></div></section>;
   if (status === 'error' && !workout) return <section className="summary-col workout home-error-card" role="alert"><div className="summary-label">Тренировка</div><div className="home-error-copy"><h3>Не удалось загрузить тренировку</h3><p>Это не означает, что на выбранную дату ничего не запланировано.</p><button className="home-error-retry" type="button" onClick={onRetry}>Повторить</button></div></section>;
   if (!workout) return <section className="summary-col workout home-empty-card"><div className="summary-label">Тренировка</div><div className="home-empty-copy"><h3>Нет тренировки</h3><p>{isToday ? 'На сегодня ничего не запланировано' : 'На эту дату ничего не запланировано'}</p></div></section>;
   if (workout.completed && !workout.active) return <CompletedWorkoutSummary workout={workout} onOpenWorkout={onOpenWorkout} />;
   const skipped = workout.status === 'skipped';
   const recovery = Boolean(workout.recovery);
+  // #223: today's card opens the choice of another workout, a later one is taken for today.
+  const planned = !workout.active && workout.status === 'scheduled' && Boolean(workout.plan);
+  const ahead = planned && workout.scheduledDate > todayKey;
+  const choice = planned && isToday && todayChoices(workout.plan, workout.planned, todayKey).length > 0;
+  if (ahead) return <section className="summary-col workout ahead"><div className="summary-label">Тренировка</div><WorkoutTitle title={workout.title} /><button className="workout-btn" type="button" disabled={orderBusy} onClick={() => onDoToday?.(workout)}>Сделать сегодня</button></section>;
   const buttonLabel = workout.active ? 'Продолжить' : (recovery ? 'Перенести на сегодня' : (skipped ? 'Пропущена' : 'Начать'));
-  return <section className={`summary-col workout${recovery ? ' recovery' : ''}`}><div className="summary-label">{workout.active ? 'Активная тренировка' : (recovery ? 'Пропущенная тренировка' : (skipped ? 'Пропущенная тренировка' : 'Тренировка'))}</div><WorkoutTitle title={workout.title} />{recovery && <p>Плановая дата: {formatFullDate(dateFromKey(workout.scheduledDate))}</p>}<button className="workout-btn" type="button" disabled={skipped && !recovery} onClick={() => recovery ? onEditWorkout?.() : (!skipped && onOpenWorkout?.(workout.id))}>{buttonLabel}</button></section>;
+  return <section className={`summary-col workout${recovery ? ' recovery' : ''}${choice ? ' has-order' : ''}`}>{choice && <button className="workout-order-open" type="button" aria-label="Сделать другую тренировку" title="Сделать другую тренировку" onClick={() => onChooseOther?.(workout)}><OtherWorkoutIcon /></button>}<div className="summary-label">{workout.active ? 'Активная тренировка' : (recovery ? 'Пропущенная тренировка' : (skipped ? 'Пропущенная тренировка' : 'Тренировка'))}</div><WorkoutTitle title={workout.title} />{recovery && <p>Плановая дата: {formatFullDate(dateFromKey(workout.scheduledDate))}</p>}<button className="workout-btn" type="button" disabled={skipped && !recovery} onClick={() => recovery ? onEditWorkout?.() : (!skipped && onOpenWorkout?.(workout.id))}>{buttonLabel}</button></section>;
 }
 
 function NutritionSummary({ nutritionPlan }) {
@@ -347,13 +354,13 @@ function WorkoutCarousel({ workouts, slide, onSlideChange, renderWorkout }) {
   </div>;
 }
 
-function DailySummary({ date, isToday, workouts, workoutStatus, nutritionPlan, onOpenWorkout, onRetry, onEditWorkout }) {
+function DailySummary({ date, isToday, todayKey, workouts, workoutStatus, nutritionPlan, onOpenWorkout, onRetry, onEditWorkout, onChooseOther, onDoToday, orderBusy }) {
   // HomeScreen gives this component a key of the date and its workouts, so the page starts over with either.
   const [slide, setSlide] = useState(() => firstWorkoutSlide(workouts));
   // The pencil belongs to the workout on the page in view.
   const workout = workouts[slide] ?? workouts[0] ?? null;
   const editable = workoutStatus === 'success' && Boolean(workout?.editable);
-  const renderWorkout = (item) => <WorkoutSummary workout={item} status={workoutStatus} isToday={isToday} onOpenWorkout={onOpenWorkout} onRetry={onRetry} onEditWorkout={() => onEditWorkout?.(item)} />;
+  const renderWorkout = (item) => <WorkoutSummary workout={item} status={workoutStatus} isToday={isToday} onOpenWorkout={onOpenWorkout} onRetry={onRetry} onEditWorkout={() => onEditWorkout?.(item)} todayKey={todayKey} onChooseOther={onChooseOther} onDoToday={onDoToday} orderBusy={orderBusy} />;
   return <section className="date-card"><div className="date-row"><div className="date-title">{formatFullDate(date)}</div><button className="home-edit-day" type="button" aria-label={editable ? 'Редактировать тренировку' : 'Редактирование тренировки недоступно'} title={editable ? 'Редактировать тренировку' : 'Редактирование недоступно'} disabled={!editable} onClick={() => onEditWorkout?.(workout)}><EditIcon /></button></div><div className="summary">{workouts.length > 1 ? <WorkoutCarousel workouts={workouts} slide={slide} onSlideChange={setSlide} renderWorkout={renderWorkout} /> : renderWorkout(workout)}<NutritionSummary nutritionPlan={nutritionPlan} /></div></section>;
 }
 
@@ -434,6 +441,14 @@ async function loadWorkoutCard(workoutRow, { active = false, recovery = false } 
     hasLaterCompleted = Number(laterCompletedCount || 0) > 0;
   }
 
+  // #223: what is left of the program: another workout can be chosen from it for today.
+  let plan = null;
+  if (!active && workoutRow.user_program_id && workoutRow.status === 'scheduled') {
+    const response = await supabase.from('scheduled_workouts').select('id, workout_name, scheduled_date, status, sequence_number').eq('user_program_id', workoutRow.user_program_id).eq('status', 'scheduled').order('sequence_number', { ascending: true });
+    if (response.error) throw response.error;
+    plan = (response.data ?? []).map((row) => ({ id: row.id, workoutName: row.workout_name, scheduledDate: row.scheduled_date, status: row.status, sequenceNumber: row.sequence_number }));
+  }
+
   const { count, error } = await supabase.from('scheduled_workout_exercises').select('id', { count: 'exact', head: true }).eq('scheduled_workout_id', workoutRow.id);
   if (error) throw error;
   const skipped = workoutRow.status === 'skipped';
@@ -452,6 +467,8 @@ async function loadWorkoutCard(workoutRow, { active = false, recovery = false } 
     canShiftTail: !hasLaterCompleted,
     editable,
     recovery,
+    plan,
+    planned: plan?.find((item) => item.id === workoutRow.id) ?? null,
   };
 }
 
@@ -492,6 +509,8 @@ async function loadDayWorkoutCards(dateKey) {
   let programRows = response.data ?? [];
   // A running workout planned for another date is still the first page of today.
   if (activeRow && !programRows.some((row) => row.id === activeRow.id)) programRows = [activeRow, ...programRows];
+  // #223: the next workout moves up to the day of a skipped one, and the day then belongs to it.
+  if (programRows.some((row) => row.status !== 'skipped')) programRows = programRows.filter((row) => row.status !== 'skipped');
   let recoveryRow = null;
   if (programRows.length === 0 && dateKey === toDateKey(new Date())) {
     // #117: only a workout the user simply did not do comes back as «Пропущенная тренировка».
@@ -536,8 +555,16 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const [scheduleError, setScheduleError] = useState('');
   const workoutCacheRef = useRef(new Map());
 
+  // #223: after a change of the order the home screen shows today, read again from the plan.
+  const order = useWorkoutOrder(async () => {
+    workoutCacheRef.current.clear();
+    const cards = await loadDayWorkoutCards(todayKey).catch(() => null);
+    if (cards) workoutCacheRef.current.set(todayKey, cards);
+    setSelectionPinned(false); setSelectedDateKey(todayKey); setReloadKey((value) => value + 1);
+  });
+
   useEffect(() => { if (!selectionPinned) setSelectedDateKey(todayKey); }, [todayKey, selectionPinned]);
-  useEffect(() => { document.body.style.overflow = scheduleEditor ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [scheduleEditor]);
+  useEffect(() => { document.body.style.overflow = scheduleEditor || order.sheet ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [scheduleEditor, order.sheet]);
   useEffect(() => {
     const refresh = () => { workoutCacheRef.current.clear(); setReloadKey((value) => value + 1); };
     const visible = () => { if (document.visibilityState === 'visible') refresh(); };
@@ -643,5 +670,5 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     }
   }
 
-  return <div className={`phone${menuOpen ? ' menu-open' : ''}`}><Header menuOpen={menuOpen} onOpenMenu={onOpenMenu} /><main className="content"><PromoBanner />{hasRefreshError && <section className="home-data-alert" role="alert"><div><strong>Не удалось обновить данные</strong><span>Проверьте соединение. Ниже показана последняя успешная версия данных для выбранной даты.</span></div><button type="button" onClick={retryHomeData}>Повторить</button></section>}<CalendarCard today={today} selectedDateKey={selectedDateKey} workoutDates={effectiveWorkoutDates} onSelectDate={selectDate} /><StandaloneWorkoutLauncher onOpenWorkout={onOpenWorkout} /><DailySummary key={summaryKey} date={selectedDate} isToday={isTodaySelected} workouts={effectiveWorkouts} workoutStatus={effectiveWorkoutStatus} nutritionPlan={nutritionPlan} onOpenWorkout={onOpenWorkout} onRetry={retryHomeData} onEditWorkout={openScheduleEditor} /></main><Drawer onCloseMenu={onCloseMenu} />{scheduleEditor && <ScheduleEditModal workout={scheduleEditor.workout} currentDateKey={scheduleEditor.originalDate} todayKey={todayKey} newDate={scheduleDate} completionDate={completionDate} step={scheduleStep} saving={scheduleSaving} error={scheduleError} onDateChange={(value) => { setScheduleDate(value); setScheduleError(''); }} onCompletionDateChange={(value) => { setCompletionDate(value); setScheduleError(''); }} onBeginCompletion={() => { setScheduleStep('complete'); setScheduleError(''); }} onConfirmCompletion={completeFromHome} onNext={() => { setScheduleError(''); setScheduleStep('scope'); }} onChooseScope={applyScheduleScope} onBack={() => { setScheduleError(''); setScheduleStep('date'); }} onClose={closeScheduleEditor} />}</div>;
+  return <div className={`phone${menuOpen ? ' menu-open' : ''}`}><Header menuOpen={menuOpen} onOpenMenu={onOpenMenu} /><main className="content"><PromoBanner />{hasRefreshError && <section className="home-data-alert" role="alert"><div><strong>Не удалось обновить данные</strong><span>Проверьте соединение. Ниже показана последняя успешная версия данных для выбранной даты.</span></div><button type="button" onClick={retryHomeData}>Повторить</button></section>}<CalendarCard today={today} selectedDateKey={selectedDateKey} workoutDates={effectiveWorkoutDates} onSelectDate={selectDate} /><StandaloneWorkoutLauncher onOpenWorkout={onOpenWorkout} /><DailySummary key={summaryKey} date={selectedDate} isToday={isTodaySelected} workouts={effectiveWorkouts} workoutStatus={effectiveWorkoutStatus} nutritionPlan={nutritionPlan} onOpenWorkout={onOpenWorkout} onRetry={retryHomeData} onEditWorkout={openScheduleEditor} todayKey={todayKey} onChooseOther={(workout) => order.openToday(workout.planned, workout.plan)} onDoToday={(workout) => order.doToday(workout.planned, workout.plan)} orderBusy={order.busy} /></main><Drawer onCloseMenu={onCloseMenu} /><WorkoutOrderLayer order={order} noticeAtTop />{scheduleEditor && <ScheduleEditModal workout={scheduleEditor.workout} currentDateKey={scheduleEditor.originalDate} todayKey={todayKey} newDate={scheduleDate} completionDate={completionDate} step={scheduleStep} saving={scheduleSaving} error={scheduleError} onDateChange={(value) => { setScheduleDate(value); setScheduleError(''); }} onCompletionDateChange={(value) => { setCompletionDate(value); setScheduleError(''); }} onBeginCompletion={() => { setScheduleStep('complete'); setScheduleError(''); }} onConfirmCompletion={completeFromHome} onNext={() => { setScheduleError(''); setScheduleStep('scope'); }} onChooseScope={applyScheduleScope} onBack={() => { setScheduleError(''); setScheduleStep('date'); }} onClose={closeScheduleEditor} />}</div>;
 }
