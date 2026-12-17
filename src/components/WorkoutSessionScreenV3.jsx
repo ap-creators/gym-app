@@ -8,6 +8,7 @@ import { WorkoutExerciseAdder } from './WorkoutExerciseAdder.jsx';
 import { WorkoutStartChoice } from './WorkoutStartChoice.jsx';
 import {assertResultsSaved,flushPendingSetEdits,onUnsavedSetsMessageChange,registerSetFlusher} from '../lib/resultDraftGuard.js';
 import {clearSetDraft,readSetDraft,writeSetDraft} from '../lib/setDraftJournal.js';
+import { failedSetsError, failedSetsMessage, refusedSetRows, repeatsSave, withSaveFailure, withoutSaveFailure } from '../lib/setSaveFailures.js';
 import { fromDisplayWeight, pastUnitPeriodsAfterSwitch, pastWeightUnit, toDisplayWeight, weightUnitLabel, withUnitIfOther } from '../lib/weightUnits.js';
 import { completedWorkoutExerciseRows, workingTonnage } from '../lib/completedWorkoutTonnage.js';
 import { ExerciseDetailsContent } from './ExerciseDetailsContent.jsx';
@@ -43,6 +44,7 @@ import '../workout-past-notes.css';
 import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage } from '../lib/exerciseHistoryTable.js';
 import '../workout-exercise-history.css';
 import '../workout-unsaved-set.css';
+import '../workout-set-save-error.css';
 import '../workout-execution-settings.css';
 import '../workout-superset.css';
 import { closesSupersetRound, groupSessionExercises, nextSupersetSet, supersetLabels, supersetMemberLabel, supersetOf, supersetRestOf, supersetRoundCount, warmupSets, workingSets } from '../lib/workoutSupersets.js';
@@ -110,6 +112,7 @@ function formatWeight(weightKg, unit = 'kg') {
   return display === '' ? '—' : `${display} ${weightUnitLabel(unit)}`;
 }
 function BackIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 5-7 7 7 7" /></svg>; }
+function RepeatIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 1 0-.9 5" /><path d="M20 4v7h-7" /></svg>; }
 function CheckIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 12 4 4L19 6" /></svg>; }
 function TrashIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" /></svg>; }
 function InfoIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 10v6M12 7.2v.2" /></svg>; }
@@ -329,7 +332,7 @@ function RestTimerDock({ timer, autostart, idleSeconds, onStart, onStop, onAdd, 
   return <section className="rest-timer-idle" aria-label="Таймер отдыха"><StopwatchIcon /><div className="rest-timer-idle-copy"><strong>Таймер</strong><span>{autostart ? 'Запуск после подхода' : 'Ручной запуск'}</span></div><div className="rest-timer-idle-actions"><button className={`rest-timer-auto${autostart ? ' active' : ''}`} type="button" aria-pressed={autostart} aria-label="Автозапуск таймера после подхода" onClick={() => onAutostartChange(!autostart)}>{autostart && <CheckIcon />}Авто</button><button className="rest-timer-start" type="button" aria-label={`Запустить таймер отдыха, ${formatRest(idleSeconds)}`} onClick={onStart}><PlayIcon />{formatRest(idleSeconds)}</button></div></section>;
 }
 
-function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, dragging, handleProps, onPersist, onToggle, onDelete }) {
+function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, failure = null, dragging, handleProps, onPersist, onToggle, onDelete }) {
   const [restored]=useState(()=>readSetDraft(set.id));
   const [weight,setWeight]=useState(()=>toDisplayWeight(restored?restored.weight:set.weight,unit));
   const [reps,setReps]=useState(()=>(restored?restored.reps:set.reps)??'');
@@ -337,8 +340,11 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, draggi
   const dirtyRef=useRef(Boolean(restored));
   const inFlightRef=useRef(null);
   const timerRef=useRef(null);
+  const [retrying,setRetrying]=useState(false);
   const setRef=useRef(set);
   setRef.current=set;
+  const failureRef=useRef(failure);
+  failureRef.current=failure;
   // The row has no server id yet, so anything typed into it could not be saved.
   const creating=String(set.id).startsWith('temp:');
 
@@ -353,7 +359,7 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, draggi
   useEffect(()=>{setWeight(toDisplayWeight(draftRef.current.weight,unit));},[unit]);
 
   useEffect(()=>{
-    const unregister=registerSetFlusher(set.id,()=>{clearTimer();return onPersistDraft();});
+    const unregister=registerSetFlusher(set.id,()=>{clearTimer();return persistUnsaved();});
     if(dirtyRef.current)onPersistDraft().catch(()=>{});
     return ()=>{unregister();clearTimer();if(dirtyRef.current)onPersistDraft().catch(()=>{});};
   },[set.id]);
@@ -376,6 +382,14 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, draggi
     inFlightRef.current={snapshot,promise};
     return promise;
   }
+  // Issue #179: finishing, pausing and the connection coming back also repeat a ✓ that did not get through,
+  // not only the typed values. Not through toggle(): that would start the rest of a set done long ago.
+  function persistUnsaved(){
+    const wanted=failureRef.current?.completed;
+    if(wanted===undefined||wanted===Boolean(setRef.current.completed))return onPersistDraft();
+    const snapshot=draftRef.current;
+    return onPersist({...setRef.current,...snapshot,completed:wanted},true).then(()=>markSaved(snapshot));
+  }
   function schedule(next){
     draftRef.current=next;
     dirtyRef.current=true;
@@ -391,7 +405,14 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, draggi
     // A pending autosave carries the old "completed" value and would undo this tap.
     clearTimer();
     const snapshot=draftRef.current;
-    onToggle({...setRef.current,...snapshot}).then((saved)=>{if(saved)markSaved(snapshot);else flush();});
+    return onToggle({...setRef.current,...snapshot}).then((saved)=>{if(saved)markSaved(snapshot);else flush();});
+  }
+  // Issue #179: ↻ repeats what did not reach the server, the ✓ itself or the typed values.
+  function retry(){
+    clearTimer();
+    setRetrying(true);
+    const attempt=failure.completed!==Boolean(set.completed)?toggle():onPersistDraft();
+    attempt.catch(()=>{}).finally(()=>setRetrying(false));
   }
   function remove(){
     clearTimer();
@@ -414,11 +435,12 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, draggi
   // Issue #123: last time's weight stays in the unit kept for that workout, named when it is not the column's.
   const weightHint=last.weight!==''?withUnitIfOther(toDisplayWeight(last.weight,previousUnit),previousUnit,unit):'—';
   const repsHint=last.reps!==''?last.reps:set.plannedReps?String(set.plannedReps):'—';
-  return <div className={`exercise-set-row${set.completed?' done':''}${set.warmup?' warmup':''}${dragging?' dragging':''}`} data-set-id={set.id}>
+  const repeats=repeatsSave(failure,set.completed);
+  return <div className={`exercise-set-row${set.completed?' done':''}${set.warmup?' warmup':''}${dragging?' dragging':''}${failure?' unsaved':''}`} data-set-id={set.id}>
     <span className="exercise-set-number" {...handleProps}>{set.displayLabel}</span>
     <input aria-label={`Вес, ${weightUnitLabel(unit)}`} inputMode="decimal" enterKeyHint="next" placeholder={weightHint} data-past-unit={last.weight!==''&&previousUnit!==unit?previousUnit:undefined} value={weight} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeWeight(e.target.value)} onBlur={flush}/>
     <input aria-label="Повторы" data-reps-set-id={set.id} inputMode="numeric" enterKeyHint="done" placeholder={repsHint} value={reps} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeReps(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={flush}/>
-    <button className="exercise-set-check" type="button" aria-label={set.completed?'Снять отметку':'Подход выполнен'} onClick={toggle} disabled={saving||creating}><CheckIcon /></button>
+    <button className="exercise-set-check" type="button" aria-label={repeats?'Подход не сохранён, повторить':set.completed?'Снять отметку':'Подход выполнен'} onClick={repeats?retry:toggle} disabled={saving||creating||retrying}>{repeats?<RepeatIcon />:<CheckIcon />}</button>
     <button className="exercise-set-delete" type="button" aria-label="Удалить подход" onClick={remove} disabled={saving||creating}><TrashIcon /></button>
   </div>;
 }
@@ -427,6 +449,8 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   const { workout, session } = entry;
   const [savingSetId, setSavingSetId] = useState(null);
   const [localError, setLocalError] = useState('');
+  // Issue #179: weight × reps sets whose save failed, by set id. Their rows are marked until they are saved.
+  const [saveFailures, setSaveFailures] = useState({});
   const [history, setHistory] = useState(null);
   const [historyLoadingId, setHistoryLoadingId] = useState(null);
   const [actionTarget, setActionTarget] = useState(null);
@@ -713,10 +737,19 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   function getRestSeconds(exercise) { const value = Number(restSettings[exerciseStorageKey(exercise)]); return REST_PRESETS.includes(value) ? value : DEFAULT_REST_SECONDS; }
   function setRestSeconds(exercise, seconds) { const key = exerciseStorageKey(exercise); setRestSettings((current) => { const next = { ...current, [key]: seconds }; localStorage.setItem(REST_SECONDS_STORAGE_KEY, JSON.stringify(next)); return next; }); }
   function patchSet(exerciseId, setId, patch) { onEntryChange((current) => ({ ...current, workout: { ...current.workout, exercises: current.workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : { ...exercise, sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set) }) } })); }
-  async function saveSet(set) {
+  // `ticked`: the save also carries a ✓ the screen does not show yet.
+  async function saveSet(exercise, set, ticked = false) {
     if(String(set.id).startsWith('temp:')) return;
     setLocalError('');
-    try { await updatePerformedSet(set.id, set); } catch (e) { setLocalError(e.message); throw e; }
+    try { await updatePerformedSet(set.id, set); } catch (e) {
+      setSaveFailures((current) => withSaveFailure(current, set.id, { message: e.message, invalidValues: e.invalidValues, completed: Boolean(set.completed) }));
+      const shown = buildDisplaySets(exercise.sets);
+      const place = shown.findIndex((item) => item.id === set.id);
+      const order = workout.exercises.findIndex((item) => item.id === exercise.id) * 1000 + place;
+      throw failedSetsError([{ exerciseName: exercise.name, setLabel: shown[place]?.displayLabel ?? set.setNumber, order, message: e.message }]);
+    }
+    if (ticked) patchSet(exercise.id, set.id, { weight: set.weight, reps: set.reps, completed: set.completed });
+    setSaveFailures((current) => withoutSaveFailure(current, set.id, Boolean(set.completed)));
   }
   async function saveV2(exercise, set) {
     applySetToRest(exercise, set);
@@ -752,10 +785,11 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     setLocalError('');
     try {
       await updatePerformedSet(set.id,next);
+      setSaveFailures((current) => withoutSaveFailure(current, set.id));
       return true;
     } catch(e) {
       patchSet(exercise.id,set.id,{completed:set.completed});
-      setLocalError(e.message);
+      setSaveFailures((current) => withSaveFailure(current, set.id, { message: e.message, invalidValues: e.invalidValues, completed: next.completed, ticked: true }));
       return false;
     } finally { setSavingSetId(null); }
   }
@@ -896,11 +930,12 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   // A manual start has no set to go by: use the exercise on screen, else the one the user has reached.
   const restExercise = exerciseInfo?.exercise ?? workout.exercises.find((exercise) => exercise.sets.some((set) => !set.completed)) ?? workout.exercises[workout.exercises.length - 1];
   const idleRestSeconds = restExercise ? getRestSeconds(restExercise) : DEFAULT_REST_SECONDS;
+  const footerError = error || localError || failedSetsMessage(refusedSetRows(workout.exercises, saveFailures, buildDisplaySets));
 
 
   // One set row of either kind. `fixed`: a row of a superset round, which is not dragged.
   function renderSetRow(exercise, exerciseIndex, set, setIndex, { unit, previousUnitOf, previousBySet, execution, drag, fixed = false }) {
-    const handleProps = fixed ? {} : { onPointerDown: (event) => holdSetHandle(event, exercise, set), onContextMenu: (event) => event.preventDefault() }; const dragging = drag?.setId === set.id; return (set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')) ? <ResultSetV2 key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} contract={exercise.metricContract} exerciseName={exercise.name} order={exerciseIndex * 1000 + setIndex} configurationKeyValue={configurationKey(execution.configuration)} equipmentInstanceId={execution.equipmentInstanceId} dragging={dragging} handleProps={handleProps} onSave={next => saveV2(exercise,next)} onDelete={() => removeSet(exercise,set)} /> : <LegacySetRow key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} saving={savingSetId===set.id} dragging={dragging} handleProps={handleProps} onPersist={saveSet} onToggle={next=>toggleComplete(exercise,next)} onDelete={()=>removeSet(exercise,set)} />;
+    const handleProps = fixed ? {} : { onPointerDown: (event) => holdSetHandle(event, exercise, set), onContextMenu: (event) => event.preventDefault() }; const dragging = drag?.setId === set.id; return (set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')) ? <ResultSetV2 key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} contract={exercise.metricContract} exerciseName={exercise.name} order={exerciseIndex * 1000 + setIndex} configurationKeyValue={configurationKey(execution.configuration)} equipmentInstanceId={execution.equipmentInstanceId} dragging={dragging} handleProps={handleProps} onSave={next => saveV2(exercise,next)} onDelete={() => removeSet(exercise,set)} /> : <LegacySetRow key={set.id} set={set} previous={previousBySet.get(set.id)} unit={unit} previousUnit={previousUnitOf(previousBySet.get(set.id))} saving={savingSetId===set.id} failure={saveFailures[set.id]} dragging={dragging} handleProps={handleProps} onPersist={(next,ticked)=>saveSet(exercise,next,ticked)} onToggle={next=>toggleComplete(exercise,next)} onDelete={()=>removeSet(exercise,set)} />;
   }
   function exerciseView(exercise) {
     const unit = getUnit(exercise);
@@ -947,7 +982,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   function renderExercise(exercise, exerciseIndex) {
     const unit = getUnit(exercise); const previousUnitOf = (previous) => pastWeightUnit(getPastUnits(exercise), previous?.completedAt, unit); const drag = setDrag?.exerciseId === exercise.id ? setDrag : null; const displaySets = buildDisplaySets(exercise.sets, drag?.order); const previousBySet = matchPreviousSets(displaySets, previousSets.get(String(exercise.exerciseId))); const exerciseNotes = pastNotes?.get(String(exercise.exerciseId)) ?? []; const execution = getExecutionSettings(exercise); const hasV2Rows = displaySets.some(set => set.resultV2 || (import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && exercise.metricContract && !set.completed && set.weight === '')); const headerContract = displaySets.find(set => set.resultV2)?.resultV2 || exercise.metricContract; return <article className="workout-exercise-card v3" key={exercise.id} data-session-exercise-id={exercise.id}><div className="exercise-card-head"><button className="exercise-card-title" type="button" onClick={() => openInfo(exercise)}><span className="exercise-card-eyebrow">{exerciseIndex + 1} · {exercise.muscleGroup || 'Упражнение'}</span><span className="exercise-card-name">{exercise.name}<InfoIcon /></span></button><button className="exercise-card-more" type="button" aria-label="Действия с упражнением" onClick={() => setActionTarget(exercise)}><MoreIcon /></button></div>{import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">{hasMachineRow(exercise) && <MachineRow equipmentStatus={equipment.status} machines={machinesOf(exercise)} machineFields={settingFieldsOf(exercise).machine} equipmentInstanceId={execution.equipmentInstanceId} onOpen={() => setSettingsSheet({ id: exercise.id, kind: 'machine' })} />}<ExecutionSettingsRow equipmentStatus={settingsStatusOf(exercise)} fields={settingFieldsOf(exercise).exercise} definitions={settingFieldsOf(exercise).definitions} value={execution.own} onOpen={() => setSettingsSheet({ id: exercise.id, kind: 'settings' })} /></div>}{displaySets.length > 0 && (hasV2Rows && headerContract ? <ResultSetV2Head contract={headerContract} unit={unit} /> : <div className="exercise-set-head" aria-hidden="true"><span /><span>{weightUnitLabel(unit)}</span><span>Повт.</span></div>)}<div className={`exercise-set-list${drag ? ' reordering' : ''}`}>{displaySets.map((set, setIndex) => renderSetRow(exercise, exerciseIndex, set, setIndex, { unit, previousUnitOf, previousBySet, execution, drag }))}</div><div className="exercise-card-actions"><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'working')}>+ Подход</button><button className="exercise-card-add" type="button" onClick={() => addSet(exercise, 'warmup')}>+ Разминка</button><button className="exercise-card-history" type="button" onClick={() => openHistory(exercise)} disabled={historyLoadingId === exercise.id}><HistoryIcon />{historyLoadingId === exercise.id ? 'Загрузка…' : 'История'}</button></div><div className="exercise-card-note-row"><label className="exercise-card-note-field"><span>Заметка</span><textarea className="exercise-card-note" rows="1" value={exercise.note ?? ''} placeholder="…" onChange={(e) => onEntryChange((current) => ({ ...current, workout: { ...current.workout, exercises: current.workout.exercises.map((item) => item.id === exercise.id ? { ...item, note: e.target.value } : item) } }))} onBlur={() => saveNote(exercise)} /></label>{exerciseNotes[0] && !exercise.note && <span className="exercise-card-note-last">{exerciseNotes[0].note}</span>}<button className={`exercise-card-past-notes${exerciseNotes.length ? '' : ' empty'}`} type="button" aria-label="Прошлые заметки" onClick={() => openPastNotes(exercise)}><NotesHistoryIcon /></button></div></article>;
   }
-  return <><main ref={contentRef} className="workout-session-content active v3"><section className="workout-active-head"><div><span>Тренировка идёт</span><h1>{workout.name}</h1></div><WorkoutElapsedTime session={session} /></section><section className="workout-execution-list">{(() => { let supersets = 0; return groupSessionExercises(workout.exercises).map((block) => block.members ? renderSuperset(block, supersets++) : renderExercise(block.exercise, block.index)); })()}</section><WorkoutExerciseAdder sessionId={session.id} empty={!workout.exercises.length} standalone={workout.standalone} canAddToProgram={Boolean(workout.programWorkoutId)} onEntryChange={onEntryChange} /></main><footer className="workout-session-footer workout-session-footer-dual">{(error || localError) && <div className="workout-session-error workout-footer-error" role="alert">{error || localError}</div>}<RestTimerDock timer={restTimer} autostart={restAutostart} idleSeconds={idleRestSeconds} onStart={() => setRestTimer(createRestTimer({ sessionId: session.id, exerciseName: restExercise?.name ?? '', seconds: idleRestSeconds, now: Date.now() }))} onStop={() => setRestTimer(null)} onAdd={(seconds) => setRestTimer((current) => current && extendRestTimer(current, seconds, Date.now()))} onShorten={(seconds) => setRestTimer((current) => current && shortenRestTimer(current, seconds, Date.now()))} onAutostartChange={changeRestAutostart} /><button className="workout-pause-button" type="button" onClick={onPauseRequest} disabled={finishing || pausing}>{pausing ? 'Сохраняем…' : 'Поставить на паузу'}</button><button type="button" onClick={onFinish} disabled={finishing || pausing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button></footer>{unitQuestion && <WeightUnitQuestion exercise={unitQuestion.exercise} unit={unitQuestion.unit} onAnswer={answerUnitQuestion} onClose={() => setUnitQuestion(null)} />}{actionTarget && !unitQuestion && <ExerciseActionsPopup exercise={actionTarget} unit={getUnit(actionTarget)} restSeconds={getRestSeconds(actionTarget)} onUnitChange={(unit) => requestUnit(actionTarget, unit)} onRestChange={(seconds) => setRestSeconds(actionTarget, seconds)} onReplace={() => openReplacement(actionTarget)} onReorder={() => { setReorderState({ focusId: actionTarget.id }); setActionTarget(null); }} onDelete={() => removeExercise(actionTarget)} onClose={() => setActionTarget(null)} />}{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key={`${settingsSheet.kind}:${settingsExercise.id}`} kind={settingsSheet.kind} exerciseName={settingsExercise.name} exerciseId={settingsExercise.linkedExerciseId ?? null} equipmentStatus={settingsSheet.kind === 'machine' ? equipment.status : settingsStatusOf(settingsExercise)} machines={machinesOf(settingsExercise)} machineFields={settingFieldsOf(settingsExercise).machine} settingFields={settingFieldsOf(settingsExercise).exercise} settingDefinitions={settingFieldsOf(settingsExercise).definitions} onEquipmentRetry={() => setEquipmentReload((count) => count + 1)} equipmentInstanceId={getExecutionSettings(settingsExercise).equipmentInstanceId} value={getExecutionSettings(settingsExercise).own ?? STANDARD_EXECUTION.configuration} onChange={(configuration) => changeExecutionConfiguration(settingsExercise, configuration)} onEquipmentChange={(equipmentInstanceId) => chooseMachine(settingsExercise, equipmentInstanceId)} onEquipmentSaved={(machine) => applySavedMachine(settingsExercise, machine)} onEquipmentRemoved={applyRemovedMachine} onClose={() => setSettingsSheet(null)} />}{history && <HistoryModal data={history.data} exerciseName={history.exerciseName} unit={history.unit} pastUnits={history.pastUnits} onClose={() => setHistory(null)} />}{pastNotesView && <PastNotesModal exerciseName={pastNotesView.exerciseName} notes={pastNotesView.notes} onClose={() => setPastNotesView(null)} />}{reorderState && <ReorderExerciseScreen sessionOnly={workout.standalone || workout.exercises.some((exercise) => exercise.addedInWorkout)} exercises={workout.exercises} focusId={reorderState.focusId} saving={reorderSaving} onSave={saveReorder} onClose={() => !reorderSaving && setReorderState(null)} />}{exerciseInfo && <ExerciseInfoScreen exercise={exerciseInfo.exercise} details={exerciseInfo.details} configuration={exerciseInfo.configuration} loading={infoLoading} onClose={() => setExerciseInfo(null)} />}</>;
+  return <><main ref={contentRef} className="workout-session-content active v3"><section className="workout-active-head"><div><span>Тренировка идёт</span><h1>{workout.name}</h1></div><WorkoutElapsedTime session={session} /></section><section className="workout-execution-list">{(() => { let supersets = 0; return groupSessionExercises(workout.exercises).map((block) => block.members ? renderSuperset(block, supersets++) : renderExercise(block.exercise, block.index)); })()}</section><WorkoutExerciseAdder sessionId={session.id} empty={!workout.exercises.length} standalone={workout.standalone} canAddToProgram={Boolean(workout.programWorkoutId)} onEntryChange={onEntryChange} /></main><footer className="workout-session-footer workout-session-footer-dual">{footerError && <div className="workout-session-error workout-footer-error" role="alert">{footerError}</div>}<RestTimerDock timer={restTimer} autostart={restAutostart} idleSeconds={idleRestSeconds} onStart={() => setRestTimer(createRestTimer({ sessionId: session.id, exerciseName: restExercise?.name ?? '', seconds: idleRestSeconds, now: Date.now() }))} onStop={() => setRestTimer(null)} onAdd={(seconds) => setRestTimer((current) => current && extendRestTimer(current, seconds, Date.now()))} onShorten={(seconds) => setRestTimer((current) => current && shortenRestTimer(current, seconds, Date.now()))} onAutostartChange={changeRestAutostart} /><button className="workout-pause-button" type="button" onClick={onPauseRequest} disabled={finishing || pausing}>{pausing ? 'Сохраняем…' : 'Поставить на паузу'}</button><button type="button" onClick={onFinish} disabled={finishing || pausing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button></footer>{unitQuestion && <WeightUnitQuestion exercise={unitQuestion.exercise} unit={unitQuestion.unit} onAnswer={answerUnitQuestion} onClose={() => setUnitQuestion(null)} />}{actionTarget && !unitQuestion && <ExerciseActionsPopup exercise={actionTarget} unit={getUnit(actionTarget)} restSeconds={getRestSeconds(actionTarget)} onUnitChange={(unit) => requestUnit(actionTarget, unit)} onRestChange={(seconds) => setRestSeconds(actionTarget, seconds)} onReplace={() => openReplacement(actionTarget)} onReorder={() => { setReorderState({ focusId: actionTarget.id }); setActionTarget(null); }} onDelete={() => removeExercise(actionTarget)} onClose={() => setActionTarget(null)} />}{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key={`${settingsSheet.kind}:${settingsExercise.id}`} kind={settingsSheet.kind} exerciseName={settingsExercise.name} exerciseId={settingsExercise.linkedExerciseId ?? null} equipmentStatus={settingsSheet.kind === 'machine' ? equipment.status : settingsStatusOf(settingsExercise)} machines={machinesOf(settingsExercise)} machineFields={settingFieldsOf(settingsExercise).machine} settingFields={settingFieldsOf(settingsExercise).exercise} settingDefinitions={settingFieldsOf(settingsExercise).definitions} onEquipmentRetry={() => setEquipmentReload((count) => count + 1)} equipmentInstanceId={getExecutionSettings(settingsExercise).equipmentInstanceId} value={getExecutionSettings(settingsExercise).own ?? STANDARD_EXECUTION.configuration} onChange={(configuration) => changeExecutionConfiguration(settingsExercise, configuration)} onEquipmentChange={(equipmentInstanceId) => chooseMachine(settingsExercise, equipmentInstanceId)} onEquipmentSaved={(machine) => applySavedMachine(settingsExercise, machine)} onEquipmentRemoved={applyRemovedMachine} onClose={() => setSettingsSheet(null)} />}{history && <HistoryModal data={history.data} exerciseName={history.exerciseName} unit={history.unit} pastUnits={history.pastUnits} onClose={() => setHistory(null)} />}{pastNotesView && <PastNotesModal exerciseName={pastNotesView.exerciseName} notes={pastNotesView.notes} onClose={() => setPastNotesView(null)} />}{reorderState && <ReorderExerciseScreen sessionOnly={workout.standalone || workout.exercises.some((exercise) => exercise.addedInWorkout)} exercises={workout.exercises} focusId={reorderState.focusId} saving={reorderSaving} onSave={saveReorder} onClose={() => !reorderSaving && setReorderState(null)} />}{exerciseInfo && <ExerciseInfoScreen exercise={exerciseInfo.exercise} details={exerciseInfo.details} configuration={exerciseInfo.configuration} loading={infoLoading} onClose={() => setExerciseInfo(null)} />}</>;
 }
 
 function CompletedWorkout({ entry, onDone, onReload }) {
@@ -1090,7 +1125,8 @@ export function WorkoutSessionScreen({ scheduledWorkoutId, initialEntry, canReco
         if (!window.confirm(`${saveError.message}\n\nЗавершить тренировку без этих изменений?`)) throw saveError;
       }
       setEntry(await completeWorkout(entry.session.id));
-    } catch (e) { setError(e.message); } finally { finishPending.current = false; setFinishing(false); }
+      // Unsaved sets were named in the question and are marked in their rows (#179).
+    } catch (e) { if (!e.failedSets) setError(e.message); } finally { finishPending.current = false; setFinishing(false); }
   }
   async function handleRecoveryFinish() {
     if (finishPending.current || !window.confirm('Завершить тренировку? Записанные подходы попадут в результат.')) return;

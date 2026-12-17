@@ -182,7 +182,7 @@ export async function addSessionExercise(_, exerciseId, scope = 'session') {
 }
 export async function updatePerformedSet(_, values) {
   await pause();
-  if (saveFails && !window.__saveOnline) throw new Error('Не удалось сохранить подход. Проверьте интернет и повторите.');
+  if (saveFails && !window.__saveOnline) throw new Error(`Не удалось сохранить подход. ${values.resultV2 ? '' : 'Нет связи с сервером. '}Проверьте интернет и повторите.`);
   // What a set is recorded with (#149): its machine and settings are in `resultV2`.
   (window.__setSaves ??= []).push(values);
   return values;

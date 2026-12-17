@@ -369,7 +369,7 @@ async function updatePerformedSetNow(setId, values) {
     updated_at: new Date().toISOString(),
   };
   const { error } = await supabase.from('performed_sets').update(payload).eq('id', setId);
-  if (error?.code === '23514') throw new Error('Проверьте вес и повторы: значение вне допустимого диапазона.');
+  if (error?.code === '23514') throw Object.assign(new Error('Проверьте вес и повторы: значение вне допустимого диапазона.'), { invalidValues: true });
   if (error) throw new Error(describeRequestError(error, 'Не удалось сохранить подход.'));
   if (payload.completed) void markRecentExerciseForSet(setId);
 }

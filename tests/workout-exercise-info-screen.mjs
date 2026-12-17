@@ -82,7 +82,7 @@ assert.match(openInfo, /finally \{ if \(infoRequestRef\.current === request\) se
 assert.equal((openInfo.match(/setLocalError\(e\.message\)/g) || []).length, 1, 'No unguarded failure report.');
 // The failure stays visible where the user is: the footer error is not hidden on the information screen.
 assert.doesNotMatch(infoCss, /\.workout-(session|footer)-error[^{]*\{[^}]*display:\s*none/);
-assert.match(active, /\{\(error \|\| localError\) && <div className="workout-session-error workout-footer-error" role="alert">\{error \|\| localError\}<\/div>\}/);
+assert.match(active, /\{footerError && <div className="workout-session-error workout-footer-error" role="alert">\{footerError\}<\/div>\}/);
 // The stand can reproduce it: the first load fails, the next one succeeds.
 const mock = read('tests/ui/workout-mock-services.js');
 assert.match(mock, /let infoFailsLeft = params\.get\('info'\) === 'fail' \? 1 : 0;/);
