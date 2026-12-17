@@ -36,6 +36,12 @@
   line-height: 1;
 }
 
+.standalone-workout-trigger > span > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .standalone-workout-trigger > strong {
   font: inherit;
 }

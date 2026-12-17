@@ -16,8 +16,15 @@ export function workoutCarouselAutoplays(workouts) {
   return (workouts?.length ?? 0) > 1;
 }
 
+// #221: the workout of the running session, if it has a page on this day: its own day and today.
+// A one-off workout («Разовая тренировка») has no program; one from a program needs that program active.
+export function runningWorkoutOfDay(row, dateKey, todayKey) {
+  if (!row || !(row.standalone_owner_id || row.user_programs?.status === 'active')) return null;
+  return row.scheduled_date === dateKey || dateKey === todayKey ? row : null;
+}
+
 // The workouts of the day in the order of the pages: the workouts of the programs as the
-// programs order them, then the finished one-off workouts in the order they were finished.
+// programs order them, then the one-off workouts: the running one, then the finished ones in the order they were finished.
 // A workout that is in both lists, or twice in one, takes one page.
 export function workoutsOfDay(programRows, standaloneRows) {
   const seen = new Set();

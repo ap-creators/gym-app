@@ -4,7 +4,7 @@ import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { calendarWorkoutDates } from '../lib/homeCalendar.js';
-import { firstWorkoutSlide, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
+import { firstWorkoutSlide, runningWorkoutOfDay, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
 import '../home-dynamic.css';
 import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
@@ -236,7 +236,7 @@ function WorkoutSummary({ workout, status, isToday, todayKey, onOpenWorkout, onR
   const choice = planned && isToday && todayChoices(workout.plan, workout.planned, todayKey).length > 0;
   if (ahead) return <section className="summary-col workout ahead"><div className="summary-label">Тренировка</div><WorkoutTitle title={workout.title} /><button className="workout-btn" type="button" disabled={orderBusy} onClick={() => onDoToday?.(workout)}>Сделать сегодня</button></section>;
   const buttonLabel = workout.active ? 'Продолжить' : (recovery ? 'Перенести на сегодня' : (skipped ? 'Пропущена' : 'Начать'));
-  return <section className={`summary-col workout${recovery ? ' recovery' : ''}${choice ? ' has-order' : ''}`}>{choice && <button className="workout-order-open" type="button" aria-label="Сделать другую тренировку" title="Сделать другую тренировку" onClick={() => onChooseOther?.(workout)}><OtherWorkoutIcon /></button>}<div className="summary-label">{workout.active ? 'Активная тренировка' : (recovery ? 'Пропущенная тренировка' : (skipped ? 'Пропущенная тренировка' : 'Тренировка'))}</div><WorkoutTitle title={workout.title} />{recovery && <p>Плановая дата: {formatFullDate(dateFromKey(workout.scheduledDate))}</p>}<button className="workout-btn" type="button" disabled={skipped && !recovery} onClick={() => recovery ? onEditWorkout?.() : (!skipped && onOpenWorkout?.(workout.id))}>{buttonLabel}</button></section>;
+  return <section className={`summary-col workout${recovery ? ' recovery' : ''}${choice ? ' has-order' : ''}`}>{choice && <button className="workout-order-open" type="button" aria-label="Сделать другую тренировку" title="Сделать другую тренировку" onClick={() => onChooseOther?.(workout)}><OtherWorkoutIcon /></button>}<div className="summary-label">{workout.active ? (workout.paused ? 'На паузе' : 'Активная тренировка') : (recovery ? 'Пропущенная тренировка' : (skipped ? 'Пропущенная тренировка' : 'Тренировка'))}</div><WorkoutTitle title={workout.title} />{recovery && <p>Плановая дата: {formatFullDate(dateFromKey(workout.scheduledDate))}</p>}<button className="workout-btn" type="button" disabled={skipped && !recovery} onClick={() => recovery ? onEditWorkout?.() : (!skipped && onOpenWorkout?.(workout.id))}>{buttonLabel}</button></section>;
 }
 
 function NutritionSummary({ nutritionPlan }) {
@@ -424,7 +424,7 @@ async function loadCompletedSummary(scheduledWorkoutId) {
   }
 }
 
-async function loadWorkoutCard(workoutRow, { active = false, recovery = false } = {}) {
+async function loadWorkoutCard(workoutRow, { active = false, paused = false, recovery = false } = {}) {
   const completed = !active && workoutRow.status === 'completed';
   // Started here and awaited at the end: it runs alongside the requests below and never rejects.
   const summaryRequest = completed ? loadCompletedSummary(workoutRow.id) : null;
@@ -461,6 +461,7 @@ async function loadWorkoutCard(workoutRow, { active = false, recovery = false } 
     scheduledDate: workoutRow.scheduled_date,
     status: workoutRow.status,
     active,
+    paused,
     completed: workoutRow.status === 'completed',
     summary: summaryRequest ? await summaryRequest : null,
     hasLaterCompleted,
@@ -494,21 +495,22 @@ async function loadStandaloneWorkoutsDone(dateKey) {
 async function loadDayWorkoutCards(dateKey) {
   // Started here and awaited at the end: it runs alongside the requests below and never rejects.
   const standaloneRequest = loadStandaloneWorkoutsDone(dateKey);
-  const { data: activeRows, error: activeError } = await supabase.from('workout_sessions').select('id, scheduled_workout_id').eq('status', 'active').limit(1);
+  const { data: activeRows, error: activeError } = await supabase.from('workout_sessions').select('id, scheduled_workout_id, paused_at').eq('status', 'active').limit(1);
   if (activeError) throw activeError;
+  // #221: a one-off workout belongs to no program, so the program is read beside the workout, not required.
   let activeRow = null;
   if (activeRows?.[0]?.scheduled_workout_id) {
-    const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('id', activeRows[0].scheduled_workout_id).eq('user_programs.status', 'active').single();
-    if (response.error && response.error.code !== 'PGRST116') throw response.error;
-    const todayKey = toDateKey(new Date());
-    if (response.data && (response.data.scheduled_date === dateKey || dateKey === todayKey)) activeRow = response.data;
+    const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, standalone_owner_id, user_programs(status)').eq('id', activeRows[0].scheduled_workout_id).maybeSingle();
+    if (response.error) throw response.error;
+    activeRow = runningWorkoutOfDay(response.data, dateKey, toDateKey(new Date()));
   }
   // #140: every workout of the day is read, so a finished one does not hide the next.
   const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('scheduled_date', dateKey).eq('user_programs.status', 'active').neq('status', 'cancelled').order('sequence_number', { ascending: true });
   if (response.error) throw response.error;
   let programRows = response.data ?? [];
+  const activeStandalone = activeRow?.standalone_owner_id ? activeRow : null;
   // A running workout planned for another date is still the first page of today.
-  if (activeRow && !programRows.some((row) => row.id === activeRow.id)) programRows = [activeRow, ...programRows];
+  if (activeRow && !activeStandalone && !programRows.some((row) => row.id === activeRow.id)) programRows = [activeRow, ...programRows];
   // #223: the next workout moves up to the day of a skipped one, and the day then belongs to it.
   if (programRows.some((row) => row.status !== 'skipped')) programRows = programRows.filter((row) => row.status !== 'skipped');
   let recoveryRow = null;
@@ -527,8 +529,8 @@ async function loadDayWorkoutCards(dateKey) {
     if (recoveryResponse.error) throw recoveryResponse.error;
     recoveryRow = recoveryResponse.data?.[0] ?? null;
   }
-  const rows = workoutsOfDay(recoveryRow ? [recoveryRow] : programRows, await standaloneRequest);
-  return Promise.all(rows.map((row) => loadWorkoutCard(row, { active: row.id === activeRow?.id, recovery: row === recoveryRow })));
+  const rows = workoutsOfDay(recoveryRow ? [recoveryRow] : programRows, [activeStandalone, ...await standaloneRequest]);
+  return Promise.all(rows.map((row) => loadWorkoutCard(row, { active: row.id === activeRow?.id, paused: row.id === activeRow?.id && Boolean(activeRows[0].paused_at), recovery: row === recoveryRow })));
 }
 
 // A day without workouts. One shared list, so «nothing loaded» does not look like a new list on every render.
