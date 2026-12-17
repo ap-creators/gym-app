@@ -599,6 +599,16 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - `--workout-danger` is the red of the pause button, mixed into `--ink`, so the mark reads on both themes. No literal colours.
 - Logic: `src/lib/resultDraftGuard.js` (`unsavedSetsMessage`, `onUnsavedSetsMessageChange`); row: `src/components/ResultSetV2.jsx`; styles: `src/workout-unsaved-set.css`. Check: `tests/workout-unsaved-set.mjs` (`test:ui-audit`). On the active workout stand with `&v2=1`, type a value into a set of the second exercise and press «Завершить тренировку».
 
+## A set that failed to save is marked in its row — December 2026 (#179)
+- Weight × reps rows save by themselves and on ✓. A failure used to show «Не удалось сохранить подход. Нет связи с сервером…» in the footer only, with nothing about the set.
+- Now the row itself shows it, without text: a plate tinted 10% with `--workout-danger`, fields on `--surface`, and a red **↻** in place of ✓ (`.exercise-set-row.unsaved`). ↻ repeats what did not reach the server, the ✓ or the typed values; it is dimmed while saving. Screen readers get «Подход не сохранён, повторить». The row keeps its height. The owner chose this over a line under the row and a message in the footer.
+- An unticked set whose typed values alone did not get through is tinted but keeps ✓, outlined in red: the tap sends the values too, and ↻ there would leave the set unticked.
+- The mark stays until the set is saved or deleted; other actions on the screen do not wipe it. A ✓ that failed is not considered saved when only the values get through after it.
+- When the connection comes back, the app returns to the screen, or the workout is paused or finished, everything unsaved is sent again, a failed ✓ included; this does not start the rest timer.
+- Words are left for two cases. Finishing, adding or replacing an exercise over unsaved sets names them: «Не сохранён подход 3 в упражнении «…». Нет связи с сервером. Проверьте интернет и повторите.», several: «Не сохранены подходы: «…» — 1, 3; «…» — 2.» Values the server refuses show «Не сохранён подход 2 в упражнении «…». Проверьте вес и повторы: значение вне допустимого диапазона.» in the footer, because repeating them cannot help. In a superset the number is that of the round.
+- Results v2 rows show their error under the row (#64) and are unchanged.
+- Logic: `src/lib/setSaveFailures.js`; styles: `src/workout-set-save-error.css`. Check: `tests/workout-set-save-error.mjs` (`test:ui-audit`). On the active workout stand: `&save=fail`, then `window.__saveOnline = true`.
+
 ## Rest timer: sound signals — November 2026 (#148), heard through music — December 2026 (#159)
 - A running rest gives two sound signals. When the display reaches «0:15», the moment the bar turns red (#63): one tone, 1760 Hz for 0.32 s. At «0:00», together with the vibration: three rising tones, 1760, 2093 and 2637 Hz, 0.98 s in all. One against three, so they are told apart without looking at the phone.
 - The warning marks the moment the display reaches «0:15» and nothing else. A rest of 15 seconds or less starts silently. «−30 сек» that lands below «0:14» skips it. «+30 сек» in the last seconds moves it: it sounds again when the longer rest reaches «0:15». A page that comes back from the background deep in the last seconds, or after the end, stays quiet, like the vibration.
