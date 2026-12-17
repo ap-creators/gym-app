@@ -111,6 +111,7 @@ const source = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__predecessorsTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__predecessorsTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__predecessorsTest.resilience;')
+  .replace("from './completedWorkoutTonnage.js'", `from '${new URL('../src/lib/completedWorkoutTonnage.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const { getExerciseHistorySummary, getPastExerciseNotes, getPreviousWorkout } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
@@ -123,7 +124,7 @@ assert.equal((await getPreviousWorkout([oldBridge], 'current')).sets.get(oldBrid
 
 const history = await getExerciseHistorySummary(bridge, 'current');
 assert.deepEqual(history.workouts.map((workout) => [workout.id, workout.note, workout.sets.map((set) => set.id)]), [['nov', 'Валик 2', ['n1']], ['oct', '', ['o1']]]);
-assert.equal(`${history.best.set.weight}x${history.best.set.reps}`, '40x12');
+assert.equal(`${history.best.set.weight}x${history.best.set.reps}`, '45x10', 'the best set is looked for among the results v2 sets too');
 assert.deepEqual((await getPastExerciseNotes([bridge], 'current')).get(bridge).map((note) => note.note), ['Валик 2']);
 
 // Once the new card has a completed workout of its own, that is the previous one, also beside an old card in the same workout.

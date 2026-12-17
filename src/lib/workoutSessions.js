@@ -1,5 +1,6 @@
 import { supabase } from './supabase.js';
 import { validateResultV2 } from './exerciseResultsV2.js';
+import { readWorkingLoad } from './completedWorkoutTonnage.js';
 import { exerciseKeysServedBy, historyExerciseKeys } from './exercisePredecessors.js';
 import { describeRequestError, isNetworkError, withDeadline } from './requestResilience.js';
 
@@ -528,16 +529,17 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 
   let best = null;
   for (const row of sets) {
-    if (row.result_v2 || row.set_type !== 'working') continue;
-    const weight = Number(row.weight || 0);
-    const reps = Number(row.reps || 0);
-    if (weight <= 0 || reps <= 0) continue;
+    // Both kinds of weight × reps sets, by the weight as it was recorded (#222).
+    const set = mapSet(row);
+    const load = readWorkingLoad(set);
+    if (!load) continue;
+    const { weight, reps } = load;
     const estimatedOneRepMax = weight * (1 + reps / 30);
     if (!best || estimatedOneRepMax > best.estimatedOneRepMax) {
       const ownerExercise = completedExerciseRows.find((item) => item.id === row.workout_session_exercise_id);
       const ownerSession = completedSessions.find((item) => item.id === ownerExercise?.workout_session_id);
       best = {
-        set: mapSet(row),
+        set: { ...set, weight: String(weight), reps: String(reps) },
         date: ownerSession?.ended_at ?? ownerSession?.started_at ?? null,
         estimatedOneRepMax,
       };

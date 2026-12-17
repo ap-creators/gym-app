@@ -991,7 +991,8 @@ function CompletedWorkout({ entry, onDone, onReload }) {
   useEffect(() => {
     let active = true;
     Promise.all(rows.map(async (row) => {
-      // The legacy record comparator is not valid across V2 equipment/load modes.
+      // A results v2 set is not awarded a record: its machine or load may differ from last time's.
+      // A weight × reps set is, and has to beat the results v2 sets of the exercise as well (#222).
       if (!row.best || !row.exercise.exerciseId || row.best.fromV2) return null;
       try {
         const history = await getExerciseHistorySummary(row.exercise.exerciseId, entry.session.id);

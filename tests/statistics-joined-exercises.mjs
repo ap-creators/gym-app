@@ -1,0 +1,81 @@
+// Issue #222: in statistics an old card of the base and its new card are one exercise, and the sets recorded as
+// results v2 count by their weight and reps like the older kind.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { EXERCISE_PREDECESSORS } from '../src/lib/exercisePredecessors.js';
+
+const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const bridge = 'e9fbcdb5-d334-4abc-a5ce-bd8d781e9a62';
+const [oldBridge, otherOldBridge] = EXERCISE_PREDECESSORS[bridge];
+const press = 'b4cd7130-ca8a-4580-9f3c-a8be31f55194';
+const oldPress = 'd117af6f-af63-446f-a0d1-ff6a3e3ae75f';
+
+const v2 = (measurement_type, load_mode, values) => ({ measurement_type, load_mode, ...values });
+const set = (card, id, type, weight, reps, result_v2 = null) => ({ id, workout_session_exercise_id: card, set_number: 1, set_type: type, completed: true, weight, reps, result_v2 });
+const tables = {
+  workout_sessions: [
+    { id: 'nov', scheduled_workout_id: 'w', status: 'completed', started_at: '2026-11-08T10:00:00Z', ended_at: '2026-11-08T11:00:00Z', completed_on: '2026-11-08' },
+    { id: 'dec', scheduled_workout_id: 'w', status: 'completed', started_at: '2026-12-11T10:00:00Z', ended_at: '2026-12-11T11:00:00Z', completed_on: '2026-12-11' },
+  ],
+  scheduled_workouts: [{ id: 'w', workout_name: 'Ноги', scheduled_date: '2026-12-11' }],
+  workout_session_exercises: [
+    { id: 'b-nov', workout_session_id: 'nov', exercise_id: oldBridge, position: 1 },
+    { id: 'c-nov', workout_session_id: 'nov', exercise_id: otherOldBridge, position: 2 },
+    { id: 'p-nov', workout_session_id: 'nov', exercise_id: oldPress, position: 3 },
+    { id: 'own-nov', workout_session_id: 'nov', exercise_id: null, exercise_name_snapshot: 'Моё', position: 4 },
+    { id: 'b-dec', workout_session_id: 'dec', exercise_id: bridge, position: 1 },
+  ],
+  exercises: [{ id: bridge, name: 'Новый мост' }, { id: oldBridge, name: 'Старый мост' }, { id: otherOldBridge, name: 'Старый мостик' }, { id: oldPress, name: 'Старый жим' }, { id: press, name: 'Новый жим' }],
+  performed_sets: [
+    set('b-nov', 'b1', 'working', null, null, v2('weight_reps', 'machine_indicated', { weight: 30, reps: 10 })),
+    set('b-nov', 'bw', 'warmup', null, null, v2('weight_reps', 'machine_indicated', { weight: 20, reps: 12 })),
+    set('c-nov', 'c1', 'working', 25, 10),
+    set('p-nov', 'p1', 'working', null, null, v2('weight_reps', 'dumbbell_each', { weight: 5, reps: 12 })),
+    set('own-nov', 'o1', 'working', null, null, v2('duration', 'bodyweight', { duration_seconds: 60 })),
+    set('b-dec', 'b2', 'working', 40, 12),
+  ],
+};
+function query(table) {
+  const filters = [];
+  const builder = {
+    select: () => builder, order: () => builder,
+    eq(key, value) { filters.push((row) => row[key] === value); return builder; },
+    in(key, values) { filters.push((row) => values.includes(row[key])); return builder; },
+    then: (resolve, reject) => Promise.resolve({ data: tables[table].filter((row) => filters.every((test) => test(row))), error: null }).then(resolve, reject),
+  };
+  return builder;
+}
+globalThis.__statisticsTest = { from: query };
+const at = (file) => new URL(`../src/lib/${file}`, import.meta.url);
+const source = read('src/lib/statistics.js')
+  .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__statisticsTest;')
+  .replace("'./completedWorkoutTonnage.js'", `'${at('completedWorkoutTonnage.js')}'`)
+  .replace("'./exercisePredecessors.js'", `'${at('exercisePredecessors.js')}'`);
+const { joinedExerciseId, loadStatistics } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+const { sets, exercises } = await loadStatistics();
+const of = (id) => sets.find((item) => item.id === id);
+// One exercise under the new name: both old cards and the new one.
+for (const id of ['b1', 'c1', 'b2']) assert.deepEqual([of(id).exerciseKey, of(id).exerciseName], [bridge, 'Новый мост'], id);
+assert.equal(exercises.filter((item) => item.exerciseKey === bridge).length, 3);
+// The new press has never been done, so the old one stays by itself under its own name.
+assert.deepEqual([of('p1').exerciseKey, of('p1').exerciseName], [oldPress, 'Старый жим']);
+assert.equal(of('o1').exerciseKey, 'snapshot:Моё');
+// Both kinds of sets count; the weight of one dumbbell is not doubled; a warm-up and a hold give nothing.
+assert.deepEqual(['b1', 'c1', 'p1', 'b2'].map((id) => of(id).volume), [300, 250, 60, 480]);
+assert.equal(of('b1').estimatedOneRepMax, 40);
+assert.deepEqual([of('b1').weight, of('b1').reps], [30, 10], 'the row names the weight of its best set');
+for (const id of ['bw', 'o1']) assert.deepEqual([of(id).volume, of(id).estimatedOneRepMax], [0, 0], id);
+// An old card that stands under two new ones joins the one that was done.
+const shared = Object.values(EXERCISE_PREDECESSORS).flat().find((id, index, all) => all.indexOf(id) !== index);
+const [first, second] = Object.keys(EXERCISE_PREDECESSORS).filter((id) => EXERCISE_PREDECESSORS[id].includes(shared));
+assert.equal(joinedExerciseId(shared, new Set([second])), second);
+assert.equal(joinedExerciseId(shared, new Set([first, second])), first);
+assert.equal(joinedExerciseId(shared, new Set([shared])), shared);
+assert.equal(joinedExerciseId(null, new Set()), null);
+
+// The list by load types holds only what the totals leave out, and says so.
+const list = read('src/components/ResultStatisticsV2.jsx');
+assert.match(list, /set\.resultV2 && set\.setType==='working' && !set\.volume/);
+assert.match(list, /не входят в тоннаж и силовые показатели/);
+console.log('Statistics join old and new cards and count both kinds of sets.');

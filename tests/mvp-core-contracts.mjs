@@ -45,6 +45,7 @@ assert.match(settings, /theme/);
 assert.match(settings, /language/);
 
 assert.match(workoutSessions, /\.eq\('status', 'completed'\)/);
-assert.match(workoutSessions, /set_type !== 'working'/);
+// The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
+assert.match(workoutSessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);
 
 console.log('MVP core contract tests passed.');

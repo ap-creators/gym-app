@@ -1,4 +1,14 @@
 import { supabase } from './supabase.js';
+import { readWorkingLoad } from './completedWorkoutTonnage.js';
+import { exerciseKeysServedBy } from './exercisePredecessors.js';
+
+// Issue #222: an old card of the base and the new card of the same exercise are one exercise here, under the
+// new one's name, once the user has done the new one. Until then the old card stays by itself, as it was.
+export function joinedExerciseId(exerciseId, performedIds) {
+  if (!exerciseId) return null;
+  const [own, ...successors] = exerciseKeysServedBy(exerciseId);
+  return successors.find((id) => performedIds.has(id)) ?? own;
+}
 
 function e1rm(weight, reps) {
   const w = Number(weight || 0);
@@ -48,6 +58,7 @@ export async function loadStatistics() {
   const exercises = exerciseRows ?? [];
   const exerciseIds = exercises.map((row) => row.id);
   const linkedExerciseIds = [...new Set(exercises.map((row) => row.exercise_id).filter(Boolean))];
+  const performedIds = new Set(linkedExerciseIds);
 
   const [{ data: sets, error: setsError }, { data: catalogRows, error: catalogError }] = await Promise.all([
     exerciseIds.length
@@ -82,12 +93,13 @@ export async function loadStatistics() {
   });
 
   const normalizedExercises = exercises.map((row) => {
-    const catalog = row.exercise_id ? catalogById.get(row.exercise_id) : null;
+    const exerciseId = joinedExerciseId(row.exercise_id, performedIds);
+    const catalog = exerciseId ? catalogById.get(exerciseId) : null;
     const session = sessionById.get(row.workout_session_id);
     return {
       id: row.id,
       sessionId: row.workout_session_id,
-      exerciseKey: row.exercise_id || `snapshot:${row.exercise_name_snapshot || 'Упражнение'}`,
+      exerciseKey: exerciseId || `snapshot:${row.exercise_name_snapshot || 'Упражнение'}`,
       name: catalog?.name || row.exercise_name_snapshot || 'Упражнение',
       muscleGroup: catalog?.muscle_group || '',
       position: Number(row.position || 0),
@@ -98,15 +110,19 @@ export async function loadStatistics() {
   const normalizedSets = (sets ?? []).map((row) => {
     const exercise = exerciseById.get(row.workout_session_exercise_id);
     const session = exercise ? sessionById.get(exercise.workout_session_id) : null;
-    const catalog = exercise?.exercise_id ? catalogById.get(exercise.exercise_id) : null;
+    const exerciseId = joinedExerciseId(exercise?.exercise_id, performedIds);
+    const catalog = exerciseId ? catalogById.get(exerciseId) : null;
     const name = catalog?.name || exercise?.exercise_name_snapshot || 'Упражнение';
-    const weight = Number(row.weight || 0);
-    const reps = Number(row.reps || 0);
+    // A results v2 set keeps its weight and reps in `result_v2`. Both kinds count alike, as in the tonnage of
+    // a finished workout: the weight as it was recorded, so that of one dumbbell is not doubled.
+    const load = readWorkingLoad({ completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 });
+    const weight = load?.weight ?? Number(row.weight || 0);
+    const reps = load?.reps ?? Number(row.reps || 0);
     return {
       id: row.id,
       sessionId: exercise?.workout_session_id,
       sessionExerciseId: row.workout_session_exercise_id,
-      exerciseKey: exercise?.exercise_id || `snapshot:${exercise?.exercise_name_snapshot || 'Упражнение'}`,
+      exerciseKey: exerciseId || `snapshot:${exercise?.exercise_name_snapshot || 'Упражнение'}`,
       exerciseName: name,
       setNumber: Number(row.set_number || 0),
       setType: row.set_type,
@@ -114,8 +130,8 @@ export async function loadStatistics() {
       completedAt: row.completed_at ?? null,
       weight,
       reps,
-      volume: row.set_type === 'working' ? weight * reps : 0,
-      estimatedOneRepMax: row.set_type === 'working' ? e1rm(weight, reps) : 0,
+      volume: load ? load.weight * load.reps : 0,
+      estimatedOneRepMax: load ? e1rm(load.weight, load.reps) : 0,
       date: session?.completed_on || dateKey(session?.ended_at || session?.started_at),
     };
   });

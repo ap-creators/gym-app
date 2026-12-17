@@ -21,6 +21,7 @@ assert.match(statuses, /active','paused','completed','cancelled/);
 assert.match(lifecycle, /paused_at/);
 assert.match(lifecycle, /active_duration_seconds/);
 assert.match(lifecycle, /future/i);
-assert.match(sessions, /set_type !== 'working'/);
+// The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
+assert.match(sessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);
 assert.match(sessions, /\.eq\('status', 'completed'\)/);
 console.log('Workout lifecycle contract tests passed.');
