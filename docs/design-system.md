@@ -482,7 +482,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 
 ## Leaving a running workout without a pause — November 2026 (#103)
 - «Назад» on a running workout (the arrow or the swipe from the left edge) opens the sheet «Выйти из тренировки?» with three actions, top to bottom: «Остаться в тренировке», «Поставить на паузу», «Выйти без паузы». The last one is the primary button (`--ink` plate): the arrow means leaving, and the pause has its own button on the screen.
-- «Выйти без паузы» goes to the home screen and sends nothing about the session: it stays active, its time keeps counting, a running rest keeps its end time. The way back is «Продолжить» on the home card «Активная тренировка», or «Разовая тренировка» for a standalone one. The reminder after 30 minutes without sets and the automatic finish 3 hours after the start apply as before.
+- «Выйти без паузы» goes to the home screen and sends nothing about the session: it stays active, its time keeps counting, a running rest keeps its end time. The way back is «Продолжить» on the home card «Активная тренировка», for a standalone one too (#221). The reminder after 30 minutes without sets and the automatic finish 3 hours after the start apply as before.
 - Typed weights and reps are sent by their rows as the screen closes. An unconfirmed results v2 row would be lost, so the exit stops with the same message as the pause, which names the row (#147): «Не записан подход…».
 - The sheet is only its title and the three buttons: no caption «Текущая тренировка» above the title and no explanatory note under it. The pause sheet keeps both.
 - «Поставить на паузу» in the footer opens the former sheet «Поставить тренировку на паузу?» with «Продолжить сейчас» and «Поставить на паузу»; «Выйти без паузы» appears there only after a failed pause. Both sheets are `.workout-interrupt-confirm` and need no styles of their own.
@@ -530,6 +530,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The pages out of view are `inert` and `aria-hidden`: their buttons take no taps and no focus. The track has a clone of the last page before the first and of the first after the last, as the banner has, so the loop is continuous.
 - If the one-off workouts cannot be read, the card shows the program workouts without them; a failure of the program reading gives the error card as before.
 - Code: `WorkoutCarousel`, `DailySummary` and `loadDayWorkoutCards` in `src/components/HomeScreen.jsx`; the rules of the first page and of the autoplay in `src/lib/homeWorkoutCarousel.js`; styles in `src/home-workout-carousel.css`, imported in `src/main.jsx` after `home-workout-done.css`. Check: `tests/home-workout-carousel.mjs` (`test:ui-audit`).
+
+## The way back to a one-off workout — December 2026 (#221)
+- A one-off workout that is running or paused has a page on the home «Тренировка» card, today and on its own date, and the card opens on it. Before #221 the card read only workouts of programs, so the only way back was «+ Разовая тренировка», which looks like starting a new one.
+- The label of a paused workout, one-off or from a program, is «На паузе» instead of «Активная тренировка»: short enough for one line on a 375px phone. The button is «Продолжить» in both cases.
+- While a one-off workout is running or paused, the button under the calendar reads «Продолжить разовую тренировку» with a play icon instead of the plus, on every date. It opens that workout and never starts a new one. With nothing running it is «+ Разовая тренировка» as before.
+- The pages of program workouts of the day stay as they were; the running one-off comes after them and before the finished ones.
+- Logic: `runningWorkoutOfDay` in `src/lib/homeWorkoutCarousel.js`, `src/components/StandaloneWorkoutLauncher.jsx`. Check: `tests/home-workout-carousel.mjs` (`test:ui-audit`).
 
 ## Program schedule tab: one list — November 2026 (#119)
 - The «График» tab of a running program is the «График тренировок» summary («Осталось N, последняя D декабря») and **one** list, `ProgramScheduleList`. Before #119 the same workouts came twice: a short «date — name» list and, below it, cards with the actions.

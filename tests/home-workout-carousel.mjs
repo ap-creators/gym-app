@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   firstWorkoutSlide,
+  runningWorkoutOfDay,
   workoutCarouselAutoplays,
   workoutsOfDay,
 } from '../src/lib/homeWorkoutCarousel.js';
@@ -56,11 +57,11 @@ assert.ok(dayLoader.length > 0, 'loadDayWorkoutCards is defined before HomeScree
 assert.match(dayLoader, /const standaloneRequest = loadStandaloneWorkoutsDone\(dateKey\);/);
 assert.match(dayLoader, /let programRows = response\.data \?\? \[\];/, 'Every workout of the date, not one picked from them.');
 assert.doesNotMatch(dayLoader, /pickWorkoutOfDay/, 'The page to open on is chosen by the card, not by the loader.');
-assert.match(dayLoader, /if \(activeRow && !programRows\.some\(\(row\) => row\.id === activeRow\.id\)\) programRows = \[activeRow, \.\.\.programRows\];/,
+assert.match(dayLoader, /if \(activeRow && !activeStandalone && !programRows\.some\(\(row\) => row\.id === activeRow\.id\)\) programRows = \[activeRow, \.\.\.programRows\];/,
   'A running workout planned for another date still has a page today.');
 assert.match(dayLoader, /if \(programRows\.length === 0 && dateKey === toDateKey\(new Date\(\)\)\) \{/, 'A missed workout is offered only on a day without program workouts.');
-assert.match(dayLoader, /const rows = workoutsOfDay\(recoveryRow \? \[recoveryRow\] : programRows, await standaloneRequest\);/);
-assert.match(dayLoader, /return Promise\.all\(rows\.map\(\(row\) => loadWorkoutCard\(row, \{ active: row\.id === activeRow\?\.id, recovery: row === recoveryRow \}\)\)\);/);
+assert.match(dayLoader, /const rows = workoutsOfDay\(recoveryRow \? \[recoveryRow\] : programRows, \[activeStandalone, \.\.\.await standaloneRequest\]\);/);
+assert.match(dayLoader, /return Promise\.all\(rows\.map\(\(row\) => loadWorkoutCard\(row, \{ active: row\.id === activeRow\?\.id, paused: row\.id === activeRow\?\.id && Boolean\(activeRows\[0\]\.paused_at\), recovery: row === recoveryRow \}\)\)\);/);
 
 const standalone = home.slice(home.indexOf('async function loadStandaloneWorkoutsDone('), home.indexOf('async function loadDayWorkoutCards('));
 assert.match(standalone, /from\('workout_sessions'\)/);
@@ -68,6 +69,26 @@ assert.match(standalone, /\.eq\('status', 'completed'\)\.not\('scheduled_workout
 assert.match(standalone, /\.gte\('ended_at', dayStart\.toISOString\(\)\)\.lt\('ended_at', dayEnd\.toISOString\(\)\)/, 'Their day is the day they ended, as in the calendar.');
 assert.match(standalone, /\.order\('ended_at', \{ ascending: true \}\)/);
 assert.match(standalone, /catch \(error\) \{[\s\S]*return \[\];/, 'A failed reading leaves the program workouts on the card.');
+
+// --- #221: a one-off workout that is running or paused has a page, so there is a way back to it. ---
+const oneOff = { id: 's', scheduled_date: '2026-12-16', standalone_owner_id: 'me', user_programs: null };
+const fromProgram = { id: 'p', scheduled_date: '2026-12-16', standalone_owner_id: null, user_programs: { status: 'active' } };
+for (const row of [oneOff, fromProgram]) {
+  assert.equal(runningWorkoutOfDay(row, '2026-12-17', '2026-12-17'), row, 'Today always shows the running workout, whatever its date.');
+  assert.equal(runningWorkoutOfDay(row, '2026-12-16', '2026-12-17'), row, 'So does its own date.');
+  assert.equal(runningWorkoutOfDay(row, '2026-12-15', '2026-12-17'), null);
+}
+assert.equal(runningWorkoutOfDay({ ...fromProgram, user_programs: { status: 'cancelled' } }, '2026-12-16', '2026-12-16'), null);
+assert.equal(runningWorkoutOfDay(null, '2026-12-16', '2026-12-16'), null);
+assert.equal(firstWorkoutSlide([todo('a'), running('s'), done('d')]), 1, 'The card opens on it, not on the workout of the program.');
+const activeReading = dayLoader.slice(0, dayLoader.indexOf('// #140'));
+assert.match(activeReading, /standalone_owner_id, user_programs\(status\)/, 'The program is optional: !inner would drop the one-off workout.');
+assert.doesNotMatch(activeReading, /user_programs!inner/);
+assert.match(home, /workout\.active \? \(workout\.paused \? 'На паузе' : 'Активная тренировка'\)/);
+const launcher = read('src/components/StandaloneWorkoutLauncher.jsx');
+assert.match(launcher, /\{standaloneActive \? <button [^\n]*onClick=\{\(\) => onOpenWorkout\(active\.scheduled_workout_id\)\}>/,
+  'The launcher opens the running one-off workout itself and never starts a new one in its place.');
+assert.match(launcher, /<strong>Продолжить разовую тренировку<\/strong>/);
 
 // --- The screen keeps a list for the date, and the card starts over with the list. ---
 assert.match(home, /loadDayWorkoutCards\(selectedDateKey\)\.then\(\(cards\) => \{/);
