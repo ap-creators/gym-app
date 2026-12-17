@@ -72,6 +72,7 @@ const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__exerciseHistoryTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__exerciseHistoryTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__exerciseHistoryTest.resilience;')
+  .replace("from './completedWorkoutTonnage.js'", `from '${new URL('../src/lib/completedWorkoutTonnage.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const { getExerciseHistorySummary } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 

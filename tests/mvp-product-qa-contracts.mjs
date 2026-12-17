@@ -47,7 +47,8 @@ assert.doesNotMatch(workoutV4, /MutationObserver|onClickCapture/);
 assert.match(workoutV4, /pause_workout/);
 assert.match(workoutV4, /resume_workout/);
 assert.match(workoutSessions, /\.eq\('status', 'completed'\)/);
-assert.match(workoutSessions, /set_type !== 'working'/);
+// The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
+assert.match(workoutSessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);
 assert.match(lifecycleSql, /active_duration_seconds/);
 
 // Reloading an active workout must not be treated as a normal back-navigation path.

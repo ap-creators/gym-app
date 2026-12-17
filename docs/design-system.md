@@ -728,4 +728,8 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The machine and the «Как выполнять» settings are not taken from an old card: the new card has its own of both. The first completed workout on the new card then becomes the previous one.
 - The old cards kept the weight of one dumbbell («кг/шт.»), the added weight and the help of a machine as separate measures. The new card has one weight field, and its hint gives the number as it was entered then. The table of «История» still tells the measures apart and does not mark growth between them.
 - An old card opened from an old program still shows only its own results, as before.
+- Statistics (`src/lib/statistics.js`): an old card and its new one are one line of «Силовые показатели», under the new name, once the new card has been done. An old card that stands under two new ones joins the first of them that was done.
+- The sets recorded as `result_v2` are counted by their weight and reps in «Тоннаж», the averages, «Силовые показатели» and «Лучший подход», together with the older kind. Before, they gave zero there, so past totals grow. The weight is taken as it was recorded: one dumbbell is not doubled. A weight × reps set now has to beat them to be a record; a `result_v2` set still gets no record.
+- «Результаты по типам нагрузки» at the bottom of Statistics → «Тренировки» lists only what is not counted above it: own weight, assistance, time, distance.
+- Check for the statistics: `tests/statistics-joined-exercises.mjs` (`test:core`).
 - Check: `tests/exercise-predecessors.mjs` (`test:ui-audit`), with the names of the live catalogue in `tests/fixtures/exercise-predecessors-catalog.json`.
