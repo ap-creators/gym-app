@@ -336,7 +336,7 @@ assert.match(workout, /chosenExecution\(exercise\) \|\| startingExecution\(exerc
 // Issue #168: the program's planned settings come first; without them it is last workout's, machine included.
 assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;/);
 assert.match(workout, /equipmentInstanceId: machineId !== undefined \? machineId : inherited\?\.equipmentInstanceId \?\? null/);
-assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2\)\?\.resultV2/);
+assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\)\?\.resultV2/);
 // A set is recorded with the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);
 assert.match(workout, /const own = catalogSettingValues\(pick\(chosen\.configuration, fields\.exercise\), fields\.definitions\);/);

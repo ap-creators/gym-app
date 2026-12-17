@@ -105,7 +105,8 @@ globalThis.__previousTest = { client: { from: query }, resilience: await import(
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__previousTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__previousTest.results;')
-  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__previousTest.resilience;');
+  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__previousTest.resilience;')
+  .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const { getPreviousWorkoutSets, getPreviousWorkout } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 
 const found = await getPreviousWorkoutSets(['pull-up', 'snapshot:Моё упражнение', 'new-exercise', 'pull-up'], 'current');
