@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 // Issue #124: notes from earlier workouts are seen during a workout. The empty note field shows the
-// last one in grey, like last time's weight, and a button beside the field lists them all.
+// last one in grey, like last time's weight. Since December 2026 all of them stand in «История», each under
+// its workout (tests/workout-exercise-history.mjs), and the field takes the whole width of the card.
 
 // --- Loading. A stand-in for supabase-js that answers from these tables.
 const tables = {
@@ -79,27 +80,13 @@ assert.match(screen, /const exerciseNotes = pastNotes\?\.get\(String\(exercise\.
 const cardStart = screen.indexOf('<article className="workout-exercise-card v3"');
 const card = screen.slice(cardStart, screen.indexOf('</article>', cardStart));
 // The last note is laid over the field while it is empty: typing removes it, and it is never saved by itself.
-assert.match(card, /<\/label>\{exerciseNotes\[0\] && !exercise\.note && <span className="exercise-card-note-last">\{exerciseNotes\[0\]\.note\}<\/span>\}<button/);
+assert.match(card, /<\/label>\{exerciseNotes\[0\] && !exercise\.note && <span className="exercise-card-note-last">\{exerciseNotes\[0\]\.note\}<\/span>\}<\/div>/);
 assert.match(card, /<textarea className="exercise-card-note" rows="1" value=\{exercise\.note \?\? ''\} placeholder="…"/, 'the field keeps its own placeholder');
 assert.doesNotMatch(screen, /note: exerciseNotes|note: pastNotes/, 'a past note is never copied into the new workout');
-// The button with the notes icon sits beside the field, in the same row, and ends the card.
+// The note stands right under the sets, above the three buttons; past notes have no button and no sheet of their own.
+assert.ok(card.indexOf('exercise-set-list') < card.indexOf('exercise-card-note-row') && card.indexOf('exercise-card-note-row') < card.indexOf('exercise-card-actions'));
 assert.match(card, /<div className="exercise-card-note-row"><label className="exercise-card-note-field">/);
-assert.match(card, /<\/span>\}<button className=\{`exercise-card-past-notes\$\{exerciseNotes\.length \? '' : ' empty'\}`\} type="button" aria-label="Прошлые заметки" onClick=\{\(\) => openPastNotes\(exercise\)\}><NotesHistoryIcon \/><\/button><\/div>$/);
-// Its icon is its own: neither the clock of «История» nor the info icon.
-assert.match(screen, /function NotesHistoryIcon\(\) \{ return <svg viewBox="0 0 24 24"/);
-assert.equal(card.match(/<HistoryIcon \/>/g).length, 1, '«История» keeps its own icon');
-// Notes that did not load with the workout are asked for again before the sheet says there are none.
-const open = screen.slice(screen.indexOf('async function openPastNotes('), screen.indexOf('async function openHistory('));
-assert.match(open, /if \(!notes\) \{ try \{ notes = await getPastExerciseNotes\(JSON\.parse\(previousKeys\), session\.id\); setPastNotes\(notes\); \} catch \(e\) \{ setLocalError\(e\.message\); return; \} \}/);
-assert.match(open, /setPastNotesView\(\{ exerciseName: exercise\.name, notes: notes\.get\(String\(exercise\.exerciseId\)\) \?\? \[\] \}\);/);
-// The sheet: every note in full under its date, or a line saying there are none.
-const modal = screen.slice(screen.indexOf('function PastNotesModal('), screen.indexOf('function HistoryModal('));
-assert.match(modal, /<span>Прошлые заметки<\/span><h3>\{exerciseName\}<\/h3>/);
-assert.match(modal, /notes\.length === 0 \? <p className="history-empty">В прошлых тренировках заметок к этому упражнению нет\.<\/p>/);
-assert.match(modal, /<ul className="past-notes-list">\{notes\.map\(\(item\) => <li key=\{item\.id\}><span>\{formatHistoryDate\(item\.date\)\}<\/span><p>\{item\.note\}<\/p><\/li>\)\}<\/ul>/);
-assert.match(screen, /\{pastNotesView && <PastNotesModal exerciseName=\{pastNotesView\.exerciseName\} notes=\{pastNotesView\.notes\} onClose=\{\(\) => setPastNotesView\(null\)\} \/>\}/);
-// «История» still shows results only.
-assert.doesNotMatch(screen.slice(screen.indexOf('function HistoryModal('), screen.indexOf('function WeightUnitQuestion(')), /notes/i);
+assert.doesNotMatch(screen, /PastNotesModal|exercise-card-past-notes|NotesHistoryIcon/);
 
 // --- Styles: the type scale and theme tokens only, so everything follows the dark theme.
 const css = read('src/workout-past-notes.css');
@@ -108,10 +95,7 @@ const rule = (selector) => {
   assert.ok(start >= 0, `missing rule ${selector}`);
   return css.slice(start, css.indexOf('}', start));
 };
-// The button is as high as the one-line field (36px) and level with it, under the caption.
-assert.match(rule('.exercise-card-note-row'), /grid-template-columns: minmax\(0, 1fr\) 36px;[\s\S]*align-items: start;/);
-assert.match(rule('.exercise-card-past-notes'), /width: 36px;\s*height: 36px;\s*margin-top: calc\(var\(--lh-micro\) \+ var\(--space-1\)\);[\s\S]*border: 0;[\s\S]*background: var\(--surface-2\);\s*color: var\(--ink\);/);
-assert.match(rule('.exercise-card-past-notes.empty'), /color: var\(--muted\);/);
+assert.match(rule('.exercise-card-note-row'), /grid-template-columns: minmax\(0, 1fr\);[\s\S]*align-items: start;/);
 assert.match(read('src/workout-exercise-card.css'), /\.exercise-card-note \{[^}]*min-height: 36px;/);
 // The grey note looks like the grey weights (#100) and stays one line with an ellipsis: the field keeps its height.
 const last = rule('.exercise-card-note-last');
@@ -120,15 +104,13 @@ assert.match(rule('.exercise-card-note-row'), /position: relative;/);
 assert.match(last, /overflow: hidden;[\s\S]*white-space: nowrap;\s*text-overflow: ellipsis;/);
 assert.match(last, /color: var\(--muted\);[\s\S]*font-weight: var\(--weight-medium\);[\s\S]*opacity: \.75;/);
 // It starts where the field's text starts and never takes a tap from the field.
-assert.match(last, /top: calc\(var\(--lh-micro\) \+ var\(--space-1\) \+ 8px\);\s*left: 13px;\s*right: calc\(36px \+ 6px \+ 13px\);/);
+assert.match(last, /top: calc\(var\(--lh-micro\) \+ var\(--space-1\) \+ 8px\);\s*left: 13px;\s*right: 13px;/);
 assert.match(last, /font-size: 16px;\s*line-height: 20px;/);
 assert.match(last, /pointer-events: none;/);
 assert.match(read('src/workout-exercise-card.css'), /\.exercise-card-note \{[^}]*padding: 7px 12px;\s*border: 1px solid var\(--line\);[^}]*font-size: 16px;\s*line-height: 20px;/);
 // The field's own «…» is hidden under it.
 assert.match(css, /\.exercise-card-note-row:has\(\.exercise-card-note-last\) \.exercise-card-note::placeholder \{ color: transparent; \}/);
 assert.match(read('src/workout-previous-hints.css'), /font-weight: var\(--weight-medium\);\s*opacity: \.75;/);
-// In the sheet a note is never cut and keeps its line breaks.
-assert.match(rule('.past-notes-list p'), /white-space: pre-line;\s*overflow-wrap: anywhere;/);
 assert.doesNotMatch(css, /line-clamp/);
 for (const [, selector, size] of css.matchAll(/([^{}]+)\{[^}]*font-size: ([^;]+);/g)) {
   // 16px only for the grey note, which repeats the field's text size.

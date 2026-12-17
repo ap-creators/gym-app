@@ -27,8 +27,8 @@
   gap: 9px;
   text-align: center;
   white-space: normal;
-  font-size: 10px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.16;
   cursor: pointer;
   scroll-snap-align: start;
@@ -55,7 +55,7 @@
 
 .training-tabs button.active {
   color: var(--ink);
-  font-weight: 820;
+  font-weight: 700;
 }
 
 .training-tabs button.active::before {

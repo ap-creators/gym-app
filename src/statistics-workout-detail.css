@@ -3,7 +3,7 @@
   min-width: 0;
   padding: 11px 0;
   border: 0;
-  border-top: 1px solid #ecece7;
+  border-top: 1px solid var(--line);
   background: transparent;
   color: inherit;
   display: grid;
@@ -34,11 +34,11 @@
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .statistics-recent-workout b {
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -46,7 +46,7 @@
 .workout-detail-exercise-head .statistics-exercise-chevron {
   width: 18px;
   height: 18px;
-  color: #8c8c86;
+  color: var(--muted);
   display: grid;
   place-items: center;
 }
@@ -64,23 +64,23 @@
 .workout-detail-hero {
   padding: 20px;
   border-radius: 24px;
-  background: #171717;
-  color: #fff;
+  background: var(--ink);
+  color: var(--surface);
   display: flex;
   flex-direction: column;
 }
 
 .workout-detail-hero > span {
   color: rgba(255,255,255,.62);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: .4px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .workout-detail-hero strong {
   margin-top: 16px;
-  font-size: 29px;
+  font-size: 20px;
   line-height: 1;
   letter-spacing: -.8px;
 }
@@ -88,7 +88,7 @@
 .workout-detail-hero small {
   margin-top: 7px;
   color: rgba(255,255,255,.7);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .workout-detail-exercise-list {
@@ -98,9 +98,9 @@
 
 .workout-detail-exercise-card {
   overflow: hidden;
-  border: 1px solid #e8e8e2;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: #fafaf7;
+  background: var(--bg);
 }
 
 .workout-detail-exercise-head {
@@ -120,12 +120,12 @@
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  background: #171717;
-  color: #fff;
+  background: var(--ink);
+  color: var(--surface);
   display: grid;
   place-items: center;
-  font-size: 10px;
-  font-weight: 850;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .workout-detail-exercise-head > div {
@@ -142,14 +142,14 @@
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .workout-detail-best {
   margin: 0 12px 10px;
   padding: 10px 11px;
   border-radius: 13px;
-  background: #eeeeea;
+  background: var(--surface-2);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -157,17 +157,17 @@
 }
 
 .workout-detail-best.pr {
-  background: #171717;
-  color: #fff;
+  background: var(--ink);
+  color: var(--surface);
 }
 
 .workout-detail-best > span {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 7px;
-  font-weight: 800;
-  letter-spacing: .35px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .workout-detail-best.pr > span,
@@ -181,18 +181,18 @@
 
 .workout-detail-best small {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .workout-detail-set-list {
   display: grid;
-  border-top: 1px solid #e8e8e2;
+  border-top: 1px solid var(--line);
 }
 
 .workout-detail-set-row {
   min-width: 0;
   padding: 9px 12px;
-  border-top: 1px solid #ededE8;
+  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
@@ -204,22 +204,22 @@
 }
 
 .workout-detail-set-row > span {
-  font-size: 9px;
-  font-weight: 850;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .workout-detail-set-row.warmup > span {
-  color: #9b9b95;
+  color: var(--muted);
 }
 
 .workout-detail-set-row b {
-  font-size: 10px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .workout-detail-set-row small {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
   white-space: nowrap;
 }
 

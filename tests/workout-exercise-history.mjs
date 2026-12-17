@@ -29,7 +29,7 @@ const tables = {
   workout_session_exercises: [
     card('bridge-current', 'current', 'bridge', 'Ягодичный мост в тренажёре'),
     card('bridge-oct', 'oct', 'bridge', 'Ягодичный мост в тренажёре'),
-    card('bridge-nov-22', 'nov-22', 'bridge', 'Ягодичный мост в тренажёре'),
+    { ...card('bridge-nov-22', 'nov-22', 'bridge', 'Ягодичный мост в тренажёре'), note: '  Валик 2, пауза вверху ' },
     card('bridge-nov-08', 'nov-08', 'bridge', 'Ягодичный мост в тренажёре'),
     // The exercise was in this workout, but only its warm-up was done.
     card('bridge-nov-15', 'nov-15', 'bridge', 'Ягодичный мост в тренажёре'),
@@ -77,6 +77,7 @@ const { getExerciseHistorySummary } = await import(`data:text/javascript;base64,
 const shape = (workout) => [workout.id, workout.date, workout.sets.map((item) => `${item.setType} ${item.weight}x${item.reps}`)];
 const bridge = await getExerciseHistorySummary('bridge', 'current');
 assert.deepEqual(requests, ['workout_session_exercises', 'workout_sessions', 'performed_sets'], 'the past workouts cost no extra request');
+assert.deepEqual(bridge.workouts.map((workout) => [workout.id, workout.note]), [['nov-22', 'Валик 2, пауза вверху'], ['nov-15', ''], ['nov-08', ''], ['oct', '']], 'the note comes with its workout');
 // Every completed workout with the exercise, newest first, with its completed sets in their order.
 // The open workout and an abandoned one are left out; a set that was not completed is not there.
 assert.deepEqual(bridge.workouts.map(shape), [
@@ -186,7 +187,7 @@ assert.match(modal, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);\
 // It never scrolls: it starts with eight workouts and gives up a row while its content is higher than the sheet.
 assert.match(screen, /const HISTORY_ROWS_MAX = 8;\nconst HISTORY_ROWS_MIN = 3;/);
 assert.match(modal, /const \[size, setSize\] = useState\(HISTORY_ROWS_MAX\);/);
-assert.match(modal, /useLayoutEffect\(\(\) => \{\n {4}const card = cardRef\.current;\n {4}if \(card && size > HISTORY_ROWS_MIN && card\.scrollHeight > card\.clientHeight \+ 1\) setSize\(size - 1\);\n {2}\}, \[size, viewport\]\);/);
+assert.match(modal, /useLayoutEffect\(\(\) => \{\n {4}const card = cardRef\.current;\n {4}if \(card && size > HISTORY_ROWS_MIN && card\.scrollHeight > card\.clientHeight \+ 1\) setSize\(size - 1\);\n {2}\}, \[size, viewport, offset, openNoteId\]\);/);
 // The sheet is as high as the screen allows; when the screen changes, the fitting starts over.
 assert.match(modal, /const observer = new ResizeObserver\(\(\[entry\]\) => \{ setSize\(HISTORY_ROWS_MAX\); setViewport\(entry\.contentRect\.height\); \}\);\n {4}observer\.observe\(shellRef\.current\);\n {4}return \(\) => observer\.disconnect\(\);/);
 assert.match(modal, /<div ref=\{shellRef\} className="workout-modal-shell" role="dialog" aria-modal="true">/);
@@ -199,7 +200,10 @@ assert.match(modal, /\{rows\.length === 0 \? <p className="history-empty">Это
 assert.match(modal, /<div className="history-caption">\{historyCaption\(page\.rows, unit\)\}<\/div>/);
 assert.match(modal, /<div className="history-log" data-density=\{historyDensity\(page\.columns\)\} style=\{\{ '--history-sets': page\.columns \}\}>/);
 assert.match(modal, /<div className="history-log-row head"><span>Дата<\/span>\{Array\.from\(\{ length: page\.columns \}, \(_, index\) => <span key=\{index\}>\{index \+ 1\}<\/span>\)\}<\/div>/);
-assert.match(modal, /\{page\.rows\.map\(\(row\) => <div className=\{`history-log-row\$\{row\.id === rows\[0\]\.id \? ' latest' : ''\}`\} key=\{row\.id\}>/);
+assert.match(modal, /\{page\.rows\.map\(\(row\) => <div className=\{`history-log-workout\$\{row\.note \? ' noted' : ''\}`\} key=\{row\.id\}><div className=\{`history-log-row\$\{row\.id === rows\[0\]\.id \? ' latest' : ''\}`\}>/);
+// The note of a workout stands under its results, two lines of it; a tap opens it whole and the table is fitted anew.
+assert.match(modal, /\{row\.note && <button className=\{`history-log-note\$\{openNoteId === row\.id \? ' open' : ''\}`\} type="button" aria-label=\{`Заметка: \$\{row\.note\}`\} aria-expanded=\{openNoteId === row\.id\}/);
+assert.match(modal, /setSize\(HISTORY_ROWS_MAX\); setOpenNoteId\(openNoteId === row\.id \? null : row\.id\);/);
 assert.match(modal, /\{row\.cells\.map\(\(cell\) => <span className=\{cell\.grew \? 'grew' : undefined\} key=\{cell\.id\}><strong>\{cell\.value\}\{cell\.grew && <i aria-label="больше, чем в прошлый раз">↑<\/i>\}<\/strong><small>\{cell\.detail\}<\/small><\/span>\)\}/);
 // Older workouts are a tap away, without scrolling; the pager is there only when not everything fits.
 assert.match(modal, /\{rows\.length > size && <div className="history-pager">\n\s*<button type="button" disabled=\{!page\.hasOlder\} onClick=\{\(\) => setOffset\(page\.offset \+ size\)\}>‹ Раньше<\/button>\n\s*<span>\{formatHistoryShortDate\(page\.rows\.at\(-1\)\.date\)\} – \{formatHistoryShortDate\(page\.rows\[0\]\.date\)\}<\/span>\n\s*<button type="button" disabled=\{!page\.hasNewer\} onClick=\{\(\) => setOffset\(Math\.max\(0, page\.offset - size\)\)\}>Позже ›<\/button>/);
@@ -227,9 +231,13 @@ for (const file of ['src/workout-session-figma.css', 'src/workout-session-active
   assert.doesNotMatch(read(file), /\.history-(table|row|date|section-title|warmup-label)\b/, file);
 }
 
+assert.match(css, /\.history-log-note i \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: pre-line;/);
+assert.match(css, /\.history-log-note\.open i \{ display: block; \}/);
+
 // --- The stand and the docs.
 const mock = read('tests/ui/workout-mock-services.js');
-assert.match(mock, /return \{ best: top \? \{ set: top, date \} : null, workouts: \[\{ id: 'previous', date, sets \}, \.\.\.earlier\] \};/);
+assert.match(mock, /return \{ best: top \? \{ set: top, date \} : null, workouts \};/);
+assert.match(mock, /note: notes\[index\]/, 'the stand shows notes in the table');
 assert.match(read('tests/ui/README.md'), /#160/);
 assert.match(read('docs/design-system.md'), /one table of past workouts — December 2026 \(#160\)/);
 assert.match(read('package.json'), /node tests\/workout-exercise-history\.mjs/);

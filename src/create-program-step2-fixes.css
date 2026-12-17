@@ -61,10 +61,10 @@
 
 .program-workout-editor-intro > span {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 820;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .program-workout-editor-title-row {
@@ -83,8 +83,8 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 28px;
-  font-weight: 850;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.9px;
 }
@@ -123,15 +123,15 @@
 
 .program-workout-editor-section-head span {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 820;
-  letter-spacing: 0.55px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .program-workout-editor-section-head h2 {
   margin: 5px 0 0;
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1.15;
   letter-spacing: -0.5px;
 }
@@ -161,8 +161,8 @@
   background: var(--accent-soft);
   display: grid;
   place-items: center;
-  font-size: 10px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .program-workout-selected-row > div {
@@ -179,7 +179,7 @@
 
 .program-workout-selected-row small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -223,12 +223,12 @@
 .program-workout-add-exercise strong {
   color: var(--ink);
   font-size: 12px;
-  font-weight: 820;
+  font-weight: 700;
 }
 
 .program-workout-add-exercise small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 670;
 }
 
@@ -250,8 +250,8 @@
   background: var(--ink);
   color: #fff;
   font: inherit;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -260,8 +260,8 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-size: 28px;
-  font-weight: 850;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.9px;
   overflow-wrap: anywhere;
@@ -294,7 +294,7 @@
 }
 
 .program-workout-editor-title-row.editing input {
-  font-size: 22px;
+  font-size: 20px;
 }
 
 /* Экран «Создать программу 17»: упражнение + подходы + повторения */
@@ -328,8 +328,8 @@
   color: var(--ink);
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 840;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .program-workout-exercise-head > div {
@@ -346,7 +346,7 @@
 
 .program-workout-exercise-head small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -358,8 +358,8 @@
   color: var(--muted);
   display: inline-flex;
   align-items: center;
-  font-size: 9px;
-  font-weight: 740;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -381,10 +381,10 @@
   min-height: 25px;
   padding: 0 2px;
   color: var(--muted-2);
-  font-size: 8px;
-  font-weight: 780;
-  letter-spacing: 0.35px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .program-workout-set-row {
@@ -404,8 +404,8 @@
   display: grid;
   place-items: center;
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .program-workout-set-row label {
@@ -422,8 +422,8 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 760;
+  font-size: 14px;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -469,8 +469,8 @@
   justify-content: center;
   gap: 7px;
   font: inherit;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 

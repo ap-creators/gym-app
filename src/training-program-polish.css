@@ -146,7 +146,7 @@
 }
 .program-detail-delete-buttons button.danger{border-color:#a63232;background:#a63232;color:#fff}
 .program-detail-delete-buttons button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:360px){.program-detail-header .program-detail-tabs button{font-size:11px!important}}
+@media(max-width:360px){.program-detail-header .program-detail-tabs button{font-size:12px!important}}
 
 /* Nested program detail pages do not display the five-item root navigation.
    The program's own Start/Edit/Join actions are separate and stay available. */

@@ -9,7 +9,7 @@
 
 .statistics-photo-uploader > small::after {
   content: "Фото синхронизируются с вашим аккаунтом и доступны на всех устройствах.";
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.35;
 }
 

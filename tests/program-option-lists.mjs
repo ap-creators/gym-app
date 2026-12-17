@@ -94,7 +94,7 @@ assert.match(form,/resizeTextArea\(descriptionInputRef\.current\)/);
 assert.match(form,/ref=\{descriptionInputRef\}/);
 assert.match(form,/className="program-auto-textarea program-description-textarea"/);
 assert.match(creatorCss,/\.create-program-step1-phone \.create-program-form-card \.program-description-textarea/);
-assert.match(creatorCss,/text-align: justify !important/);
+assert.match(creatorCss,/text-align: left !important/);assert.doesNotMatch(creatorCss,/justify !important/);
 assert.match(form,/<ProgramCoverCropEditor imageUrl=\{coverCropSource\.url\}/);
 assert.doesNotMatch(form,/program-cover-edit-framing/);
 assert.match(form,/className="program-cover-pencil"/);

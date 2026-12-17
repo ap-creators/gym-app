@@ -162,6 +162,9 @@ async function readWorkoutEntry(scheduledWorkoutId) {
           metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
           // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
           canonicalKey: exercise?.canonical_key ?? null,
+          // What the captions over the fields of a set are told by (setCaptions.js).
+          equipment: exercise?.equipment ?? null,
+          movementType: exercise?.movement_filter_type ?? null,
           variationAxes: exercise?.variation_axes,
           owner_id: exercise?.owner_id ?? null,
           name,
@@ -267,6 +270,9 @@ async function readWorkoutSession(sessionId) {
           metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
           // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
           canonicalKey: exercise?.canonical_key ?? null,
+          // What the captions over the fields of a set are told by (setCaptions.js).
+          equipment: exercise?.equipment ?? null,
+          movementType: exercise?.movement_filter_type ?? null,
           variationAxes: exercise?.variation_axes,
           owner_id: exercise?.owner_id ?? null,
           note: row.note ?? '',
@@ -347,7 +353,7 @@ function describeResultV2Error(error) {
 async function updatePerformedSetNow(setId, values) {
   if (values.resultV2) {
     const result = {...values.resultV2, set_type:values.setType, completed:Boolean(values.completed)};
-    if (validateResultV2(result).length) throw new Error('Проверьте поля результата и сторону выполнения.');
+    if (validateResultV2(result).length) throw new Error('Проверьте поля результата.');
     let {data,error} = await settled(supabase.from('performed_sets').update({result_v2:result,weight:null,reps:null,
       set_type:values.setType,completed:result.completed,completed_at:result.completed?(values.completedAt||new Date().toISOString()):null,
       updated_at:new Date().toISOString()}).eq('id',setId).select('*').single(), RESULT_WRITE_MS);
@@ -453,7 +459,7 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 
   let exerciseQuery = supabase
     .from('workout_session_exercises')
-    .select('id, workout_session_id');
+    .select('id, workout_session_id, note, position');
 
   if (String(exerciseKey).startsWith('snapshot:')) {
     const snapshotName = String(exerciseKey).slice('snapshot:'.length);
@@ -497,9 +503,13 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 
   const sets = setRows ?? [];
   const exerciseBySession = new Map(completedExerciseRows.map((row) => [row.workout_session_id, row.id]));
+  // The note of a workout stands in the table under its results; two cards of one workout give both notes.
+  const notesOf = (sessionId) => completedExerciseRows.filter((row) => row.workout_session_id === sessionId)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map((row) => String(row.note ?? '').trim()).filter(Boolean).join('\n');
   const workouts = completedSessions.map((session) => {
     const sessionExerciseId = exerciseBySession.get(session.id);
     return {
+      note: notesOf(session.id),
       id: session.id,
       date: session.ended_at ?? session.started_at,
       sets: sets.filter((set) => set.workout_session_exercise_id === sessionExerciseId).map(mapSet),

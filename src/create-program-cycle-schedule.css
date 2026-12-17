@@ -24,14 +24,14 @@
 }
 
 .cycle-repeat-card > div:first-child strong {
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
 }
 
 .cycle-repeat-card > div:first-child span {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .cycle-repeat-stepper {
@@ -77,15 +77,15 @@
 
 .cycle-week-hint strong,
 .cycle-repeat-lock-note strong {
-  font-size: 8px;
-  text-transform: uppercase;
-  letter-spacing: .3px;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .cycle-week-hint span,
 .cycle-repeat-lock-note span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -95,7 +95,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .cycle-duration-summary span {

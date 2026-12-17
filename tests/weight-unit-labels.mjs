@@ -33,16 +33,16 @@ assert.match(screen, /import \{ fromDisplayWeight, [\w, ]*toDisplayWeight, weigh
 // The switch «Единица измерения веса» of the exercise menu: «кг» and «lbs».
 assert.match(screen, /<span>Единица измерения веса<\/span><div className="exercise-unit-toggle"><button className=\{unit === 'kg' \? 'active' : ''\} type="button" onClick=\{\(\) => onUnitChange\('kg'\)\}>\{weightUnitLabel\('kg'\)\}<\/button><button className=\{unit === 'lb' \? 'active' : ''\} type="button" onClick=\{\(\) => onUnitChange\('lb'\)\}>\{weightUnitLabel\('lb'\)\}<\/button>/);
 // The column head and the field of a weight × reps row, and the weights of «История».
-assert.match(screen, /<span>\{weightUnitLabel\(unit\)\}<\/span><span>Повт\.<\/span>/);
+assert.match(screen, /<span>\{weightCaption\(exercise, unit\)\}<\/span><span>\{amountCaption\(exercise\)\}<\/span>/);
 assert.match(screen, /aria-label=\{`Вес, \$\{weightUnitLabel\(unit\)\}`\}/);
 assert.match(screen, /return display === '' \? '—' : `\$\{display\} \$\{weightUnitLabel\(unit\)\}`;/);
 assert.match(settings, /<option value="lb">Фунты \(lbs\)<\/option>/);
 
 // --- Results v2 rows: the caption names the unit, in the shared head and in every field.
-assert.match(screen, /<ResultSetV2Head contract=\{headerContract\} unit=\{unit\} \/>/);
+assert.match(screen, /<ResultSetV2Head exercise=\{exercise\} contract=\{headerContract\} unit=\{unit\} \/>/);
 assert.match(screen, /<ResultSetV2 key=\{set\.id\} set=\{set\} previous=\{previousBySet\.get\(set\.id\)\} unit=\{unit\} /);
-assert.match(resultSet, /export function ResultSetV2Head\(\{ contract, unit = 'kg' \}\)/);
-assert.match(resultSet, /<span key=\{field\}>\{fieldLabel\(field, contract\?\.load_mode, unit\)\}<\/span>/);
+assert.match(resultSet, /export function ResultSetV2Head\(\{ exercise, contract = exercise\?\.metricContract, unit = 'kg' \}\)/);
+assert.match(resultSet, /<span key=\{field\}>\{fieldCaption\(field, \{ \.\.\.exercise, metricContract: contract \}, unit\)\}<\/span>/);
 assert.match(resultSet, /aria-label=\{fieldLabel\(field,draft\.load_mode,unit\)\}/);
 assert.match(resultSet, /\? `\$\{weightCaption\(field, loadMode\)\}, \$\{weightUnitLabel\(unit\)\}` : labels\[field\];/);
 assert.doesNotMatch(resultSet, /, кг'/, 'no caption of a weight field has «кг» written into it');

@@ -1,10 +1,10 @@
-import { resultFieldsV2, validateResultV2 } from './exerciseResultsV2.js';
+import { entryFieldsV2, validateResultV2 } from './exerciseResultsV2.js';
 
 const editableMetrics = ['weight', 'reps', 'assistance_weight'];
 
 export function editableCompletedSetFields(set) {
   return set.resultV2
-    ? resultFieldsV2(set.resultV2.measurement_type).filter(field => editableMetrics.includes(field))
+    ? entryFieldsV2(set.resultV2.measurement_type).filter(field => editableMetrics.includes(field))
     : ['weight', 'reps'];
 }
 

@@ -11,16 +11,16 @@
 
 .workout-plan-prescription span {
   color: var(--muted, #777772);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .workout-plan-prescription strong {
   color: var(--ink, #171717);
-  font-size: 13px;
-  font-weight: 750;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.35;
   text-align: right;
 }

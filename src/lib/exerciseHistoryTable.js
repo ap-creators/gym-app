@@ -28,9 +28,9 @@ function measure(set) {
     case 'assisted_reps':
       return { way, load: -(amount(result.assistance_weight) ?? 0), work: amount(result.reps) ?? 0 };
     case 'duration':
-      return { way, load: 0, work: amount(result.duration_seconds) ?? 0 };
+      return { way, load: amount(result.weight) ?? 0, work: amount(result.duration_seconds) ?? 0 };
     case 'carry':
-      return { way, load: amount(result.weight) ?? 0, work: amount(result.distance_meters) ?? amount(result.duration_seconds) ?? 0 };
+      return { way, load: amount(result.weight) ?? 0, work: amount(result.reps) ?? amount(result.distance_meters) ?? amount(result.duration_seconds) ?? 0 };
     default:
       return null;
   }
@@ -66,7 +66,9 @@ export function historyCell(set, unit = 'kg') {
     case 'assisted_reps':
       return { kind: 'other', value: present(result.assistance_weight) ? `−${shown(result.assistance_weight)}` : '—', detail: reps };
     case 'carry':
-      return { kind: 'other', value: present(result.weight) ? shown(result.weight) : '—', detail: metres || seconds };
+      return { kind: 'other', value: present(result.weight) ? shown(result.weight) : '—', detail: reps || metres || seconds };
+    case 'duration':
+      return amount(result.weight) > 0 ? { kind: 'other', value: `+${shown(result.weight)}`, detail: seconds } : { kind: 'other', value: seconds || '—', detail: '' };
     default:
       return { kind: 'other', value: seconds || metres || '—', detail: seconds ? metres : '' };
   }
@@ -74,19 +76,20 @@ export function historyCell(set, unit = 'kg') {
 
 // `workouts`: the completed workouts with the exercise, newest first, each { id, date, sets }.
 // `unitAt(time)` gives the unit kept for a workout done at that time (#123).
-// A workout without a completed working set has no row. A set is compared with the set of the same
+// A workout without a completed working set has a row only for its note. A set is compared with the set of the same
 // number in the row under it, the workout before, whichever page that row is on.
 export function buildHistoryRows(workouts, unitAt = () => 'kg') {
   const listed = (workouts ?? [])
     .map((workout) => ({ ...workout, working: (workout.sets ?? []).filter((set) => set.setType !== 'warmup') }))
-    .filter((workout) => workout.working.length > 0);
+    .filter((workout) => workout.working.length > 0 || workout.note);
   return listed.map((workout, index) => {
-    const older = listed[index + 1];
-    const unit = unitAt(workout.working[0].completedAt ?? workout.date);
+    const older = listed.slice(index + 1).find((item) => item.working.length > 0);
+    const unit = unitAt(workout.working[0]?.completedAt ?? workout.date);
     return {
       id: workout.id,
       date: workout.date,
       unit,
+      note: workout.note || '',
       cells: workout.working.map((set, position) => ({ id: set.id, ...historyCell(set, unit), grew: setGrew(set, older?.working[position]) })),
     };
   });

@@ -8,36 +8,37 @@ overridden by later, more specific selectors.
 
 ## Typography — APPROVED scale
 
-Inter (`--font-sans`, Arial fallback). Use **only these six sizes** for
-new or modified interface text:
+Inter (`--font-sans`, Arial fallback). The whole app uses **only these four sizes**
+(owner's decision, December 2026):
 
-| Tier | Size | CSS token | Typical use |
-| --- | --- | --- | --- |
-| XL | **24px** | `--gym-type-xl` | main page/feature title |
-| L | **20px** | `--gym-type-l` | section title |
-| M | **16px** | `--gym-type-m` | subsection title, prominent card title, empty-state heading |
-| S | **14px** | `--gym-type-s` | ordinary text, standard card title, filter heading |
-| XS | **12px** | `--gym-type-xs` | toolbar labels, filter options, helper text |
-| XXS | **10px** | `--gym-type-xxs` | **upper Training tabs, small tags in cards**, compact secondary metadata |
+| Size | CSS token | Use |
+| --- | --- | --- |
+| **20px** | `--text-h1` | the main thing on a screen: workout, recipe or program name, month, big numbers |
+| **16px** | `--text-h3` | headings of screens, cards and sheets, exercise names |
+| **14px** | `--text-body` | text, fields, main buttons |
+| **12px** | `--text-caption` | captions, tags, other buttons |
 
-Do not introduce 8, 9, 11, 13, 15, 17, 18px etc. as new text sizes.
-Existing legacy `--text-display:32px` and `--text-h1:28px` are
-not a reason to add more exceptional sizes; **do not globally replace legacy
-tokens** as part of an unrelated change. When updating an individual screen,
-migrate the affected typography to the approved scale. Prefer CSS tokens
-over hardcoded font-size values. Use regular 400, medium 500, semibold 600,
-or bold 700 unless existing semantic hierarchy requires 800. No forced
-uppercase for normal labels, filter headings or program tags.
+10px is left only to the five labels of the bottom navigation. The `--gym-type-*`
+names are aliases of these tokens. No forced capitals, no justified text, no weight
+above 700. Loaded last: `src/type-scale.css`.
+
+## Controls — two heights
+
+- **38px**, corner 12: every button with a word outside an exercise card, the main ones included.
+- **32px**, corner 10: icons, the small buttons of cards and **every field**, in forms and search too.
+- A lone 32px icon gets a 44px area for the finger through `::after`.
+- Tokens `--control-button`, `--control-small`; rules in `src/control-sizes.css`, loaded last.
+- `tests/app-type-and-control-sizes.mjs` checks every stylesheet: do not add a size, change the token.
 
 ### Training → Recommendations & Catalog (binding design contract)
 
-- Upper navigation labels (“Рекомендации”, “Каталог”, etc.): **10px (XXS)**.
+- Upper navigation labels (“Рекомендации”, “Каталог”, etc.): **12px**.
 - Search text: **14px (S)**; “Создать” and sorting choices: **12px (XS)**.
 - Recommendations empty state: “Пока пусто” **16px (M)**;
   explanatory copy **12px (XS)**.
-- Catalog program name: **14px (S)**; tags inside program cards **10px
-  (XXS)**, including training place and duration.
-- Catalog empty-state explanatory copy: **10px (XXS)**.
+- Catalog program name: **14px (S)**; tags inside program cards
+  **12px**, including training place and duration.
+- Catalog empty-state explanatory copy: **12px**.
 - Filter headings “Место”, “Направление”, “Уровень”:
   **14px (S)**, **normal case** (not uppercase), no decorative letter spacing.
 - Filter choices (“Все”, “Силовой”, etc.): **12px (XS)**.
@@ -51,9 +52,9 @@ uppercase for normal labels, filter headings or program tags.
 - Exactly **one upper Training tab** named “Упражнения”; **no separate “Мои упражнения” top tab**. Keep the Base/My split *inside* Exercises as a two-way text switcher: **“База” / “Мои упражнения”**.
 - Search precedes a **single horizontal row** containing two compact filters (“Группа мышц”, “Оборудование”) and the **same compact “+ Создать” button** used by Training program creation. Both filter **selected values are 12px**; preserve one-row layout down to narrow mobile screens.
 - Exercise list rows have **no chevron/arrow**; the **info icon is transparent** with no colored background. Tapping either the row or info opens a **full-screen exercise details page**, not a modal sheet.
-- Full-screen details typography: no duplicate “Упражнение” subtitle; top “Информация” **20px**, exercise name **16px**, muscle/equipment tags **10px**; “Описание” **16px**, description body **14px**. Exercise list filter labels **14px**. List muscle/equipment tags use the original borderless format at **10px**.
+- Full-screen details typography: no duplicate “Упражнение” subtitle; top “Информация” **16px**, exercise name **16px**, muscle/equipment tags **12px**; “Описание” **16px**, description body **14px**. Exercise list filter labels **14px**. List muscle/equipment tags use the original borderless format at **10px**.
 - Exercise list and picker rows: show long **exercise names** and borderless **muscle/equipment tag lines** in up to **two lines** with natural wrapping and ellipsis only beyond the second line. Allow card height to grow; don't use horizontal tag scrolling or single-line `white-space: nowrap` in these rows.
-- “Создать” opens a **separate full-screen editor**; top page title **20px**, field labels **16px**, action buttons “Отмена” / “Создать” **14px**. Hide the duplicate “Новое упражнение” heading and required-fields note entirely on this full-screen page; preserve required asterisks on inputs. Video separator “или” stays **10px**. Preserve photo/video inputs and edit/delete safety checks.
+- “Создать” opens a **separate full-screen editor**; top page title **16px**, field labels **12px**, action buttons “Отмена” / “Создать” **14px**. Hide the duplicate “Новое упражнение” heading and required-fields note entirely on this full-screen page; preserve required asterisks on inputs. Video separator “или” stays **10px**. Preserve photo/video inputs and edit/delete safety checks.
 - The Base/My text switch has compact top spacing, with its active underline close to the text. Details place a video/animated GIF before the description, or show an outlined “Видео пока нет” placeholder when no media exists. Description starts at five lines and expands/collapses with “Подробнее” / “Скрыть”; additional technique sections remain accessible when expanded.
 - Variation axes use **interactive segmented switches**, one value selected per axis. Selecting an option updates the description (selected configuration plus any authored option-specific text) and video (an option-specific `video_url` or signed `video_path`). When an alternate lacks its own video, show an explicit placeholder, not a generic clip falsely representing it. Existing string values remain supported; future `variation_axes[].options[]` may be objects with `{label, description?, video_url?, video_path?}`. No unverified instructional content or media is generated.
 - The full-screen creation/editing form has **no enclosing box**: its `<form>` uses `display: contents` so inputs are direct items of the page layout, while retaining native submit/validation behavior. Do not replace this with a merely transparent card.
@@ -90,9 +91,9 @@ uppercase for normal labels, filter headings or program tags.
 
 ### Home typography and drawer
 
-- Calendar month/year **20px**; weekdays **10px**. Summary labels **10px without caps**; workout name **16px** (down to 14px only when the word is too long); calorie number and empty-state headings **16px**; macro labels **12px** and values alongside on the **same line** (including narrow screens). No exercise count under the workout name. The planned workout button says **«Начать»**, active workout **«Продолжить»**; skipped, completed and recovery workflows retain their original semantics.
+- Calendar month/year **20px**; weekdays **12px**. Summary labels **12px without caps**; workout name **16px** (down to 14px only when the word is too long); calorie number and empty-state headings **16px**; macro labels **12px** and values alongside on the **same line** (including narrow screens). No exercise count under the workout name. The planned workout button says **«Начать»**, active workout **«Продолжить»**; skipped, completed and recovery workflows retain their original semantics.
 - Calendar workout indicator dots sit **2px below the selected day's 31px circular badge** in the 39px grid cell; ordinary and selected workout days share the same dot offset. The dot remains visible in light and dark themes.
-- Home edit sheet: no upper caption; heading **20px**, workout name **16px**, transfer-option descriptions and errors **10px**. Drawer: heading **20px**, menu items **16px**, no name/profile row. The root bottom navigation is **not rendered while the home drawer is open** and returns on close. All five navigation labels are **10px**, including at narrow widths.
+- Home edit sheet: no upper caption; heading **16px**, workout name **16px**, transfer-option descriptions and errors **12px**. Drawer: heading **16px**, menu items **16px**, no name/profile row. The root bottom navigation is **not rendered while the home drawer is open** and returns on close. All five navigation labels are **10px**, including at narrow widths.
 - UI contract: tests/home-typography-refresh.mjs.
 
 ### Bottom navigation — binding design contract
@@ -110,7 +111,7 @@ uppercase for normal labels, filter headings or program tags.
 
 - Mobile canvas max width **430px**, horizontal inset **18px**
   (adapt at narrow widths); spacing increments **4/8/12/16/20/24/32px**.
-- Standard card rounding **24px**, controls **16px**, compact rounding **12px**.
+- Standard card rounding **24px**, buttons **12px**, icons and fields **10px**.
   Use existing `--space-*`, `--radius-*`, `--card-pad` tokens.
 - When text can be long: `min-width:0`, wrapping or deliberate line clamp,
   and clearance for adjoining action icons. Do not hide meaningful text by

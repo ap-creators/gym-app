@@ -5,8 +5,8 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-results-head strong {
@@ -14,8 +14,8 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 8px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-filters {
@@ -36,10 +36,10 @@
 
 .catalog-filter-group > span {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 820;
-  letter-spacing: .35px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .catalog-filter-pills {
@@ -56,8 +56,8 @@
   background: #fafaf7;
   color: var(--ink);
   font: inherit;
-  font-size: 9px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-filter-pills button.active {
@@ -73,8 +73,8 @@
   background: transparent;
   color: #8e4f4f;
   font: inherit;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-program-list {
@@ -110,16 +110,16 @@
 }
 
 .catalog-program-cover > span {
-  font-size: 30px;
-  font-weight: 880;
+  font-size: 20px;
+  font-weight: 700;
   letter-spacing: -1.5px;
 }
 
 .catalog-program-cover small {
   color: var(--muted);
-  font-size: 7px;
-  font-weight: 820;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
   overflow-wrap: anywhere;
 }
 
@@ -137,9 +137,9 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 7px;
-  font-weight: 820;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -160,8 +160,8 @@
 
 .catalog-program-card-meta > span {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 740;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-program-card-arrow {
@@ -194,7 +194,7 @@
 }
 
 .catalog-empty span {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .catalog-detail-layer {
@@ -248,7 +248,7 @@
 
 .catalog-detail-header strong {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .catalog-detail-content {
@@ -259,7 +259,7 @@
   padding: 40px 20px;
   color: var(--muted);
   text-align: center;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .catalog-detail-state.error { color: #8f3030; }
@@ -273,15 +273,15 @@
 
 .catalog-detail-kicker {
   color: rgba(255,255,255,.62);
-  font-size: 8px;
-  font-weight: 820;
-  letter-spacing: .35px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .catalog-detail-hero h1 {
   margin: 8px 0 13px;
-  font-size: 25px;
+  font-size: 20px;
   line-height: 1.08;
   letter-spacing: -.7px;
 }
@@ -300,14 +300,14 @@
   color: rgba(255,255,255,.82);
   display: inline-flex;
   align-items: center;
-  font-size: 8px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-detail-hero p {
   margin: 14px 0 0;
   color: rgba(255,255,255,.72);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -325,14 +325,14 @@
 
 .catalog-detail-section-head > span {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 820;
-  letter-spacing: .35px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .catalog-detail-section-head > strong {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .catalog-detail-category-list {
@@ -345,8 +345,8 @@
   padding: 7px 9px;
   border-radius: 999px;
   background: var(--accent-soft);
-  font-size: 8px;
-  font-weight: 780;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-workout-list {
@@ -383,8 +383,8 @@
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 850;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-workout-title {
@@ -396,19 +396,19 @@
 
 .catalog-workout-title small {
   color: var(--muted);
-  font-size: 7px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
 }
 
 .catalog-workout-title strong {
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .catalog-workout-title > span {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .catalog-workout-chevron {
@@ -444,8 +444,8 @@
   background: var(--accent-soft);
   display: grid;
   place-items: center;
-  font-size: 8px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-exercise-copy {
@@ -456,14 +456,14 @@
 }
 
 .catalog-exercise-copy strong {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .catalog-exercise-copy > span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -473,7 +473,7 @@
   border-radius: 13px;
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -483,8 +483,8 @@
   font-size: var(--text-micro);
   line-height: 1.4;
   font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .catalog-superset-member { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 2px solid var(--ink); }
 .catalog-superset-member > span { color: var(--muted); font-size: var(--text-caption); line-height: var(--lh-caption); }

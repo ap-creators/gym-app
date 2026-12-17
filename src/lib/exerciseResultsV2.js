@@ -6,13 +6,20 @@ const formats = {
   weight_reps: { required:['weight','reps'], allowed:['weight','reps'], loads:['barbell_total','dumbbell_each','kettlebell_each','external_total','stack','plates','machine_indicated'] },
   bodyweight_reps: { required:['reps'], allowed:['reps','weight'], loads:['bodyweight'] },
   assisted_reps: { required:['reps','assistance_weight'], allowed:['reps','assistance_weight'], loads:['assistance'] },
-  duration: { required:['duration_seconds'], allowed:['duration_seconds'], loads:['bodyweight','none'] },
-  carry: { required:['weight'], allowed:['weight','duration_seconds','distance_meters'], loads:['dumbbell_each','kettlebell_each','external_total'] },
+  duration: { required:['duration_seconds'], allowed:['duration_seconds','weight'], loads:['bodyweight','none'] },
+  carry: { required:['weight'], allowed:['weight','reps','duration_seconds','distance_meters'], loads:['dumbbell_each','kettlebell_each','external_total'] },
   cardio: { required:['duration_seconds'], allowed:['duration_seconds','distance_meters'], loads:['none'] },
 };
 
 export function resultFieldsV2(type) {
   return formats[type]?.allowed ?? [];
+}
+
+// The two fields a set is entered by: the weight, then the amount. A hold takes an extra weight, a carry is counted in steps.
+const entry = { weight_reps:['weight','reps'], bodyweight_reps:['weight','reps'], assisted_reps:['assistance_weight','reps'],
+  duration:['weight','duration_seconds'], carry:['weight','reps'], cardio:['duration_seconds','distance_meters'] };
+export function entryFieldsV2(type) {
+  return entry[type] ?? [];
 }
 
 // The row is stored in kilograms; `unit` is the one chosen for the exercise on the workout screen (#101).
@@ -22,7 +29,7 @@ export function formatResultV2(row, unit = 'kg') {
   const shown = value => `${unit === 'lb' ? toDisplayWeight(value, unit) : value} ${weightUnitLabel(unit)}`;
   if (row.weight != null) parts.push(`${shown(row.weight)}${['dumbbell_each','kettlebell_each'].includes(row.load_mode) ? ' / снаряд' : ''}`);
   if (row.assistance_weight != null) parts.push(`помощь ${shown(row.assistance_weight)}`);
-  if (row.reps != null) parts.push(`${row.reps} повт.`);
+  if (row.reps != null) parts.push(row.measurement_type === 'carry' ? `шаги: ${row.reps}` : `${row.reps} повт.`);
   if (row.duration_seconds != null) parts.push(`${row.duration_seconds} с`);
   if (row.distance_meters != null) parts.push(`${row.distance_meters} м`);
   if (row.side) parts.push(row.side === 'left' ? 'левая сторона' : 'правая сторона');
@@ -58,7 +65,8 @@ export function validateResultV2(row) {
   if (typeof row.configuration_key !== 'string' || !row.configuration_key.trim()) errors.push('missing:configuration_key');
   if (!['bilateral','unilateral','alternating','independent'].includes(row.laterality)) errors.push('invalid:laterality');
   if (['unilateral','independent'].includes(row.laterality)) {
-    if (!['left','right'].includes(row.side)) errors.push('missing:side');
+    // One side is done, then the other, with the same reps: a set names no side. Sets recorded with one keep it.
+    if (row.side != null && !['left','right'].includes(row.side)) errors.push('invalid:side');
   } else if (row.side != null) errors.push('unexpected:side');
   for (const field of fields) {
     const value = row[field];
@@ -71,7 +79,7 @@ export function validateResultV2(row) {
   }
   if (row.completed) {
     for (const field of format.required) if (row[field] == null) errors.push(`missing:${field}`);
-    if (row.measurement_type === 'carry' && row.duration_seconds == null && row.distance_meters == null) errors.push('missing:carry_extent');
+    if (row.measurement_type === 'carry' && row.reps == null && row.duration_seconds == null && row.distance_meters == null) errors.push('missing:carry_extent');
   }
   return [...new Set(errors)];
 }
@@ -102,9 +110,13 @@ export function compareResultsV2(a,b) {
       if (a.reps === b.reps) return delta(b.assistance_weight,a.assistance_weight);
       if (a.assistance_weight === b.assistance_weight) return delta(a.reps,b.reps);
       return null;
-    case 'duration': return delta(a.duration_seconds,b.duration_seconds);
+    case 'duration':
+      if ((a.weight ?? 0) !== (b.weight ?? 0)) return null;
+      return delta(a.duration_seconds,b.duration_seconds);
     case 'carry':
       if (a.weight !== b.weight) return null;
+      if (a.reps != null && b.reps != null) return delta(a.reps,b.reps);
+      if (a.reps != null || b.reps != null) return null;
       // Distance-only and time-only tasks are distinct. Do not invent a ranking objective.
       if (a.duration_seconds == null && b.duration_seconds == null) return delta(a.distance_meters,b.distance_meters);
       if (a.distance_meters == null && b.distance_meters == null) return delta(a.duration_seconds,b.duration_seconds);

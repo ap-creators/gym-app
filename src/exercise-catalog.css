@@ -12,7 +12,7 @@
 
 .exercise-appbar h1 {
   margin: 2px 0 0;
-  font-size: 30px;
+  font-size: 20px;
   line-height: 1;
   letter-spacing: -1.2px;
 }
@@ -20,10 +20,10 @@
 .exercise-eyebrow {
   display: block;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .exercise-appbar .profile-btn svg {
@@ -110,7 +110,7 @@
   background: transparent;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 760;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -146,15 +146,15 @@
 .training-builder-heading span {
   display: block;
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 820;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .training-section-title h2 {
   margin: 4px 0 0;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.08;
   letter-spacing: -0.65px;
 }
@@ -192,8 +192,8 @@
 
 .training-tools span {
   display: none;
-  font-size: 10px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .exercise-groups {
@@ -213,8 +213,8 @@
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -231,7 +231,7 @@
   border-radius: 13px;
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -284,13 +284,13 @@
 .create-program-copy small {
   margin-top: 4px;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
 .create-program-arrow {
   color: rgba(255, 255, 255, 0.62);
-  font-size: 26px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -321,14 +321,14 @@
 
 .training-empty-programs strong {
   margin-top: 13px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .training-empty-programs span {
   max-width: 270px;
   margin-top: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -347,7 +347,7 @@
 
 .training-builder-heading h3 {
   margin: 4px 0 0;
-  font-size: 18px;
+  font-size: 16px;
   letter-spacing: -0.45px;
 }
 
@@ -359,7 +359,7 @@
   background: var(--surface);
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .exercise-list {
@@ -403,7 +403,7 @@
   color: var(--ink);
   font-size: 14px;
   line-height: 1.25;
-  font-weight: 790;
+  font-weight: 700;
   letter-spacing: -0.15px;
 }
 
@@ -420,8 +420,8 @@
   border-radius: 8px;
   background: var(--accent-soft);
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 720;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -434,7 +434,7 @@
 
 .exercise-chevron {
   color: #b6b6b0;
-  font-size: 25px;
+  font-size: 20px;
   font-weight: 300;
 }
 
@@ -470,12 +470,12 @@
   gap: 8px;
   text-align: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .exercise-state-card strong {
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .exercise-state-error {
@@ -508,7 +508,7 @@
 
 .exercise-nav-active {
   color: var(--ink) !important;
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .exercise-bottom-nav .nav-item.home {
@@ -562,7 +562,7 @@
   align-items: center;
   text-align: center;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .exercise-back {
@@ -596,15 +596,15 @@
 
 .exercise-detail-kicker {
   color: rgba(255, 255, 255, 0.6);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .exercise-detail-hero h1 {
   margin: 12px 0 0;
-  font-size: 27px;
+  font-size: 20px;
   line-height: 1.08;
   letter-spacing: -0.9px;
 }
@@ -621,8 +621,8 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.82);
-  font-size: 10px;
-  font-weight: 720;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .exercise-info-card,
@@ -645,16 +645,16 @@
 .exercise-section-label {
   display: block;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.45px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .exercise-info-row strong {
   display: block;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
 }
 

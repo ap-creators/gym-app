@@ -39,7 +39,7 @@ function hasRecordedMetrics(set) {
       case 'assisted_reps': return positive(result.reps) && result.assistance_weight != null;
       case 'duration':
       case 'cardio': return positive(result.duration_seconds);
-      case 'carry': return positive(result.weight) && (positive(result.duration_seconds) || positive(result.distance_meters));
+      case 'carry': return positive(result.weight) && (positive(result.reps) || positive(result.duration_seconds) || positive(result.distance_meters));
       default: return false;
     }
   }

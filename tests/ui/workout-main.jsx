@@ -10,6 +10,9 @@ import '../../src/design-system.css';
 import '../../src/design-system-audit.css';
 import '../../src/bottom-navigation.css';
 import '../../src/ui-layout-audit.css';
+import '../../src/program-ui-refresh.css';
+import '../../src/type-scale.css';
+import '../../src/control-sizes.css';
 
 function Fixture() {
   useSwipeBackNavigation();

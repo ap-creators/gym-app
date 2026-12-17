@@ -32,7 +32,19 @@ assert(validateResultV2({...assisted,weight:10}).includes('unexpected:weight'));
 const bw={...base,measurement_type:'bodyweight_reps',load_mode:'bodyweight',weight:null};
 assert.equal(compareResultsV2({...bw,reps:12},bw),1);
 assert.equal(compareResultsV2({...bw,reps:12,weight:5},bw),null);
-assert(validateResultV2({...base,laterality:'unilateral'}).includes('missing:side'));
+// One side is done, then the other, with the same reps: a set names no side (December 2026). An old one keeps it.
+assert(!validateResultV2({...base,laterality:'unilateral'}).length);
+assert(!validateResultV2({...base,laterality:'unilateral',side:'left'}).length);
+assert(validateResultV2({...base,laterality:'unilateral',side:'both'}).includes('invalid:side'));
+// A hold takes an extra weight, a carry is counted in steps.
+const hold={...base,measurement_type:'duration',load_mode:'bodyweight',weight:null,reps:null,duration_seconds:60};
+assert.deepEqual(validateResultV2({...hold,weight:10}),[]);
+assert.equal(compareResultsV2({...hold,weight:10},hold),null,'another weight is another task');
+assert.equal(compareResultsV2({...hold,duration_seconds:70},hold),1);
+const steps={...base,measurement_type:'carry',load_mode:'dumbbell_each',weight:24,reps:20};
+assert.deepEqual(validateResultV2(steps),[]);
+assert.equal(compareResultsV2({...steps,reps:24},steps),1);
+assert(validateResultV2({...steps,reps:null}).includes('missing:carry_extent'));
 assert.equal(compareResultsV2({...base,laterality:'unilateral',side:'left'},{...base,laterality:'unilateral',side:'right'}),null);
 const carry={...base,measurement_type:'carry',load_mode:'dumbbell_each',reps:null,distance_meters:20};
 assert.deepEqual(validateResultV2(carry),[]);

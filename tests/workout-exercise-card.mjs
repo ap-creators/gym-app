@@ -47,14 +47,15 @@ assert.doesNotMatch(css, /dashed/);
 assert.match(rule(css, '.exercise-card-actions button'), /border: 0;/);
 
 // One shared column head per exercise, legacy or V2. No repeated labels in set rows.
-assert.match(card, /displaySets\.length > 0 && \(hasV2Rows && headerContract \? <ResultSetV2Head contract=\{headerContract\} unit=\{unit\} \/> : <div className="exercise-set-head"/);
+assert.match(card, /displaySets\.length > 0 && \(hasV2Rows && headerContract \? <ResultSetV2Head exercise=\{exercise\} contract=\{headerContract\} unit=\{unit\} \/> : <div className="exercise-set-head"/);
 assert.match(screen, /const hasV2Rows = displaySets\.some\(/);
-assert.match(card, /<span>Повт\.<\/span><\/div>/);
-assert.match(resultSet, /export function ResultSetV2Head\(\{ contract, unit = 'kg' \}\)/);
-assert.match(resultSet, /style=\{\{ gridTemplateColumns: metricColumns\(contract\) \}\}/);
-assert.match(resultSet, /style=\{\{ gridTemplateColumns: metricColumns\(draft\) \}\}/);
+assert.match(card, /<span>\{amountCaption\(exercise\)\}<\/span><\/div>/);
+assert.match(resultSet, /export function ResultSetV2Head\(\{ exercise, contract = exercise\?\.metricContract, unit = 'kg' \}\)/);
+// Always two fields, so the head and the rows share one grid (December 2026).
+assert.match(resultSet, /const METRIC_COLUMNS = 'repeat\(2, minmax\(0, 1fr\)\)';/);
+assert.equal(resultSet.match(/gridTemplateColumns: METRIC_COLUMNS/g).length, 2);
 assert.doesNotMatch(resultSet, /<label key=\{field\}>\s*<span>/, 'The V2 set rows cannot repeat the header captions');
-assert.doesNotMatch(resultSet, /<span>Сторона<\/span><select/, 'The side selector cannot repeat its caption');
+assert.doesNotMatch(resultSet, /Сторона|<select/, 'one side is done, then the other: a set names no side');
 assert.match(resultSet, /aria-label=\{fieldLabel\(field,draft\.load_mode,unit\)\}/);
 assert.match(setRow, /aria-label=\{`Вес, \$\{weightUnitLabel\(unit\)\}`\} inputMode="decimal" enterKeyHint="next" placeholder=\{weightHint\}/);
 // An empty weight shows a dash, or last time's weight in grey when there is one (#100),
