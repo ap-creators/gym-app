@@ -27,11 +27,18 @@ export function previousResultV2Value(previous, field, loadMode) {
 }
 
 // Weight (kg) and reps of a weight × reps row. A results v2 weight counts only when it is the whole load.
+// Issue #222: the old cards of the base kept the weight of one dumbbell, the added weight and the help of a
+// machine apart. The new card of the same exercise asks for the same number in its one weight field
+// (setCaptions.js names it), so a set from the old card (`fromPredecessor`) gives that number as it was entered.
 const PER_IMPLEMENT = ['dumbbell_each', 'kettlebell_each'];
 export function previousLegacyValues(previous) {
   if (!previous) return { weight: '', reps: '' };
   const result = previous.resultV2;
   if (!result) return { weight: present(previous.weight) ? String(previous.weight) : '', reps: present(previous.reps) ? String(previous.reps) : '' };
+  if (previous.fromPredecessor) {
+    const load = result.measurement_type === 'assisted_reps' ? result.assistance_weight : result.weight;
+    return { weight: Number(load) > 0 ? String(load) : '', reps: present(result.reps) ? String(result.reps) : '' };
+  }
   return {
     weight: result.measurement_type === 'weight_reps' && !PER_IMPLEMENT.includes(result.load_mode) && present(result.weight) ? String(result.weight) : '',
     reps: present(result.reps) ? String(result.reps) : '',

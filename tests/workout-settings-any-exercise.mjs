@@ -47,7 +47,8 @@ globalThis.__settingsAnyExerciseTest = { client: { from: query }, resilience: aw
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__settingsAnyExerciseTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__settingsAnyExerciseTest.results;')
-  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__settingsAnyExerciseTest.resilience;');
+  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__settingsAnyExerciseTest.resilience;')
+  .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 assert.doesNotMatch(sessionsSource, /from '\.\//, 'the service is loaded with every import replaced');
 const { updateExerciseConfiguration } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 

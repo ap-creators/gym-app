@@ -484,7 +484,8 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   }, [previousKeys, session.id]);
   // Issue #149: the next workout opens an exercise on the machine and with the settings of its last one.
   const inheritedExecution = useMemo(() => new Map(workout.exercises.map((exercise) => {
-    const last = previousSets.get(String(exercise.exerciseId))?.find((set) => set.resultV2)?.resultV2;
+    // Issue #222: sets borrowed from the old card of the exercise name its machine and settings, not this card's.
+    const last = previousSets.get(String(exercise.exerciseId))?.find((set) => set.resultV2 && !set.fromPredecessor)?.resultV2;
     if (last) return [exercise.id, { configuration: parseConfigurationKey(last.configuration_key || 'standard'), equipmentInstanceId: last.equipment_instance_id || null }];
     // Issue #173: weight × reps sets carry no settings, so such an exercise takes the ones kept on its last card.
     const kept = previousSettings.get(String(exercise.exerciseId));

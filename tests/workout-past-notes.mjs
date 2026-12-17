@@ -52,7 +52,8 @@ globalThis.__pastNotesTest = { client: { from: query }, resilience: await import
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__pastNotesTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__pastNotesTest.results;')
-  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__pastNotesTest.resilience;');
+  .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__pastNotesTest.resilience;')
+  .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const { getPastExerciseNotes } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 
 const found = await getPastExerciseNotes(['leg-extension', 'snapshot:Моё упражнение', 'row', 'new-exercise', 'leg-extension'], 'current');

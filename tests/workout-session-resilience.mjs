@@ -148,7 +148,8 @@ async function loadSessionsModule(server) {
   const source=read('src/lib/workoutSessions.js')
     .replace("import { supabase } from './supabase.js';",'const supabase=globalThis.__resilienceTest.client;')
     .replace("import { validateResultV2 } from './exerciseResultsV2.js';",'const validateResultV2=globalThis.__resilienceTest.validateResultV2;')
-    .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/,'const {$1}=globalThis.__resilienceTest.resilience;');
+    .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/,'const {$1}=globalThis.__resilienceTest.resilience;')
+    .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
   const module=await import(`data:text/javascript;base64,${Buffer.from(`${source}\n// ${Math.random()}`).toString('base64')}`);
   delete globalThis.__resilienceTest;
   return module;
