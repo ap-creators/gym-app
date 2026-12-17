@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { amountCaption, fieldCaption, weightCaption } from '../src/lib/setCaptions.js';
+import { entryFieldsV2, formatResultV2 } from '../src/lib/exerciseResultsV2.js';
+const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+
+// The captions over the fields of a set, agreed with the owner (December 2026): always two fields,
+// the weight on the left, the amount on the right, one short word each.
+const pair = (exercise, unit) => [weightCaption(exercise, unit), amountCaption(exercise)];
+const contract = (measurement_type, load_mode, extra = {}) => ({ ...extra, metricContract: { measurement_type, load_mode } });
+
+// --- Exercises of the rebuilt base and the user's own: told by the equipment and the movement.
+assert.deepEqual(pair({ equipment: 'Штанга' }), ['кг', 'повт.']);
+assert.deepEqual(pair({ equipment: 'Гантели' }), ['кг', 'повт.'], 'one dumbbell or two is not known here');
+assert.deepEqual(pair({}), ['кг', 'повт.']);
+assert.deepEqual(pair({ equipment: 'Свой вес' }), ['доп. кг', 'повт.']);
+assert.deepEqual(pair({ equipment: 'Турник' }), ['доп. кг', 'повт.']);
+assert.deepEqual(pair({ equipment: 'Гравитрон' }), ['помощь, кг', 'повт.']);
+assert.deepEqual(pair({ equipment: 'Свой вес', movementType: 'Удержание', canonicalKey: 'rebuild_legs_109' }), ['доп. кг', 'сек']);
+assert.deepEqual(pair({ equipment: 'Свой вес', movementType: 'Выпад', canonicalKey: 'rebuild_legs_33' }), ['доп. кг', 'шаги']);
+
+// --- Exercises with a measurement contract.
+assert.deepEqual(pair(contract('weight_reps', 'barbell_total')), ['кг', 'повт.']);
+assert.deepEqual(pair(contract('weight_reps', 'stack')), ['кг', 'повт.']);
+assert.deepEqual(pair(contract('weight_reps', 'dumbbell_each')), ['кг/шт.', 'повт.']);
+assert.deepEqual(pair(contract('weight_reps', 'kettlebell_each')), ['кг/шт.', 'повт.']);
+assert.deepEqual(pair(contract('bodyweight_reps', 'bodyweight')), ['доп. кг', 'повт.']);
+assert.deepEqual(pair(contract('assisted_reps', 'assistance')), ['помощь, кг', 'повт.']);
+assert.deepEqual(pair(contract('duration', 'bodyweight')), ['доп. кг', 'сек']);
+assert.deepEqual(pair(contract('carry', 'dumbbell_each')), ['кг/шт.', 'шаги']);
+assert.deepEqual(pair(contract('weight_reps', 'dumbbell_each', { canonicalKey: 'walking_dumbbell_lunge' })), ['кг/шт.', 'шаги']);
+assert.deepEqual(pair(contract('weight_reps', 'dumbbell_each'), 'lb'), ['lbs/шт.', 'повт.']);
+assert.equal(weightCaption({ equipment: 'Гравитрон' }, 'lb'), 'помощь, lbs');
+
+// --- Two fields, the weight first, for every kind of strength set.
+for (const type of ['weight_reps', 'bodyweight_reps', 'assisted_reps', 'duration', 'carry']) {
+  const fields = entryFieldsV2(type);
+  assert.equal(fields.length, 2, type);
+  assert.match(fields[0], /weight$/, `${type}: the weight is on the left`);
+}
+assert.equal(fieldCaption('duration_seconds', {}), 'сек');
+assert.equal(fieldCaption('reps', contract('carry', 'dumbbell_each')), 'шаги');
+assert.equal(formatResultV2({ measurement_type: 'carry', load_mode: 'dumbbell_each', weight: 24, reps: 20 }), '24 кг / снаряд · шаги: 20');
+assert.equal(formatResultV2({ measurement_type: 'duration', load_mode: 'bodyweight', weight: 10, duration_seconds: 60 }), '10 кг · 60 с');
+
+// --- Short enough for half of a set row of a 320px phone, and never wrapped or cut.
+const captions = ['кг', 'lb'].flatMap((unit) => ['Штанга', 'Свой вес', 'Гравитрон'].map((equipment) => weightCaption({ equipment }, unit)));
+for (const caption of [...captions, 'lbs/шт.', 'повт.', 'шаги', 'сек']) assert.ok(caption.length <= 11, caption);
+const sizes = read('src/control-sizes.css');
+assert.match(sizes, /\.exercise-set-head span \{ white-space: nowrap; justify-self: center; \}/);
+for (const path of ['src/workout-exercise-card.css', 'src/workout-session-active-v3.css', 'src/control-sizes.css']) {
+  for (const [, selector, body] of read(path).matchAll(/([^{}]*set-head[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /ellipsis/, `${path}: ${selector.trim()}`);
+}
+
+// --- The plan names the amount as the running workout does.
+assert.match(read('src/components/WorkoutSessionScreenV5.jsx'), /plannedSetLabel\(set, exercise\)/);
+
+// --- The screen and the database.
+const sessions = read('src/lib/workoutSessions.js');
+assert.equal(sessions.match(/equipment: exercise\?\.equipment \?\? null,/g).length, 2, 'a planned and an open workout both know the equipment');
+assert.equal(sessions.match(/movementType: exercise\?\.movement_filter_type \?\? null,/g).length, 2);
+assert.match(read('supabase/migrations/20261217150000_two_field_sets.sql'), /'when ''duration'' then allowed:=array\[''duration_seconds'',''weight''\]/);
+assert.match(read('tests/ui/workout-mock-services.js'), /captions=1/);
+
+console.log('Set captions: two fields, short names, weight first.');

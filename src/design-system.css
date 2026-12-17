@@ -3,14 +3,14 @@
   --page-x:18px;
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
   --radius-sm:12px;--radius-md:16px;--radius-lg:24px;--radius-xl:28px;
-  --text-display:32px;--text-h1:28px;--text-h2:20px;--text-h3:16px;--text-body:14px;--text-caption:12px;--text-micro:10px;
+  --text-display:20px;--text-h1:20px;--text-h2:20px;--text-h3:16px;--text-body:14px;--text-caption:12px;--text-micro:12px;
   /* Canonical GYM APP scale for NEW and edited screens; legacy display/h1
      tokens above remain for existing screens until an explicit migration. */
-  --gym-type-xl:24px;--gym-type-l:var(--text-h2);--gym-type-m:var(--text-h3);
+  --gym-type-xl:20px;--gym-type-l:var(--text-h2);--gym-type-m:var(--text-h3);
   --gym-type-s:var(--text-body);--gym-type-xs:var(--text-caption);--gym-type-xxs:var(--text-micro);
-  --lh-display:36px;--lh-h1:32px;--lh-h2:24px;--lh-h3:21px;--lh-body:20px;--lh-caption:16px;--lh-micro:13px;
-  --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;--weight-extra:800;
-  --control-h:50px;--topbar-control:44px;--card-pad:18px;--card-gap:12px;--section-gap:24px;
+  --lh-display:26px;--lh-h1:26px;--lh-h2:26px;--lh-h3:21px;--lh-body:20px;--lh-caption:16px;--lh-micro:16px;
+  --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;--weight-extra:700;
+  --control-button:38px;--control-small:32px;--control-h:var(--control-small);--topbar-control:var(--control-small);--card-pad:18px;--card-gap:12px;--section-gap:24px;
   --detail-hero-image-height:230px;
   --sportpit-card-padding:16px;
   --sportpit-photo-radius:24px;
@@ -33,14 +33,14 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 .exercise-appbar h1,.statistics-appbar h1,.placeholder-appbar h1,.nutrition-intro h1,.recipe-catalog-head h1,.meal-plan-catalog-head h1,.sportpit-appbar h1,.sportpit-detail-title h1,.recipe-detail-title h1,.create-program-intro h1,.workout-session-hero h1,.workout-active-head h1,.workout-complete-hero h1{font-size:var(--text-h1)!important;line-height:var(--lh-h1)!important;font-weight:var(--weight-bold)!important;letter-spacing:-.65px!important}
 .statistics-section-head h2,.sportpit-catalog-head h2,.program-step2-section-head h2,.nutrition-card h2,.recipe-section h2,.sportpit-detail-card h2,.settings-card h2,.menu-card h2,.account-card h2{font-size:var(--text-h2)!important;line-height:var(--lh-h2)!important;font-weight:var(--weight-bold)!important;letter-spacing:-.25px!important}
 .recipe-card-copy>strong,.meal-plan-card-copy>strong,.sportpit-card-copy>strong,.my-program-copy>strong,.settings-link strong,.statistics-state-card strong{font-size:var(--text-h3)!important;line-height:var(--lh-h3)!important;font-weight:var(--weight-semibold)!important}
-.exercise-eyebrow,.placeholder-appbar>div>span,.statistics-appbar>div>span,.recipe-catalog-head span,.meal-plan-catalog-head span,.sportpit-appbar span,.sportpit-catalog-head span,.sportpit-detail-title>span,.create-program-intro>span,.create-program-section-head span,.program-step2-summary>div:first-child span,.program-step2-section-head>div>span,.summary-label,.settings-group-title{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold)!important;letter-spacing:.05em!important;text-transform:uppercase}
+.exercise-eyebrow,.placeholder-appbar>div>span,.statistics-appbar>div>span,.recipe-catalog-head span,.meal-plan-catalog-head span,.sportpit-appbar span,.sportpit-catalog-head span,.sportpit-detail-title>span,.create-program-intro>span,.create-program-section-head span,.program-step2-summary>div:first-child span,.program-step2-section-head>div>span,.summary-label,.settings-group-title{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold)!important;letter-spacing:0!important;text-transform:none}
 .recipe-card-copy small,.meal-plan-card-copy small,.sportpit-card-copy small,.settings-link small,.settings-empty,.payment-row small,.account-data-row span,.account-identity span,.statistics-section-head small,.statistics-muted,.recipe-detail-title span,.sportpit-detail-title p,.sportpit-detail-card p{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-medium)!important}
 
 /* Nested top bars */
-.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header{min-height:64px!important;grid-template-columns:44px minmax(0,1fr) 44px!important;gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px!important;background:color-mix(in srgb,var(--bg) 94%,transparent)!important;backdrop-filter:blur(16px)}
+.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small)!important;gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px!important;background:color-mix(in srgb,var(--bg) 94%,transparent)!important;backdrop-filter:blur(16px)}
 /* The long workout list scrolls under this bar: re-blurring it every frame is costly on phones. */
 .workout-session-header{background:var(--bg)!important;backdrop-filter:none}
-.account-topbar h1,.settings-topbar h1,.menu-screen-topbar h1,.recipe-detail-topbar>strong,.sportpit-detail-topbar>strong,.program-detail-header>strong,.create-program-header>strong,.workout-session-header>strong{font-size:18px!important;line-height:22px!important;font-weight:var(--weight-bold)!important;letter-spacing:-.2px!important;text-align:center}
+.account-topbar h1,.settings-topbar h1,.menu-screen-topbar h1,.recipe-detail-topbar>strong,.sportpit-detail-topbar>strong,.program-detail-header>strong,.create-program-header>strong,.workout-session-header>strong{font-size:16px!important;line-height:22px!important;font-weight:var(--weight-bold)!important;letter-spacing:-.2px!important;text-align:center}
 .account-icon-btn,.settings-icon,.menu-screen-back,.recipe-detail-back,.sportpit-detail-topbar button,.program-detail-header button,.create-program-back,.workout-session-header button{width:var(--topbar-control)!important;height:var(--topbar-control)!important;min-height:var(--topbar-control)!important;border-radius:14px!important;background:var(--surface)!important;box-shadow:0 5px 18px rgba(0,0,0,.04)!important}
 
 /* Root app bars */
@@ -93,11 +93,11 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 .nutrition-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--space-3)!important;padding:4px 0 8px!important}
 .nutrition-tab-icon{width:72px!important;height:72px!important;aspect-ratio:auto!important;border-radius:22px!important;box-shadow:var(--shadow-card)!important}
 .nutrition-tab-icon svg{width:34px!important;height:34px!important}
-.nutrition-tab-label{font-size:11px!important;line-height:14px!important;font-weight:var(--weight-semibold)!important}
+.nutrition-tab-label{font-size:12px!important;line-height:16px!important;font-weight:var(--weight-semibold)!important}
 
 /* Training visual tabs */
 .training-tabs{gap:var(--space-3)!important;border-bottom-color:var(--line)!important}
-.training-tabs button{font-size:11px!important;line-height:14px!important;font-weight:var(--weight-semibold)!important;gap:8px!important}
+.training-tabs button{font-size:12px!important;line-height:16px!important;font-weight:var(--weight-semibold)!important;gap:8px!important}
 .exercise-catalog-content .training-tabs{--training-icon-block-width:72px;--training-tab-width:96px;--icon-x:18px;--text-x:18px}
 .exercise-catalog-content .training-tabs button{min-height:112px!important}
 .exercise-catalog-content .training-tabs button::before{width:72px!important;height:72px!important;border-radius:22px!important;background-size:40px 40px!important;box-shadow:var(--shadow-card)!important}
@@ -105,7 +105,7 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 /* Segmented controls */
 .statistics-tabs,.statistics-range,.statistics-period-type,.auth-tabs,.nutrition-segment{padding:4px!important;gap:4px!important;border-radius:14px!important;background:var(--surface-2)!important}
 .statistics-tabs button,.statistics-range button,.statistics-period-type button,.auth-tab,.nutrition-segment button{min-height:42px!important;border-radius:11px!important;font-size:var(--text-caption)!important;font-weight:var(--weight-semibold)!important}
-.statistics-tabs button{font-size:11px!important}
+.statistics-tabs button{font-size:12px!important}
 
 /* Forms */
 .auth-field input,.account-form-field input,.account-form-field select,.settings-password input,.settings-select select,.support-form input,.support-form select,.nutrition-grid input,.nutrition-field input,.nutrition-field select,.cycle-workout-name-input{min-height:var(--control-h)!important;padding:0 14px!important;border-radius:var(--radius-md)!important;font-size:var(--text-body)!important;line-height:var(--lh-body)!important}
@@ -113,11 +113,11 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 .auth-field label,.account-form-field>span,.settings-password label,.settings-select,.support-form label>span,.nutrition-grid label,.nutrition-field{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-semibold)!important}
 
 /* Primary/secondary actions */
-.auth-primary,.account-logout-button,.account-confirm-primary,.account-save-button,.settings-primary,.settings-secondary,.menu-primary,.nutrition-calc-button,.nutrition-save,.nutrition-reset,.home-schedule-primary,.meal-plan-step-nav button{min-height:50px!important;border-radius:var(--radius-md)!important;padding:0 16px!important;font-size:var(--text-body)!important;line-height:var(--lh-body)!important;font-weight:var(--weight-semibold)!important}
+.auth-primary,.account-logout-button,.account-confirm-primary,.account-save-button,.settings-primary,.settings-secondary,.menu-primary,.nutrition-calc-button,.nutrition-save,.nutrition-reset,.home-schedule-primary,.meal-plan-step-nav button{min-height:var(--control-h)!important;border-radius:var(--radius-md)!important;padding:0 16px!important;font-size:var(--text-body)!important;line-height:var(--lh-body)!important;font-weight:var(--weight-semibold)!important}
 
 /* Home */
 .appbar{padding:calc(env(safe-area-inset-top) + 12px) var(--page-x) 10px!important}
-.icon-btn,.profile-btn{width:44px!important;height:44px!important;min-height:44px!important;border-radius:14px!important}
+.icon-btn,.profile-btn{width:var(--control-small)!important;height:var(--control-small)!important;min-height:var(--control-small)!important;border-radius:12px!important}
 .content{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}
 .banner-wrap{border-radius:var(--radius-xl)!important;box-shadow:var(--shadow-float)!important}
 .calendar-card{margin-top:var(--space-4)!important}
@@ -138,7 +138,7 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 .statistics-metric-grid{gap:var(--space-3)!important}
 .statistics-metric-grid article{padding:var(--space-4)!important;border-radius:20px!important}
 .statistics-metric-grid span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold)!important}
-.statistics-metric-grid strong{font-size:26px!important;line-height:30px!important;font-weight:var(--weight-bold)!important}
+.statistics-metric-grid strong{font-size:20px!important;line-height:30px!important;font-weight:var(--weight-bold)!important}
 .statistics-metric-grid small{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important}
 .statistics-section-head{margin-bottom:var(--space-4)!important}
 .statistics-exercise-copy strong,.statistics-recent-list strong{font-size:var(--text-body)!important;line-height:var(--lh-body)!important;font-weight:var(--weight-semibold)!important}
@@ -168,7 +168,7 @@ input,select,textarea{border-radius:var(--radius-md)!important}
 .workout-plan-card{border-radius:20px!important}
 .rest-countdown{border-radius:var(--radius-md)!important}
 .rest-countdown-copy span{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important}
-.rest-countdown-copy strong{font-size:24px!important;line-height:28px!important;font-weight:var(--weight-bold)!important}
+.rest-countdown-copy strong{font-size:20px!important;line-height:28px!important;font-weight:var(--weight-bold)!important}
 .rest-countdown-actions button,.exercise-rest-settings button,.weight-unit-toggle button{font-size:var(--text-caption)!important;font-weight:var(--weight-semibold)!important}
 
 /* Account / Settings / Menu */

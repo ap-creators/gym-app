@@ -28,23 +28,23 @@
   border-radius: 10px;
   background: var(--ink);
   color: #fff;
-  font-size: 13px;
-  font-weight: 900;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: 1.4px;
 }
 
 .auth-kicker {
   margin-top: 18px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.25px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .auth-card h1 {
   margin: 8px 0 0;
-  font-size: 30px;
+  font-size: 20px;
   line-height: 1.05;
   letter-spacing: -1.1px;
 }
@@ -72,8 +72,8 @@
   border-radius: 11px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -102,7 +102,7 @@
   padding-left: 2px;
   color: #4c4c48;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .auth-field input {
@@ -115,7 +115,7 @@
   color: var(--ink);
   padding: 0 14px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
@@ -147,8 +147,8 @@
 
 .auth-forgot {
   margin: -1px 0 0 2px;
-  font-size: 11px;
-  font-weight: 720;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .auth-forgot:hover,
@@ -160,7 +160,7 @@
   justify-self: center;
   margin-top: -2px;
   font-size: 12px;
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .auth-submit {
@@ -171,7 +171,7 @@
   background: var(--ink);
   color: #fff;
   font-size: 14px;
-  font-weight: 850;
+  font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
@@ -206,7 +206,7 @@
   flex-direction: column;
   gap: 14px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .auth-spinner {
@@ -259,8 +259,8 @@
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 15px;
-  font-weight: 850;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .account-popover-copy {
@@ -276,7 +276,7 @@
 }
 
 .account-popover-copy strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .account-popover-copy span {
@@ -293,8 +293,8 @@
   border-radius: 13px;
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 

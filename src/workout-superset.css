@@ -15,8 +15,8 @@
   font-size: var(--gym-type-xxs);
   line-height: var(--lh-micro);
   font-weight: var(--weight-bold);
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .superset-card-head span {
   font-size: var(--gym-type-xs);
@@ -30,8 +30,8 @@
   font-size: var(--gym-type-xxs);
   line-height: var(--lh-micro);
   font-weight: var(--weight-bold);
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 /* What to do next: the first set not done yet, round by round. */
@@ -42,4 +42,4 @@
 .workout-superset-card .exercise-card-actions { margin-top: var(--space-3); }
 
 /* The report after the workout: a superset member carries its mark above the name. */
-.completed-result-superset { display: block; font-size: var(--gym-type-xxs); line-height: var(--lh-micro); font-weight: var(--weight-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.completed-result-superset { display: block; font-size: var(--gym-type-xxs); line-height: var(--lh-micro); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--muted); }

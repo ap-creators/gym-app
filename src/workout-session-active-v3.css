@@ -37,8 +37,8 @@
 }
 .rest-countdown.finished { background:color-mix(in srgb, var(--ink) 90%, var(--surface)); }
 .rest-countdown-copy { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.rest-countdown-copy span { flex:1 1 auto; min-width:0; font-size:11px; color:color-mix(in srgb, var(--surface) 65%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.rest-countdown-copy strong { flex:0 0 auto; max-width:42%; font-size:24px; line-height:1; letter-spacing:-.6px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rest-countdown-copy span { flex:1 1 auto; min-width:0; font-size:12px; color:color-mix(in srgb, var(--surface) 65%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rest-countdown-copy strong { flex:0 0 auto; max-width:42%; font-size:20px; line-height:1; letter-spacing:-.6px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .rest-countdown-track { width:100%; min-width:0; height:4px; margin-top:6px; border-radius:999px; background:color-mix(in srgb, var(--surface) 14%, transparent); overflow:hidden; }
 .rest-countdown-track span { display:block; width:100%; height:100%; transform-origin:left; background:var(--surface); transition:transform .45s linear, background-color .3s ease; }
 /* Last 15 seconds (#63): only the bar turns red, a quiet hint that it is time to go back to the machine. */
@@ -53,7 +53,7 @@
 .rest-timer-idle-copy span { color:var(--muted); font-size:var(--text-caption); line-height:var(--lh-caption); font-weight:var(--weight-medium); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .rest-timer-idle-actions { flex:0 0 auto; display:flex; gap:6px; }
 .workout-session-footer .rest-countdown-actions button,
-.workout-session-footer .rest-timer-idle-actions button { width:auto; min-width:0; min-height:36px; padding:0 11px; border:0; border-radius:10px; font-size:11px; font-weight:800; white-space:nowrap; }
+.workout-session-footer .rest-timer-idle-actions button { width:auto; min-width:0; min-height:36px; padding:0 11px; border:0; border-radius:10px; font-size:12px; font-weight:700; white-space:nowrap; }
 /* One row even at 320px: a second one would make the footer cover the end of the list. */
 .workout-session-footer .rest-countdown-actions button { flex:0 0 auto; min-width:72px; padding:0 12px; background:color-mix(in srgb, var(--surface) 12%, transparent); color:var(--surface); }
 /* Stopping the rest is a red cross at the right end of the row (#105), apart from the two compact time buttons on the left.
@@ -77,9 +77,9 @@
   border-top: 1px solid var(--line);
   padding: 12px 0 2px;
 }
-.exercise-rest-settings > span { display:block; margin-bottom:8px; font-size:13px; font-weight:700; }
+.exercise-rest-settings > span { display:block; margin-bottom:8px; font-size:14px; font-weight:700; }
 .exercise-rest-settings > div { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-.exercise-rest-settings button { height:34px; border:0; border-radius:10px; background:var(--surface-2); font-size:11px; font-weight:800; }
+.exercise-rest-settings button { height:34px; border:0; border-radius:10px; background:var(--surface-2); font-size:12px; font-weight:700; }
 .exercise-rest-settings button.active { background:var(--ink); color:var(--surface); }
 
 .workout-exercise-card.v3 {
@@ -88,7 +88,7 @@
 
 @media (max-width: 360px) {
   .exercise-rest-settings > div { grid-template-columns:1fr 1fr; }
-  .rest-countdown-copy strong { max-width:36%; font-size:22px; }
+  .rest-countdown-copy strong { max-width:36%; font-size:20px; }
 }
 
 /* Compact set entry on the columns, sizes and type scale of the exercise card (workout-exercise-card.css). */

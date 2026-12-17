@@ -13,14 +13,14 @@
 }
 
 .cycle-recommendation-card strong {
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: .3px;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .cycle-recommendation-card span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -40,13 +40,13 @@
 }
 
 .cycle-workout-card .program-workout-copy strong {
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .cycle-workout-card .program-workout-copy span {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .cycle-add-workout {
@@ -64,7 +64,7 @@
   color: var(--ink);
   font: inherit;
   font-size: 16px;
-  font-weight: 850;
+  font-weight: 700;
   box-sizing: border-box;
 }
 

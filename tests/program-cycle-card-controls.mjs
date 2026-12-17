@@ -68,7 +68,7 @@ assert.match(statusIcon, /tone === 'completed'/);
 assert.doesNotMatch(programs, /className="my-program-inline-status"/);
 assert.doesNotMatch(programs, /className="my-program-arrow"/);
 assert.match(programs, /className="training-toolbar-row compact-training-toolbar my-programs-create-row"/);
-assert.match(css, /text-align: justify/);
+assert.doesNotMatch(css, /text-align: justify/, 'justified text leaves holes between the words on a phone');
 assert.match(css, /\.program-detail-phone \.program-participation-action svg/);
 assert.equal(formatProgramExerciseSummary({prescription:'3×10. Отдых 30 сек'}),'3 подхода по 10 раз · отдых 30 сек');
 assert.equal(formatProgramExerciseSummary({prescription:'3×10. Отдых 90 сек'}),'3 подхода по 10 раз · отдых 1:30 мин');

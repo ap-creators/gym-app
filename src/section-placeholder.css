@@ -12,15 +12,15 @@
 .placeholder-appbar > div > span {
   display: block;
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .placeholder-appbar h1 {
   margin: 2px 0 0;
-  font-size: 30px;
+  font-size: 20px;
   line-height: 1;
   letter-spacing: -1.2px;
 }
@@ -49,13 +49,13 @@
   display: grid;
   place-items: center;
   color: var(--muted-2);
-  font-size: 22px;
+  font-size: 20px;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.035);
 }
 
 .placeholder-card h2 {
   margin: 16px 0 0;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .placeholder-card p {
@@ -68,7 +68,7 @@
 
 .placeholder-bottom-nav .placeholder-active {
   color: var(--ink);
-  font-weight: 760;
+  font-weight: 700;
 }
 
 .placeholder-bottom-nav .nav-item.home {

@@ -35,7 +35,7 @@
 
 .program-detail-header > strong {
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .program-detail-content {
@@ -51,7 +51,7 @@
   flex-direction: column;
   gap: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .program-detail-state.error {
@@ -77,15 +77,15 @@
 .program-detail-hero > span,
 .program-detail-section-head > span {
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 820;
-  letter-spacing: 0.45px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .program-detail-hero h1 {
   margin: 7px 0 8px;
-  font-size: 29px;
+  font-size: 20px;
   line-height: 1.05;
   letter-spacing: -0.9px;
 }
@@ -93,7 +93,7 @@
 .program-detail-hero p {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -108,8 +108,8 @@
   padding: 7px 9px;
   border-radius: 999px;
   background: var(--accent-soft);
-  font-size: 9px;
-  font-weight: 760;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .program-detail-start-state {
@@ -136,10 +136,10 @@
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 8px;
-  font-weight: 820;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .program-detail-start-state > strong {
@@ -150,7 +150,7 @@
 .program-detail-start-state p {
   margin: 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -176,10 +176,10 @@
 .program-detail-stats span,
 .program-detail-meta-card span {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 760;
-  text-transform: uppercase;
-  letter-spacing: 0.35px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .program-detail-stats strong {
@@ -209,7 +209,7 @@
 .program-detail-meta-card strong {
   max-width: 58%;
   text-align: right;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
@@ -254,8 +254,8 @@
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 9px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -269,19 +269,19 @@
 .program-detail-workout-copy small,
 .program-detail-workout-copy span {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .program-detail-workout-copy strong {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 
 .program-detail-rest {
   grid-column: 2;
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 720;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .program-detail-weeks > section {
@@ -302,12 +302,12 @@
 }
 
 .program-detail-weeks header strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .program-detail-weeks header span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .program-detail-week-workout {
@@ -322,12 +322,12 @@
 }
 
 .program-detail-week-workout strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .program-detail-week-workout span {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -356,8 +356,8 @@
   justify-content: center;
   gap: 8px;
   font: inherit;
-  font-size: 11px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 

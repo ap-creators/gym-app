@@ -83,6 +83,18 @@ function buildSet(exerciseIndex, setIndex, empty) {
   };
 }
 
+// `captions=1`: one exercise for every pair of captions over the fields of a set, with `v2=1`.
+const CAPTION_EXERCISES = [
+  ['Жим штанги лёжа', 'Грудь', 'Штанга', 'Жим', null, null],
+  ['Жим гантелей сидя', 'Плечи', 'Гантели', null, null, ['weight_reps', 'dumbbell_each', 'bilateral']],
+  ['Подтягивания на перекладине', 'Спина', 'Турник', 'Тяга', null, null],
+  ['Подтягивания в гравитроне', 'Спина', 'Гравитрон', 'Тяга', null, null],
+  ['Планка на предплечьях', 'Пресс', 'Свой вес', null, 'forearm_plank', ['duration', 'bodyweight', 'bilateral']],
+  ['Статическое удержание «стульчик»', 'Ноги', 'Свой вес', 'Удержание', 'rebuild_legs_109', null],
+  ['Выпады в ходьбе', 'Ноги', 'Свой вес', 'Выпад', 'rebuild_legs_33', null],
+  ['Фермерская прогулка с гантелями', 'Руки', 'Гантели', null, 'dumbbell_farmer_carry', ['carry', 'dumbbell_each', 'bilateral']],
+  ['Болгарские сплит-приседания с гантелями', 'Ноги', 'Гантели', null, 'dumbbell_bulgarian_split_squat', ['weight_reps', 'dumbbell_each', 'unilateral']],
+];
 function buildExercise(_, index) {
   const abduction = isAbduction(index);
   if (onBase && index === 0) return {
@@ -92,6 +104,12 @@ function buildExercise(_, index) {
     plannedConfiguration: { grip_width_setting: 'широкий' },
     sets: Array.from({ length: 3 }, (__, setIndex) => ({ ...buildSet(0, setIndex + 1, true) })),
   };
+  if (params.get('captions') === '1' && CAPTION_EXERCISES[index]) {
+    const [name, muscleGroup, equipment, movementType, canonicalKey, contract] = CAPTION_EXERCISES[index];
+    return { id: `exercise-${index}`, exerciseId: `catalog-${index}`, linkedExerciseId: `catalog-${index}`, canonicalKey, name, muscleGroup, equipment, movementType, prescription: '', note: '',
+      metricContract: contract ? { exercise_id: `catalog-${index}`, measurement_type: contract[0], load_mode: contract[1], laterality: contract[2], measurement_note: null } : null,
+      sets: [1, 2].map((setIndex) => buildSet(index, setIndex, true)) };
+  }
   const v2 = resultsV2 && (index === 1 || abduction);
   return {
     id: `exercise-${index}`,
@@ -237,7 +255,11 @@ export async function getExerciseHistorySummary(exerciseKey) {
       resultV2: set.resultV2 ? { ...set.resultV2, weight: lighter(set.resultV2.weight, step) } : null,
     })),
   }));
-  return { best: top ? { set: top, date } : null, workouts: [{ id: 'previous', date, sets }, ...earlier] };
+  // Past notes stand in the table: last time's, one of three weeks ago and one of the oldest workout.
+  const notes = pastNotesOf(Number(String(exerciseKey).replace('catalog-', ''))).map((item) => item.note);
+  const workouts = [{ id: 'previous', date, sets }, ...earlier];
+  [0, 2, workouts.length - 1].forEach((place, index) => { if (notes[index] && workouts[place]) workouts[place] = { ...workouts[place], note: notes[index] }; });
+  return { best: top ? { set: top, date } : null, workouts };
 }
 // Last time: a warm-up and three working sets of every exercise, so the 4th working set and later get no hint.
 function previousSetsOf(index) {

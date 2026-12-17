@@ -34,11 +34,11 @@
 .program-share-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .program-share-sheet header span,
 .received-program-preview > span { display: block; color: var(--muted); font-size: 12px; }
-.program-share-sheet h2 { margin: 3px 0 0; font-size: 23px; line-height: 1.2; }
-.program-share-sheet header button { border: 0; background: var(--surface-2); border-radius: 12px; width: 38px; height: 38px; font-size: 23px; cursor: pointer; }
+.program-share-sheet h2 { margin: 3px 0 0; font-size: 20px; line-height: 1.2; }
+.program-share-sheet header button { border: 0; background: var(--surface-2); border-radius: 12px; width: 38px; height: 38px; font-size: 20px; cursor: pointer; }
 .program-share-sheet > p,
 .received-program-heading p,
-.received-program-preview p { color: var(--muted); line-height: 1.45; font-size: 13px; overflow-wrap: anywhere; }
+.received-program-preview p { color: var(--muted); line-height: 1.45; font-size: 14px; overflow-wrap: anywhere; }
 .program-share-primary,
 .received-program-panel form button {
   min-height: 44px;
@@ -59,7 +59,7 @@
 .program-share-list > strong { font-size: 14px; }
 .program-share-link-card { min-width: 0; padding: 12px; background: var(--surface-2); border-radius: 14px; }
 .program-share-link-card label { min-width: 0; display: grid; gap: 6px; }
-.program-share-link-card label span { color: var(--muted); font-size: 11px; }
+.program-share-link-card label span { color: var(--muted); font-size: 12px; }
 .program-share-link-card input,
 .received-program-panel input {
   min-width: 0;
@@ -91,10 +91,10 @@
 .program-share-status { color: var(--ink) !important; font-size: 12px; }
 
 .received-program-panel { display: grid; gap: 16px; min-width: 0; }
-.received-program-heading h2 { margin: 0; font-size: 22px; }
+.received-program-heading h2 { margin: 0; font-size: 20px; }
 .received-program-heading p { margin: 7px 0 0; }
 .received-program-panel form { display: grid; gap: 10px; }
-.received-program-panel form label { font-size: 13px; font-weight: 700; }
+.received-program-panel form label { font-size: 14px; font-weight: 700; }
 .received-program-preview {
   min-width: 0;
   padding: 18px;

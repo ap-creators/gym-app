@@ -17,8 +17,8 @@
   min-height: 112px !important;
   gap: 8px !important;
   transform: none !important;
-  font-size: 11px !important;
-  line-height: 14px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
   white-space: nowrap !important;
 }
 .exercise-catalog-content .training-tabs button::before {
@@ -498,7 +498,7 @@
   letter-spacing: inherit;
 }
 .program-detail-phone .program-description-card p {
-  text-align: justify;
+  text-align: left;
   text-align-last: left;
   hyphens: auto;
 }

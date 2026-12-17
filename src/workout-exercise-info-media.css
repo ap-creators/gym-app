@@ -34,7 +34,7 @@
 }
 
 .exercise-video-link strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .exercise-video-link small {
@@ -48,7 +48,7 @@
 .workout-interrupt-confirm > p {
   margin: 2px 2px 16px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -65,8 +65,8 @@
   background: var(--surface-2);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .workout-interrupt-confirm-actions > button.primary {

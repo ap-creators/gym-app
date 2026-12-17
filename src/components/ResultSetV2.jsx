@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import {parseMetricInput, resultFieldsV2, validateResultV2} from '../lib/exerciseResultsV2.js';
+import {entryFieldsV2, parseMetricInput, resultFieldsV2, validateResultV2} from '../lib/exerciseResultsV2.js';
+import {fieldCaption} from '../lib/setCaptions.js';
 import {markResultDraft} from '../lib/resultDraftGuard.js';
 import {previousResultV2Value} from '../lib/previousWorkoutHints.js';
 import {poundsInputToKg, toDisplayWeight, weightUnitLabel, withUnitIfOther} from '../lib/weightUnits.js';
@@ -15,19 +16,18 @@ const weightCaption = (field, loadMode) => field === 'assistance_weight' ? 'По
   : ['dumbbell_each', 'kettlebell_each'].includes(loadMode) ? 'Вес одного снаряда'
     : loadMode === 'barbell_total' ? 'Штанга с грифом'
       : loadMode === 'bodyweight' ? 'Дополнительный вес' : 'Указанный вес';
-const hasSide = result => ['unilateral', 'independent'].includes(result?.laterality);
-const metricColumns = result => 'repeat(' + resultFieldsV2(result?.measurement_type).length + ', minmax(0, 1fr))' + (hasSide(result) ? ' 52px' : '');
+const METRIC_COLUMNS = 'repeat(2, minmax(0, 1fr))';
+// The captions on the screen are short (setCaptions.js); screen readers get the whole name.
 const fieldLabel = (field, loadMode, unit) => WEIGHT_FIELDS.includes(field)
   ? `${weightCaption(field, loadMode)}, ${weightUnitLabel(unit)}` : labels[field];
 
 // One caption row per exercise, not a repeated caption above every set.
-export function ResultSetV2Head({ contract, unit = 'kg' }) {
-  const fields = resultFieldsV2(contract?.measurement_type);
+export function ResultSetV2Head({ exercise, contract = exercise?.metricContract, unit = 'kg' }) {
+  const fields = entryFieldsV2(contract?.measurement_type);
   return <div className="exercise-set-head result-set-v2-head" aria-hidden="true">
     <span />
-    <div className="result-set-v2-fields" style={{ gridTemplateColumns: metricColumns(contract) }}>
-      {fields.map(field => <span key={field}>{fieldLabel(field, contract?.load_mode, unit)}</span>)}
-      {hasSide(contract) && <span>Сторона</span>}
+    <div className="result-set-v2-fields" style={{ gridTemplateColumns: METRIC_COLUMNS }}>
+      {fields.map(field => <span key={field}>{fieldCaption(field, { ...exercise, metricContract: contract }, unit)}</span>)}
     </div>
     <span />
     <span />
@@ -89,7 +89,7 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
     if(!set.resultV2){result.configuration_key=configurationKeyValue;result.equipment_instance_id=equipmentInstanceId||null;}
     delete result.measurement_note;
     for(const field of resultFieldsV2(result.measurement_type))result[field]=parseMetricInput(result[field]);
-    if(validateResultV2(result).length){setError('Заполните необходимые значения. Для одностороннего выполнения выберите сторону.');return;}
+    if(validateResultV2(result).length){setError('Заполните необходимые значения.');return;}
     setDraft(result);
     setTypedPounds({});
     setSaving(true);
@@ -103,15 +103,14 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
     } finally {setSaving(false);}
   }
   useEffect(()=>{if(!set.resultV2)setDraft(current=>({...current,configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId||null}));},[configurationKeyValue,equipmentInstanceId,set.resultV2]);
-  const fields = resultFieldsV2(draft.measurement_type);
+  const fields = entryFieldsV2(draft.measurement_type);
   return <div ref={rowRef} className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}${flagged?' unconfirmed':''}`} data-set-id={set.id}>
     <span className="result-set-v2-number" {...handleProps}>{label}</span>
-    <div className="result-set-v2-fields" style={{ gridTemplateColumns: metricColumns(draft) }}>
+    <div className="result-set-v2-fields" style={{ gridTemplateColumns: METRIC_COLUMNS }}>
       {fields.map(field=><label key={field}>
         {/* Issue #100: an empty field shows last time's value of the same set in grey; with none, it stays empty. */}
         <input aria-label={fieldLabel(field,draft.load_mode,unit)} inputMode={field==='reps'?'numeric':'decimal'} placeholder={shownHint(field)} value={shownValue(field)} data-past-unit={previousUnit!==unit&&WEIGHT_FIELDS.includes(field)&&shownHint(field)!==''?previousUnit:undefined} onChange={e=>change(field,e.target.value)} disabled={saving}/>
       </label>)}
-      {hasSide(draft)&&<label className="result-set-v2-side"><select aria-label="Сторона выполнения" value={draft.side||''} disabled={saving||Boolean(set.resultV2)} onChange={e=>patch('side',e.target.value)}><option value="">—</option><option value="left">Л</option><option value="right">П</option></select></label>}
     </div>
     <button className="result-set-v2-complete" type="button" disabled={saving} onClick={()=>save(!draft.completed)} aria-label={draft.completed?'Снять отметку':'Записать подход'}>{saving?'…':<CheckIcon />}</button>
     <button className="result-set-v2-delete" type="button" disabled={saving} onClick={onDelete} aria-label="Удалить подход"><TrashIcon /></button>

@@ -78,8 +78,8 @@
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 9px;
-  font-weight: 820;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .catalog-detail-tabs button.active {
@@ -118,7 +118,7 @@
 
 .catalog-detail-hero.catalog-detail-hero-light h1 {
   margin: 7px 0 0;
-  font-size: 25px;
+  font-size: 20px;
 }
 
 .catalog-about-section {
@@ -148,16 +148,16 @@
 
 .catalog-info-row > span {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 800;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
   line-height: 1.3;
 }
 
 .catalog-info-row > strong {
   min-width: 0;
   text-align: right;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -174,7 +174,7 @@
   border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -190,7 +190,7 @@
 .catalog-no-data-row {
   padding: 16px 12px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .catalog-detail-footer {
@@ -215,7 +215,7 @@
   color: #fff;
   font: inherit;
   font-size: 12px;
-  font-weight: 840;
+  font-weight: 700;
 }
 
 .catalog-detail-footer button:disabled {
@@ -228,7 +228,7 @@
   border-radius: 12px;
   background: #f8eaea;
   color: #903535;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.4;
 }
 

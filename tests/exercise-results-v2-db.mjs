@@ -51,6 +51,34 @@ try {
     assert.equal((await db.query('update performed_sets set completed=false where id=$1 returning id',[setid])).rows.length,0);
     await db.exec('reset role');
   }
+  // Two fields a set (December 2026): the migration rewrites the live function and may run twice.
+  const twoFields=read('../supabase/migrations/20261217150000_two_field_sets.sql');
+  const recorded=(await db.query('select * from performed_sets order by id')).rows;
+  await db.exec(twoFields);await db.exec(twoFields);
+  assert.deepEqual((await db.query('select * from performed_sets order by id')).rows,recorded,'recorded sets are not touched');
+  const wider=[
+    ['duration','bodyweight','bilateral',{weight:10,duration_seconds:60},true],
+    ['duration','bodyweight','unilateral',{duration_seconds:40},true],
+    ['duration','bodyweight','bilateral',{weight:10},false],
+    ['carry','dumbbell_each','bilateral',{weight:24,reps:20},true],
+    ['carry','dumbbell_each','bilateral',{weight:24,distance_meters:30},true],
+    ['carry','dumbbell_each','bilateral',{weight:24},false],
+    ['weight_reps','dumbbell_each','unilateral',{weight:14,reps:10},true],
+    ['weight_reps','dumbbell_each','unilateral',{weight:14,reps:10,side:'left'},true],
+    ['weight_reps','dumbbell_each','unilateral',{weight:14,reps:10,side:'both'},false],
+    ['weight_reps','dumbbell_each','bilateral',{weight:14,reps:10,side:'left'},false],
+    ['weight_reps','dumbbell_each','bilateral',{weight:14},false],
+    ['weight_reps','dumbbell_each','bilateral',{weight:14,reps:10,duration_seconds:5},false],
+  ];
+  for(const [kind,load,laterality,metrics,accepted] of wider){
+    const eid=randomUUID(),sid=randomUUID();
+    await db.query(`insert into exercises(id,name,muscle_group,exercise_type,movement_type,measurement_type,load_mode,laterality)
+      values($1,$5,'Ноги','Силовое','Движение',$2,$3,$4)`,[eid,kind,load,laterality,`Two fields ${index}`]);
+    await db.query('insert into workout_session_exercises(id,workout_session_id,exercise_id,position) values($1,$2,$3,$4)',[sid,session,eid,index++]);
+    const result={metric_version:'v2',exercise_id:eid,measurement_type:kind,load_mode:load,weight_unit:'kg',configuration_key:'standard',laterality,set_type:'working',completed:true,...metrics};
+    const save=db.query('insert into performed_sets(id,workout_session_exercise_id,set_number,completed,result_v2) values($1,$2,1,true,$3)',[randomUUID(),sid,result]);
+    if(accepted)await save;else await assert.rejects(save,e=>e.code==='23514',JSON.stringify(metrics));
+  }
   assert.deepEqual((await db.query('select * from performed_sets where id=$1',[oldSet])).rows[0],{...before,result_v2:null,result_equipment_instance_id:null});
   await db.exec('set role anon');
   await assert.rejects(db.exec('select * from performed_sets'),e=>e.code==='42501');

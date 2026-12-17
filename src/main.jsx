@@ -30,6 +30,8 @@ import './program-footer-dark.css';
 import './join-program-dark.css';
 import './create-program-dark.css';
 import './portrait-lock.css';
+import './type-scale.css';
+import './control-sizes.css';
 
 // Before the first render, so a phone already on its side opens the app upright (#102).
 installPortraitLock();

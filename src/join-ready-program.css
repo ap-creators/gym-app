@@ -231,5 +231,5 @@
 }
 @media (max-width: 360px) {
   .ready-program-join-phone .ready-program-weekdays { gap: 3px; }
-  .ready-program-join-phone .ready-program-weekdays button { font-size: 11px; }
+  .ready-program-join-phone .ready-program-weekdays button { font-size: 12px; }
 }

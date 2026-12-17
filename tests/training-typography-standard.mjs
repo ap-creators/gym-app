@@ -11,23 +11,25 @@ const navStyles = read('src/november-card-navigation-refinements.css');
 const ui = read('src/components/ExercisesScreen.jsx');
 const catalog = read('src/components/CatalogProgramsPanel.jsx');
 
-const sizes = { xl: 24, l: 20, m: 16, s: 14, xs: 12, xxs: 10 };
+// Since December 2026 the whole app uses four sizes; 10px is left to the bottom navigation
+// (tests/app-type-and-control-sizes.mjs). The old tier names stay as aliases.
+const sizes = { xl: 20, l: 20, m: 16, s: 14, xs: 12, xxs: 12 };
 for (const [tier, size] of Object.entries(sizes)) {
   assert.match(tokens, new RegExp('--gym-type-' + tier + ':'), 'Missing canonical size token ' + tier);
   assert.match(agentRules, new RegExp('\\*\\*' + size + 'px\\*\\*'), 'AGENTS.md missing ' + size + 'px');
   assert.match(doc, new RegExp('\\*\\*' + size + 'px\\*\\*'), 'Design docs missing ' + size + 'px');
 }
-assert.match(tokens, /--gym-type-xl:24px/);
+assert.match(tokens, /--gym-type-xl:20px/);
 assert.match(tokens, /--gym-type-l:var\(--text-h2\)/);
 assert.match(tokens, /--gym-type-m:var\(--text-h3\)/);
 assert.match(tokens, /--gym-type-s:var\(--text-body\)/);
 assert.match(tokens, /--gym-type-xs:var\(--text-caption\)/);
 assert.match(tokens, /--gym-type-xxs:var\(--text-micro\)/);
-assert.match(tokens, /--text-micro:10px/);
+assert.match(tokens, /--text-micro:12px/);
 assert.match(agentRules, /Read this file before changing UI/);
 assert.match(agentRules, /Training → Recommendations & Catalog/);
-assert.match(agentRules, /Upper navigation labels[^\n]*\*\*10px \(XXS\)\*\*/);
-assert.match(doc, /Top navigation labels[^\n]*\*\*10px\*\*/);
+assert.match(agentRules, /Upper navigation labels[^\n]*\*\*12px\*\*/);
+assert.match(doc, /Top navigation labels[^\n]*\*\*12px\*\*/);
 
 const lastImport = "import './training-catalog-standards.css';";
 assert.ok(entry.includes(lastImport), 'Training standards must be imported');
@@ -81,4 +83,4 @@ assert.match(highlight, /color-mix\(in srgb, var\(--accent-soft\) 8%, transparen
 assert.match(highlight, /transparent 100%/);
 assert.doesNotMatch(highlight, /background:\s*var\(--accent-soft\)/);
 
-console.log('Canonical six-size GYM typography and Training/Catalog/Nav design contracts verified.');
+console.log('Canonical GYM typography and Training/Catalog/Nav design contracts verified.');

@@ -10,35 +10,49 @@ This file is the source-of-truth companion to `src/design-system.css`. New scree
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32px.
 - Default card gap: 12px; section gap: 24px; card padding: 18px.
 
-## Typography — canonical GYM APP scale (mandatory for new/edited UI)
-Single UI family: **Inter**, Arial fallback. All ordinary UI text must use the **six** sizes below.
-The CSS source of truth is `src/design-system.css`; `AGENTS.md` makes this a required contract for any developer or AI agent.
+## Typography — one scale for the whole app (December 2026)
+Single UI family: **Inter**, Arial fallback. The owner chose four sizes after a measurement of 24 screens found over twenty, from 6.5 to 32px.
 
-| Tier | Size | Token | Typical UI role |
-| --- | --- | --- | --- |
-| XL | **24px** | `--gym-type-xl` | Page and feature headings |
-| L | **20px** | `--gym-type-l` | Section headings |
-| M | **16px** | `--gym-type-m` | Subheadings, prominent labels |
-| S | **14px** | `--gym-type-s` | Main body, cards, field/filter headings |
-| XS | **12px** | `--gym-type-xs` | Controls, descriptions, filter options |
-| XXS | **10px** | `--gym-type-xxs` | **Training upper tabs, small tags inside cards** and other very compact metadata |
+| Size | Token | Use |
+| --- | --- | --- |
+| **20px** / 26 | `--text-h1` | The main thing on a screen: workout, recipe or program name, month, big numbers |
+| **16px** / 21 | `--text-h3` | Headings of screens, cards and sheets, exercise names |
+| **14px** / 20 | `--text-body` | Text, fields, main buttons |
+| **12px** / 16 | `--text-caption` | Captions, tags, other buttons |
 
-Use available line-height tokens (e.g. 20px body, 16px caption, 13px micro) and weights 400/500/600/700, 800 only where already required. **Do not add other font sizes, including 8/9/11/13/15px,** or use automatic uppercase on filter headings. Do not use a font size to compensate for a broken container width—fix the layout.
+- 10px is left only to the five labels of the bottom navigation: a larger one does not fit a fifth of a phone.
+- Labels are written as sentences, never in forced capitals; text is never justified; the heaviest weight is 700.
+- `--gym-type-*`, `--text-display`, `--text-h2` and `--text-micro` are kept as aliases for existing styles.
+- `src/type-scale.css` is loaded last but one. Sizes named in the older sections below are history where they differ.
 
-**Legacy caveat:** existing `--text-display:32px` and `--text-h1:28px` and some historical local CSS declarations remain for screens not yet migrated. Do not change them globally without an explicit cross-app migration. All newly built components and affected text in edited screens follow the six-step scale.
+## Controls — two heights (December 2026)
+- **38px**, corner 12: every button with a word outside an exercise card, the main ones included. Main buttons are 14/600, the others 12/600.
+- **32px**, corner 10: icons, the small buttons of cards and every field (sets, notes, forms, search).
+- An icon that stands alone (back, menu, profile, arrows, close) keeps a 44px area for the finger through `::after`; the picture stays 32.
+- Not buttons in this sense: the 72px section tiles, list rows, switches, the bottom navigation, multi-line text.
+- Tokens `--control-button` and `--control-small`; rules in `src/control-sizes.css`, loaded last. Check: `tests/app-type-and-control-sizes.mjs` (`test:ui-audit`) reads every stylesheet.
+
+## Exercise card and the fields of a set (December 2026)
+- Order: name, machine and settings, sets, the note in full width, then «+ Подход», «+ Разминка», «История». The card has no button for past notes.
+- A set always has two fields, the weight on the left and the amount on the right. Captions are one short word, 12/16 500, never wrapped or cut, also with «lbs» at 320px: «кг»; «кг/шт.» for dumbbells and kettlebells; «доп. кг» for own weight; «помощь, кг» for a counterweight; then «повт.», «сек» for holds, «шаги» for walking lunges and the farmer walk.
+- A set names no side: one side is done, then the other, with the same reps. A hold takes an extra weight. The database accepts both since `20261217150000_two_field_sets.sql`; recorded sets keep their side.
+- Exercises with a measurement contract are told by it, the others by equipment and movement type. Dumbbell exercises of the rebuilt base say «кг»: it is not known whether one or two are counted.
+- «История» shows the note of a workout under its results, two lines of it; a tap opens it whole. The table still never scrolls: it gives up its oldest rows.
+- The footer of a running workout has two equal buttons, «Пауза» and «Завершить».
+- Logic: `src/lib/setCaptions.js`, `entryFieldsV2`. Checks: `tests/set-captions.mjs`, `tests/workout-exercise-history.mjs`. On the active workout stand: `&v2=1&captions=1&exercises=9`, `&previous=1`.
 
 ### Training: Recommendations + Catalog — exact text sizes
 
 | Element | Font size |
 | --- | --- |
-| Top navigation labels “Рекомендации”, “Каталог” and peers | **10px** |
+| Top navigation labels “Рекомендации”, “Каталог” and peers | **12px** |
 | Search | 14px |
 | Toolbar “Создать” and sort options | 12px |
 | Recommendations “Пока пусто” | 16px |
 | Recommendations empty-state description | 12px |
 | Catalog program title | 14px |
-| Program card tags (place, duration, type etc.) | 10px |
-| Catalog empty-state explanation | 10px |
+| Program card tags (place, duration, type etc.) | 12px |
+| Catalog empty-state explanation | 12px |
 | Filter headings “Место”, “Направление”, “Уровень” | 14px, sentence case, never uppercase |
 | Filter option pills (Все, Силовой etc.) | 12px |
 | Filter reset button | 12px |
@@ -62,9 +76,8 @@ Rules are implemented in `src/training-catalog-standards.css`, imported after ot
 Five equal-sized buttons, from left to right: **Главная → Тренировки → Статистика → Питание → Спортпит**. No raised or outlined central icon. The active section uses an **inset radial gradient** fading from stronger center color to transparent outer edges, with room between the highlight and outer dock border. Preserve this effect; do not substitute a solid block. On the dark theme the glow is a dimmed `--ink` (see “Active section highlight on the dark theme”).
 
 ## Components
-- Radii: 12px small, 16px control, 24px card, 28px hero.
-- Primary controls: 50px high, 16px radius.
-- Nested topbar controls: 44x44px.
+- Radii: 10px icon and field, 12px button, 24px card, 28px hero.
+- Buttons 38px, icons and fields 32px: see «Controls».
 - Catalog images: 96x96px.
 - Visual section tabs: 72x72px icon tile.
 - Bottom navigation: 72px high, 24px icons, 10px labels.
@@ -544,6 +557,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Check: `tests/program-footer-dark.mjs` (`test:ui-audit`).
 
 ## Notes from earlier workouts in an active workout — November 2026 (#124)
+- Since December 2026 the button and the sheet «Прошлые заметки» are gone: the notes stand in «История», each under its workout. The grey note in the empty field stays.
 - A note written on an exercise used to be seen only in the workout it was written in. Now the empty note field shows the last one in grey instead of «…», the way an empty weight cell shows last time's weight (#100). It is only a hint: typing replaces it and it is never saved by itself.
 - «Last» is the newest completed workout in which the exercise has a note that is not empty, however long ago: a seat setting written months back still shows. Abandoned workouts and the open one do not count.
 - Beside the field sits a 36px button with a page of notes and a clock turning back (`NotesHistoryIcon`, `aria-label` «Прошлые заметки»). It is a filled tile (`--surface-2`, 10px radius) like the other card buttons, as high as the one-line field and level with it under the caption «Заметка». Its icon is `--ink` when the exercise has past notes and `--muted` when it has none.

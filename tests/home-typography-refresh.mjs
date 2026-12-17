@@ -10,7 +10,7 @@ const modal = read('src/home-schedule-edit.css');
 const nav = read('src/bottom-navigation.css');
 
 assert.match(design, /\.month\{font-size:20px!important;/);
-assert.match(styles, /\.weekdays\s*\{\s*font-size: 10px;/);
+assert.match(styles, /\.weekdays\s*\{\s*font-size: 12px;/);
 assert.match(summary, /\.summary-col \.summary-label\s*\{[^}]*text-transform: none !important;/);
 assert.match(summary, /\.summary-col\.workout > h3\s*\{[^}]*font-size: var\(--workout-title-size, var\(--text-h3\)\) !important;/);
 assert.match(summary, /\.summary-col\.food > h3,\s*\.summary-col \.home-empty-copy h3\s*\{[^}]*font-size: var\(--text-h3\) !important;/);
@@ -28,8 +28,8 @@ assert.match(app, /\{showBottomNavigation && !menuOpen && <BottomNavigation/, 'H
 
 assert.match(modal, /\.home-schedule-head h2 \{[^}]*font-size:20px;/);
 assert.match(modal, /\.home-schedule-workout strong \{[^}]*font-size:16px;/);
-assert.match(modal, /\.home-schedule-option span \{[^}]*font-size:10px;/);
-assert.match(modal, /\.home-schedule-error \{[^}]*font-size: 10px;/);
+assert.match(modal, /\.home-schedule-option span \{[^}]*font-size:12px;/);
+assert.match(modal, /\.home-schedule-error \{[^}]*font-size: 12px;/);
 assert.doesNotMatch(home, /Раскладка дня|Изменение расписания|История тренировок/, 'No eyebrow text above edit sheet title');
 assert.match(styles, /\.drawer-title\s*\{[^}]*font-size: 20px;/);
 assert.match(styles, /\.drawer-link\s*\{[^}]*font-size: 16px;/);

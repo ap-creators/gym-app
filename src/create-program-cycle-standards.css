@@ -15,7 +15,7 @@
 }
 .cycle-builder-phone .create-program-step2-intro h1,
 .program-exercise-picker-phone .program-exercise-picker-intro h1 {
-  font-size: 24px !important;
+  font-size: 20px !important;
   line-height: 28px !important;
   font-weight: var(--weight-bold,700) !important;
   letter-spacing: -.4px;

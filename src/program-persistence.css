@@ -15,8 +15,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 11px;
-  font-weight: 720;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.4;
 }
 
@@ -42,7 +42,7 @@
   flex-direction: column;
   gap: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .program-draft-notice {
   padding: 12px 14px;

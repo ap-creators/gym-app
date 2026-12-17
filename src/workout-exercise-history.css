@@ -67,7 +67,39 @@
   column-gap: 2px;
   align-items: center;
 }
-.history-log-row:last-child { border-bottom: 0; }
+.history-log-workout:last-child > :last-child { border-bottom: 0; }
+
+/* The note written in that workout, under its results. Two lines; a tap opens it whole. */
+.history-log-workout.noted .history-log-row { border-bottom: 0; }
+.history-log-note {
+  width: 100%;
+  padding: 0 10px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.history-log-note span {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.history-log-note i {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-style: normal;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.history-log-note.open i { display: block; }
 .history-log-row > span {
   min-width: 0;
   overflow: hidden;
@@ -80,7 +112,7 @@
   font-size: var(--text-micro);
   line-height: var(--lh-micro);
   font-weight: var(--weight-semibold);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .history-log-date {
@@ -131,7 +163,7 @@
 }
 .history-log[data-density='tight'] .history-log-row strong i,
 .history-log[data-density='packed'] .history-log-row strong i { display: none; }
-.history-log[data-density='packed'] .history-log-row strong { font-size: 11px; }
+.history-log[data-density='packed'] .history-log-row strong { font-size: 12px; }
 
 /* Older and newer workouts. The sheet is anchored to the bottom, so the buttons stay under the thumb. */
 .history-pager {

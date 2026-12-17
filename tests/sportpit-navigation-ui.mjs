@@ -49,5 +49,5 @@ assert.match(sportpit, /className="sportpit-info-toggle sportpit-topbar-info"/);
 assert.match(sportpit, /className="sportpit-detail-description"/);
 assert.doesNotMatch(sportpit, /<strong>СпортПит<\/strong>/);
 assert.doesNotMatch(sportpit, /<span>\{item.category\}<\/span><div className="sportpit-detail-name">/);
-assert.match(styles, /\.sportpit-detail-screen \.sportpit-detail-description,[\s\S]*?text-align:justify/);
+assert.match(styles, /\.sportpit-detail-screen \.sportpit-detail-description,[\s\S]*?text-align:left/);
 assert.match(docs, /Supplement detail page/);

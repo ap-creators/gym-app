@@ -14,11 +14,11 @@
 .superset-rest input{width:64px;text-align:center}
 .superset-member-head{display:flex;align-items:flex-start;gap:var(--space-2)}
 .superset-member-title{flex:1;min-width:0;display:grid;gap:2px}
-.superset-member-title span{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.superset-member-title span{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:0;text-transform:none;color:var(--muted)}
 .superset-member-title strong{font-size:var(--gym-type-m);line-height:var(--lh-h3);font-weight:var(--weight-bold);color:var(--ink)}
 .superset-member-tools{display:flex;gap:var(--space-1)}
 .superset-rounds{display:grid;gap:var(--space-2) 6px;align-items:center;margin-top:10px}
-.superset-rounds .head{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-semibold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.superset-rounds .head{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-semibold);letter-spacing:0;text-transform:none;color:var(--muted);text-align:center}
 .superset-rounds .head:first-child{text-align:left}
 .superset-rounds .label{font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--muted)}
 .superset-rounds input{width:100%;min-width:0;height:32px;padding:0;border:0;border-radius:10px!important;background:var(--surface-2);color:var(--ink);text-align:center;font-size:var(--gym-type-m)!important;font-weight:var(--weight-semibold)}
@@ -36,7 +36,7 @@
 /* The folded superset in the workout's list. */
 .program-superset-folded{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) 20px;align-items:center;gap:var(--space-3);padding:14px 16px;border:1.5px solid var(--ink);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);text-align:left}
 .program-superset-folded-copy{display:grid;gap:2px;min-width:0}
-.program-superset-folded-copy small{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.program-superset-folded-copy small{font-size:var(--gym-type-xxs);line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:0;text-transform:none;color:var(--muted)}
 .program-superset-folded-copy em{font-style:normal;font-size:var(--gym-type-xs);line-height:var(--lh-caption);color:var(--muted)}
 .program-superset-folded-copy strong{font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-bold)}
 .program-superset-folded svg{width:18px;height:18px;color:var(--muted)}
