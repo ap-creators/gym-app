@@ -2,7 +2,7 @@
 --
 -- The Edge Function error-reports-digest reads the rows nobody has read yet, makes one task for
 -- each distinct error (or a comment in the task that already exists) and marks the rows as
--- read. pg_cron calls it every day at 06:00 UTC (09:00 in Moscow) through pg_net, with the same
+-- read. pg_cron calls it every day at 08:00 UTC (11:00 in Moscow) through pg_net, with the same
 -- cron token from the Vault that the push dispatch uses (gym_push_cron_token): no new secret.
 -- The function itself needs GITHUB_ISSUES_TOKEN, which the Telegram bot already has.
 
@@ -33,4 +33,4 @@ $$;
 
 revoke all on function private.dispatch_error_digest() from public, anon, authenticated;
 
-select cron.schedule('gym-error-digest', '0 6 * * *', 'select private.dispatch_error_digest();');
+select cron.schedule('gym-error-digest', '0 8 * * *', 'select private.dispatch_error_digest();');

@@ -89,7 +89,7 @@ try {
     create function cron.schedule(job text, timing text, command text) returns bigint language sql as $$ insert into cron.job values (job, timing, command) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command; select 1::bigint $$;`);
   for (const name of ['20261218150000_client_error_reports.sql', '20261218170000_client_error_reports_sources.sql', '20261218190000_error_reports_digest.sql', '20261218190000_error_reports_digest.sql']) await db.exec(read(`../supabase/migrations/${name}`));
   const rows = async (sql) => (await db.query(sql)).rows;
-  assert.deepEqual(await rows('select * from cron.job'), [{ jobname: 'gym-error-digest', schedule: '0 6 * * *', command: 'select private.dispatch_error_digest();' }]);
+  assert.deepEqual(await rows('select * from cron.job'), [{ jobname: 'gym-error-digest', schedule: '0 8 * * *', command: 'select private.dispatch_error_digest();' }]);
   await assert.rejects(db.exec('select private.dispatch_error_digest()'), /Cron secret not configured/);
   await db.exec("insert into vault.decrypted_secrets values ('gym_push_cron_token', 'stand-token')");
   await db.exec('select private.dispatch_error_digest()');
