@@ -2,12 +2,15 @@
 // This check keeps it wired: the list of scenarios is whole and the deploy waits for it.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { scenarios, stands } from './smoke/scenarios.mjs';
+import { scenarios as screens, stands } from './smoke/scenarios.mjs';
+import { journeys } from './smoke/journeys.mjs';
+
+const scenarios = [...screens, ...journeys];
 
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 for (const [name, config] of Object.entries(stands)) assert.ok(existsSync(config), `the stand «${name}» has its Vite config`);
-assert.ok(scenarios.length >= 15, 'the walk covers the app, an active workout and the programs');
+assert.ok(screens.length >= 15, 'the walk covers the app, an active workout and the programs');
 assert.equal(new Set(scenarios.map((scenario) => scenario.name)).size, scenarios.length, 'every scenario has its own name');
 for (const scenario of scenarios) {
   assert.ok(stands[scenario.stand], `${scenario.name}: a known stand`);
@@ -17,6 +20,31 @@ for (const scenario of scenarios) {
 for (const stand of Object.keys(stands)) assert.ok(scenarios.some((scenario) => scenario.stand === stand), `the stand «${stand}» is walked`);
 // The paths a failure would hurt most are there by name.
 for (const word of ['пять вкладок', 'от старта до результата', 'боковое меню', 'конструктор программы']) assert.ok(scenarios.some((scenario) => scenario.name.includes(word)), word);
+
+// ---- The paths of a real person (docs/user-journeys.md): the list is the tester's knowledge of
+// everything a person can set out to do; a tick there means a journey walks the path here.
+const list = read('docs/user-journeys.md');
+const paths = [...list.matchAll(/^- \[( |x)\] \*\*([А-Я]\d+)\. /gm)].map((match) => ({ id: match[2], walked: match[1] === 'x' }));
+assert.ok(paths.length >= 120, 'the list of paths is whole');
+assert.equal(new Set(paths.map((item) => item.id)).size, paths.length, 'every path has its own number');
+assert.equal(Number(/Всего путей: (\d+)\./.exec(list)?.[1]), paths.length, 'the total in the heading of the list');
+assert.equal(Number(/Тестировщик проходит: (\d+)\./.exec(list)?.[1]), paths.filter((item) => item.walked).length, 'the count of walked paths in the heading');
+assert.ok(journeys.length >= 1);
+for (const journey of journeys) {
+  assert.equal(journey.stand, 'journeys', journey.name);
+  assert.ok(paths.some((item) => item.id === journey.path), `${journey.name}: its path is in the list`);
+}
+assert.deepEqual(paths.filter((item) => item.walked).map((item) => item.id).sort(), [...new Set(journeys.map((journey) => journey.path))].sort(), 'ticked in the list = walked by a journey');
+// A journey runs on the whole app over the tester's own server, not over a stub that answers nothing.
+const journeysStand = read(stands.journeys);
+assert.match(journeysStand, /plugins: \[react\(\), backendPlugin\(\)\]/);
+assert.match(journeysStand, /supabase\\\.js\$\/, replacement: file\('\.\/journeys-supabase\.js'\)/);
+const runner = read('tests/smoke/run.mjs');
+assert.match(runner, /const scenarios = \[\.\.\.screens, \.\.\.journeys\];/);
+// Somebody new for every walk, and a refusal of the server nobody expected is a failure.
+assert.match(runner, /person: newPerson\(\)/);
+assert.match(runner, /if \(refused\.length\) throw new Error\(`the server refused: /);
+assert.match(read('tests/smoke/backend.mjs'), /set role \$\{userId \? 'authenticated' : 'anon'\}/, 'every request goes under the access rules of who asks');
 
 // The whole app opens on the stand through its real entry point, so its error boundary is there too.
 assert.match(read('tests/ui/app-main.jsx'), /import '\.\.\/\.\.\/src\/main\.jsx';/);
@@ -40,7 +68,7 @@ assert.deepEqual(Object.keys({ ...manifest.dependencies, ...manifest.devDependen
 
 // A deploy waits for the tester: its step stands before the build, and a failure keeps the screenshots.
 const workflow = read('.github/workflows/pages.yml');
-const stepAt = workflow.indexOf('run: pnpm run test:smoke');
+const stepAt = workflow.indexOf('run: node tests/smoke/run.mjs --changed "$CHANGE_BASE"');
 assert.ok(stepAt > 0, 'the workflow runs the tester');
 assert.ok(stepAt < workflow.indexOf('run: pnpm run build'), 'before the build that is deployed');
 assert.match(workflow, /if: failure\(\)\s*\n\s*uses: actions\/upload-artifact@v\d+\s*\n\s*with:\s*\n\s*name: tester-screenshots\s*\n\s*path: \.smoke-artifacts/);
@@ -48,4 +76,4 @@ const ignored = read('.gitignore');
 assert.match(ignored, /^\.vite-smoke\/$/m);
 assert.match(ignored, /^\.smoke-artifacts\/$/m);
 
-console.log(`The tester is wired into the deploy: ${scenarios.length} scenarios on ${Object.keys(stands).length} stands.`);
+console.log(`The tester is wired into the deploy: ${screens.length} scenarios and ${journeys.length} of ${paths.length} user paths on ${Object.keys(stands).length} stands.`);
