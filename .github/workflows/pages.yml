@@ -80,6 +80,18 @@ jobs:
       - name: Program sharing integration
         run: pnpm run test:program-sharing
 
+      # The tester (#213): the main scenarios in a real browser. A broken screen stops the deploy.
+      - name: Tester walks the main scenarios
+        run: pnpm run test:smoke
+
+      - name: Keep the tester's screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tester-screenshots
+          path: .smoke-artifacts
+          if-no-files-found: ignore
+
       - name: Build
         env:
           VITE_APP_BUILD_ID: ${{ github.sha }}
