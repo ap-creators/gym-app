@@ -86,7 +86,8 @@ const PAGE_HELPERS = `(() => {
       const x = box.left + box.width / 2, y = box.top + box.height / 2;
       const hit = document.elementFromPoint(x, y);
       // A label hands its click to its field; anything else on top means a finger would miss.
-      const reachable = Boolean(hit) && (el.contains(hit) || hit.closest('label')?.contains(el) || (el.tagName === 'LABEL' && el.contains(hit)));
+      // So does a title or a picture that lets the tap through to the card under it.
+      const reachable = Boolean(hit) && (el.contains(hit) || hit.closest('label')?.contains(el) || (el.tagName === 'LABEL' && el.contains(hit)) || getComputedStyle(el).pointerEvents === 'none');
       return { found: true, x, y, reachable, what: describe(el), cover: describe(hit) };
     },
     focus(target, nth) {
@@ -105,12 +106,23 @@ const PAGE_HELPERS = `(() => {
       el.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
     },
+    // A date, a time, a slider: a person sets them through a picker of the phone, not by typing.
+    pick(target, nth, value) {
+      const el = find(target)[nth];
+      if (!el || el.tagName !== 'INPUT') return false;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return el.value === value;
+    },
     state() {
       const root = document.getElementById('root');
+      // A page that is being loaded again has no body yet: that is «blank for a moment», not a failure.
+      const text = norm(document.body?.innerText);
       return {
         errorScreen: Boolean(document.querySelector('.app-error-screen')),
-        blank: !root || root.childElementCount === 0 || norm(document.body.innerText) === '',
-        text: norm(document.body.innerText).slice(0, 600),
+        blank: !root || root.childElementCount === 0 || text === '',
+        text: text.slice(0, 600),
       };
     },
   };
@@ -202,6 +214,7 @@ export class Page {
   }
 
   async goto(url) {
+    await this.collect();
     this.origin = new URL(url).origin;
     const loaded = new Promise((resolve) => this.loads.push(resolve));
     await this.send('Page.navigate', { url });
@@ -226,6 +239,8 @@ export class Page {
     let state = await this.smoke('state()');
     // A page that is loading is blank for a moment; a white screen stays.
     for (let attempt = 0; state.blank && attempt < 30; attempt += 1) { await sleep(200); state = await this.smoke('state()'); }
+    // For the map of what a scenario touches: the classes that are on the screen now.
+    if (this.classes) for (const name of await this.evaluate(`[...new Set([...document.querySelectorAll('[class]')].flatMap((el) => [...el.classList]))]`)) this.classes.add(name);
     if (state.errorScreen) throw new StepError('the screen «Что-то пошло не так» is shown');
     if (state.blank) throw new StepError('the screen is blank');
     if (this.problems.length) throw new StepError(this.problems[0]);
@@ -240,7 +255,7 @@ export class Page {
     await this.check();
   }
   async seeText(text, { timeout } = {}) {
-    await this.until(async () => (await this.evaluate('document.body.innerText')).replace(/\s+/g, ' ').includes(text), `the text «${text}»`, timeout);
+    await this.until(async () => (await this.evaluate('document.body?.innerText ?? ""')).replace(/\s+/g, ' ').includes(text), `the text «${text}»`, timeout);
     await this.check();
   }
   count(target) { return this.smoke(`count(${JSON.stringify(target)})`); }
@@ -284,6 +299,59 @@ export class Page {
     await this.locate(target, nth);
     if (!(await this.smoke(`choose(${JSON.stringify(target)}, ${nth}, ${JSON.stringify(option)})`))) throw new StepError(`«${target}» has no option «${option}»`);
     await sleep(60);
+    await this.check();
+  }
+
+  /** From now on the page notes which files of the app run and which classes come on the screen (run.mjs --map). */
+  async record() {
+    this.classes = new Set();
+    this.ran = new Set();
+    await this.send('Profiler.enable');
+    await this.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
+  }
+  // A page that is left takes its notes with it: they are collected before every leaving.
+  async collect() {
+    if (!this.ran) return;
+    const { result } = await this.send('Profiler.takePreciseCoverage').catch(() => ({ result: [] }));
+    const files = this.ran;
+    for (const script of result) {
+      let pathname = '';
+      try { pathname = decodeURIComponent(new URL(script.url).pathname); } catch { continue; }
+      if (!/^\/src\/.*\.jsx?$/.test(pathname)) continue;
+      // The first entry is the file being loaded, and every file of the app loads. A file is
+      // touched when something inside it ran.
+      if (script.functions.slice(1).some((fn) => fn.ranges[0]?.count > 0)) files.add(pathname.slice(1));
+    }
+  }
+  async touched() {
+    await this.collect();
+    return { files: [...this.ran].sort(), classes: [...this.classes] };
+  }
+
+  /** The value of a date, time or slider field, set the way the phone's picker sets it. */
+  async pick(target, value, { nth = 0 } = {}) {
+    await this.locate(target, nth);
+    if (!(await this.smoke(`pick(${JSON.stringify(target)}, ${nth}, ${JSON.stringify(String(value))})`))) throw new StepError(`«${target}» did not take the value «${value}»`);
+    await sleep(60);
+    await this.check();
+  }
+
+  /** A photo or a video chosen from the phone: the file goes to the (usually hidden) file field. */
+  async attach(selector, file) {
+    await this.until(() => this.evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`), `the file field «${selector}»`);
+    const { result } = await this.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})` });
+    await this.send('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
+    await sleep(120);
+    await this.check();
+  }
+
+  /** The person closes the app and opens it again: the same address, the same storage. */
+  async reload() {
+    await this.collect();
+    const loaded = new Promise((resolve) => this.loads.push(resolve));
+    await this.send('Page.reload', {});
+    await Promise.race([loaded, sleep(60000)]);
+    await this.until(() => this.evaluate('document.getElementById("root")?.childElementCount > 0'), 'the app to render', 60000);
     await this.check();
   }
 

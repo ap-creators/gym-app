@@ -15,6 +15,7 @@ export const stands = {
   app: 'tests/ui/app.vite.config.mjs',
   workout: 'tests/ui/workout.vite.config.mjs',
   programs: 'tests/ui/vite.config.mjs',
+  journeys: 'tests/ui/journeys.vite.config.mjs',
 };
 
 const APP = '/tests/ui/app.html';

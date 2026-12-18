@@ -129,10 +129,25 @@ above 700. Loaded last: `src/type-scale.css`.
   overrides that change unrelated screens.
 - Keep UI checks current. Run CI tests + build, and verify GitHub Pages
   deployment before claiming the update is published.
-- The tester (`pnpm run test:smoke`, `tests/smoke`) walks the main scenarios
-  in a headless browser before every deploy and stops it on a white screen,
+- The tester (`tests/smoke`) walks scenarios in a headless browser before a
+  deploy — **only those the change concerns**, never all of them after every
+  change (the owner's rule). `node tests/smoke/run.mjs --changed <base>` picks
+  them by the map `tests/smoke/relevance.json`: the files of the app a
+  scenario ran, the classes on its screens, the tables and server functions it
+  reached. After writing or rewriting a scenario run
+  `node tests/smoke/run.mjs --map` and commit the map
+  (`tests/smoke-relevance.mjs` fails otherwise). The tester stops a deploy on a white screen,
   «Что-то пошло не так», a missing, disabled or covered button, or a console
   error. A new screen or flow gets a scenario in `tests/smoke/scenarios.mjs`;
-  a scenario that fails is fixed in the app, not removed. Adjust tests when
+  a scenario that fails is fixed in the app, not removed.
+- The tester also walks **the paths of a real person**
+  (`tests/smoke/journeys.mjs`): a new account, the whole task with taps and
+  typing only, the result checked on the other screens, after a reload and in
+  the database. They run on the tester's own copy of the server
+  (`tests/smoke/database.mjs`, `backend.mjs`), never on the real one.
+  [`docs/user-journeys.md`](docs/user-journeys.md) lists every path a person
+  can take; a feature that adds or changes a path updates the list, and a
+  walked path is ticked there. Do not replace a journey with a check of one
+  function, and do not point a journey at the stub of Supabase. Adjust tests when
   design contracts intentionally change; never delete useful coverage
   merely to make CI green.
