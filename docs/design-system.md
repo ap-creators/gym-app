@@ -682,6 +682,17 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A hidden name is a search word of its exercise, so it decides what a query lists. The eight hyperextensions carried «разгибания спины» and came up for «разгибания»; the owner wanted the extensions only, and `20261207120000_drop_back_extension_search_alias.sql` removes that name. They are found by «гиперэкстензия». When adding a hidden name, check which common queries its words will now answer.
 - Logic: `exerciseMatchesSearch`, `exerciseSearchStem` and `filterExerciseList` in `src/lib/exerciseLibrary.js`. Check: `tests/exercise-search-relevance.mjs` (`test:catalog-db`), which runs the search over the five sheets of the base.
 
+## Exercise filters are linked — December 2026 (#254)
+- «Грудные» + «Штанга» + «Присед» could be chosen and gave «Упражнения не найдены»: every list offered every value, whatever the other two said.
+- A person goes from the first filter to the third, so the lists depend on each other in that order: «Группа мышц» → «Оборудование» → «Тип движения». «Оборудование» offers only what the chosen group has; «Тип движения» only what the chosen group has on the chosen equipment. With «Грудные» and «Штанга» the third list is «Все» and «Жим».
+- «Группа мышц» offers the groups that have exercises in the open list («База» or «Мои упражнения»). It is not narrowed by the two filters below it, so the first choice can always be changed.
+- A change above keeps a choice below that still fits and puts the rest back to «Все»: «Грудные» → «ППБ» keeps «Штанга» and drops «Жим». The dropped value does not come back when the filter above is changed again.
+- The three filters alone therefore never end in an empty list. The search field is not part of the link: a query can still find nothing, and «Сбросить фильтры» clears it as before.
+- A value is never shown disabled; what does not fit is absent. The lists stay native drop-downs, nothing about their look changes.
+- The same link works in the exercise picker of a program and a workout, which has the first two filters. Its «Оборудование» now also lists the specialised machines of the sheets («Кроссовер», «Блочный тренажёр»), as Training → Exercises does.
+- `exerciseMovementFilterOptions` offers each movement type once: «Тяга», «Сведение» and «Отведение» stood twice in the list.
+- Logic: `linkedExerciseFilters` in `src/lib/exerciseLibrary.js`. Check: `tests/linked-exercise-filters.mjs` (`test:ui-audit`), which walks every path through the three lists over the five sheets of the base.
+
 ## Technique animations of the chest exercises — December 2026 (#170)
 - The chest exercises have the same generated animations as the legs (#116): one for every combination of the variation options, in the light and the dark theme. Same place on the exercise screen, same look, size and rules; nothing new in the interface.
 - Files: `public/assets/exercise-animations/chest-<render row>-<option indexes>-<theme>.webp` (372 files: 186 variations of 59 exercises). The legs files keep their bare row numbers; every other sheet carries its prefix.

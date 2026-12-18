@@ -31,13 +31,12 @@ assert.match(browser, /\{filtersOpen && <section id="training-exercise-filter-pa
 assert.match(browser, /<span>Группа мышц<\/span>/);
 assert.match(browser, /<span>Оборудование<\/span>/);
 assert.match(browser, /<span>Тип движения<\/span>/);
-assert.match(browser, /exerciseMovementFilterOptions\(sourceExercises\)/);
-assert.match(browser, /<select value=\{movementType\} onChange=\{event => setMovementType\(event.target.value\)\}>/);
+assert.match(browser, /linkedExerciseFilters\(sourceExercises, choice,/, 'The three lists are linked (#254)');
 assert.match(browser, /onClick=\{resetFilterChoices\}>Сбросить фильтры<\/button>/);
 assert.match(browser, /query, muscleGroup, equipment, movementType,/);
-assert.match(browser, /<select value=\{muscleGroup\} onChange=\{event => setMuscleGroup\(event.target.value\)\}>/);
-assert.match(browser, /<select value=\{equipment\} onChange=\{event => setEquipment\(event.target.value\)\}>/);
-assert.match(browser, /<select value=\{movementType\} onChange=\{event => setMovementType\(event.target.value\)\}>/);
+assert.match(browser, /<select value=\{muscleGroup\} onChange=\{event => chooseFilter\(\{ muscleGroup: event.target.value \}\)\}>/);
+assert.match(browser, /<select value=\{equipment\} onChange=\{event => chooseFilter\(\{ equipment: event.target.value \}\)\}>/);
+assert.match(browser, /<select value=\{movementType\} onChange=\{event => chooseFilter\(\{ movementType: event.target.value \}\)\}>/);
 assert.equal((browser.match(/<label className="training-exercise-filter-field">/g) || []).length, 3,
   'Exactly three native dropdown filters');
 assert.doesNotMatch(browser, /catalog-filter-pills|aria-pressed=\{(?:muscleGroup|equipment|movementType) === value\}/,

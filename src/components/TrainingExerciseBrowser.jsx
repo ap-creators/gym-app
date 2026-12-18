@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  EXERCISE_EQUIPMENT,
   exerciseMuscleGroupFilterOptions,
-  exerciseMovementFilterOptions,
   filterExerciseList,
+  linkedExerciseFilters,
   listExerciseLibrary,
   listMyExercises,
 } from '../lib/exerciseLibrary.js';
@@ -74,6 +73,8 @@ function ExerciseDetails({ exercise, onBack, onEdit, onDelete }) {
   </ExercisePage>;
 }
 
+const NO_FILTERS = { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все' };
+
 /** The one Training → Exercises screen: shared catalog and saved own exercises. */
 export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   const [base, setBase] = useState([]);
@@ -83,9 +84,7 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [source, setSource] = useState('base');
   const [query, setQuery] = useState('');
-  const [muscleGroup, setMuscleGroup] = useState('Все');
-  const [equipment, setEquipment] = useState('Все');
-  const [movementType, setMovementType] = useState('Все');
+  const [filterChoice, setFilterChoice] = useState(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState('list');
   const [selected, setSelected] = useState(null);
@@ -107,26 +106,21 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
     return () => { active = false; };
   }, [refreshKey, reloadKey]);
 
-  const muscleGroups = useMemo(() => {
-    const options = exerciseMuscleGroupFilterOptions(mine);
-    return options.includes(muscleGroup) ? options : [...options, muscleGroup];
-  }, [mine, muscleGroup]);
   const sourceExercises = source === 'base' ? base : mine;
-  // Expose equipment from the imported sheets, including specialised machines
-  // which are not among the initial ten short filter options.
-  const equipmentOptions = useMemo(() => {
-    const extra = [...new Set(sourceExercises.map(item => String(item.equipment || '').trim()))]
-      .filter(value => value && !EXERCISE_EQUIPMENT.includes(value))
-      .sort((a, b) => a.localeCompare(b, 'ru'));
-    return [...EXERCISE_EQUIPMENT, ...extra];
-  }, [sourceExercises]);
-  const movementTypes = useMemo(() => exerciseMovementFilterOptions(sourceExercises), [sourceExercises]);
+  // Linked filters (#254): each list offers only what the filters above it leave, specialised
+  // machines of the imported sheets included, and a choice left without exercises reads «Все».
+  const linkedFilters = choice => linkedExerciseFilters(sourceExercises, choice,
+    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(mine) });
+  const { muscleGroups, equipmentOptions, movementTypes, selected: { muscleGroup, equipment, movementType } }
+    = useMemo(() => linkedFilters(filterChoice), [sourceExercises, mine, filterChoice]);
   const hasFilters = muscleGroup !== 'Все' || equipment !== 'Все' || movementType !== 'Все';
   const visible = useMemo(() => filterExerciseList(source === 'base' ? base : mine, {
     query, muscleGroup, equipment, movementType,
   }), [source, base, mine, query, muscleGroup, equipment, movementType]);
 
-  function resetFilterChoices() { setMuscleGroup('Все'); setEquipment('Все'); setMovementType('Все'); }
+  // A change above drops the choices below that it leaves without exercises, so they cannot come back later.
+  function chooseFilter(change) { setFilterChoice(linkedFilters({ muscleGroup, equipment, movementType, ...change }).selected); }
+  function resetFilterChoices() { setFilterChoice(NO_FILTERS); }
   function clearFilters() { setQuery(''); resetFilterChoices(); }
   function changeSource(next) { setSource(next); clearFilters(); setFiltersOpen(false); }
   function openInfo(exercise) { setSelected(exercise); setPage('detail'); }
@@ -175,19 +169,19 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
           aria-label="Фильтры упражнений">
           <label className="training-exercise-filter-field">
             <span>Группа мышц</span>
-            <select value={muscleGroup} onChange={event => setMuscleGroup(event.target.value)}>
+            <select value={muscleGroup} onChange={event => chooseFilter({ muscleGroup: event.target.value })}>
               {muscleGroups.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
           <label className="training-exercise-filter-field">
             <span>Оборудование</span>
-            <select value={equipment} onChange={event => setEquipment(event.target.value)}>
+            <select value={equipment} onChange={event => chooseFilter({ equipment: event.target.value })}>
               {equipmentOptions.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
           <label className="training-exercise-filter-field">
             <span>Тип движения</span>
-            <select value={movementType} onChange={event => setMovementType(event.target.value)}>
+            <select value={movementType} onChange={event => chooseFilter({ movementType: event.target.value })}>
               {movementTypes.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>

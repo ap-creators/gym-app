@@ -76,7 +76,8 @@ export function exerciseMovementType(exercise) {
 
 export function exerciseMovementFilterOptions(exercises = []) {
   const types = new Set((exercises || []).map(exerciseMovementType));
-  const ordered = EXERCISE_MOVEMENT_TYPES.slice(1).filter(type => types.has(type));
+  // The list names «Тяга», «Сведение» and «Отведение» twice: offer each type once.
+  const ordered = [...new Set(EXERCISE_MOVEMENT_TYPES.slice(1))].filter(type => types.has(type));
   const extras = [...types].filter(type => !EXERCISE_MOVEMENT_TYPES.includes(type))
     .sort((a, b) => a.localeCompare(b, 'ru'));
   return ['Все', ...ordered, ...extras];
@@ -700,4 +701,33 @@ export function filterExerciseList(exercises, { query = '', muscleGroup = 'Вс�
     if (movementType !== 'Все' && exerciseMovementType(exercise) !== movementType) return false;
     return exerciseMatchesSearch(exercise, query);
   });
+}
+
+// Linked filters of the exercise lists (#254). A person goes from the first filter to the third, so
+// each list offers only the values that still have exercises under the filters above it: with «Грудные»
+// and «Штанга» the movement list has no «Присед». A choice that a change above leaves without exercises
+// falls back to «Все», so the three filters alone never end in an empty list.
+export function linkedExerciseFilters(exercises, { muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {},
+  { muscleGroupOptions = EXERCISE_MUSCLE_GROUPS } = {}) {
+  const list = exercises || [];
+  const keep = (options, value) => (options.includes(value) ? value : 'Все');
+
+  const muscleGroups = muscleGroupOptions.filter(value => value === 'Все'
+    || filterExerciseList(list, { muscleGroup: value }).length > 0);
+  const selectedMuscleGroup = keep(muscleGroups, muscleGroup);
+  const inMuscleGroup = filterExerciseList(list, { muscleGroup: selectedMuscleGroup });
+
+  const present = new Set(inMuscleGroup.map(normalizeExerciseEquipment));
+  const equipmentOptions = [
+    ...EXERCISE_EQUIPMENT.filter(value => value === 'Все' || present.has(value)),
+    ...[...present].filter(value => !EXERCISE_EQUIPMENT.includes(value)).sort((a, b) => a.localeCompare(b, 'ru')),
+  ];
+  const selectedEquipment = keep(equipmentOptions, equipment);
+  const withEquipment = filterExerciseList(inMuscleGroup, { equipment: selectedEquipment });
+
+  const movementTypes = exerciseMovementFilterOptions(withEquipment);
+  return {
+    muscleGroups, equipmentOptions, movementTypes,
+    selected: { muscleGroup: selectedMuscleGroup, equipment: selectedEquipment, movementType: keep(movementTypes, movementType) },
+  };
 }
