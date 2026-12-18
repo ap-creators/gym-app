@@ -68,7 +68,9 @@ export function SupersetPicker({ members = [], onBack, onSave }) {
   </div>;
 }
 
-function RestField({ seconds, onChange }) {
+// The rest after a round: the presets or a time typed by hand. Also asked when a superset is added
+// in a running workout (issue #248).
+export function SupersetRestField({ seconds, onChange }) {
   const preset = SUPERSET_REST_PRESETS.includes(seconds);
   const [own, setOwn] = useState(!preset);
   const [text, setText] = useState(formatSupersetClock(seconds));
@@ -112,7 +114,7 @@ export function ProgramSupersetEditor({ workout, group, keyOf, onChange, onClose
           <strong aria-live="polite">{rounds}</strong>
           <button className="superset-tile" type="button" aria-label="Больше кругов" disabled={rounds >= MAX_SUPERSET_ROUNDS} onClick={() => change((exercises) => setSupersetRounds(exercises, group, rounds + 1))}>+</button>
         </div></div>
-        <div className="superset-setting"><span>Отдых после круга</span><RestField key={group} seconds={rest} onChange={(seconds) => change((exercises) => setSupersetRest(exercises, group, seconds))} /></div>
+        <div className="superset-setting"><span>Отдых после круга</span><SupersetRestField key={group} seconds={rest} onChange={(seconds) => change((exercises) => setSupersetRest(exercises, group, seconds))} /></div>
       </section>
       {members.map((member, index) => {
         const key = keyOf(member);

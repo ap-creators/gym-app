@@ -5,7 +5,7 @@
 /* Buttons. */
 :is(#root#root#root, body) :is(
   .workout-session-footer > button, .create-program-next, .create-program-footer > button, .nutrition-calc-button, .nutrition-save, .nutrition-reset,
-  .workout-add-exercise, .statistics-primary-action, .settings-primary, .settings-secondary, .menu-primary, .auth-primary, .auth-submit,
+  .workout-add-exercise, .workout-add-superset-next, .workout-add-scope .reorder-scope-card > button, .statistics-primary-action, .settings-primary, .settings-secondary, .menu-primary, .auth-primary, .auth-submit,
   .account-save-button, .account-confirm-primary, .account-delete-confirm, .account-logout-button, .account-keep-button, .account-final-delete, .account-delete-button,
   .home-schedule-primary, .home-error-retry, .workout-order-submit, .program-detail-start-button, .program-share-primary, .program-save-later, .received-program-open,
   .completed-share-button, .completed-results-save-button, .completed-results-edit-button, .completed-reference-done, .sportpit-info-done,

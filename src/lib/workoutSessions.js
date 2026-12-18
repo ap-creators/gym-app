@@ -320,6 +320,17 @@ export async function addSessionExercise(sessionId, exerciseId, scope = 'session
   return data;
 }
 
+// Issue #248: adds a superset to the end of any active workout. Its exercises stand in the given
+// order, each with `rounds` empty sets; `restSeconds` is the rest after a round. Scope 'program' also
+// adds it to the program, as for one exercise. Returns the ids of the new session exercises.
+export async function addSessionSuperset(sessionId, exerciseIds, { rounds, restSeconds, scope = 'session' } = {}) {
+  const { data, error } = await settled(supabase.rpc('add_session_superset', {
+    p_session_id: sessionId, p_exercise_ids: exerciseIds, p_rounds: rounds, p_rest_seconds: restSeconds, p_scope: scope,
+  }));
+  if (error || !Array.isArray(data) || !data.length) throw new Error(describeRequestError(error, 'Не удалось добавить суперсет.'));
+  return data;
+}
+
 const performedSetWriteQueues = new Map();
 
 const SET_SAVE_NETWORK_MESSAGE = 'Не удалось сохранить подход. Проверьте интернет и повторите.';
