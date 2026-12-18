@@ -13,6 +13,8 @@ import { WorkoutSessionScreen } from './components/WorkoutSessionScreen.jsx';
 import { BottomNavigation } from './components/BottomNavigation.jsx';
 import { PullToRefresh } from './components/PullToRefresh.jsx';
 import { AppUpdateNotice } from './components/AppUpdateNotice.jsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.jsx';
+import { setErrorScreen } from './lib/errorReports.js';
 import { useSwipeBackNavigation } from './lib/swipeBackNavigation.js';
 import { restoreSession } from './lib/requestResilience.js';
 import { isSupabaseConfigured, isSupabaseReachable, supabase } from './lib/supabase.js';
@@ -82,6 +84,9 @@ export default function App() {
   const [draftChoiceValid, setDraftChoiceValid] = useState(false);
 
   const user = session?.user ?? null;
+  // An error report names the screen it happened on (#213). Set while rendering, not in an effect:
+  // a screen that fails to render never reaches its effects.
+  setErrorScreen(session ? activeScreen : 'auth');
   const userId = user?.id ?? null;
 
   useEffect(() => { applyCachedAppearance(); }, []);
@@ -431,7 +436,7 @@ export default function App() {
 
   const showBottomNavigation = BOTTOM_NAV_SCREENS.includes(activeScreen);
   return <>
-    {renderActiveScreen()}
+    <AppErrorBoundary resetKey={activeScreen}>{renderActiveScreen()}</AppErrorBoundary>
     {showBottomNavigation && !menuOpen && <BottomNavigation activeScreen={activeScreen} onNavigate={handleBottomNavigate} />}
     <PullToRefresh onRefresh={refreshActiveScreen} disabled={activeScreen === 'workout-session' || menuOpen || draftChoiceOpen} />
     <AppUpdateNotice />
