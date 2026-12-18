@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.jsx';
+import { installErrorReporting } from './lib/errorReports.js';
+import { supabase } from './lib/supabase.js';
 import { installPortraitLock } from './lib/portraitLock.js';
 import './styles.css';
 import './auth.css';
@@ -36,8 +39,19 @@ import './control-sizes.css';
 // Before the first render, so a phone already on its side opens the app upright (#102).
 installPortraitLock();
 
+// Errors reach the developer by themselves (#213). A local build reports nothing.
+const build = import.meta.env.VITE_APP_BUILD_ID || '';
+installErrorReporting({
+  build,
+  send: build && build !== 'dev' && supabase
+    ? async (report) => !(await supabase.rpc('report_client_error', { p_report: report })).error
+    : null,
+});
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );
