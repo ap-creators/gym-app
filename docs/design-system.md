@@ -777,3 +777,11 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The deploy workflow runs the tester before the build; a failure stops the deploy and keeps the screenshots as the artifact `tester-screenshots`.
 - It does not see real data, the network, an iPhone or Safari, sound or notifications: the phone check stays.
 - Checks: `tests/smoke-tester.mjs` (`test:ui-audit`) keeps the wiring. Stand and usage: `tests/ui/README.md`, «Тестировщик».
+
+## Error reports become tasks once a day — December 2026 (#213)
+- The Edge Function `error-reports-digest` reads the rows of `client_error_reports` nobody has read yet (`digested_at is null`) and writes to GitHub Issues of `ap-creators/gym-app`, next to the tasks of the Telegram bot. pg_cron calls it every day at 06:00 UTC (09:00 in Moscow).
+- **One task per error.** Reports are one error when their kind (`source`) and text are the same once numbers and cleaned values are set aside. The task says, in Russian and in the layout of the bot's tasks: what happened, how many times and when, on which screens, builds and devices, the text of the error, the place in the code, what is required, and the priority in its usual line (P1 for a crash and for a 5xx of the server, P2 for a refusal the app handled).
+- What already exists decides: no task → a new one; an open task → one comment «Ошибка повторилась» with the new count; closed as **«не планируется»** → silence for good (the way to mute what is not an error); closed as done → a new task that names the old one, but only for a report made three days after the closing or later, because phones that have not updated yet keep telling a fixed error.
+- At most ten new tasks a run; the other groups wait for the next day. A group that could not be written stays unread and is tried again.
+- No new secret: the call carries the cron token of the push dispatch (`gym_push_cron_token` in the Vault, checked by `gym_verify_push_cron_token`), the function uses `GITHUB_ISSUES_TOKEN` of the Telegram bot. It is deployed without JWT verification, as `send-workout-reminders` is.
+- Code: `supabase/functions/error-reports-digest/` — `digest.js` is the reasoning without any network, `index.ts` reads and writes. Schedule and the `digested_at` column: `supabase/migrations/20261218190000_error_reports_digest.sql`. Check: `tests/error-reports-digest.mjs` (`test:core`).
