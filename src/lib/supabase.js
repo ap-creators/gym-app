@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createResilientFetch, isReachable, readExitCountry } from './requestResilience.js';
 import { createSupabaseRouter } from './supabaseRoute.js';
+import { reportFailedRequest } from './errorReports.js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -31,6 +32,13 @@ if (supabaseRouter.enabled && typeof document !== 'undefined') {
 }
 
 const resilientFetch = createResilientFetch((...args) => fetch(...args), { router: supabaseRouter });
+// A request the server refused is reported to the developer (#213): «Не удалось сохранить» on
+// a phone no longer needs a screenshot. The answer goes on to the app as it came.
+const reportingFetch = async (input, init) => {
+  const response = await resilientFetch(input, init);
+  if (!response.ok) reportFailedRequest(input, init, response);
+  return response;
+};
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabasePublishableKey,
@@ -61,7 +69,7 @@ export const supabase = isSupabaseConfigured
         detectSessionInUrl: true,
       },
       global: {
-        fetch: resilientFetch,
+        fetch: reportingFetch,
       },
     }))
   : null;

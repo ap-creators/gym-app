@@ -18,6 +18,10 @@ try {
   await db.exec(migration);
   // Applying it twice is safe.
   await db.exec(migration);
+  // The second part: two more kinds of source, everything else as before.
+  const sources = read('../supabase/migrations/20261218170000_client_error_reports_sources.sql');
+  await db.exec(sources);
+  await db.exec(sources);
 
   const report = {
     occurred_at: '2026-12-18T09:30:00.000Z', source: 'render', screen: 'workout-session', build: 'a'.repeat(40),
@@ -54,6 +58,13 @@ try {
   assert.deepEqual([cut.source, cut.occurred_at, cut.standalone, cut.online], ['other', null, null, null]);
   assert.doesNotMatch(JSON.stringify(cut), /somebody|anna@example\.com/, 'fields the table does not know are dropped');
   assert.equal((await rows('select count(*)::int as n from public.client_error_reports'))[0].n, 3, 'a report without a text is not stored');
+
+  // A refused request and a handled failure keep their kind; an unknown kind is «other».
+  await as('authenticated');
+  for (const source of ['request', 'console', 'error', 'unhandledrejection', 'render']) await send({ ...report, source, message: `kind ${source}` });
+  await as('service_role');
+  assert.deepEqual((await rows("select source from public.client_error_reports where message like 'kind %' order by id")).map((row) => row.source), ['request', 'console', 'error', 'unhandledrejection', 'render']);
+  await db.exec("delete from public.client_error_reports where message like 'kind %'");
 
   // Reports older than 90 days go when the next one arrives.
   await db.exec("update public.client_error_reports set created_at = now() - interval '91 days' where id = (select min(id) from public.client_error_reports)");

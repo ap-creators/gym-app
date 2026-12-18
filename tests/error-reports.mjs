@@ -2,7 +2,7 @@
 // screen, and the error reaches the developer without personal data.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ERROR_QUEUE_KEY, buildErrorReport, createErrorReporter, describeDevice, installErrorReporting, isNoise, reportError, scrubPersonalData, setErrorScreen } from '../src/lib/errorReports.js';
+import { ERROR_QUEUE_KEY, buildErrorReport, createErrorReporter, describeConsoleError, describeDevice, describeFailedRequest, installErrorReporting, isNoise, reportError, reportFailedRequest, scrubPersonalData, setErrorScreen } from '../src/lib/errorReports.js';
 
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -50,10 +50,34 @@ assert.equal(describeDevice({ innerWidth: 375, innerHeight: 667, devicePixelRati
 assert.deepEqual(describeDevice({}), { user_agent: null, viewport: null, standalone: false, language: null, online: true });
 
 // --- A lost connection and a cross-origin «Script error.» are not errors of the app.
-for (const message of ['Script error.', 'TypeError: Failed to fetch', 'Load failed', 'ResizeObserver loop limit exceeded', 'NetworkError when attempting to fetch resource.', 'AbortError: The user aborted a request.']) {
+for (const message of ['Script error.', 'TypeError: Failed to fetch', 'Load failed', 'Unable to load home calendar: TypeError: Load failed', 'ResizeObserver loop limit exceeded', 'NetworkError when attempting to fetch resource.', 'AbortError: The user aborted a request.', 'Unable to save: RequestDeadlineError: Нет связи с сервером. Проверьте интернет и повторите.']) {
   assert.ok(isNoise({ message }), message);
 }
 assert.ok(!isNoise({ message: 'TypeError: x is not a function' }));
+
+// --- A request the server refused: what the server said, without the query and without `details`.
+const refusal = JSON.stringify({ code: 'P0001', message: 'Future workout cannot be started', details: 'Key (user_id)=(anna@example.com)', hint: null });
+assert.equal(describeFailedRequest({ method: 'post', url: 'https://project.supabase.co/rest/v1/rpc/start_workout', status: 400, body: refusal }), 'POST /rest/v1/rpc/start_workout → 400 P0001: Future workout cannot be started');
+assert.equal(describeFailedRequest({ url: 'https://project.supabase.co/rest/v1/performed_sets?id=eq.3f2b8c1e-9a4d-4e1f-8b7a-0123456789ab&select=*', status: 403, body: '{"code":"42501","message":"permission denied for table performed_sets"}' }), 'GET /rest/v1/performed_sets → 403 42501: permission denied for table performed_sets');
+assert.equal(describeFailedRequest({ method: 'POST', url: 'https://project.supabase.co/rest/v1/rpc/missing', status: 404, body: '<html>gateway</html>' }), 'POST /rest/v1/rpc/missing → 404');
+assert.equal(describeFailedRequest({ method: 'POST', url: 'https://project.supabase.co/storage/v1/object/exercise-photos/3f2b8c1e-9a4d-4e1f-8b7a-0123456789ab/Анна у зеркала.jpg', status: 413, body: '{"statusCode":"413","error":"Payload too large","message":"The object exceeded the maximum allowed size"}' }), 'POST /storage/v1/object/exercise-photos/… → 413: The object exceeded the maximum allowed size');
+// A wrong password, an expired session, «no such row», a page past the end and the report itself are not told.
+for (const quiet of [
+  { url: 'https://project.supabase.co/auth/v1/token?grant_type=password', status: 400, method: 'POST' },
+  { url: 'https://project.supabase.co/rest/v1/profiles', status: 401 },
+  { url: 'https://project.supabase.co/rest/v1/profiles', status: 406 },
+  { url: 'https://project.supabase.co/rest/v1/exercises', status: 416 },
+  { url: 'https://project.supabase.co/rest/v1/rpc/report_client_error', status: 404, method: 'POST' },
+  { url: 'https://project.supabase.co/rest/v1/profiles', status: 200 },
+]) assert.equal(describeFailedRequest(quiet), null, `${quiet.url} ${quiet.status}`);
+
+// --- What the app wrote with console.error about a failure it handled.
+assert.deepEqual(describeConsoleError(['Unable to load home calendar:', new TypeError('rows.map is not a function')]).message, 'Unable to load home calendar: TypeError: rows.map is not a function');
+assert.match(describeConsoleError(['Unable to share app:', Object.assign(new Error('denied'), { stack: 'Error: denied\n    at share (index.js:1:2)' })]).stack, /at share/);
+assert.equal(describeConsoleError(['Unable to refresh current screen:']).message, 'Unable to refresh current screen:');
+assert.equal(describeConsoleError([{ unrelated: true }, 42]), null);
+// The refusal of the server was told by the request; its `details` never travel.
+assert.equal(describeConsoleError(['Unable to save a results v2 set:', { message: 'duplicate key', code: '23505', details: 'Key (email)=(anna@example.com)', hint: null }]), null);
 
 // --- The reporter: once per error, kept on the phone until the server takes it.
 function memoryStorage(initial = {}) {
@@ -132,7 +156,11 @@ function memoryStorage(initial = {}) {
   const target = { addEventListener: (type, handler) => { listeners[type] = handler; }, navigator: { userAgent: 'UA', onLine: true }, innerWidth: 375, innerHeight: 667 };
   const sent = [];
   assert.equal(reportError(new Error('before install')), false);
-  installErrorReporting({ target, storage: memoryStorage(), build: 'build-2', send: async (item) => { sent.push(item); return true; } });
+  const written = [];
+  const log = { error: (...args) => { written.push(args); } };
+  // Before the reporter is installed a refused request is simply passed on.
+  reportFailedRequest('https://project.supabase.co/rest/v1/rpc/x', { method: 'POST' }, new Response('{}', { status: 400 }));
+  installErrorReporting({ target, console: log, storage: memoryStorage(), build: 'build-2', send: async (item) => { sent.push(item); return true; } });
   setErrorScreen('statistics');
   assert.deepEqual(Object.keys(listeners).sort(), ['error', 'online', 'unhandledrejection']);
   listeners.error({ error: new Error('in a handler'), message: 'Uncaught Error: in a handler' });
@@ -143,6 +171,24 @@ function memoryStorage(initial = {}) {
   assert.deepEqual(sent.map((item) => [item.source, item.message, item.screen]), [['error', 'in a handler', 'statistics'], ['unhandledrejection', 'rejected', 'statistics'], ['render', 'render', 'statistics']]);
   assert.equal(sent[2].component_stack, 'at Screen');
   assert.equal(sent[0].viewport, '375x667@1');
+
+  // console.error still writes to the console, and the failure is reported once.
+  sent.length = 0;
+  log.error('Unable to load home calendar:', new TypeError('rows.map is not a function'));
+  log.error('Unable to load home calendar:', new TypeError('Failed to fetch'));
+  assert.equal(written.length, 2, 'the console keeps every line');
+  // The answer of the server reaches the app whole, and its refusal is reported.
+  const response = new Response(refusal, { status: 400 });
+  reportFailedRequest('https://project.supabase.co/rest/v1/rpc/start_workout?debug=1', { method: 'POST' }, response);
+  reportFailedRequest('https://project.supabase.co/rest/v1/profiles', {}, new Response('[]', { status: 200 }));
+  reportFailedRequest('https://project.supabase.co/auth/v1/token', { method: 'POST' }, new Response('{"error":"invalid_grant"}', { status: 400 }));
+  reportFailedRequest(null, null, null);
+  await tick(); await tick(); await tick(); await tick();
+  assert.equal(await response.text(), refusal, 'the app still reads the answer');
+  assert.deepEqual(sent.map((item) => [item.source, item.message]), [
+    ['console', 'Unable to load home calendar: TypeError: rows.map is not a function'],
+    ['request', 'POST /rest/v1/rpc/start_workout → 400 P0001: Future workout cannot be started'],
+  ]);
 }
 
 // --- The screen and its wiring.
@@ -166,6 +212,10 @@ assert.doesNotMatch(app, /useEffect\([^)]*setErrorScreen/);
 assert.ok(main.indexOf('installErrorReporting({') < main.indexOf('createRoot('));
 assert.match(main, /send: build && build !== 'dev' && supabase\s*\? async \(report\) => !\(await supabase\.rpc\('report_client_error', \{ p_report: report \}\)\)\.error\s*: null/);
 assert.doesNotMatch(read('src/lib/errorReports.js'), /user_id|userId|email:|location\.href|document\.URL/);
+// Every request of the app passes the reporter on its way back.
+const client = read('src/lib/supabase.js');
+assert.match(client, /const reportingFetch = async \(input, init\) => \{\s*const response = await resilientFetch\(input, init\);\s*if \(!response\.ok\) reportFailedRequest\(input, init, response\);\s*return response;\s*\};/);
+assert.match(client, /fetch: reportingFetch,/);
 
 // Type scale: 20px heading, 14px text and button; the app's 38px button with a 12px corner.
 const block = (selector) => css.match(new RegExp(`${selector.replace(/[.\s]/g, (char) => (char === '.' ? '\\.' : '\\s'))}\\{([^}]*)\\}`))[1];

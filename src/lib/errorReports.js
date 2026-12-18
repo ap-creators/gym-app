@@ -1,4 +1,6 @@
-// Issue #213: errors of the app reach the developer without a screenshot from the user.
+// Issue #213: errors of the app reach the developer without a screenshot from the user:
+// a screen that failed to render, a script error, a rejected promise, a request the server
+// refused and a failure the app handled itself and wrote with console.error.
 // A report says what broke and where: the text and the stack of the error, the screen, the build
 // and the device. It never says who: no account, no address of the page, and the text is
 // cleaned of e-mails, tokens, ids and long numbers before it leaves the phone.
@@ -17,10 +19,18 @@ const NOISE = [
   /^Script error\.?$/i,
   /ResizeObserver loop/i,
   /Failed to fetch/i,
-  /^Load failed$/i,
+  /Load failed/i,
   /NetworkError when attempting to fetch/i,
+  /network request failed/i,
   /The (user aborted a request|operation was aborted)/i,
+  /RequestDeadlineError|Нет связи с сервером/i,
 ];
+
+// Requests whose refusal is part of ordinary use: a wrong password or an expired session
+// (401, everything of /auth), «no such row» of a single-row read (406), a page past the end
+// of a list (416). The report of an error itself is never reported.
+const QUIET_REQUESTS = [/^\/auth\/v1\//, /\/rpc\/report_client_error$/];
+const QUIET_STATUSES = new Set([401, 406, 416]);
 
 export function scrubPersonalData(value) {
   return String(value ?? '')
@@ -79,6 +89,43 @@ export function buildErrorReport(error, { source = 'error', screen = null, build
     component_stack: clip(componentStack, MAX_STACK),
     ...device,
   };
+}
+
+/**
+ * A request the server refused, in one line: «POST /rest/v1/rpc/start_workout → 400 P0001: Future
+ * workout cannot be started». The method, the path without its query, the status, the code and
+ * the text of the answer; never `details`, which can quote a row. Null for what is not reported.
+ */
+export function describeFailedRequest({ method = 'GET', url = '', status = 0, body = '' } = {}) {
+  if (!(status >= 400) || QUIET_STATUSES.has(status)) return null;
+  let pathname;
+  try { pathname = new URL(String(url), 'http://local').pathname; } catch { return null; }
+  if (QUIET_REQUESTS.some((pattern) => pattern.test(pathname))) return null;
+  // A file of the storage has its owner's folder and a name given by a person in its path.
+  if (pathname.startsWith('/storage/v1/')) pathname = `${pathname.split('/').slice(0, 5).join('/')}/…`;
+  let code = '', message = '';
+  try {
+    const answer = JSON.parse(body);
+    if (answer && typeof answer === 'object') {
+      code = String(answer.code ?? answer.error_code ?? '');
+      message = String(answer.message ?? answer.msg ?? answer.error_description ?? (typeof answer.error === 'string' ? answer.error : ''));
+    }
+  } catch {}
+  return `${String(method).toUpperCase()} ${pathname} → ${status}${code ? ` ${code}` : ''}${message ? `: ${message}` : ''}`;
+}
+
+/**
+ * What the app wrote with console.error, in one line with the error it wrote about. Null when
+ * there is nothing to tell: a refusal of the server is already told by the request itself.
+ */
+export function describeConsoleError(args) {
+  const failure = args.find((arg) => arg instanceof Error || (arg && typeof arg === 'object' && typeof arg.message === 'string'));
+  if (failure && 'code' in failure && ('details' in failure || 'hint' in failure)) return null;
+  const said = args.filter((arg) => typeof arg === 'string').join(' ').trim();
+  if (!failure && !said) return null;
+  const { name, message, stack } = failure ? readError(failure) : { name: '', message: '', stack: '' };
+  const told = name && name !== 'Error' && message && !message.startsWith(name) ? `${name}: ${message}` : message;
+  return { name: '', message: [said, told].filter(Boolean).join(' '), stack };
 }
 
 export function isNoise(report) {
@@ -178,8 +225,33 @@ export function installErrorReporting(options = {}) {
     target.addEventListener('unhandledrejection', (event) => installed.report(event.reason, { source: 'unhandledrejection' }));
     target.addEventListener('online', () => { void installed.flush(); });
   }
+  // A failure the app handled itself («Не удалось сохранить») is written with console.error.
+  const log = options.console ?? globalThis.console;
+  if (log && typeof log.error === 'function') {
+    const write = log.error.bind(log);
+    log.error = (...args) => {
+      write(...args);
+      try {
+        const described = describeConsoleError(args);
+        if (described) installed.report(described, { source: 'console' });
+      } catch {}
+    };
+  }
   void installed.flush();
   return installed;
+}
+
+/** Every answer of the server passes here (lib/supabase.js); the answer itself is left untouched. */
+export function reportFailedRequest(input, init, response) {
+  try {
+    if (!installed || !response || response.ok) return;
+    const request = { method: init?.method || input?.method || 'GET', url: typeof input === 'string' ? input : input?.url ?? String(input), status: response.status };
+    if (!describeFailedRequest(request)) return;
+    response.clone().text().then((body) => {
+      const message = describeFailedRequest({ ...request, body: body.slice(0, 2000) });
+      if (message) installed.report({ message }, { source: 'request' });
+    }).catch(() => {});
+  } catch {}
 }
 
 export function reportError(error, context) {
