@@ -188,15 +188,43 @@ export async function startWorkout() {
   if (stage === 'planned') { await pause(400); sessionStorage.removeItem(CLOCK_KEY); stage = 'active'; }
   return buildEntry();
 }
+// The library of the workout stand: enough exercises to tick the members of a superset (#248).
+const LIBRARY = [
+  { id: 'fixture-exercise', name: 'Тестовый жим', muscle_group: 'Грудь', equipment: 'Гантели' },
+  { id: 'fixture-row', name: 'Тяга гантели в наклоне', muscle_group: 'Спина', equipment: 'Гантели' },
+  { id: 'fixture-pushup', name: 'Отжимания от пола', muscle_group: 'Грудь', equipment: 'Свой вес' },
+  { id: 'fixture-pullup', name: 'Подтягивания широким хватом', muscle_group: 'Спина', equipment: 'Свой вес' },
+  { id: 'fixture-squat', name: 'Приседания со штангой', muscle_group: 'Ноги', equipment: 'Штанга' },
+];
+export async function listExerciseLibrary() { return { all: LIBRARY, recent: [], mine: [] }; }
+function addedExercise(exerciseId, scope, setCount, superset = {}) {
+  const source = LIBRARY.find((exercise) => exercise.id === exerciseId) ?? LIBRARY[0];
+  const id = `exercise-added-${workout.exercises.length}`;
+  return { id, exerciseId, linkedExerciseId: exerciseId, name: source.name, muscleGroup: source.muscle_group, prescription: '', note: '', metricContract: null, addedInWorkout: scope !== 'program', ...superset,
+    sets: Array.from({ length: setCount }, (_, index) => ({ id: `${id}-set-${index + 1}`, setNumber: index + 1, setType: 'working', plannedReps: null, weight: '', reps: '', completed: false, completedAt: null, resultV2: null })) };
+}
 // Like add_session_exercise: the picked exercise goes to the end of this workout with one empty set;
 // scope 'program' links it to the program.
 export async function addSessionExercise(_, exerciseId, scope = 'session') {
   await pause(300);
   (window.__exerciseAdds ??= []).push({ exerciseId, scope });
   if (addFails) throw new Error('Не удалось добавить упражнение.');
-  const id = `exercise-added-${workout.exercises.length}`;
-  workout.exercises.push({ id, exerciseId, linkedExerciseId: exerciseId, name: 'Тестовый жим', muscleGroup: 'Грудь', prescription: '', note: '', metricContract: null, addedInWorkout: scope !== 'program', sets: [{ id: `${id}-set-1`, setNumber: 1, setType: 'working', plannedReps: null, weight: '', reps: '', completed: false, completedAt: null, resultV2: null }] });
-  return id;
+  const added = addedExercise(exerciseId, scope, 1);
+  workout.exercises.push(added);
+  return added.id;
+}
+// Like add_session_superset (#248): the ticked exercises go to the end of this workout as one
+// superset, each with a set for every round.
+export async function addSessionSuperset(_, exerciseIds, { rounds, restSeconds, scope = 'session' } = {}) {
+  await pause(300);
+  (window.__supersetAdds ??= []).push({ exerciseIds, rounds, restSeconds, scope });
+  if (addFails) throw new Error('Не удалось добавить суперсет.');
+  const supersetGroup = `superset-added-${workout.exercises.length}`;
+  return exerciseIds.map((exerciseId) => {
+    const added = addedExercise(exerciseId, scope, rounds, { supersetGroup, supersetRestSeconds: restSeconds });
+    workout.exercises.push(added);
+    return added.id;
+  });
 }
 export async function updatePerformedSet(_, values) {
   await pause();

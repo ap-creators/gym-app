@@ -41,7 +41,8 @@ assert.match(sessions, /\.select\('id, workout_name, scheduled_date, status, sta
 assert.match(sessions, /programWorkoutId: workout\.source_program_workout_id \?\? null,/);
 assert.match(adder, /<ExerciseLibraryPicker onSelect=\{pick\} \/>/);
 assert.match(adder, /function pick\(exercise\) \{\n    if \(pending\.current\) return;\n    if \(canAddToProgram\) \{ setError\(''\); setChoice\(exercise\); \} else add\(exercise, 'session'\);\n  \}/);
-const ask = adder.slice(adder.indexOf('{choice && <div className="reorder-scope-shell workout-add-scope"'), adder.lastIndexOf('</section>;'));
+// The sheet of a new superset follows it (#248, workout-add-superset.mjs).
+const ask = adder.slice(adder.indexOf('{choice && <div className="reorder-scope-shell workout-add-scope"'), adder.indexOf('{superset && <div className="reorder-scope-shell workout-add-scope"'));
 assert.ok(ask.length > 0, 'the question is the scope sheet the workout screen already uses for moving exercises');
 const answers = [...ask.matchAll(/<button (?:className="(\w+)" )?type="button" disabled=\{Boolean\(busy\)\} onClick=\{([^}]+)\}>([^<]+)<\/button>/g)].map(([, kind = '', action, label]) => [kind, action, label]);
 assert.deepEqual(answers, [
@@ -57,8 +58,10 @@ const add = sessions.slice(sessions.indexOf('export async function addSessionExe
 assert.match(add, /export async function addSessionExercise\(sessionId, exerciseId, scope = 'session'\) \{/);
 assert.match(add, /supabase\.rpc\('add_session_exercise', \{\n    p_session_id: sessionId, p_exercise_id: exerciseId, p_scope: scope,/);
 assert.doesNotMatch(sessions, /addStandaloneExercise/, 'the standalone-only call is gone from the app');
-const flow = adder.slice(adder.indexOf('async function add('), adder.indexOf('return <section'));
-const order = ['if (pending.current) return;', 'assertResultsSaved();', 'await flushPendingSetEdits();', 'addedId = await addSessionExercise(sessionId, exercise.id, scope);', 'setOpen(false);', 'onEntryChange(await loadWorkoutSession(sessionId));', 'revealAddedCard(addedId)'];
+// One exercise and a superset (#248) are saved through the same steps: `run` takes what to save.
+const flow = adder.slice(adder.indexOf('async function run('), adder.indexOf('return <section'));
+assert.match(flow, /const add = \(exercise, scope\) => run\(scope, \(\) => addSessionExercise\(sessionId, exercise\.id, scope\)\);/);
+const order = ['if (pending.current) return;', 'assertResultsSaved();', 'await flushPendingSetEdits();', 'addedId = await save();', "setPicker('');", 'onEntryChange(await loadWorkoutSession(sessionId));', 'revealAddedCard(addedId)'];
 let at = -1;
 for (const step of order) {
   const next = flow.indexOf(step, at + 1);
@@ -66,10 +69,10 @@ for (const step of order) {
   at = next;
 }
 // A failed add goes back to the picker with the error; closing the picker dismisses it.
-assert.match(flow, /catch \(e\) \{\n(?:      \/\/.*\n)?      setChoice\(null\);\n      setError\(e\.message\);\n      pending\.current = false; setBusy\(''\);\n      return;/);
-assert.match(adder, /function closePicker\(\) \{ if \(!pending\.current\) \{ setOpen\(false\); setChoice\(null\); setError\(''\); \} \}/);
+assert.match(flow, /catch \(e\) \{\n(?:      \/\/.*\n)?      setChoice\(null\);\n      setSuperset\(null\);\n      setError\(e\.message\);\n      pending\.current = false; setBusy\(''\);\n      return;/);
+assert.match(adder, /function closePicker\(\) \{ if \(!pending\.current\) \{ setPicker\(''\); setChoice\(null\); setSuperset\(null\); setError\(''\); \} \}/);
 assert.match(adder, /function closeChoice\(\) \{ if \(!pending\.current\) setChoice\(null\); \}/);
-assert.match(adder, /<button className="workout-add-exercise" type="button" disabled=\{Boolean\(busy\)\} onClick=\{openPicker\}><PlusIcon \/>Добавить упражнение<\/button>/);
+assert.match(adder, /<button className="workout-add-exercise" type="button" disabled=\{Boolean\(busy\)\} onClick=\{\(\) => openPicker\('exercise'\)\}><PlusIcon \/>Добавить упражнение<\/button>/);
 // The new card is brought fully above the fixed footer.
 // Measured through appBox(): the page is turned while the phone is on its side (#102).
 assert.match(adder, /const footer = document\.querySelector\('\.workout-session-footer'\);[\s\S]*appBox\(footer\)\.top/);

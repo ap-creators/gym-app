@@ -13,6 +13,10 @@ export const muscleGroupDraft = (value) => CUSTOM_EXERCISE_MUSCLE_GROUPS.include
 export const exerciseMuscleGroupFilterOptions = () => EXERCISE_MUSCLE_GROUPS;
 // Exports the screens import from exerciseLibrary.js: without them the stands do not load at all.
 export const exerciseMovementFilterOptions = () => ['Все'];
+// The filters of the stands narrow nothing: every option is offered and the choice is kept (#257).
+export const linkedExerciseFilters = (_, { muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {}) => ({
+  muscleGroups: EXERCISE_MUSCLE_GROUPS, equipmentOptions: EXERCISE_EQUIPMENT, movementTypes: ['Все'], selected: { muscleGroup, equipment, movementType },
+});
 export const exerciseMuscleTags = (item) => [item?.display_muscle_group || item?.muscle_group].filter(Boolean);
 export const customExerciseMuscleTagsError = () => '';
 const chosenMuscleGroup = ({ muscleGroup, customMuscleGroup = '' }) =>
