@@ -128,6 +128,11 @@ above 700. Loaded last: `src/type-scale.css`.
   behavior or typography. Prefer targeted selectors rather than global
   overrides that change unrelated screens.
 - Keep UI checks current. Run CI tests + build, and verify GitHub Pages
-  deployment before claiming the update is published. Adjust tests when
+  deployment before claiming the update is published.
+- The tester (`pnpm run test:smoke`, `tests/smoke`) walks the main scenarios
+  in a headless browser before every deploy and stops it on a white screen,
+  «Что-то пошло не так», a missing, disabled or covered button, or a console
+  error. A new screen or flow gets a scenario in `tests/smoke/scenarios.mjs`;
+  a scenario that fails is fixed in the app, not removed. Adjust tests when
   design contracts intentionally change; never delete useful coverage
   merely to make CI green.
