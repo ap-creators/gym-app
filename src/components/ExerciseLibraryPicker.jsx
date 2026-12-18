@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  EXERCISE_EQUIPMENT,
   exerciseMuscleGroupFilterOptions,
   filterExerciseList,
+  linkedExerciseFilters,
   listExerciseLibrary,
   muscleGroupDraft,
 } from '../lib/exerciseLibrary.js';
@@ -44,8 +44,7 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [muscleGroup, setMuscleGroup] = useState('Все');
-  const [equipment, setEquipment] = useState('Все');
+  const [filterChoice, setFilterChoice] = useState({ muscleGroup: 'Все', equipment: 'Все' });
   const [formOpen, setFormOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState(null);
   const [lastChoice, setLastChoice] = useState(null);
@@ -65,10 +64,16 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
 
   useEffect(reload, [browseOnly]);
 
-  const muscleGroupOptions = useMemo(() => {
-    const options = exerciseMuscleGroupFilterOptions(library.mine);
-    return options.includes(muscleGroup) ? options : [...options, muscleGroup];
-  }, [library.mine, muscleGroup]);
+  // Linked filters (#254): the equipment list offers only what the chosen muscle group has, and an
+  // equipment choice the new group lacks reads «Все».
+  const linkedFilters = choice => linkedExerciseFilters(library.all, choice,
+    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(library.mine) });
+  const { muscleGroups: muscleGroupOptions, equipmentOptions, selected: { muscleGroup, equipment } }
+    = useMemo(() => linkedFilters(filterChoice), [library, filterChoice]);
+  function chooseFilter(change) {
+    const { selected } = linkedFilters({ muscleGroup, equipment, ...change });
+    setFilterChoice({ muscleGroup: selected.muscleGroup, equipment: selected.equipment });
+  }
   const filterConfig = useMemo(() => ({ query, muscleGroup, equipment }), [query, muscleGroup, equipment]);
   const visible = useMemo(() => {
     const filter = (items) => filterExerciseList(items, filterConfig).filter((exercise) => exercise.id !== excludeId);
@@ -106,8 +111,8 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
       {!browseOnly && !hideTitle && <div className="exercise-library-heading"><span>База упражнений</span><h2>Выберите упражнение</h2></div>}
       <label className={`exercise-library-search${browseOnly ? ' exercise-search training-search' : ''}`}><SearchIcon /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchPlaceholder} />{query && <button type="button" aria-label="Очистить поиск" onClick={() => setQuery('')}>×</button>}</label>
       <div className="exercise-library-filter-row">
-        <label className="exercise-library-filter"><span>Группа мышц</span><select value={muscleGroup} onChange={(event) => setMuscleGroup(event.target.value)}>{muscleGroupOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
-        <label className="exercise-library-filter"><span>Оборудование</span><select value={equipment} onChange={(event) => setEquipment(event.target.value)}>{EXERCISE_EQUIPMENT.map((value) => <option key={value}>{value}</option>)}</select></label>
+        <label className="exercise-library-filter"><span>Группа мышц</span><select value={muscleGroup} onChange={(event) => chooseFilter({ muscleGroup: event.target.value })}>{muscleGroupOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
+        <label className="exercise-library-filter"><span>Оборудование</span><select value={equipment} onChange={(event) => chooseFilter({ equipment: event.target.value })}>{equipmentOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
       </div>
     </section>
 
