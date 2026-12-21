@@ -1,5 +1,5 @@
 self.addEventListener('push', (event) => {
-  let payload = {};
+  let payload;
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text?.() || '' }; }
   const title = payload.title || 'GYM';
   const options = { body: payload.body || 'У вас новое уведомление.', icon: '/gym-app/assets/app-icon.svg', badge: '/gym-app/assets/app-icon.svg', data: { url: payload.url || '/gym-app/' } };

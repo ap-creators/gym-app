@@ -157,3 +157,14 @@ above 700. Loaded last: `src/type-scale.css`.
   function, and do not point a journey at the stub of Supabase. Adjust tests when
   design contracts intentionally change; never delete useful coverage
   merely to make CI green.
+
+## Linting (ESLint)
+
+- `pnpm lint` (ESLint, `eslint.config.js`) checks `src`, `public/sw.js` and the
+  config files; the CI step «Lint» stops a deploy on any error. Details and the
+  list of put-off findings: [`docs/linting.md`](docs/linting.md).
+- The rules of hooks, the React Compiler checks and `exhaustive-deps` are
+  errors. Findings that predate the linter sit in `eslint-suppressions.json`;
+  **do not add to it** (no `--suppress-all`): fix a new error, or disable that
+  one line with `-- <reason>`. After fixing an old finding run
+  `pnpm lint --prune-suppressions` and commit the smaller file.

@@ -73,7 +73,7 @@ export function createSupabaseRouter({
   // Whether the project itself answered from this network the last time it was asked.
   let directAnswers = false;
 
-  function use(route) {
+  function switchTo(route) {
     current = route;
     memory.write(route === 'proxy' ? { route, until: now() + proxyMemoryMs } : null);
   }
@@ -111,7 +111,7 @@ export function createSupabaseRouter({
       decision ??= (async () => {
         const verdict = look(startupProbeTimeoutMs).then((seen) => {
           directAnswers = seen.answered;
-          use(seen.route);
+          switchTo(seen.route);
         });
         if (rememberedProxy()) {
           current = 'proxy';
@@ -134,7 +134,7 @@ export function createSupabaseRouter({
       checking = look(startupProbeTimeoutMs).then((seen) => {
         if (seen.answered) {
           directAnswers = true;
-          if (seen.route !== current) use(seen.route);
+          if (seen.route !== current) switchTo(seen.route);
         }
         return current;
       }).finally(() => { checking = null; });
@@ -165,7 +165,7 @@ export function createSupabaseRouter({
       if (!enabled) return;
       if (route === 'direct') directAnswers = false;
       if (route !== current) return;
-      use(route === 'proxy' ? 'direct' : 'proxy');
+      switchTo(route === 'proxy' ? 'direct' : 'proxy');
     },
 
     // For the retry button: any route that answers is good enough.
@@ -173,11 +173,11 @@ export function createSupabaseRouter({
       const seen = await look(retryProbeTimeoutMs);
       if (seen.answered) {
         directAnswers = true;
-        if (enabled) use(seen.route);
+        if (enabled) switchTo(seen.route);
         return true;
       }
       if (enabled && await probe(healthUrl('proxy'), retryProbeTimeoutMs)) {
-        use('proxy');
+        switchTo('proxy');
         return true;
       }
       return false;

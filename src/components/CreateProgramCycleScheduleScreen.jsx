@@ -38,7 +38,7 @@ function buildSchedule(workouts, repeatCount, mode, startDate) {
       sequence += 1;
       result.push({ cycleNumber, workoutIndex, sequence, workout, day, date: currentDate, weekday });
       if (sequence >= workouts.length * repeatCount) return;
-      let delta = 1;
+      let delta;
       if (allowed) delta = daysUntilNextAllowed(weekday, allowed);
       else if (mode === 'cycle_2_2') delta = sequence % 2 === 1 ? 1 : 3;
       else delta = 1 + Number(workout.restDaysAfter ?? 1);

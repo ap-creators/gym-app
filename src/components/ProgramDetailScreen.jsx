@@ -8,7 +8,6 @@ import { rescheduleScheduledWorkout, rescheduleScheduledWorkoutScoped } from '..
 import { supabase } from '../lib/supabase.js';
 import '../program-detail.css';
 import '../program-participation-controls.css';
-import { formatRussianCount } from '../lib/formatRussianCount.js';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';
 import { ProgramScheduleList } from './ProgramScheduleList.jsx';
 import { useWorkoutOrder, WorkoutOrderLayer } from './WorkoutOrder.jsx';
@@ -103,9 +102,6 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
   const isUserCreated = !program.sourceCatalogProgramId;
   const canEditProgram = !(liveParticipation && !isCycle);
   const canEditStartDate = Boolean(isActive && program.scheduledWorkouts.length && program.scheduledWorkouts.every((item) => item.status === 'scheduled'));
-  const totalTemplateWorkouts = templateWorkouts.length;
-  const totalPlannedWorkouts = isCycle ? totalTemplateWorkouts * program.cycleRepeatCount : totalTemplateWorkouts;
-  const totalExercises = templateWorkouts.reduce((sum, item) => sum + item.workout.exercises.length, 0);
   const dateAllowed = isAllowedStartDate(startDateDraft, program.scheduleMode);
   const dateChanged = startDateDraft && startDateDraft !== participation?.startDate;
   const resumeDateAllowed = isAllowedStartDate(resumeDate, program.scheduleMode);

@@ -6,7 +6,7 @@ import { ProgramListCard } from './ProgramListCard.jsx';
 import { TrainingExerciseBrowser } from './TrainingExerciseBrowser.jsx';
 import { ProgramDetailScreen } from './ProgramDetailScreen.jsx';
 import { ReceiveProgramPanel } from './ReceiveProgramPanel.jsx';
-import { EMPTY_PROGRAM_FILTERS, matchesProgramFilters, programFilterOptions } from '../lib/programFilters.js';
+import { EMPTY_PROGRAM_FILTERS, matchesProgramFilters } from '../lib/programFilters.js';
 import '../exercise-catalog.css';
 import '../program-list.css';
 
@@ -109,8 +109,6 @@ export function ExercisesScreen({ initialTab = 'recommendations', refreshKey = 0
   const isCatalogTab = activeTab === 'catalog';
   const isCompletedTab = activeTab === 'completed';
   const isProgramsTab = activeTab === 'your-programs' || isCompletedTab;
-  const hasProgramFilters = false;
-  const filterOptions = programFilterOptions(programs);
   const activePrograms = filteredPrograms.filter(program => ['active','paused'].includes(program.participation?.status));
   const personalPrograms = filteredPrograms.filter(program => !program.sourceCatalogProgramId);
 

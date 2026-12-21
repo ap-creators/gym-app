@@ -7,17 +7,12 @@ import { ProgramListCard } from './ProgramListCard.jsx';
 import { ProgramOverviewIntro, ProgramOverviewMeta, ProgramDetailTabs, ProgramOverviewDescription } from './ProgramOverview.jsx';
 
 const ALL = 'Все';
-const NO_DATA = 'Нет данных';
 
 function BackIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>; }
 
 function FilterGroup({ title, values, selected, onSelect }) {
   if (values.length <= 1) return null;
   return <div className="catalog-filter-group"><span>{title}</span><div className="catalog-filter-pills">{values.map((value) => <button className={value === selected ? 'active' : ''} key={value} type="button" onClick={() => onSelect(value)}>{value}</button>)}</div></div>;
-}
-
-function InfoRow({ label, value }) {
-  return <div className="catalog-info-row"><span>{label}</span><strong className={!value ? 'empty' : ''}>{value || NO_DATA}</strong></div>;
 }
 
 function CatalogProgramDetail({ programId, onBack, onJoin }) {

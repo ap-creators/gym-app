@@ -917,7 +917,6 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   }
 
   async function saveReorder(ids, scope) { setReorderSaving(true); try { await reorderSessionExercises(session.id, ids, scope); onEntryChange(await loadWorkoutSession(session.id)); setReorderState(null); } catch (e) { setLocalError(e.message); } finally { setReorderSaving(false); } }
-  function focusReps(setId) { document.querySelector(`[data-reps-set-id="${setId}"]`)?.focus(); }
   // A manual start has no set to go by: use the exercise on screen, else the one the user has reached.
   const restExercise = exerciseInfo?.exercise ?? workout.exercises.find((exercise) => exercise.sets.some((set) => !set.completed)) ?? workout.exercises[workout.exercises.length - 1];
   const idleRestSeconds = restExercise ? getRestSeconds(restExercise) : DEFAULT_REST_SECONDS;
