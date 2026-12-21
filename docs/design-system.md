@@ -813,3 +813,9 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - At most ten new tasks a run; the other groups wait for the next day. A group that could not be written stays unread and is tried again.
 - No new secret: the call carries the cron token of the push dispatch (`gym_push_cron_token` in the Vault, checked by `gym_verify_push_cron_token`), the function uses `GITHUB_ISSUES_TOKEN` of the Telegram bot. It is deployed without JWT verification, as `send-workout-reminders` is.
 - Code: `supabase/functions/error-reports-digest/` — `digest.js` is the reasoning without any network, `index.ts` reads and writes. Schedule and the `digested_at` column: `supabase/migrations/20261218190000_error_reports_digest.sql`. Check: `tests/error-reports-digest.mjs` (`test:core`).
+
+## A program card opens from any point, the tag strip included — December 2026 (#272)
+- Every list of programs («Мои программы» → «Активные» and «Мои», «Пройденные», «Каталог») draws its cards with `ProgramListCard`. A tap anywhere on the card opens the program: the cover, the title, the empty space, the difficulty row **and the strip of tags** (training place, directions).
+- The tag strip lies above the card's full-size button so that it can scroll sideways on its own (`pointer-events: auto`, `touch-action: pan-x`). It therefore opens the program itself: a press that ends where it began (within 10 px, `TAP_SLOP_PX`) and did not scroll the strip is a tap and opens the program; a finger that slid the strip sideways only scrolls it. The reasoning is `src/lib/tapOrSwipe.js`.
+- The card's button stays the one control for a keyboard and a screen reader; the strip keeps `role="region"` and its focus for scrolling with the arrows.
+- Checks: `tests/program-card-tag-tap.mjs` (`test:ui-audit`); the tester's path П12 slides the strip (the program stays closed) and then opens the program by a tap on the tag of the training place.

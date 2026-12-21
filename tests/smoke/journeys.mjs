@@ -157,8 +157,22 @@ export const journeys = [
       await page.until(() => page.evaluate(`(() => { const img = document.querySelector('.catalog-program-cover-image img'); return Boolean(img && img.complete && img.naturalWidth > 0); })()`), 'the cover picture to load');
     });
 
+    await step('a finger that slides the tags sideways stays on the list', async () => {
+      // The tag strip scrolls on its own (#272): sliding it must not open the program.
+      const { x, y } = await page.locate('.program-list-tag-scroll', 0);
+      const mouse = (type, at, extra) => page.send('Input.dispatchMouseEvent', { type, x: at, y, button: 'left', buttons: 1, clickCount: 1, ...extra });
+      await mouse('mouseMoved', x, { button: 'none', buttons: 0, clickCount: 0 });
+      await mouse('mousePressed', x);
+      for (const at of [x - 15, x - 30, x - 45]) await mouse('mouseMoved', at, { clickCount: 0 });
+      await mouse('mouseReleased', x - 45, { buttons: 0 });
+      await page.smoke('settle()');
+      expect(await page.count('.program-detail-phone') === 0, 'sliding the tags opened the program');
+      await page.see('.program-list-card-open');
+    });
+
     await step('its own screen shows everything that was entered', async () => {
-      await page.click('.program-list-card-heading strong');
+      // The middle of the card, where a finger lands most often, is the tag strip (#272).
+      await page.click('.program-list-tag-scroll .program-list-tag-key');
       for (const text of [program.name, program.description, 'Тренажерный зал', 'Полный зал', 'Новичок', '4 недели', '3 тренировки в неделю']) await page.seeText(text);
       await page.click('text=Тренировки');
       await page.click('.catalog-workout-head', { nth: 0 });

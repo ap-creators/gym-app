@@ -749,10 +749,12 @@
   z-index: 2;
   pointer-events: none;
 }
+/* The rail takes its own presses to scroll; a tap on it opens the program in ProgramListCard (#272). */
 .exercise-catalog-content .program-list-unified-card .program-list-tag-scroll {
   position: relative;
   z-index: 3;
   pointer-events: auto;
+  cursor: pointer;
   width: 100%;
   min-width: 0;
   max-width: 100%;
