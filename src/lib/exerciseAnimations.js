@@ -6,6 +6,8 @@ import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
+// Version the gallery independently of the app shell so cached paths refresh on a media release.
+const ANIMATION_REVISION = '35425e6964f6';
 const bindingByUuid = new Map(Object.entries(EXERCISE_ANIMATION_BINDINGS).map(([id, binding]) => [binding.uuid, id]));
 const HEIGHT_ASSETS = new Set(['60', '61', '77']);
 
@@ -43,6 +45,26 @@ function optionIndex(options, chosen) {
 export function exerciseAnimationFile(exercise, selection, theme) {
   const binding = bindingFor(exercise);
   if (!binding) return null;
+  // These rows have one single-arm movement. The retained clip uses the
+  // former medium grip coordinate, also used by the machine binding.
+  if (['back-21','back-26','back-27','back-28'].includes(binding.assetKey)) {
+    const axes = normalizedVariationAxes(exercise);
+    if (axes[0]?.label === 'Руки и хват') {
+      const vertical = binding.assetKey === 'back-21';
+      if (axes.length !== 2 || axes[1].label !== (vertical ? 'Хват' : 'Тренажер') || selection?.length > 2) return null;
+      const variant = selection?.[0] ?? axes[0].options[0].label;
+      if (!axes[0].options.some(option => option.label === variant)) return null;
+      const one = variant === 'одной рукой';
+      const width = one ? 'средний' : /^двумя руками · (узкий|средний|широкий)$/.exec(variant)?.[1];
+      if (!width) return null;
+      exercise = { ...exercise, variation_axes: [
+        { label:'Ширина хвата', options:[width] },
+        { label:'Количество рук', options:[one ? 'одна' : 'две'] },
+        axes[1],
+      ] };
+      selection = [width, one ? 'одна' : 'две', selection?.[1]];
+    }
+  }
   for (const candidate of [binding, ...(binding.alternates ?? [])]) {
     const file = animationFileForBinding(exercise, selection, theme, candidate);
     if (file) return file;
@@ -53,7 +75,17 @@ export function exerciseAnimationFile(exercise, selection, theme) {
 function animationFileForBinding(exercise, selection, theme, binding) {
   const drawn = EXERCISE_ANIMATIONS[binding.assetKey];
   if (!drawn) return null;
-  const axes = normalizedVariationAxes(exercise);
+  let axes = normalizedVariationAxes(exercise);
+  // The roller pec deck now offers three named pairs. Its shipped clips still
+  // use the two original coordinates. Match the exact pair, including palm direction.
+  if (binding.assetKey === 'chest-39' && axes.length === 1 && axes[0].label === 'Положение рук и ладоней') {
+    const label = selection?.[0] ?? axes[0].options[0].label;
+    if (!axes[0].options.some(option => option.label === label)) return null;
+    const pair = label.split(' · ');
+    if (pair.length !== 2 || (pair[0] === 'согнутые' && pair[1] === 'вниз')) return null;
+    axes = drawn.map(([name, options]) => ({label:name, options:options.map(label => ({label}))}));
+    selection = pair;
+  }
   // A new/removed axis may change the movement; do not silently select the first old clip.
   // `fixed` names the one option of a later axis that the clip does depict: only that choice gets it.
   // `pinned` names the one drawn option the exercise still performs on a drawn axis the catalogue no longer offers
@@ -92,5 +124,5 @@ function animationFileForBinding(exercise, selection, theme, binding) {
 
 export function exerciseAnimationUrl(exercise, selection, theme, base = import.meta.env?.BASE_URL || '/') {
   const file = exerciseAnimationFile(exercise, selection, theme);
-  return file ? base + EXERCISE_ANIMATION_DIR + file : null;
+  return file ? base + EXERCISE_ANIMATION_DIR + file + '?v=' + ANIMATION_REVISION : null;
 }

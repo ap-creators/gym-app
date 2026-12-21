@@ -1,5 +1,4 @@
-// Generated technique animations of the legs (#116), chest (#170) and back (#175) catalogues: every variation of every exercise
-// has its own file in both themes, and the exercise screen shows the file of the chosen variation.
+// Verify each approved variation against the stable catalogue identity and both WebP files.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +8,19 @@ import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile, exerciseAnimationUrl } f
 
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const catalog = JSON.parse(read('data/exercise-catalog/rebuilt-legs-from-sheet.json')).exercises;
+const updatedRows = JSON.parse(read('tests/fixtures/exercise-animation-axes.json'));
+const updatedCard = number => {
+  const row = updatedRows.find(r => r.catalog_number === number);
+  return { catalog_number:number, id:row.id, variation_axes:row.axes.map(([label,options])=>({label,options:options.map(label=>({label}))})) };
+};
+const rollerDeck = updatedCard(147);
+for (const theme of ['light','dark']) {
+  const exercise = { ...rollerDeck, catalog_number:147 };
+  for (const [label, coordinate] of [['согнутые · друг к другу','0-0'],['прямые · друг к другу','1-0'],['прямые · вниз','1-1']]) {
+    assert.equal(exerciseAnimationFile(exercise, [label], theme), 'chest-39-' + coordinate + '-' + theme + '.webp');
+  }
+  assert.equal(exerciseAnimationFile(exercise, ['согнутые · вниз'], theme), null);
+}
 const asRow = exercise => {
   const [number, binding] = Object.entries(EXERCISE_ANIMATION_BINDINGS).find(([, b]) => b.assetKey === String(exercise.source_row));
   return { catalog_number:Number(number), id:binding.uuid, canonical_key:'rebuild_legs_' + exercise.source_row, variation_axes:exercise.variation_axes };
@@ -21,20 +33,36 @@ const chestKeys = Object.keys(EXERCISE_ANIMATIONS).filter(key => key.startsWith(
 const backSnapshot = JSON.parse(read('data/exercise-catalog/rebuilt-back-from-sheet.json'));
 const backSheet = backSnapshot.exercises;
 const backKeys = Object.keys(EXERCISE_ANIMATIONS).filter(key => key.startsWith('back-'));
-assert.equal(legsKeys.length, catalog.length, 'every exercise of the legs sheet has animations');
+assert.equal(legsKeys.length, catalog.length, 'every exercise of the legs sheet has render coordinates');
 assert.equal(chestKeys.length, chestSheet.length, 'every exercise of the chest sheet was drawn');
 assert.equal(backKeys.length, backSheet.length + backSnapshot.retired_duplicates.length, 'every originally drawn back exercise is accounted for');
 assert.deepEqual(EXERCISE_ANIMATIONS['back-29'], [['Хват',['прямой','параллельный']],['Количество рук',['две','одна']]], 'Retired duplicate keeps immutable render coordinates');
-assert.equal(legsKeys.length + chestKeys.length + backKeys.length, Object.keys(EXERCISE_ANIMATIONS).length, 'no other render keys');
+const limbRows = updatedRows.filter(row => row.catalog_number >= 174 && row.catalog_number <= 283);
+assert.equal(limbRows.length, 52 + 54);
+assert.equal(legsKeys.length + chestKeys.length + backKeys.length + limbRows.length, Object.keys(EXERCISE_ANIMATIONS).length);
+for (const row of limbRows) {
+  const binding = EXERCISE_ANIMATION_BINDINGS[row.catalog_number];
+  assert.equal(binding.uuid, row.id);
+  const drawn = row.catalog_number === 192 ? [['Положение рукоятей',['верхнее','нижнее']]]
+    : row.axes.filter(([label]) => !Object.hasOwn(binding.fixed ?? {}, label));
+  assert.deepEqual(EXERCISE_ANIMATIONS[binding.assetKey], drawn);
+}
 for (const exercise of chestSheet) {
   const axes = (exercise.variation_axes || []).map(axis => [axis.label, axis.options.map(option => option.label)]);
-  assert.deepEqual(EXERCISE_ANIMATIONS['chest-' + exercise.source_row], axes, 'the manifest follows the chest sheet for row ' + exercise.source_row);
+  // The current roller deck combines two historical axes. Both formats resolve the same files.
+  const drawn = exercise.canonical_key === 'rebuild_chest_38'
+    ? [['Положение рук',['согнутые','прямые']],['Положение ладоней',['друг к другу','вниз']]]
+    : axes;
+  assert.deepEqual(EXERCISE_ANIMATIONS['chest-' + exercise.source_row], drawn, 'the manifest follows the chest sheet for row ' + exercise.source_row);
 }
 for (const exercise of backSheet) {
   const axes = (exercise.variation_axes || []).map(axis => [axis.label, axis.options.map(option => option.label)]);
   // The render manifest is immutable. The current snapshot added a machine axis to these
   // cable rows and a grip axis to the Hammer waist row; validate the original render coordinates.
-  const drawnAxes=axes.filter(([label])=> !([26,27,28].includes(exercise.source_row)&&label==='Тренажер') && !(exercise.source_row===31&&label==='Хват'));
+  const widths = [26,28].includes(exercise.source_row) ? ['средний','широкий'] : ['узкий','средний','широкий'];
+  const drawnAxes=[21,26,27,28].includes(exercise.source_row)
+    ? [['Ширина хвата',widths],...(exercise.source_row===21 ? [axes.find(([label]) => label === 'Хват')] : []),['Количество рук',['две','одна']]]
+    : axes.filter(([label])=> !(exercise.source_row===31&&label==='Хват'));
   assert.deepEqual(EXERCISE_ANIMATIONS['back-' + exercise.source_row], drawnAxes, 'historical render coordinates for back row ' + exercise.source_row);
 }
 for (const exercise of catalog) {
@@ -46,37 +74,34 @@ for (const exercise of catalog) {
 const dir = path.join('public', EXERCISE_ANIMATION_DIR);
 const combinations = axes => axes.reduce((all, [, options]) => all.flatMap(head => options.map((_, index) => [...head, index])), [[]]);
 const expected = new Set();
-// Six chest rows and one back row were retired from the catalogue after they were drawn: no binding, so their files are
-// not shipped.
-const boundKeys = new Set(Object.values(EXERCISE_ANIMATION_BINDINGS).map(binding => binding.assetKey));
-assert.deepEqual(Object.keys(EXERCISE_ANIMATIONS).filter(key => !boundKeys.has(key)),
-  ['chest-22', 'chest-23', 'chest-24', 'chest-26', 'chest-28', 'chest-43', 'back-58']);
-// Back (#175): the live catalogue emptied a drawn axis of six exercises (the sheet has no technique for those options)
-// and dropped «узкий» of the lat pulldown; these drawn variations are not offered, so their files are not shipped.
-const BACK_UNREACHED = new Set([
-  "back-21-0-0-0", "back-21-0-0-1", "back-21-0-1-0", "back-21-0-1-1", "back-21-0-2-0", "back-21-0-2-1",
-  "back-21-1-0-0", "back-21-1-0-1", "back-21-1-1-1", "back-21-1-2-0", "back-21-1-2-1", "back-21-2-0-0",
-  "back-21-2-0-1", "back-21-2-1-1", "back-21-2-2-0", "back-21-2-2-1", "back-26-0-1", "back-26-1-1", "back-27-0-1",
-  "back-27-1-1", "back-27-2-1", "back-28-0-1", "back-28-1-1", "back-30-0-1", "back-30-1-1", "back-31-1",
+// Keep superseded cards out of the web bundle. The single-arm crossover presses
+// now belong to catalogue 247. Each of the other 12 approved pairs has a separate copy in Git.
+const archived = new Set([
+  'back-58', 'chest-22-0', 'chest-22-1', 'chest-23', 'chest-24', 'chest-43',
+  'chest-26-0-0', 'chest-26-0-1', 'chest-26-1-0', 'chest-26-1-1', 'chest-28-0-0', 'chest-28-0-1',
 ]);
-let unreached = 0;
+const excluded = new Set([
+  '14','25','26-0','36','38','53-1-1','53-1-2','53-1-3','108-0','arms-20-0','chest-39-0-1',
+  'back-26-1-1','back-27-0-1','back-27-2-1','back-28-1-1',
+  ...[0,2].flatMap(width => [0,1,2].map(grip => 'back-21-' + width + '-' + grip + '-1')),
+]);
+const archiveDir = 'assets/approved-exercise-animations';
+const archiveFiles = [...archived].flatMap(id => ['light','dark'].map(theme => id + '-' + theme + '.webp'));
+assert.deepEqual(fs.readdirSync(archiveDir).sort(), archiveFiles.sort());
 for (const [row, axes] of Object.entries(EXERCISE_ANIMATIONS)) {
-  if (!boundKeys.has(row)) continue;
   for (const indexes of combinations(axes)) {
-    if (BACK_UNREACHED.has([row, ...indexes].join('-'))) { unreached++; continue; }
-    for (const theme of ['light', 'dark']) expected.add([row, ...indexes, theme].join('-') + '.' + EXERCISE_ANIMATION_FORMAT);
+    const stem = [row,...indexes].join('-');
+    if (archived.has(stem) || excluded.has(stem)) continue;
+    for (const theme of ['light','dark']) expected.add(stem + '-' + theme + '.webp');
   }
 }
-assert.equal(unreached, BACK_UNREACHED.size);
 assert.deepEqual([...EXERCISE_ANIMATION_AVAILABLE].sort(), [...expected].filter(name=>name.endsWith('-light.webp')).map(name=>name.slice(0,-11)).sort(), 'the available render index exactly matches shipped pairs');
-assert.equal(expected.size, 812 + 372 + 228,
-  'legs: 406 variations in two themes; chest: 186 of the 199 drawn (13 belong to retired rows); back: 114 of the 141 drawn');
-assert.equal([...expected].filter(name => name.startsWith('chest-')).length, 372);
-assert.equal([...expected].filter(name => name.startsWith('back-')).length, 228);
+assert.equal(expected.size, 2 * (397 + 187 + 130 + 247 + 159));
+assert.equal(expected.size + archiveFiles.length, 2 * 1132);
 const header = EXERCISE_ANIMATION_FORMAT === 'gif' ? content => content.toString('ascii', 0, 6) === 'GIF89a'
   : content => content.toString('ascii', 0, 4) === 'RIFF' && content.toString('ascii', 8, 12) === 'WEBP';
-for (const name of expected) {
-  const file = path.join(dir, name);
+for (const name of [...expected, ...archiveFiles]) {
+  const file = path.join(expected.has(name) ? dir : archiveDir, name);
   assert.ok(fs.existsSync(file), 'Missing animation: ' + file);
   const content = fs.readFileSync(file);
   assert.ok(content.length > 5000, 'Animation suspiciously small: ' + file);            // a hold is one still of 8 KB
@@ -92,7 +117,7 @@ assert.equal(exerciseAnimationFile(squat, ['на ширине плеч', 'на �
 assert.equal(exerciseAnimationFile(squat, undefined, 'dark'), '2-0-0-dark.' + EXERCISE_ANIMATION_FORMAT, 'no choice yet: the first options');
 assert.equal(exerciseAnimationFile(squat, ['на ширине плеч', 'на возвышении'], 'system'), '2-1-1-light.' + EXERCISE_ANIMATION_FORMAT,
   'only the resolved theme of <html data-theme> names a file');
-const plain = asRow(catalog.find(exercise => !(exercise.variation_axes || []).length));
+const plain = asRow(catalog.find(exercise => exercise.source_row === 15));
 assert.equal(exerciseAnimationFile(plain, [], 'light'), plain.canonical_key.split('_').at(-1) + '-light.' + EXERCISE_ANIMATION_FORMAT);
 // axes are matched by their labels: another order in the database row still finds the same file
 const swapped = { ...squat, variation_axes:[...squat.variation_axes].reverse() };
@@ -102,14 +127,14 @@ const grown = { ...squat, variation_axes:[{ label:'Постановка ног',
 assert.equal(exerciseAnimationFile(grown, ['очень широко', 'на полу'], 'light'), null);
 assert.equal(exerciseAnimationFile({ canonical_key:'bench_press', variation_axes:[] }, [], 'light'), null, 'other exercises have none');
 assert.equal(exerciseAnimationFile({ variation_axes:[] }, [], 'light'), null);
-assert.equal(exerciseAnimationUrl(squat, ['шире плеч', 'на полу'], 'dark', '/gym-app/'),
-  '/gym-app/assets/exercise-animations/2-0-0-dark.' + EXERCISE_ANIMATION_FORMAT);
+assert.match(exerciseAnimationUrl(squat, ['шире плеч', 'на полу'], 'dark', '/gym-app/'),
+  /^\/gym-app\/assets\/exercise-animations\/2-0-0-dark\.webp\?v=[a-f0-9]+$/);
 assert.equal(exerciseAnimationUrl({ canonical_key:'bench_press' }, [], 'dark', '/gym-app/'), null);
 
 // --- stable ID bindings: verify every original render is reachable after catalogue edits ---
-assert.equal(Object.keys(EXERCISE_ANIMATION_BINDINGS).length, 113 + 59 + 56);
-assert.equal(new Set(Object.values(EXERCISE_ANIMATION_BINDINGS).map(b => b.uuid)).size, 113 + 59 + 56);
-assert.equal(new Set(Object.values(EXERCISE_ANIMATION_BINDINGS).map(b => b.assetKey)).size, 113 + 59 + 56);
+assert.equal(Object.keys(EXERCISE_ANIMATION_BINDINGS).length, 113 + 59 + 56 + 52 + 54);
+assert.equal(new Set(Object.values(EXERCISE_ANIMATION_BINDINGS).map(b => b.uuid)).size, 113 + 59 + 56 + 52 + 54);
+assert.equal(new Set(Object.values(EXERCISE_ANIMATION_BINDINGS).map(b => b.assetKey)).size, 113 + 59 + 56 + 52 + 54);
 const currentCatalog = [{"catalog_number":1,"id":"63ee1d6c-a12c-4fdf-810b-fb2cf72b671b","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Пятки",["на полу","на возвышении"]]]},{"catalog_number":2,"id":"aa41c095-dab1-4a8b-8033-467d6f19ce96","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":3,"id":"fed6e492-d4a2-4e8e-8974-99d01b334fee","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":4,"id":"041a73f7-b20c-4cc9-ba9d-714396dfcf9b","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":5,"id":"a12c7755-8fd0-43e9-ae83-240514e3312b","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":6,"id":"1ac406e4-ee9b-4970-b1ae-a4b3ab993ded","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Пятки",["на полу","на возвышении"]]]},{"catalog_number":7,"id":"25bff950-4fc5-4796-8443-ff16651ae27c","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":8,"id":"cc7deabe-7870-457b-9d65-991287cabfa9","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":9,"id":"8b2e655d-10a6-4bde-8e6a-2e72b7ab43d0","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":10,"id":"435d3a84-9a70-45ea-ae61-79d26840bbe1","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":11,"id":"0f119071-2706-4ce7-85ee-0c0166837410","axes":[["Постановка ног",["шире плеч","на ширине плеч"]]]},{"catalog_number":12,"id":"0fc5b889-a9b7-4551-bb6a-1f32daaa9bef","axes":[["Постановка ног",["на ширине плеч"]],["Отягощение",["штанга","гиря","без отягощения"]]]},{"catalog_number":13,"id":"aac62267-6ff9-4213-9304-9cd097f859d7","axes":[]},{"catalog_number":14,"id":"06831b50-6aa8-4353-bd3c-74b4bafcecde","axes":[]},{"catalog_number":15,"id":"2399cb42-a521-4d47-9bb4-9e95b89e15c8","axes":[["Отягощение",["штанга","гиря"]]]},{"catalog_number":16,"id":"8a8ddb4d-0bdf-4f97-89ce-3c173a601d66","axes":[["Отягощение",["штанга","гиря","пояс с блином"]]]},{"catalog_number":17,"id":"18d58455-a55f-4e54-a9ea-21bc6a047827","axes":[["Отягощение",["без отягощения","гиря","гантели"]]]},{"catalog_number":18,"id":"9d0b5ab5-9371-47c2-9f28-58aedf9c0536","axes":[["Отягощение",["без отягощения","гиря","гантели"]]]},{"catalog_number":19,"id":"cae870d2-7f8b-4941-b10e-81d26f55eed2","axes":[["Отягощение",["без отягощения","гиря","гантели","штанга"]]]},{"catalog_number":20,"id":"4b4ecbaf-7e69-46d7-9159-4db919c95cad","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":21,"id":"ac45241a-946b-4693-ad56-43e1ae3e7a1e","axes":[]},{"catalog_number":22,"id":"0de91c17-a98b-40af-b5a4-c8c6809c1a0e","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":23,"id":"5d538b99-8266-498b-8898-b8151f13e37a","axes":[]},{"catalog_number":24,"id":"d60ced6c-2682-4be7-8e0c-4b949132fcd8","axes":[]},{"catalog_number":25,"id":"0466aa4e-39fb-49d6-af71-f4874a2a69d9","axes":[["Опора второй ноги",["с опорой","без опоры"]]]},{"catalog_number":26,"id":"62fe7c32-4e02-4e53-954b-51543d8b5b14","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":27,"id":"d726fd8f-0049-4868-ba6d-604992da551e","axes":[]},{"catalog_number":28,"id":"725b648b-88d6-4400-a765-ff9f21186ae5","axes":[]},{"catalog_number":29,"id":"71bbd105-3517-4cf6-bc63-fe80e93d9e94","axes":[["Опора второй ноги",["с опорой","без опоры"]]]},{"catalog_number":30,"id":"961d0a52-1d3d-4c22-aba3-b6dcba2f239b","axes":[["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":31,"id":"5e68ed53-9152-4b9c-a09c-997a7cd359dd","axes":[]},{"catalog_number":32,"id":"8e5d4925-4f47-42ed-8dbf-90916bf2b2bf","axes":[["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":33,"id":"212f815a-c87d-42b1-bb06-7814d62eeeb5","axes":[["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":34,"id":"72651a0c-92bf-46e0-ae04-523de8c6d3fd","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":35,"id":"8117c169-bf46-494b-981c-a60a4f0e1993","axes":[]},{"catalog_number":36,"id":"e1d28d6f-23be-4590-965f-5819db39c3f9","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":37,"id":"3e285e32-5e8c-4f61-9076-7ba5c7aefcb7","axes":[]},{"catalog_number":38,"id":"2e261a6d-e1d0-4f64-aab7-492e312ed778","axes":[["Поверхность",["пол","BOSU"]],["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":39,"id":"95255253-faa9-4eb9-9afd-55035645a672","axes":[]},{"catalog_number":40,"id":"b657c135-7cd9-4690-95cd-c37ce3c247ea","axes":[["Постановка стоп",["стопы параллельно","носки развёрнуты наружу"]],["Высота стоп на платформе",["верх","середина","низ"]],["Ширина постановки стоп",["узкая","средняя","широкая"]]]},{"catalog_number":41,"id":"ce5f4234-b4f8-4cc1-b4bd-16483601aced","axes":[["Постановка стоп",["стопы параллельно","носки развёрнуты наружу"]],["Высота стоп на платформе",["верх","середина","низ"]],["Ширина постановки стоп",["средняя","широкая"]]]},{"catalog_number":42,"id":"ee783c62-845a-4247-bcc7-0fcfde59a46e","axes":[["Постановка стоп",["стопы параллельно","носки развёрнуты наружу"]],["Высота стоп на платформе",["верх","середина","низ"]],["Ширина постановки стоп",["узкая","средняя","широкая"]]]},{"catalog_number":43,"id":"ebf99c93-3547-4e58-8e64-25755b4910e7","axes":[["Постановка стоп",["стопы параллельно","носки развёрнуты наружу"]],["Высота стоп на платформе",["верх","середина","низ"]],["Ширина постановки стоп",["средняя","широкая"]]]},{"catalog_number":44,"id":"e8b09d19-8391-482b-a28e-123286f72163","axes":[["Отягощение",["штанга","гантели","без отягощения"]]]},{"catalog_number":45,"id":"e46573ae-e78a-4b60-bd9e-36973f367f00","axes":[["Рабочие ноги",["две","одна"]],["Положение стоп",["носки внутрь","параллельно","носки наружу"]]]},{"catalog_number":46,"id":"1ea83835-8d59-44ec-919c-7ab93dd8d209","axes":[["Положение стоп",["носки внутрь","параллельно","носки наружу"]]]},{"catalog_number":47,"id":"c8ca1ae2-5005-47bf-86f2-b3b9bb557541","axes":[["Рабочие ноги",["две","одна"]],["Положение стоп",["носки внутрь","параллельно","носки наружу","с супинацией"]]]},{"catalog_number":48,"id":"a8f3b25c-25ce-4d38-9d01-81bd614eb93a","axes":[["Рабочие ноги",["две","одна"]],["Положение колен",["на весу","прижаты"]],["Положение стоп",["носки внутрь","параллельно","носки наружу"]]]},{"catalog_number":49,"id":"ba63d3c4-8b59-4209-bbde-a8ea33483184","axes":[["Тип скамьи",["горизонтальная","наклонная"]]]},{"catalog_number":50,"id":"be148ff2-9c2a-4c38-a6db-48885c1977dc","axes":[]},{"catalog_number":51,"id":"34b0307a-41f9-41ba-84f5-7d051bf4b69d","axes":[]},{"catalog_number":52,"id":"30d59311-715b-486f-bac4-31eca74ad85b","axes":[["Хват",["Прямой хват","Разнохват"]],["Отягощение",["штанга","трап-гриф","гантели","гиря"]]]},{"catalog_number":53,"id":"40e17872-8550-438b-96cf-a73e29d80969","axes":[["Хват",["Прямой хват","Разнохват"]]]},{"catalog_number":54,"id":"2e94ddaf-fcb4-4daf-9c87-11acfe8185c0","axes":[["Хват",["Прямой хват","Разнохват","Параллельный"]]]},{"catalog_number":55,"id":"615bf032-212e-477c-a4da-ece0e5649fce","axes":[["Хват",["Прямой хват","Разнохват"]]]},{"catalog_number":56,"id":"bbc65cec-379a-4460-80ae-bdf4bce9a6fc","axes":[["Опора",["пол","возвышенность"]]]},{"catalog_number":57,"id":"59d4df35-2ce3-4e14-9de8-f1cdcdbe145a","axes":[["Хват",["Прямой хват","Разнохват"]]]},{"catalog_number":58,"id":"2cc4cd9b-441f-4b9a-a497-c1aa089cec00","axes":[["Пятки",["на полу","на возвышении"]],["Хват",["Прямой хват","Разнохват"]]]},{"catalog_number":59,"id":"e4cbe484-ae1b-4a75-b43d-f0c03975a021","axes":[["Пятки",["на полу","на возвышении"]],["Высота опоры стоп",["Стопы на полу","Стопы на возвышенности"]]]},{"catalog_number":60,"id":"318c22c3-5f47-4c7e-a541-27fcfe691744","axes":[["Пятки",["на полу","на возвышении"]],["Высота опоры стоп",["Стопы на полу","Стопы на возвышенности"]]]},{"catalog_number":61,"id":"57cc40f1-7cf0-4d49-b00a-ec8cae04bb91","axes":[["Пятки",["на полу","на возвышении"]]]},{"catalog_number":62,"id":"a24fa73c-e418-428c-9c74-0ea13779f450","axes":[["Отягощение",["штанга","гантели","гиря"]]]},{"catalog_number":63,"id":"13f4cc97-caab-467b-bfaa-464b8396cb75","axes":[["Пятки",["на полу","на возвышении"]],["Хват",["Прямой хват","Разнохват"]]]},{"catalog_number":64,"id":"8f2d758b-2cf6-45e0-882b-c5415718b2df","axes":[["Хват",["Прямой хват","Параллельный хват","Разнохват"]]]},{"catalog_number":65,"id":"ec021b7e-8a57-4971-bbb9-01a1bec95c5e","axes":[["Положение второй ноги",["опора на стену","на полу","отводится назад","опирается на голень"]],["Отягощение",["штанга","гантели","гиря","резинка"]]]},{"catalog_number":66,"id":"ce83799c-2572-4c3f-856c-32dc19e94fdc","axes":[["Положение второй ноги",["на полу","отводится назад","опирается на голень"]]]},{"catalog_number":67,"id":"ac4dfa97-9d20-4a53-a7f8-f22dfd321f0d","axes":[["Положение второй ноги",["на полу","отводится назад","опирается на голень"]]]},{"catalog_number":68,"id":"8aef91ee-fee8-4dd1-a123-8f7e1ef75ab8","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Положение стоп",["параллельно","носки наружу"]],["Отягощение",["гиря","гантель","без отягощения"]]]},{"catalog_number":69,"id":"5543338f-2820-42e9-b7bd-90db65e404de","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Положение стоп",["параллельно","носки наружу"]],["Отягощение",["штанга","гиря","гантель","без отягощения"]]]},{"catalog_number":70,"id":"e35c917e-add3-4d88-a08a-cb79eb9cd08e","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Положение стоп",["параллельно","носки наружу"]]]},{"catalog_number":71,"id":"e9fbcdb5-d334-4abc-a5ce-bd8d781e9a62","axes":[["Постановка ног",["шире плеч","на ширине плеч"]],["Положение стоп",["параллельно","носки наружу"]]]},{"catalog_number":72,"id":"9f079f64-4521-4702-9419-4ec9f637b2c7","axes":[["Отягощение",["гиря","гантель","без отягощения"]]]},{"catalog_number":73,"id":"31d3f6ee-2f00-43ff-8b30-9581b7c8882a","axes":[["Отягощение",["гиря","гантель","без отягощения"]]]},{"catalog_number":74,"id":"048ecd58-5f71-4937-9aaa-9a5dc4341785","axes":[]},{"catalog_number":75,"id":"91f644a1-a0c4-4940-b6e1-21fe76572e1e","axes":[]},{"catalog_number":76,"id":"9cb1c9d9-f1ed-4b95-ac9b-3c83a41eda7b","axes":[["Рабочие ноги",["две","одна"]],["Высота опоры стоп",["на полу","на возвышении"]],["Отягощение",["штанга","гиря","гантели","без отягощения"]]]},{"catalog_number":77,"id":"6c20705a-4557-44dd-bf1c-63265b3914df","axes":[["Рабочие ноги",["две","одна"]]]},{"catalog_number":78,"id":"bc193f0a-6ccd-4708-82d9-c7e11053ec27","axes":[["Рабочие ноги",["две","одна"]]]},{"catalog_number":79,"id":"7022443e-eef9-40bb-a05f-e6de613aba16","axes":[["Рабочие ноги",["две","одна"]]]},{"catalog_number":80,"id":"140efbbf-90e9-4180-844c-3e5bc84efd0a","axes":[["Рабочие ноги",["две","одна"]]]},{"catalog_number":81,"id":"28473c9e-e86a-405a-bccd-36bda7e13881","axes":[["Рабочие ноги",["две","одна"]]]},{"catalog_number":82,"id":"75469688-e059-4256-bb66-6cffd0e23d2d","axes":[["Отягощение",["штанга","без отягощения"]]]},{"catalog_number":83,"id":"123cff1c-a2dd-4854-afcb-10ca83de9487","axes":[]},{"catalog_number":84,"id":"645478be-4742-4ff6-bff2-196a31bdebb3","axes":[]},{"catalog_number":85,"id":"e9b71482-1be5-48df-9eed-5b63f6b371c6","axes":[["Положение второй ноги",["на полу","отводится назад","опирается на колено"]],["Отягощение",["штанга","без отягощения"]]]},{"catalog_number":86,"id":"1c7a774d-d896-434c-b093-7863021d5461","axes":[["Положение второй ноги",["на полу","отводится назад","опирается на колено"]]]},{"catalog_number":87,"id":"df5c8c30-854e-4d53-b8ff-ab6c00d6ae78","axes":[["Положение второй ноги",["на полу","отводится назад","опирается на колено"]]]},{"catalog_number":88,"id":"8ce6b396-1704-455e-a286-482587ae5933","axes":[["Наклон корпуса",["вперёд","прямо","назад"]]]},{"catalog_number":89,"id":"d47f9af0-3acc-42b1-aa9e-b01c0399bd2f","axes":[["Наклон корпуса",["вперёд","прямо","назад"]]]},{"catalog_number":90,"id":"99af1322-7bbc-4f8e-932a-d26d27952c00","axes":[["Режим",["динамический","статическое удержание"]]]},{"catalog_number":91,"id":"fb3e1673-e341-4c66-8cce-0dc2f3f41ecb","axes":[]},{"catalog_number":92,"id":"8457fac8-93a4-4e4f-b4ea-186486e9cf7a","axes":[["Направление носка",["наружу","внутрь"]]]},{"catalog_number":93,"id":"a92aab26-0584-4602-aa30-61f4373dc0c7","axes":[["Направление носка",["наружу","внутрь"]]]},{"catalog_number":94,"id":"5b49d721-14ce-44e4-af22-54ff0728deec","axes":[["Положение ноги",["прямая","с разгибанием"]]]},{"catalog_number":95,"id":"8b156bc2-4c7b-448e-888d-066b79ebf735","axes":[]},{"catalog_number":96,"id":"58df2997-e63f-4da4-bdef-dea2ea54577b","axes":[]},{"catalog_number":97,"id":"63960bab-f73c-4959-9cd5-0fe97c3587b9","axes":[["Направление",["в сторону","назад"]]]},{"catalog_number":98,"id":"2c6a7553-660e-4c6a-ab08-9df38a4dc37e","axes":[["Направление",["в сторону","назад"]]]},{"catalog_number":99,"id":"9848d643-a521-4ffb-867a-a734f08c4841","axes":[["Постановка ног",["на ширине плеч","шире плеч"]],["Положение стоп",["параллельно","носки наружу"]]]},{"catalog_number":100,"id":"067c9d2b-11bf-4352-a992-483ecef70934","axes":[["Постановка ног",["на ширине плеч","шире плеч"]],["Положение стоп",["параллельно","носки наружу"]]]},{"catalog_number":101,"id":"434e6222-7a4e-4e3a-902a-6fa5ffa8a854","axes":[["Количество рук",["две","одна"]]]},{"catalog_number":102,"id":"aa5e6579-f961-4ec5-bbc3-cfcd78cbf704","axes":[["Положение колен",["прямые","согнутые"]]]},{"catalog_number":103,"id":"dba2a042-2f85-4108-81a6-ccc13955904c","axes":[["Положение колен",["прямые","согнутые"]]]},{"catalog_number":104,"id":"fe205d46-5928-4548-9327-2ec4f42b93fd","axes":[]},{"catalog_number":105,"id":"68db8a6a-fcc8-4ace-81da-17fd72f6e107","axes":[["Положение стоп",["параллельно","носки наружу"]]]},{"catalog_number":106,"id":"2b0a9472-1faa-4242-9700-b331333148a9","axes":[]},{"catalog_number":107,"id":"fe8fd663-15eb-42d7-b8b4-e48f204f9e2f","axes":[["Вес",["свободное отягощение","тренажёр"]]]},{"catalog_number":108,"id":"146367ea-0290-42ca-84a7-c23a87624687","axes":[["Отягощение",["без отягощения","гантель","гиря","диск"]]]},{"catalog_number":109,"id":"6a8b9b12-b74f-4e89-9f77-3e6beea1f0a9","axes":[["Отягощение",["без отягощения","гантель","гиря","диск"]]]},{"catalog_number":110,"id":"090f2061-f9c9-48ad-bad7-235f4653c352","axes":[["Отягощение",["без отягощения","гантели","штанга"]]]},{"catalog_number":111,"id":"acb7a835-4930-4d34-b7c8-73a91d835fea","axes":[["Отягощение",["без отягощения","гантели","штанга"]]]},{"catalog_number":112,"id":"8f66855b-ea9a-48ad-aeda-c4fcd94db124","axes":[["Положение стоп",["носки наружу","параллельно"]]]},{"catalog_number":113,"id":"ce9d7876-2d01-4a19-855d-b8b018376d83","axes":[]},{"catalog_number":114,"id":"ab9281d3-819d-4965-a955-f7c2705eed79","axes":[["Рабочие ноги",["две","одна"]],["Положение стоп",["носки внутрь","параллельно","носки наружу"]]]}];
 const reachable = new Set();
 let fullyCovered = 0, partiallyCovered = 0, uncovered = 0, missingCombinations = 0;
@@ -134,11 +159,15 @@ for (const row of currentCatalog) {
   else if (covered > 0) partiallyCovered++;
   else uncovered++;
 }
-assert.equal(fullyCovered, 110);
-assert.equal(partiallyCovered, 3);
-assert.equal(uncovered, 1);
-assert.equal(missingCombinations, 9); // three new kettlebell variations + six new Hammer combinations
-assert.equal(reachable.size, 812, 'all 812 legs files stay reachable');
+assert.deepEqual([fullyCovered, partiallyCovered, uncovered, missingCombinations], [103, 6, 5, 18]);
+assert.equal(reachable.size, 794, 'all 397 approved leg pairs remain reachable');
+for (const removed of ['14','25','26-0','36','38','53-1-1','53-1-2','53-1-3','108-0']) {
+  assert.ok(!EXERCISE_ANIMATION_AVAILABLE.has(removed));
+}
+for (const theme of ['light','dark']) {
+  assert.equal(exerciseAnimationFile({ catalog_number:35, variation_axes:[] },[],theme),null);
+  assert(!fs.existsSync(path.join(dir,'36-'+theme+'.webp')));
+}
 
 // --- chest (#170): the live catalogue of 2026-12-08 against the clips drawn from the sheet ---
 const chestCatalog = [{"catalog_number":115,"id":"57225368-be75-4da3-9655-8082f21b893b","axes":[["Хват",["прямой","обратный"]],["Ширина хвата",["средний","широкий","узкий"]],["Опора ногами",["да","нет"]]]},{"catalog_number":116,"id":"851d44d2-41be-4397-beef-21a44eb1c636","axes":[["Хват",["прямой","параллельный","обратный"]],["Опора ногами",["да","нет"]]]},{"catalog_number":117,"id":"fbf87c77-5580-4862-b57f-ed5444fd8ca2","axes":[["Хват",["прямой","обратный"]],["Ширина хвата",["средний","широкий","узкий"]],["Опора ногами",["да","нет"]]]},{"catalog_number":118,"id":"554ebfb5-5ac0-4bb7-a7b5-d6d4b6e560c9","axes":[["Хват",["прямой","параллельный"]],["Опора ногами",["да","нет"]]]},{"catalog_number":119,"id":"91ca729f-3ed3-4924-99f0-398670b56e29","axes":[["Хват",["прямой","параллельный"]],["Опора ногами",["да","нет"]]]},{"catalog_number":120,"id":"2cd16904-7c03-4db8-ad55-9abc05cd8665","axes":[["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":121,"id":"73587d7e-997d-4ad0-a628-dfab8e92f277","axes":[["Хват",["прямой","параллельный","обратный"]]]},{"catalog_number":122,"id":"8f42a3cf-2ee7-4472-8d13-8f44a761e879","axes":[["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":123,"id":"299ab5e7-2db6-4e7c-9d3c-646fef4661f1","axes":[["Хват",["прямой","параллельный"]]]},{"catalog_number":124,"id":"83fef712-63e8-44b8-9e1f-19e5e03e96d2","axes":[["Хват",["прямой","параллельный"]]]},{"catalog_number":125,"id":"da17faa9-222c-43a4-91f7-5048ba0db4c4","axes":[["Угол скамьи",["15–30°","45°","60°"]],["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":126,"id":"f638390f-f231-4522-980e-382d6b071890","axes":[["Угол скамьи",["15–30°","45°","60°"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":127,"id":"71f012e1-dd97-41a8-a2f2-8d0541324db7","axes":[["Угол скамьи",["15–30°","45°","60°"]],["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":128,"id":"7c0a5c97-a760-4251-b443-fdabc0012cff","axes":[["Угол скамьи",["15–30°","45°","60°"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":129,"id":"14ff3b2b-194b-4953-a1ff-a281bb4b50e1","axes":[["Угол скамьи",["15–30°","45°","60°"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":130,"id":"bb4e2b97-ad3c-4849-b41d-8aa0f88f52c9","axes":[["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":131,"id":"ad5fac7c-1291-4582-9e78-b6c44c5d0dbd","axes":[["Хват",["прямой","параллельный"]]]},{"catalog_number":132,"id":"1a3106d5-487c-4cd5-8c6c-925c0210b1e6","axes":[["Ширина хвата",["средний","широкий","узкий"]]]},{"catalog_number":133,"id":"8b596ba6-3ef1-445e-bbb3-30d08cfc9ea8","axes":[["Хват",["прямой","параллельный"]]]},{"catalog_number":134,"id":"83623a91-010c-40d0-a673-1984d9a38910","axes":[["Хват",["прямой","параллельный"]]]},{"catalog_number":135,"id":"162c401e-efb1-42af-a272-73cbe8a46687","axes":[["Количество рук",["две","одна"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":136,"id":"3ea3c8d2-51d8-46df-98fe-77fe104ed915","axes":[["Количество рук",["две","одна"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":137,"id":"b494db89-2789-40cc-b56e-26c6d5649365","axes":[["Количество рук",["две","одна"]]]},{"catalog_number":138,"id":"4b3aa4de-448d-4d01-ab3e-8d7f29dbe84b","axes":[["Количество рук",["две","одна"]]]},{"catalog_number":139,"id":"e0aa9efc-f13f-4a7d-b1a2-502706098224","axes":[["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":140,"id":"54a9e693-da93-430e-bd42-9baecb05fbaf","axes":[["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":141,"id":"02baa79f-41e9-493e-a157-d4b961e7adde","axes":[["Угол скамьи",["15–20°","30–45°"]],["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":142,"id":"4734a46b-1ad2-4cb5-94ab-44f4f378cfea","axes":[["Угол скамьи",["15–20°","30–45°"]],["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":143,"id":"eb60c290-9d3a-4388-8cad-e5664b9cf779","axes":[["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":144,"id":"863bc0ad-df67-4919-8a43-ac6230e01104","axes":[["Положение рук",["прямые","слегка согнутые"]]]},{"catalog_number":145,"id":"0f90b241-8dec-4eaf-b81a-c1c25eca7ebe","axes":[["Положение рук",["прямые","слегка согнутые"]],["Положение блока",["сверху","снизу"]]]},{"catalog_number":146,"id":"39d274d6-f5a3-49c0-8f63-0131673a83d6","axes":[["Положение рук",["прямые","слегка согнутые"]],["Положение ладоней",["друг к другу","вниз"]]]},{"catalog_number":147,"id":"f6b80721-f7c4-47ef-9b81-4c23eec05b18","axes":[["Положение рук",["согнутые","прямые"]],["Положение ладоней",["друг к другу","вниз"]]]},{"catalog_number":148,"id":"a51cbdbf-ff19-4ee3-9c91-f1411f67649f","axes":[["Положение тела",["стоя","на коленях"]]]},{"catalog_number":149,"id":"47b012f2-38d2-4ef5-910b-4e41e74d80c5","axes":[]},{"catalog_number":150,"id":"260304bd-d703-4852-a74e-934687cb965f","axes":[]},{"catalog_number":151,"id":"15009c01-28df-4e54-a6d8-4dec5004e87b","axes":[["Постановка рук",["обычная","широкая","узкая"]],["Нагрузка",["свой вес","дополнительный вес","с отрывом ладоней"]]]},{"catalog_number":152,"id":"1ae334f9-e552-4738-bef1-0472b02bf800","axes":[["Постановка рук",["обычная","широкая","узкая"]]]},{"catalog_number":153,"id":"95ad072c-ce53-4fca-b25d-1b46393771b9","axes":[["Постановка рук",["обычная","широкая"]]]},{"catalog_number":154,"id":"59afe810-f4ea-4c1d-b3cd-77e372d2db7e","axes":[["Постановка рук",["обычная","широкая"]],["Оборудование",["Силовая рама","Тренажёр Смита"]]]},{"catalog_number":155,"id":"99e5f9b2-697e-4e75-9acc-e12be0547ba8","axes":[["Постановка рук",["обычная","широкая"]],["Оборудование",["Скамья","Платформа"]]]},{"catalog_number":156,"id":"f284755a-31a1-4d3b-9e7a-6db5dfb835f9","axes":[["Постановка рук",["обычная","широкая"]],["Оборудование",["Скамья","Платформа"]]]},{"catalog_number":157,"id":"80b8b479-324a-4df2-91a3-7831f8b60781","axes":[["Амплитуда",["обычная","увеличенная"]],["Оборудование",["Упоры","Паралетсы"]]]},{"catalog_number":158,"id":"49c88d39-464c-4b25-8f03-9095a36f1474","axes":[["Вариант",["стандартные","с колен"]],["Оборудование",["Гимнастические кольца","Подвесные петли"]]]},{"catalog_number":159,"id":"af9d3806-beb0-4e84-80c4-63232ab7e387","axes":[]},{"catalog_number":160,"id":"5d6ca1be-b427-4172-99f7-56304d44ea2d","axes":[]},{"catalog_number":161,"id":"b12203ed-5654-4c6e-9dff-07ffa3952644","axes":[]},{"catalog_number":162,"id":"ba493d44-66a3-4e02-965f-ba807d888f94","axes":[]},{"catalog_number":163,"id":"71543921-4e43-4187-9a13-f1d9952ce4ee","axes":[]},{"catalog_number":164,"id":"bdb6e5b0-1e24-4fe0-9a24-a96b0fae9877","axes":[]},{"catalog_number":165,"id":"3f886f43-85a8-457f-91c1-04805a7578b9","axes":[]},{"catalog_number":166,"id":"e920981c-e99d-4c8b-8d5e-32b6168e360a","axes":[]},{"catalog_number":167,"id":"1ec82937-4458-418c-8949-294b8b95b12a","axes":[]},{"catalog_number":168,"id":"1f85e201-2a3f-48c8-8281-9c8788d9fca6","axes":[["Положение корпуса",["наклон вперёд","вертикально"]],["Нагрузка",["свой вес","дополнительный вес"]]]},{"catalog_number":169,"id":"be8a1ba0-fdfb-45fa-8556-d5b4b618aaa8","axes":[["Положение корпуса",["наклон вперёд","вертикально"]]]},{"catalog_number":170,"id":"0d921adc-1c52-44ff-94db-cf8a0fe48a4c","axes":[]},{"catalog_number":171,"id":"58a0a386-7711-415b-ae12-44556734fd71","axes":[]},{"catalog_number":172,"id":"06f09b77-07e6-47ef-87f1-aec15f3c60d6","axes":[]},{"catalog_number":173,"id":"1ada8d18-35d2-42f9-a9e1-4bddaf015b1b","axes":[["Количество рук",["две","одна"]],["Хват",["прямой","параллельный"]]]},{"catalog_number":284,"id":"54193def-5d9c-4263-a8bf-911f4f349bc2","axes":[]}];
@@ -162,9 +191,8 @@ for (const row of chestCatalog) {
   }
   chestCover[covered === choices.length ? 'full' : covered > 0 ? 'part' : 'none']++;
 }
-// 54 exercises whole; five got a second axis «Оборудование» after the clips were drawn (the clip shows one of its two
-// options); «Жим сидя в блочном тренажёре вперёд» (173) is new and has no clip
-assert.deepEqual(chestCover, { full:54, part:5, none:1, missing:14 });
+// The old roller-deck snapshot also includes the invalid bent-down combination.
+assert.deepEqual(chestCover, { full:53, part:6, none:1, missing:15 });
 
 // --- back (#175): the live catalogue of 2026-12-14 against the clips drawn from the sheet ---
 // All six repaired exercises use their complete catalog axes; several render combinations have no shipped file.
@@ -191,8 +219,36 @@ for (const row of backCatalog) {
   }
   backCover[covered === choices.length ? 'full' : covered > 0 ? 'part' : 'none']++;
 }
-// The restored axes expose missing combinations, without losing any already shipped animation.
-assert.deepEqual(backCover, { full:49, part:6, none:0, missing:38 });
+assert.deepEqual(backCover, { full:50, part:5, none:0, missing:22 });
+
+// Arms and shoulders use the current catalogue labels, including the additional bench angles.
+
+for (const {catalog_number:number} of limbRows) {
+  const card = updatedCard(number);
+  const combos = card.variation_axes.reduce((list, axis) => list.flatMap(c => axis.options.map(o => [...c, o.label])), [[]]);
+  for (const selected of combos) {
+    const light = exerciseAnimationFile(card,selected,'light');
+    const dark = exerciseAnimationFile(card,selected,'dark');
+    assert.equal(Boolean(light),Boolean(dark));
+    for (const [theme,file] of [['light',light],['dark',dark]]) {
+      if (!file) continue;
+      assert.ok(expected.has(file) && !reachable.has(file), 'distinct approved clip for ' + number + ' ' + file);
+      assert.equal(exerciseAnimationFile({...card,catalog_number:undefined},selected,theme),file);
+      reachable.add(file);
+    }
+  }
+}
+for (const theme of ['light','dark']) {
+  for (const [number, choices, stem] of [
+    [192, [], 'arms-20-1'],
+    [239, ['прямой','классическая','80°'], 'shoulders-15-0-0'],
+    [239, ['прямой','классическая','90°'], null],
+    [247, ['прямой','классическая','одна'], 'chest-28-1-0'],
+    [247, ['прямой','с супинацией','одна'], null],
+    [270, ['гантель'], 'shoulders-46-0'], [270, ['гиря'], 'shoulders-46-1'],
+    [283, ['Гантели'], 'shoulders-59'], [283, ['Свой вес'], null],
+  ]) assert.equal(exerciseAnimationFile(updatedCard(number),choices,theme),stem && stem + '-' + theme + '.webp');
+}
 assert.deepEqual([...reachable].sort(), [...expected].sort(), 'every shipped file is reachable by a stable ID');
 const chestRow = number => {
   const row = chestCatalog.find(r => r.catalog_number === number);
@@ -221,7 +277,7 @@ assert.equal(exerciseAnimationFile({...backRow(289), variation_axes:backRow(289)
 // Restored options do not request missing files or show the wrong grip/number of hands.
 assert.equal(exerciseAnimationFile(backRow(304), ['широкий','прямой','две'], 'dark'), 'back-21-2-1-0-dark.' + EXERCISE_ANIMATION_FORMAT);
 assert.equal(exerciseAnimationFile(backRow(304), ['средний','прямой','две'], 'light'), 'back-21-1-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(304), ['узкий','прямой','две'], 'light'), null);
+assert.equal(exerciseAnimationFile(backRow(304), ['узкий','прямой','две'], 'light'), 'back-21-0-1-0-light.webp');
 assert.equal(exerciseAnimationFile(backRow(309), ['средний','две','кроссовер'], 'light'), 'back-26-0-0-light.' + EXERCISE_ANIMATION_FORMAT);
 for (const [number, grip] of [[309, 0], [310, 1]]) {
   for (const [hands, index] of [['две', 0], ['одна', 1]]) {
@@ -235,12 +291,46 @@ for (const [number, grip] of [[309, 0], [310, 1]]) {
   }
 }
 assert.equal(exerciseAnimationFile(backRow(310), ['узкий','две','блочный тренажер'], 'light'), null);
+for (const [row,number,grip,widths] of [[26,309,0,['средний','широкий']], [27,310,1,['узкий','средний','широкий']]]) {
+  const exercise = updatedCard(number);
+  assert.deepEqual(exercise.variation_axes.map(a=>a.label), ['Руки и хват','Тренажер']);
+  assert.deepEqual(exercise.variation_axes[0].options.map(o=>o.label),
+    [...widths.map(width=>'двумя руками · '+width),'одной рукой']);
+  for (const theme of ['light','dark']) {
+    for (const [i,width] of widths.entries()) {
+      const cable = ['двумя руками · '+width,'кроссовер'];
+      assert.equal(exerciseAnimationFile(exercise,cable,theme), 'back-'+row+'-'+i+'-0-'+theme+'.webp');
+      assert.equal(exerciseAnimationFile(exercise,['одной рукой · '+width,'кроссовер'],theme), null);
+    }
+    assert.equal(exerciseAnimationFile(exercise,['одной рукой','блочный тренажер'],theme),'back-29-'+grip+'-1-'+theme+'.webp');
+    assert.equal(exerciseAnimationFile(exercise,['двумя руками · средний','блочный тренажер'],theme),'back-29-'+grip+'-0-'+theme+'.webp');
+    assert.equal(exerciseAnimationFile(exercise,['одной рукой','кроссовер'],theme),
+      'back-'+row+'-'+widths.indexOf('средний')+'-1-'+theme+'.webp');
+  }
+}
 assert.equal(exerciseAnimationFile(backRow(311), ['средний','две','блочный тренажер'], 'light'), null);
+for (const [row,number,second,widths] of [[21,304,'Хват',['узкий','средний','широкий']],[28,311,'Тренажер',['средний','широкий']]]) {
+  const exercise = updatedCard(number);
+  const [variant,other]=exercise.variation_axes;
+  assert.deepEqual(exercise.variation_axes.map(a=>a.label),['Руки и хват',second]);
+  assert.deepEqual(variant.options.map(o=>o.label),[...widths.map(w=>'двумя руками · '+w),'одной рукой']);
+  for (const {label} of other.options) for (const theme of ['light','dark']) {
+    for (const width of widths) {
+      const historical = row===21 ? [width,label,'две'] : [width,'две',label];
+      assert.equal(exerciseAnimationFile(exercise,['двумя руками · '+width,label],theme),
+        exerciseAnimationFile(backRow(number),historical,theme));
+      assert.equal(exerciseAnimationFile(exercise,['одной рукой · '+width,label],theme),null);
+    }
+    const stem = row === 21 ? 'back-21-1-' + other.options.findIndex(o=>o.label===label) + '-1'
+      : label === 'кроссовер' ? 'back-28-0-1' : null;
+    assert.equal(exerciseAnimationFile(exercise,['одной рукой',label],theme),stem && stem+'-'+theme+'.webp');
+  }
+}
 assert.equal(exerciseAnimationFile(backRow(312), ['параллельный','две'], 'light'), 'back-30-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(312), ['прямой','одна'], 'light'), null);
+assert.equal(exerciseAnimationFile(backRow(312), ['прямой','одна'], 'light'), 'back-30-0-1-light.webp');
 assert.equal(exerciseAnimationFile(backRow(313), ['прямой','две'], 'light'), 'back-31-0-light.' + EXERCISE_ANIMATION_FORMAT);
 assert.equal(exerciseAnimationFile(backRow(313), ['параллельный','две'], 'light'), null);
-assert.equal(exerciseAnimationFile(backRow(313), ['прямой','одна'], 'light'), null);
+assert.equal(exerciseAnimationFile(backRow(313), ['прямой','одна'], 'light'), 'back-31-1-light.webp');
 // The retired duplicate remains readable by its original stable ID for historical workouts.
 assert.equal(exerciseAnimationFile(backRow(340), ['параллельный', 'одна'], 'light'), 'back-29-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
 assert.equal(exerciseAnimationFile(backRow(313), [], 'dark'), 'back-31-0-dark.' + EXERCISE_ANIMATION_FORMAT);

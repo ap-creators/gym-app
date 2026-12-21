@@ -115,6 +115,11 @@ export function retiredExerciseSuccessor(exercise) {
 
 // The selection on the new card's own axes: what the old name describes, the card's first option elsewhere.
 export function successorSelection(card, options) {
-  return normalizedVariationAxes(card).map(axis => axis.options.some(option => option.label === options?.[axis.label])
-    ? options[axis.label] : axis.options[0].label);
+  return normalizedVariationAxes(card).map(axis => {
+    let choice = options?.[axis.label];
+    if (axis.label === 'Руки и хват' && !choice && options?.['Количество рук'] === 'две') {
+      choice = 'двумя руками · ' + options['Ширина хвата'];
+    }
+    return axis.options.some(option => option.label === choice) ? choice : axis.options[0].label;
+  });
 }

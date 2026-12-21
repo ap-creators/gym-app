@@ -79,7 +79,18 @@ for (const [, successor] of matched) {
     assert.ok(fs.existsSync(path.join(dir, file)), successor.old + ': ' + file + ' is shipped');
   }
 }
-assert.equal(drawn, 66, 'today the legs, chest and back cards have clips: 35 + 16 + 15 old exercises show one');
+assert.equal(drawn, 93, 'all matching historical cards resolve an approved animation');
+
+// The rebuilt back catalogue now combines width and hand count in one choice.
+const updated = JSON.parse(read('tests/fixtures/exercise-animation-axes.json'));
+for (const [number, stem] of [[304, 'back-21-1-1-0'], [310, 'back-29-1-0']]) {
+  const successor = matched.find(([, record]) => record.number === number)[1];
+  const row = updated.find(item => item.catalog_number === number);
+  const target = { ...row, variation_axes:row.axes.map(([label,options]) => ({label,options})) };
+  const selection = successorSelection(target, successor.options);
+  assert.equal(selection[0], 'двумя руками · средний');
+  assert.equal(exerciseAnimationFile(target, selection, 'light'), stem + '-light.webp');
+}
 
 // The example of the issue: both legs, feet parallel.
 const legExtension = RETIRED_EXERCISE_SUCCESSORS['57454a7c-cb67-4531-be51-3c03d303b601'];

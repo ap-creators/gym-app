@@ -701,6 +701,456 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "uuid": "06f09b77-07e6-47ef-87f1-aec15f3c60d6",
     "assetKey": "chest-65"
   },
+  "174": {
+    "uuid": "78d4eace-03b8-4f80-9810-cc174844338b",
+    "assetKey": "arms-2"
+  },
+  "175": {
+    "uuid": "a0cd3fdb-5b3f-438e-8a93-4402eaf5a857",
+    "assetKey": "arms-3"
+  },
+  "176": {
+    "uuid": "44d3e81a-2313-43c5-b82f-81d9abe9c8ea",
+    "assetKey": "arms-4"
+  },
+  "177": {
+    "uuid": "8241db5a-74cc-495c-a3fb-d97fa3b4dfc0",
+    "assetKey": "arms-5"
+  },
+  "178": {
+    "uuid": "09e1d069-e948-4fbd-bc99-895646a0e379",
+    "assetKey": "arms-6"
+  },
+  "179": {
+    "uuid": "63294f61-f8f2-4a2f-a4e9-93f3099ab9e0",
+    "assetKey": "arms-7"
+  },
+  "180": {
+    "uuid": "bc202f6a-5b3b-4159-97e8-f72b49b3a01a",
+    "assetKey": "arms-8"
+  },
+  "181": {
+    "uuid": "0a1fc86d-7bd8-4f64-aebc-d738f3e55691",
+    "assetKey": "arms-9"
+  },
+  "182": {
+    "uuid": "0fef97e9-1f0e-4ab2-9d67-bc75b3a8c9fc",
+    "assetKey": "arms-10"
+  },
+  "183": {
+    "uuid": "531b3ef9-2419-46da-a367-bbe460efd3fa",
+    "assetKey": "arms-11"
+  },
+  "184": {
+    "uuid": "ebc4f8ef-40aa-4cb8-ba43-a652c07a5b3d",
+    "assetKey": "arms-12"
+  },
+  "185": {
+    "uuid": "34fead1d-e73b-4df7-88a0-ccf3dee59cb5",
+    "assetKey": "arms-13"
+  },
+  "186": {
+    "uuid": "f14c11cc-1565-40f0-b925-092711454c24",
+    "assetKey": "arms-14"
+  },
+  "187": {
+    "uuid": "8e39b986-b6de-4980-9ff4-ed9dcf7bc6d0",
+    "assetKey": "arms-15"
+  },
+  "188": {
+    "uuid": "24a065ac-0ca4-4702-b770-572489f718c8",
+    "assetKey": "arms-16"
+  },
+  "189": {
+    "uuid": "86e95d40-ab45-44fc-8b2d-99918ba074e1",
+    "assetKey": "arms-17"
+  },
+  "190": {
+    "uuid": "8b04ee4d-b57d-4604-8de6-4790e66bab8c",
+    "assetKey": "arms-18"
+  },
+  "191": {
+    "uuid": "41520d2b-a32c-4d5c-98a3-11c206349a23",
+    "assetKey": "arms-19"
+  },
+  "192": {
+    "uuid": "5c7703ab-e409-4c09-bdb7-62854f28ffc2",
+    "assetKey": "arms-20",
+    "pinned": {
+      "Положение рукоятей": "нижнее"
+    }
+  },
+  "193": {
+    "uuid": "39151628-fd9d-44c8-bca6-79d23ece62c0",
+    "assetKey": "arms-21"
+  },
+  "194": {
+    "uuid": "802eedb7-c800-424c-8bc4-71c4506dba92",
+    "assetKey": "arms-22"
+  },
+  "195": {
+    "uuid": "5c3e6181-0be2-40dd-8174-46358d017c09",
+    "assetKey": "arms-23"
+  },
+  "196": {
+    "uuid": "6dc38167-2915-488b-81aa-784ff96b9873",
+    "assetKey": "arms-24"
+  },
+  "197": {
+    "uuid": "b74b2e68-b7e4-4c75-a288-49ad07df8871",
+    "assetKey": "arms-25"
+  },
+  "198": {
+    "uuid": "a0e35496-a6f2-470d-b9c0-a2fff567c072",
+    "assetKey": "arms-26"
+  },
+  "199": {
+    "uuid": "c82fb807-2127-4b73-86b6-b1fd52d455a2",
+    "assetKey": "arms-27"
+  },
+  "200": {
+    "uuid": "64576f93-b7f6-4b09-a400-860c79b58abf",
+    "assetKey": "arms-28"
+  },
+  "201": {
+    "uuid": "299c7332-6bd5-420a-ab03-256527d2d1fc",
+    "assetKey": "arms-29"
+  },
+  "202": {
+    "uuid": "114fcb63-709d-4a6a-886e-e60706042320",
+    "assetKey": "arms-30"
+  },
+  "203": {
+    "uuid": "3e61ae51-4ec7-4de9-8f5d-251bcf59f47e",
+    "assetKey": "arms-31"
+  },
+  "204": {
+    "uuid": "c55ef58f-b0db-4ae6-9c19-2dad5ec61666",
+    "assetKey": "arms-32"
+  },
+  "205": {
+    "uuid": "eb1ac0ea-d293-4fca-9f85-fcc29ff9eddf",
+    "assetKey": "arms-33"
+  },
+  "206": {
+    "uuid": "0ecd7e38-29e4-4726-8926-bf64dfa2cbf7",
+    "assetKey": "arms-34"
+  },
+  "207": {
+    "uuid": "00354edc-093a-446d-aecb-5e7a6c50c5ce",
+    "assetKey": "arms-35"
+  },
+  "208": {
+    "uuid": "a2d97247-4996-4841-b57c-691ca9932b39",
+    "assetKey": "arms-36"
+  },
+  "209": {
+    "uuid": "92ab9e8b-7ac6-4d99-81da-a4d1f78f1a43",
+    "assetKey": "arms-37"
+  },
+  "210": {
+    "uuid": "20c4fced-0d76-4692-a5e5-d8f72b83d872",
+    "assetKey": "arms-38"
+  },
+  "211": {
+    "uuid": "753fb4fa-d3cf-4f6d-991c-a12532da8c40",
+    "assetKey": "arms-39"
+  },
+  "212": {
+    "uuid": "74698ea4-8b13-4777-b975-2548b4c40fde",
+    "assetKey": "arms-40"
+  },
+  "213": {
+    "uuid": "fe11de28-89b2-46fb-b61d-b727ea6439a4",
+    "assetKey": "arms-41"
+  },
+  "214": {
+    "uuid": "8ba93d69-45dd-4a48-9156-2b1bbbaf6bfb",
+    "assetKey": "arms-42"
+  },
+  "215": {
+    "uuid": "fff53277-ace6-416a-9ba0-b05b012a669d",
+    "assetKey": "arms-43"
+  },
+  "216": {
+    "uuid": "878a1a1b-17c2-43e6-8b0c-9e7633eca883",
+    "assetKey": "arms-44"
+  },
+  "217": {
+    "uuid": "5ca3d188-f9e8-4321-9767-5297dbf2c06b",
+    "assetKey": "arms-45"
+  },
+  "218": {
+    "uuid": "3a7d1118-dec1-442f-aa1d-5e8beec2728e",
+    "assetKey": "arms-46"
+  },
+  "219": {
+    "uuid": "4eb81f1e-b5c7-49eb-af6c-18c7aa740385",
+    "assetKey": "arms-47"
+  },
+  "220": {
+    "uuid": "46987305-95f4-4da0-85a1-494b0cde502a",
+    "assetKey": "arms-48"
+  },
+  "221": {
+    "uuid": "c25173dd-9b0f-4b01-9027-cd8382d99c56",
+    "assetKey": "arms-49"
+  },
+  "222": {
+    "uuid": "d416252c-b6f1-486d-815f-9e40569eb123",
+    "assetKey": "arms-50"
+  },
+  "223": {
+    "uuid": "fe8c1c86-18ad-455b-906d-3ae35dfa1171",
+    "assetKey": "arms-51"
+  },
+  "224": {
+    "uuid": "92be4c0b-731f-4ba5-9a22-4a6fa9391cc7",
+    "assetKey": "arms-52"
+  },
+  "225": {
+    "uuid": "b93bf48f-907c-47c7-8b8f-20b83f9c5b6a",
+    "assetKey": "arms-53"
+  },
+  "226": {
+    "uuid": "35c3df36-3142-4493-8061-7f9eec0ea565",
+    "assetKey": "shoulders-2"
+  },
+  "227": {
+    "uuid": "c64c46b9-4e34-401d-9fb4-6604225fe3db",
+    "assetKey": "shoulders-3"
+  },
+  "229": {
+    "uuid": "ebc7a1cf-741e-4add-be4d-553060ae48bb",
+    "assetKey": "shoulders-5"
+  },
+  "230": {
+    "uuid": "090543ec-015d-413d-b666-5883c08729ac",
+    "assetKey": "shoulders-6"
+  },
+  "231": {
+    "uuid": "33fa4e40-8591-4488-b81d-3bc211a780e9",
+    "assetKey": "shoulders-7"
+  },
+  "232": {
+    "uuid": "0a65f1cc-30e0-4ebc-a796-c2c823b4cce6",
+    "assetKey": "shoulders-8"
+  },
+  "233": {
+    "uuid": "5afe534b-7b01-40ab-a0d3-3b0989d3dcd8",
+    "assetKey": "shoulders-9"
+  },
+  "234": {
+    "uuid": "8460d664-9626-4493-a801-9b8996c48cc3",
+    "assetKey": "shoulders-10"
+  },
+  "236": {
+    "uuid": "753f40fb-900f-4afe-a179-5908610b8eca",
+    "assetKey": "shoulders-12"
+  },
+  "237": {
+    "uuid": "9b0a5665-b219-447b-af75-fd01bbd19bb5",
+    "assetKey": "shoulders-13"
+  },
+  "238": {
+    "uuid": "2eb95821-34de-4eff-af59-c5a788cc195d",
+    "assetKey": "shoulders-14"
+  },
+  "239": {
+    "uuid": "b4cd7130-ca8a-4580-9f3c-a8be31f55194",
+    "assetKey": "shoulders-15",
+    "fixed": {
+      "Угол спинки": "80°"
+    }
+  },
+  "241": {
+    "uuid": "8397ac77-cdb2-4c0e-80c1-26cd961e4d97",
+    "assetKey": "shoulders-17"
+  },
+  "242": {
+    "uuid": "a050505c-baa0-49b3-8ffa-a78ee04abbe2",
+    "assetKey": "shoulders-18",
+    "fixed": {
+      "Угол спинки": "80°"
+    }
+  },
+  "243": {
+    "uuid": "805ca5b0-7f91-4bcb-9e0b-95747f3eb7ed",
+    "assetKey": "shoulders-19"
+  },
+  "244": {
+    "uuid": "7f3ac019-9222-495b-a7e5-9622bf46e021",
+    "assetKey": "shoulders-20",
+    "fixed": {
+      "Угол спинки": "80°"
+    }
+  },
+  "245": {
+    "uuid": "2f5b291e-9625-43b4-9f78-27d2d3af52ef",
+    "assetKey": "shoulders-21"
+  },
+  "246": {
+    "uuid": "c4caf571-bdb1-4196-954a-16f013d69ec1",
+    "assetKey": "shoulders-22"
+  },
+  "247": {
+    "uuid": "91bc46b6-edbf-4ad7-9993-b9c83c74c720",
+    "assetKey": "shoulders-23",
+    "fixed": {
+      "Количество рук": "две"
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-28",
+        "fixed": {
+          "Техника": "классическая"
+        }
+      }
+    ]
+  },
+  "248": {
+    "uuid": "d404cb29-893c-4f26-80f5-584dcc9609bb",
+    "assetKey": "shoulders-24"
+  },
+  "250": {
+    "uuid": "ff024642-4d02-420f-8acd-93ff0143fe41",
+    "assetKey": "shoulders-26"
+  },
+  "251": {
+    "uuid": "952f50c7-6a70-443b-9e2d-2eebbb1fbe4a",
+    "assetKey": "shoulders-27"
+  },
+  "252": {
+    "uuid": "cf92b1f9-8fab-485e-ab26-f2a97a9b9701",
+    "assetKey": "shoulders-28"
+  },
+  "253": {
+    "uuid": "9d93ed48-5afb-4e92-852a-ad6b17d61e21",
+    "assetKey": "shoulders-29"
+  },
+  "254": {
+    "uuid": "12150e9d-f7bd-47ef-b78e-b2e6e01b58f9",
+    "assetKey": "shoulders-30"
+  },
+  "255": {
+    "uuid": "c57e1d78-210e-44ed-b0d7-e33999dd9973",
+    "assetKey": "shoulders-31"
+  },
+  "256": {
+    "uuid": "f951004c-1c50-43e2-b1e9-7a17402eb324",
+    "assetKey": "shoulders-32"
+  },
+  "257": {
+    "uuid": "90b722f5-3aec-4326-82c4-12cc236c0d35",
+    "assetKey": "shoulders-33"
+  },
+  "258": {
+    "uuid": "ca576f62-299a-4130-827f-d406e2e3815e",
+    "assetKey": "shoulders-34"
+  },
+  "259": {
+    "uuid": "d96f1988-3b0b-4b78-897a-20fc76560463",
+    "assetKey": "shoulders-35"
+  },
+  "260": {
+    "uuid": "f28bf8c2-e662-4e0a-867c-36a758a088fa",
+    "assetKey": "shoulders-36"
+  },
+  "261": {
+    "uuid": "b10f69ae-45c1-45f1-ae53-c0b54e44db61",
+    "assetKey": "shoulders-37"
+  },
+  "262": {
+    "uuid": "16316784-51d0-4fbb-98f9-28f612fbf13a",
+    "assetKey": "shoulders-38"
+  },
+  "263": {
+    "uuid": "3ab8dd40-ce3c-4053-af0b-816485626b1e",
+    "assetKey": "shoulders-39"
+  },
+  "264": {
+    "uuid": "f4c813a4-d8db-4308-9da6-4c8cf38ebc84",
+    "assetKey": "shoulders-40"
+  },
+  "265": {
+    "uuid": "fc042eb1-f2e1-41e9-8e81-08b004ec7ed6",
+    "assetKey": "shoulders-41"
+  },
+  "266": {
+    "uuid": "5d523a7c-28c2-4c90-ac60-79e20e3f05cd",
+    "assetKey": "shoulders-42"
+  },
+  "267": {
+    "uuid": "0c3c1e8b-9ace-403a-aea8-a819427cb579",
+    "assetKey": "shoulders-43"
+  },
+  "268": {
+    "uuid": "890cc71e-9030-480a-bf50-39be3fc8c4c4",
+    "assetKey": "shoulders-44"
+  },
+  "269": {
+    "uuid": "232ff15f-ebae-4b08-9451-8e25e7aa4894",
+    "assetKey": "shoulders-45"
+  },
+  "270": {
+    "uuid": "a3456dbd-cf01-4aa5-916f-19c25e246b0c",
+    "assetKey": "shoulders-46"
+  },
+  "271": {
+    "uuid": "99472804-0e07-44de-b7fe-153d7221de1d",
+    "assetKey": "shoulders-47"
+  },
+  "272": {
+    "uuid": "eca2ad53-898e-4a11-9d85-89961909233e",
+    "assetKey": "shoulders-48"
+  },
+  "273": {
+    "uuid": "4a85054e-1a77-4a6f-b61a-3219d46feba1",
+    "assetKey": "shoulders-49"
+  },
+  "274": {
+    "uuid": "8e7ccb91-9404-4cc4-a983-1b3d6387c4a6",
+    "assetKey": "shoulders-50"
+  },
+  "275": {
+    "uuid": "9f31437a-d26d-48ba-8808-d6cf00374b2f",
+    "assetKey": "shoulders-51"
+  },
+  "276": {
+    "uuid": "e2b62939-fb9d-4a02-b828-e47e25db1a14",
+    "assetKey": "shoulders-52"
+  },
+  "277": {
+    "uuid": "7805d35a-ab67-4f9e-bc7c-4dd24e08732b",
+    "assetKey": "shoulders-53"
+  },
+  "278": {
+    "uuid": "5cf131bf-cd34-4cd9-bf1e-a146fdf02f92",
+    "assetKey": "shoulders-54"
+  },
+  "279": {
+    "uuid": "9bb8fafc-07ae-4039-bcd6-beb490e9e29a",
+    "assetKey": "shoulders-55"
+  },
+  "280": {
+    "uuid": "fcd10d29-c577-445a-98e4-bc1a6a93bea4",
+    "assetKey": "shoulders-56"
+  },
+  "281": {
+    "uuid": "8a22d6d5-6ee7-454b-bf55-e2d03a8bee34",
+    "assetKey": "shoulders-57"
+  },
+  "282": {
+    "uuid": "37ae6cff-1e72-4729-8b3f-e1070c3248b0",
+    "assetKey": "shoulders-58"
+  },
+  "283": {
+    "uuid": "8689d5a1-7e50-4bc2-98e5-346f2e5c985d",
+    "assetKey": "shoulders-59",
+    "fixed": {
+      "Оборудование": "Гантели"
+    }
+  },
   "284": {
     "uuid": "54193def-5d9c-4263-a8bf-911f4f349bc2",
     "assetKey": "chest-66"
