@@ -41,7 +41,7 @@
   .sportpit-detail-topbar > button, .program-detail-topline > button, .program-detail-header > button, .workout-session-header > button, .training-exercise-page-header > button, .exercise-info-screen > header > button,
   .program-participation-action, .program-detail-delete-trigger, .program-share-trigger, .catalog-tool-button, .training-tools > button,
   .month-row > button, .statistics-period-nav > button:not(.statistics-period-label), .catalog-card-favorite, .home-edit-day, .statistics-favorite-button,
-  .home-schedule-close, .home-schedule-back, .sportpit-info-close, .workout-modal-head > button, .exercise-card-more, .rest-countdown-stop, .meal-plan-step-nav > button
+  .home-schedule-close, .sportpit-info-close, .workout-modal-head > button, .exercise-card-more, .rest-countdown-stop, .meal-plan-step-nav > button
 ) {
   flex: 0 0 var(--control-small) !important;
   width: var(--control-small) !important;

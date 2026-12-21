@@ -721,6 +721,28 @@ export async function finishActiveWorkout(scheduledWorkoutId) {
   return completeWorkout(session.id);
 }
 
+// #293: a workout of a program that was started, but has no set marked ✓, goes back to the plan as
+// if it never began. Its session goes, with the planned sets start_workout copied into it; the
+// scheduled workout was never changed by the start and stays where it is. Nothing is saved as done
+// or skipped. Answers false when a set is recorded: such a workout is finished instead.
+export async function discardUnrecordedWorkout(scheduledWorkoutId) {
+  await Promise.allSettled([...performedSetWriteQueues.values()]);
+  const failed = (error) => new Error(describeRequestError(error, 'Не удалось завершить тренировку.'));
+  const sessions = await settled(supabase.from('workout_sessions').select('id, scheduled_workouts!inner(standalone_owner_id)')
+    .eq('scheduled_workout_id', scheduledWorkoutId).eq('status', 'active').limit(1));
+  if (sessions.error) throw failed(sessions.error);
+  const session = sessions.data?.[0];
+  // A one-off workout exists only through its session: it is never taken back like this.
+  if (!session || session.scheduled_workouts?.standalone_owner_id) return false;
+  const recorded = await settled(supabase.from('performed_sets').select('id, workout_session_exercises!inner(workout_session_id)', { count: 'exact', head: true })
+    .eq('workout_session_exercises.workout_session_id', session.id).eq('completed', true));
+  if (recorded.error) throw failed(recorded.error);
+  if (Number(recorded.count) > 0) return false;
+  const removed = await settled(supabase.from('workout_sessions').delete().eq('id', session.id).eq('status', 'active'));
+  if (removed.error) throw failed(removed.error);
+  return true;
+}
+
 export async function abandonWorkout(sessionId) {
   const { data, error } = await supabase.rpc('abandon_workout', { p_workout_session_id: sessionId });
   if (error || !data) throw new Error('Не удалось прервать тренировку.');

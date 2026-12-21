@@ -11,7 +11,10 @@ async function requireUser() {
 
 function mapWorkoutControlError(error, fallback) {
   const message = error?.message ?? '';
-  if (message.includes('active workout')) return new Error('Сначала завершите или выйдите из текущей тренировки.');
+  // #293: the rest of the plan changes during a workout, only the workout going on stays on its day.
+  if (message.includes('workout that is going on')) return new Error('Тренировку, которая сейчас идёт, перенести нельзя.');
+  // A database without that change closes the whole plan: the order screens offer to finish first.
+  if (message.includes('active workout')) return Object.assign(new Error('Сначала завершите или выйдите из текущей тренировки.'), { code: 'workout-running' });
   if (message.includes('cannot be in the past')) return new Error('Новая дата не может быть в прошлом.');
   // #140: two workouts of a program may share a day, so only a date out of order is refused.
   // The older wording still comes from a database without that change.
@@ -71,6 +74,18 @@ export function doScheduledWorkoutToday(workoutId, today) {
 // Answers { finished, undo }: the last workout skipped finishes the program, and that has no undo.
 export function skipScheduledWorkouts(workoutIds, today) {
   return changeOrder('skip_scheduled_workouts', { p_workout_ids: workoutIds, p_today: today }, 'Не удалось пропустить тренировку.');
+}
+
+// #293: the workout going on now, running or paused: «Сделать сегодня» offers to finish it first.
+// Null when there is none, or when it cannot be read: then the change is simply tried.
+export async function findRunningWorkout() {
+  try {
+    const { data, error } = await supabase.from('workout_sessions').select('scheduled_workout_id, paused_at, scheduled_workouts(workout_name)').eq('status', 'active').limit(1);
+    const row = error ? null : data?.[0];
+    return row?.scheduled_workout_id ? { id: row.scheduled_workout_id, workoutName: row.scheduled_workouts?.workout_name || 'Тренировка', paused: Boolean(row.paused_at) } : null;
+  } catch {
+    return null;
+  }
 }
 
 export function undoWorkoutOrder(arrangement) {

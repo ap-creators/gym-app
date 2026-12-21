@@ -79,7 +79,7 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
     return hydrated;
   }
   // #223: the order of the workouts is changed on the «График» tab.
-  const order = useWorkoutOrder(reloadProgram);
+  const order = useWorkoutOrder(reloadProgram, { onOpenWorkout });
 
   useEffect(() => {
     let active = true;
