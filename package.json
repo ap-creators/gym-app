@@ -8,12 +8,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "lint": "eslint src public/sw.js vite.config.js eslint.config.js",
     "test:lifecycle": "node tests/workout-lifecycle-contracts.mjs && node tests/workout-session-resilience.mjs && node tests/program-edit-sync-db.mjs && node tests/program-weekdays-on-save-db.mjs && node tests/set-order-db.mjs && node tests/session-exercise-add-db.mjs && node tests/session-superset-add-db.mjs && node tests/second-workout-same-day-db.mjs && node tests/swap-scheduled-workouts-db.mjs && node tests/flexible-workout-order-db.mjs && node tests/supersets-db.mjs",
     "test:standalone": "node tests/standalone-workouts.mjs",
     "test:program-sharing": "node tests/program-sharing.mjs",
     "test:smoke": "node tests/smoke/run.mjs",
     "test:catalog-release": "node scripts/verify-catalog-release.mjs",
-    "test:core": "node tests/mvp-core-contracts.mjs && node tests/nutrition-calculator-excel.mjs && node tests/statistics-average-outliers.mjs && node tests/statistics-joined-exercises.mjs && node tests/repository-owner.mjs && node tests/delete-account-cors.mjs && node tests/client-error-reports-db.mjs && node tests/error-reports-digest.mjs && node tests/journeys-server-copy.mjs",
+    "test:core": "node tests/mvp-core-contracts.mjs && node tests/nutrition-calculator-excel.mjs && node tests/statistics-average-outliers.mjs && node tests/statistics-joined-exercises.mjs && node tests/repository-owner.mjs && node tests/delete-account-cors.mjs && node tests/client-error-reports-db.mjs && node tests/error-reports-digest.mjs && node tests/journeys-server-copy.mjs && node tests/eslint-setup.mjs",
     "test:qa": "node tests/mvp-product-qa-contracts.mjs",
     "test:mobile": "node tests/mobile-pwa-contracts.mjs && node tests/mobile-network-resilience.mjs && node tests/portrait-lock.mjs && node tests/supabase-route-fallback.mjs",
     "test:interface": "node tests/interface-refinement-contracts.mjs",
@@ -36,7 +37,12 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.9",
+    "@eslint/js": "10.0.1",
     "@vitejs/plugin-react": "6.1.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
     "vite": "8.2.2"
   }
 }

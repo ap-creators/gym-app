@@ -64,7 +64,9 @@ assert.match(browser, /PRIORITY_BELOW_NORMAL/);
 // No dependency was added for it: the protocol goes over Node's own WebSocket.
 const manifest = JSON.parse(read('package.json'));
 assert.equal(manifest.scripts['test:smoke'], 'node tests/smoke/run.mjs');
-assert.deepEqual(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).sort(), ['@electric-sql/pglite', '@supabase/supabase-js', '@vitejs/plugin-react', 'react', 'react-dom', 'vite']);
+// The linter (#215) is the only other dev dependency; it has nothing to do with the browser.
+const linter = ['@eslint/js', 'eslint', 'eslint-plugin-react-hooks', 'eslint-plugin-react-refresh', 'globals'];
+assert.deepEqual(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).filter((name) => !linter.includes(name)).sort(), ['@electric-sql/pglite', '@supabase/supabase-js', '@vitejs/plugin-react', 'react', 'react-dom', 'vite']);
 
 // A deploy waits for the tester: its step stands before the build, and a failure keeps the screenshots.
 const workflow = read('.github/workflows/pages.yml');

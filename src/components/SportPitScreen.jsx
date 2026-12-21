@@ -164,7 +164,7 @@ export function SportPitScreen({ refreshKey = 0 }){
   const filtered=useMemo(()=>{const normalized=query.trim().toLocaleLowerCase('ru');if(!normalized)return items;return items.filter(item=>[item.title,item.category,item.short_description,item.description].filter(Boolean).some(value=>value.toLocaleLowerCase('ru').includes(normalized)));},[items,query]);
 
   return <div className="sportpit-stack">
-    <div className="sportpit-screen sportpit-catalog-screen" aria-hidden={Boolean(selected)} inert={Boolean(selected) ? true : undefined}>
+    <div className="sportpit-screen sportpit-catalog-screen" aria-hidden={Boolean(selected)} inert={selected ? true : undefined}>
       <RootSectionHeader title="СпортПит" /><main className="sportpit-content">
     <aside className="sportpit-global-warning" role="note" aria-label="Важная информация">
       <span className="sportpit-disclaimer-icon" aria-hidden="true">i</span>

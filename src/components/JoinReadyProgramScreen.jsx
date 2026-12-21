@@ -23,7 +23,6 @@ function Counter({ value, min = 1, max = 52, onChange, disabled, label, forms })
 export function JoinReadyProgramScreen({
   programName,
   programWeeks,
-  scheduleMode = 'custom',
   cycleRepeatCount = 1,
   onCycleRepeatCountChange,
   selectedWeekdays = [1, 3, 5],
