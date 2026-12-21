@@ -84,6 +84,12 @@ above 700. Loaded last: `src/type-scale.css`.
 - Both rebuilt source sheets have columns A:Q: equipment I, type of movement J, detailed exercise technique K, option descriptions L:N, and variation-specific technique changes O:Q. Leg: 113 descriptions, 128 axes, 308 variation descriptions and changes; chest: 63 descriptions, 70 axes, 158 variation descriptions and changes. Seven leg names changed but their UUIDs/canonical keys must remain. Never retire chest when re-running the leg seed. An apparatus variant can add its own `equipment_tag`; the list shows base plus default additional tag, and the information screen updates tags and descriptions when the variation changes. Keep the original borderless text tags in list cards.
 - Source snapshot: `data/exercise-catalog/rebuilt-legs-from-sheet.json`.
 
+### Workout settings (#255)
+
+- A running workout has a **gear** in the right place of its header (same 32px look as «Назад»), opening the bottom sheet **«Настройки тренировки»** with two switches: **«Тренажёр»** and **«Как выполняю»**. They hide these memo lines in every exercise card, alone or in a superset; both are on by default and the choice stays on the device (`gym-workout-card-lines-v1`). Caption and hints **12px**, row titles **14px**.
+- In a superset **one** line parts the members from «Круг 1» (2px, `--ink` at 30%); the last member's memo has no bottom line, so there is never a double stripe.
+- Hiding is display only: the machine and grip of the last workout are still carried in and recorded with the sets. Regression test: `tests/workout-card-lines.mjs`.
+
 ### Completed workout results
 
 - The completed workout **tonnage** totals recorded kilograms × repetitions for completed **working** weight/reps sets in both legacy columns and V2 `resultV2` payloads. Do not infer body mass or multiply per-implement weights without an explicit separate metric. Exclude warmups and non-weight/reps activities. Use the same total for the on-screen card and share text.

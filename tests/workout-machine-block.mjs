@@ -267,7 +267,8 @@ assert.match(css, /\.execution-settings-sub \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.execution-settings-main\.empty \{[^}]*color: var\(--muted\);/);
 assert.match(css, /\.exercise-execution-settings:empty \{\s*display: none;/);
 // Issue #233: the machine's line follows the catalog's link to machines, not the measurement contract.
-assert.match(workout, /<div className="exercise-execution-settings">\{hasMachineRow\(exercise\) && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} definitions=\{settingFieldsOf\(exercise\)\.definitions\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/><\/div>/);
+// Issue #255: each line also follows its switch in «Настройки тренировки».
+assert.match(workout, /<div className="exercise-execution-settings">\{cardLines\.machine && hasMachineRow\(exercise\) && <MachineRow [\s\S]*?onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'machine' \}\)\} \/>\}\{cardLines\.execution && <ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\(exercise\)\} fields=\{settingFieldsOf\(exercise\)\.exercise\} definitions=\{settingFieldsOf\(exercise\)\.definitions\} value=\{execution\.own\} onOpen=\{\(\) => setSettingsSheet\(\{ id: exercise\.id, kind: 'settings' \}\)\} \/>\}<\/div>/);
 
 // The sheet is the shared bottom sheet of this screen, opened at the root of the screen like «История».
 assert.match(editor, /<div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label=\{ofMachine\?'Тренажёр':'Настройки выполнения'\}>\s*<button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick=\{close\} \/>\s*<section className="workout-modal-card execution-settings-sheet">/);

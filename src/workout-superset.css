@@ -25,6 +25,11 @@
 }
 .superset-member + .superset-member { margin-top: var(--space-3); }
 .superset-round { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+/* Issue #255: one clear line parts the members from their rounds. The last member's memo line stood
+   12px above the first round's line, which read as a double stripe; it goes, and the first round's
+   line is darker and thicker than the lines between rounds. */
+.superset-member:has(+ .superset-round) .exercise-execution-settings { padding-bottom: 0; border-bottom: 0; }
+.superset-member + .superset-round { border-top: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
 .superset-round h4 {
   margin: 0 0 var(--space-1);
   font-size: var(--gym-type-xxs);

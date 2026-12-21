@@ -92,7 +92,8 @@ const workout = read('src/components/WorkoutSessionScreenV3.jsx');
 const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
 // Both cards (an exercise alone and a member of a superset): the memo no longer asks for a contract,
 // and since #233 neither does the machine's line.
-const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{hasMachineRow\((?:member\.)?exercise\) && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}<ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/><\/div>\}/g) || [];
+// Issue #255: each of the two lines also follows its switch in «Настройки тренировки».
+const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{cardLines\.machine && hasMachineRow\((?:member\.)?exercise\) && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}\{cardLines\.execution && <ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/>\}<\/div>\}/g) || [];
 assert.equal(memos.length, 2, 'the single card and the superset member');
 assert.doesNotMatch(active, /metricContract && <div className="exercise-execution-settings">/, 'the memo itself does not depend on the contract');
 // Issue #233: no exercise of the shared base has a contract, so a machine that waited for one was never
