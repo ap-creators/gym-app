@@ -53,6 +53,11 @@ assert.match(workout, /Круг \{/);
 assert.match(workout, /closesSupersetRound\(/);
 assert.match(workout, /\+ Круг/);
 assert.match(workout, /supersetLabels\(/, 'The plan and the report mark superset members');
+// Issue #255: one clear line between the members and their rounds, not the last memo's line plus the round's.
+assert.match(workout, /className="superset-member"[\s\S]*?className="superset-round"/, 'The rounds follow the members as siblings');
+assert.match(workoutCss, /\.superset-member:has\(\+ \.superset-round\) \.exercise-execution-settings \{ padding-bottom: 0; border-bottom: 0; \}/, 'The last member has no memo line of its own');
+assert.match(workoutCss, /\.superset-member \+ \.superset-round \{ border-top: 2px solid color-mix\(in srgb, var\(--ink\) 30%, transparent\); \}/, 'The first round has the one stronger line');
+assert.match(workoutCss, /\.superset-round \{[^}]*border-top: 1px solid var\(--line\);/, 'The lines between rounds stay thin');
 assert.match(block, /catalog-workout-superset/, 'The program screen shows a superset as one row');
 
 console.log('Superset UI passed: editor, superset screen, workout card and data carry.');

@@ -115,6 +115,13 @@ export const scenarios = [
     await step('history: earlier and close', async () => { await page.click('.exercise-card-history'); await page.seeText('История упражнения'); await page.click('text=‹ Раньше'); await page.click('text=×'); await page.gone('.workout-modal-shell'); });
     await step('actions menu', async () => { await page.click('.exercise-card-more'); await page.see('text=Заменить упражнение'); await page.click('text=2 мин'); await page.click('text=×'); await page.gone('.exercise-actions-shell'); });
     await step('execution settings', async () => { await page.click('.execution-settings-row'); await page.choose('text=Ширина хвата', 'Широкий'); await page.click('text=Готово'); await page.gone('.workout-modal-shell'); await page.seeText('Широкий'); });
+    // #255: the gear of the header hides the «как выполняю» line in every card and brings it back.
+    await step('workout settings', async () => {
+      await page.click('.workout-session-settings'); await page.seeText('Настройки тренировки');
+      await page.click('.workout-settings-row', { nth: 1 }); await page.until(async () => (await page.count('.execution-settings-row')) === 0, 'the lines to hide');
+      await page.click('.workout-settings-row', { nth: 1 }); await page.until(async () => (await page.count('.execution-settings-row')) > 0, 'the lines to come back');
+      await page.click('text=×'); await page.gone('.workout-modal-shell');
+    });
   }),
   workout('добавить подход, разминку и упражнение', async ({ page, step, open }) => {
     await step('open the workout', async () => { await open(`${WORKOUT}?exercises=2&sets=2`); await page.see('.exercise-card-title'); });
