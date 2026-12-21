@@ -36,7 +36,8 @@ assert.match(sessions,/export async function markScheduledWorkoutCompleted/);
 assert.match(home,/import \{ markScheduledWorkoutCompleted \} from '\.\.\/lib\/workoutSessions\.js'/);
 assert.match(home,/async function completeFromHome\(\)/);
 assert.match(home,/markScheduledWorkoutCompleted\(scheduleEditor\.workout\.id, completionDate\)/);
-assert.match(home,/\['scheduled', 'skipped'\]\.includes\(workout\.status\) && <button className="home-schedule-complete-action"/);
+// #293: offered for today's and past workouts only; a future one could not be marked done anyway.
+assert.match(home,/\['scheduled', 'skipped'\]\.includes\(workout\.status\) && currentDateKey <= todayKey && <button className="home-schedule-complete-action"/);
 assert.match(home,/aria-label="Редактирование тренировки"/);
 assert.match(home,/setScheduleStep\('complete'\)/);
 const skippedCompletionSql=read('supabase/migrations/20261105173426_allow_skipped_workouts_mark_completed.sql');

@@ -28,7 +28,8 @@ assert.match(app, /\{showBottomNavigation && !menuOpen && <BottomNavigation/, 'H
 
 assert.match(modal, /\.home-schedule-head h2 \{[^}]*font-size:20px;/);
 assert.match(modal, /\.home-schedule-workout strong \{[^}]*font-size:16px;/);
-assert.match(modal, /\.home-schedule-option span \{[^}]*font-size:12px;/);
+assert.doesNotMatch(modal, /\.home-schedule-option span/, 'Transfer options have no descriptions (#293)');
+assert.match(modal, /\.home-schedule-other \{\n[^}]*font-size: var\(--gym-type-s, 14px\);/, 'Date choices are 14px (#293)');
 assert.match(modal, /\.home-schedule-error \{[^}]*font-size: 12px;/);
 assert.doesNotMatch(home, /Раскладка дня|Изменение расписания|История тренировок/, 'No eyebrow text above edit sheet title');
 assert.match(styles, /\.drawer-title\s*\{[^}]*font-size: 20px;/);

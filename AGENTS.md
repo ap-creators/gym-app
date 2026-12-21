@@ -105,7 +105,7 @@ above 700. Loaded last: `src/type-scale.css`.
 
 - Calendar month/year **20px**; weekdays **12px**. Summary labels **12px without caps**; workout name **16px** (down to 14px only when the word is too long); calorie number and empty-state headings **16px**; macro labels **12px** and values alongside on the **same line** (including narrow screens). No exercise count under the workout name. The planned workout button says **«Начать»**, active workout **«Продолжить»**; skipped, completed and recovery workflows retain their original semantics.
 - Calendar workout indicator dots sit **2px below the selected day's 31px circular badge** in the 39px grid cell; ordinary and selected workout days share the same dot offset. The dot remains visible in light and dark themes.
-- Home edit sheet: no upper caption; heading **16px**, workout name **16px**, transfer-option descriptions and errors **12px**. Drawer: heading **16px**, menu items **16px**, no name/profile row. The root bottom navigation is **not rendered while the home drawer is open** and returns on close. All five navigation labels are **10px**, including at narrow widths.
+- Home edit sheet: no upper caption; heading **16px**, workout name **16px**, errors **12px**. The new date is one row «Сегодня» / «Завтра» / «Другое» at **14px**; **no helper text** and no transfer-option descriptions in either step (#293). Drawer: heading **16px**, menu items **16px**, no name/profile row. The root bottom navigation is **not rendered while the home drawer is open** and returns on close. All five navigation labels are **10px**, including at narrow widths.
 - UI contract: tests/home-typography-refresh.mjs.
 
 ### Bottom navigation — binding design contract

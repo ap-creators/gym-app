@@ -41,8 +41,15 @@ html[data-theme='dark'] .workout-order-sheet{--order-danger:#e9958a}
 .workout-order-names button[aria-pressed='true']{border-color:var(--ink);background:var(--ink);color:var(--surface)}
 .workout-order-submit{
   min-height:var(--control-h);border:0;border-radius:var(--radius-md);
+  padding:var(--space-2) var(--space-4);
   background:var(--ink);color:var(--surface);
-  font:inherit;font-size:var(--gym-type-s);font-weight:var(--weight-bold);cursor:pointer;
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-bold);overflow-wrap:anywhere;cursor:pointer;
+}
+/* #293: «Сейчас идёт…» — back to the workout going on, under «Завершить». */
+.workout-order-back{
+  min-height:var(--control-h);padding:var(--space-2) var(--space-4);
+  border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);overflow-wrap:anywhere;cursor:pointer;
 }
 .workout-order-quiet{
   min-height:44px;border:0;background:transparent;color:var(--order-danger);
