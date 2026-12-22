@@ -17,6 +17,22 @@ const isAvailableExercise = row => row?.owner_id
   : (row?.status === 'published' || isRebuiltSharedExercise(row));
 
 
+// Classic exercises (#275): the well-known basics of each muscle group, marked with a star in the
+// lists and offered alone by «Классика». The owner agreed the list by name; it is kept by the stable
+// `canonical_key` of the rebuilt sheets, so a renamed exercise stays classic. An own exercise is never one.
+const CLASSIC_EXERCISE_ROWS = {
+  legs: [2, 3, 6, 7, 10, 21, 23, 31, 33, 41, 46, 48, 49, 53, 56, 59, 60, 69, 70, 78, 80, 89, 90, 104],
+  chest: [1, 2, 11, 12, 24, 30, 37, 39, 43, 64],
+  back: [2, 3, 17, 21, 27, 32, 38, 42, 45, 49, 50, 57],
+  arms: [2, 3, 15, 21, 23, 25, 30, 34, 41],
+  shoulders: [1, 14, 16, 29, 35, 39, 46, 47, 52],
+};
+export const CLASSIC_EXERCISE_KEYS = new Set(Object.entries(CLASSIC_EXERCISE_ROWS)
+  .flatMap(([sheet, rows]) => rows.map(row => `rebuild_${sheet}_${row}`)));
+export function isClassicExercise(exercise) {
+  return !exercise?.owner_id && CLASSIC_EXERCISE_KEYS.has(exercise?.canonical_key ?? exercise?.canonicalKey);
+}
+
 const EXERCISE_VIDEOS_BUCKET = 'exercise-videos';
 const EXERCISE_PHOTOS_BUCKET = 'exercise-photos';
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
@@ -687,8 +703,9 @@ export function exerciseMatchesSearch(exercise, query) {
   return tokens.every(token => words.some(word => searchWordMatches(word, token)));
 }
 
-export function filterExerciseList(exercises, { query = '', muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {}) {
+export function filterExerciseList(exercises, { query = '', muscleGroup = 'Все', equipment = 'Все', movementType = 'Все', classicOnly = false } = {}) {
   return (exercises || []).filter((exercise) => {
+    if (classicOnly && !isClassicExercise(exercise)) return false;
     if (muscleGroup !== 'Все') {
       const broad = normalizeExerciseMuscleGroup(exercise.muscle_group);
       const specific = exerciseMuscleTags(exercise);
@@ -707,9 +724,14 @@ export function filterExerciseList(exercises, { query = '', muscleGroup = 'Вс�
 // each list offers only the values that still have exercises under the filters above it: with «Грудные»
 // and «Штанга» the movement list has no «Присед». A choice that a change above leaves without exercises
 // falls back to «Все», so the three filters alone never end in an empty list.
-export function linkedExerciseFilters(exercises, { muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {},
+// «Классика» (#275) stands above the three: with it on, the lists offer only what the classic exercises
+// have. A list without a single classic exercise, as a person's own, has no such choice at all.
+export function linkedExerciseFilters(exercises, { muscleGroup = 'Все', equipment = 'Все', movementType = 'Все', classicOnly = false } = {},
   { muscleGroupOptions = EXERCISE_MUSCLE_GROUPS } = {}) {
-  const list = exercises || [];
+  const classics = (exercises || []).filter(isClassicExercise);
+  const hasClassics = classics.length > 0;
+  const selectedClassicOnly = Boolean(classicOnly) && hasClassics;
+  const list = selectedClassicOnly ? classics : (exercises || []);
   const keep = (options, value) => (options.includes(value) ? value : 'Все');
 
   const muscleGroups = muscleGroupOptions.filter(value => value === 'Все'
@@ -727,7 +749,10 @@ export function linkedExerciseFilters(exercises, { muscleGroup = 'Все', equip
 
   const movementTypes = exerciseMovementFilterOptions(withEquipment);
   return {
-    muscleGroups, equipmentOptions, movementTypes,
-    selected: { muscleGroup: selectedMuscleGroup, equipment: selectedEquipment, movementType: keep(movementTypes, movementType) },
+    muscleGroups, equipmentOptions, movementTypes, hasClassics,
+    selected: {
+      muscleGroup: selectedMuscleGroup, equipment: selectedEquipment, movementType: keep(movementTypes, movementType),
+      classicOnly: selectedClassicOnly,
+    },
   };
 }

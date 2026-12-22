@@ -11,6 +11,7 @@ import { CustomExerciseForm } from './CustomExerciseForm.jsx';
 import { DeleteExerciseDialog } from './MyExercisesPanel.jsx';
 import { ExerciseDetailsContent } from './ExerciseDetailsContent.jsx';
 import { ExerciseMuscleTagLine } from './ExerciseMuscleTagLine.jsx';
+import { ClassicExerciseMark, ClassicExerciseToggle } from './ClassicExerciseMark.jsx';
 import { appPoint } from '../lib/portraitLock.js';
 import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
@@ -74,7 +75,7 @@ function ExerciseDetails({ exercise, onBack, onEdit, onDelete }) {
   </ExercisePage>;
 }
 
-const NO_FILTERS = { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все' };
+const NO_FILTERS = { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все', classicOnly: false };
 
 /** The one Training → Exercises screen: shared catalog and saved own exercises. */
 export function TrainingExerciseBrowser({ refreshKey = 0 }) {
@@ -114,17 +115,19 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   // machines of the imported sheets included, and a choice left without exercises reads «Все».
   const linkedFilters = useCallback(choice => linkedExerciseFilters(sourceExercises, choice,
     { muscleGroupOptions: exerciseMuscleGroupFilterOptions(mine) }), [sourceExercises, mine]);
-  const { muscleGroups, equipmentOptions, movementTypes, selected: { muscleGroup, equipment, movementType } }
+  const { muscleGroups, equipmentOptions, movementTypes, hasClassics, selected: { muscleGroup, equipment, movementType, classicOnly } }
     = useMemo(() => linkedFilters(filterChoice), [linkedFilters, filterChoice]);
   const hasFilters = muscleGroup !== 'Все' || equipment !== 'Все' || movementType !== 'Все';
+  const anyFilter = hasFilters || classicOnly;
   const visible = useMemo(() => filterExerciseList(source === 'base' ? base : mine, {
-    query, muscleGroup, equipment, movementType,
-  }), [source, base, mine, query, muscleGroup, equipment, movementType]);
+    query, muscleGroup, equipment, movementType, classicOnly,
+  }), [source, base, mine, query, muscleGroup, equipment, movementType, classicOnly]);
 
   // A change above drops the choices below that it leaves without exercises, so they cannot come back later.
-  function chooseFilter(change) { setFilterChoice(linkedFilters({ muscleGroup, equipment, movementType, ...change }).selected); }
-  function resetFilterChoices() { setFilterChoice(NO_FILTERS); }
-  function clearFilters() { setQuery(''); resetFilterChoices(); }
+  function chooseFilter(change) { setFilterChoice(linkedFilters({ muscleGroup, equipment, movementType, classicOnly, ...change }).selected); }
+  // «Сбросить фильтры» of the panel clears its three lists; «Классика» is its own button.
+  function resetFilterChoices() { setFilterChoice({ ...NO_FILTERS, classicOnly }); }
+  function clearFilters() { setQuery(''); setFilterChoice(NO_FILTERS); }
   function changeSource(next) { setSource(next); clearFilters(); setFiltersOpen(false); }
   function openInfo(exercise) { setSelected(exercise); setPage('detail'); }
   function create() { setSelected(null); setEditOrigin('list'); setPage('editor'); }
@@ -165,6 +168,7 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
               aria-controls="training-exercise-filter-panel"
               onClick={() => setFiltersOpen(value => !value)}><FilterIcon /></button>
           </div>
+          {hasClassics && <ClassicExerciseToggle active={classicOnly} onChange={value => chooseFilter({ classicOnly: value })} />}
           <button className="training-create-compact training-exercise-create" type="button"
             onClick={create} aria-label="Создать своё упражнение"><PlusIcon /><span>Создать</span></button>
         </div>
@@ -200,7 +204,7 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
       </div>
       {!loading && !error && <div className="training-exercise-count" aria-live="polite">
         <span>Показано {visible.length} из {sourceExercises.length} упражнений</span>
-        {(query || hasFilters) &&
+        {(query || anyFilter) &&
           <button type="button" onClick={clearFilters}>Сбросить фильтры</button>}
       </div>}
       {loading && <div className="exercise-library-state"><div className="exercise-list-spinner" aria-hidden="true" /><span>Загружаем упражнения…</span></div>}
@@ -212,14 +216,14 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
             <button className="exercise-library-row" type="button" onClick={() => openInfo(exercise)}>
               {exercise.resolvedPhotoUrl && <span className="exercise-library-row-photo"><img src={exercise.resolvedPhotoUrl} alt="" loading="lazy" /></span>}
               <span className="exercise-library-row-copy">
-                <strong>{exercise.name}</strong>
+                <strong>{exercise.name}<ClassicExerciseMark exercise={exercise} /></strong>
                 <ExerciseMuscleTagLine exercise={exercise} />
               </span>
             </button>
             <button className="exercise-library-row-info" type="button"
               aria-label={`Информация об упражнении ${exercise.name}`} onClick={() => openInfo(exercise)}><InfoIcon /></button>
           </div>) : <div className="exercise-library-empty">
-            {source === 'mine' && !query && !hasFilters
+            {source === 'mine' && !query && !anyFilter
               ? 'Пока нет своих упражнений. Нажмите «Создать», чтобы добавить первое.'
               : 'Упражнения не найдены'}
           </div>}

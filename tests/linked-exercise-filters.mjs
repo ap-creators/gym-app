@@ -35,7 +35,7 @@ assert(linkedExerciseFilters(base, { muscleGroup: 'ППБ', equipment: 'Штан
 
 // Nothing is chosen: every list is whole, the first one without the groups that have no exercises.
 const open = linkedExerciseFilters(base);
-assert.deepEqual(open.selected, { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все' });
+assert.deepEqual(open.selected, { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все', classicOnly: false });
 assert.deepEqual(open.movementTypes, exerciseMovementFilterOptions(base));
 assert(open.equipmentOptions.includes('Кроссовер'), 'Specialised machines of the sheets stay in the list');
 assert(!open.muscleGroups.includes('Пресс') && !open.muscleGroups.includes('Всё тело'),
@@ -63,11 +63,11 @@ assert(paths > 300);
 
 // A change above keeps what still fits below and drops the rest to «Все».
 assert.deepEqual(linkedExerciseFilters(base, { muscleGroup: 'ППБ', equipment: 'Штанга', movementType: 'Жим' }).selected,
-  { muscleGroup: 'ППБ', equipment: 'Штанга', movementType: 'Все' }, 'The barbell stays, the press does not');
+  { muscleGroup: 'ППБ', equipment: 'Штанга', movementType: 'Все', classicOnly: false }, 'The barbell stays, the press does not');
 assert.deepEqual(linkedExerciseFilters(base, { muscleGroup: 'Грудные', equipment: 'Гакк', movementType: 'Присед' }).selected,
-  { muscleGroup: 'Грудные', equipment: 'Все', movementType: 'Все' });
+  { muscleGroup: 'Грудные', equipment: 'Все', movementType: 'Все', classicOnly: false });
 assert.deepEqual(linkedExerciseFilters(base, { muscleGroup: 'Грудные', equipment: 'Штанга', movementType: 'Жим' }).selected,
-  { muscleGroup: 'Грудные', equipment: 'Штанга', movementType: 'Жим' });
+  { muscleGroup: 'Грудные', equipment: 'Штанга', movementType: 'Жим', classicOnly: false });
 // The lists above are not narrowed by a choice below: the person can always go back and change them.
 assert.deepEqual(linkedExerciseFilters(base, { movementType: 'Присед' }).muscleGroups, open.muscleGroups);
 assert.deepEqual(linkedExerciseFilters(base, { equipment: 'Штанга', movementType: 'Присед' }).equipmentOptions, open.equipmentOptions);
@@ -81,14 +81,14 @@ const own = linkedExerciseFilters(mine, { muscleGroup: 'Шея' }, { muscleGroup
 assert.deepEqual(own.muscleGroups, ['Все', 'Плечи', 'Шея']);
 assert.deepEqual(own.equipmentOptions, ['Все', 'Свой вес']);
 assert.deepEqual(linkedExerciseFilters([], { muscleGroup: 'Грудные', equipment: 'Штанга' }),
-  { muscleGroups: ['Все'], equipmentOptions: ['Все'], movementTypes: ['Все'],
-    selected: { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все' } });
+  { muscleGroups: ['Все'], equipmentOptions: ['Все'], movementTypes: ['Все'], hasClassics: false,
+    selected: { muscleGroup: 'Все', equipment: 'Все', movementType: 'Все', classicOnly: false } });
 
 // Both lists of exercises use the linked filters and write the corrected choice back.
 const browser = read('src/components/TrainingExerciseBrowser.jsx');
 const picker = read('src/components/ExerciseLibraryPicker.jsx');
 assert.match(browser, /linkedExerciseFilters\(sourceExercises, choice,\s*\{ muscleGroupOptions: exerciseMuscleGroupFilterOptions\(mine\) \}\)/);
-assert.match(browser, /function chooseFilter\(change\) \{ setFilterChoice\(linkedFilters\(\{ muscleGroup, equipment, movementType, \.\.\.change \}\)\.selected\); \}/);
+assert.match(browser, /function chooseFilter\(change\) \{ setFilterChoice\(linkedFilters\(\{ muscleGroup, equipment, movementType, classicOnly, \.\.\.change \}\)\.selected\); \}/);
 assert.match(browser, /query, muscleGroup, equipment, movementType,/, 'The list is filtered by the corrected choice');
 assert.match(picker, /linkedExerciseFilters\(library\.all, choice,\s*\{ muscleGroupOptions: exerciseMuscleGroupFilterOptions\(library\.mine\) \}\)/);
 assert.match(picker, /\{equipmentOptions\.map\(/);

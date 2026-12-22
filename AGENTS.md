@@ -84,6 +84,12 @@ above 700. Loaded last: `src/type-scale.css`.
 - Both rebuilt source sheets have columns A:Q: equipment I, type of movement J, detailed exercise technique K, option descriptions L:N, and variation-specific technique changes O:Q. Leg: 113 descriptions, 128 axes, 308 variation descriptions and changes; chest: 63 descriptions, 70 axes, 158 variation descriptions and changes. Seven leg names changed but their UUIDs/canonical keys must remain. Never retire chest when re-running the leg seed. An apparatus variant can add its own `equipment_tag`; the list shows base plus default additional tag, and the information screen updates tags and descriptions when the variation changes. Keep the original borderless text tags in list cards.
 - Source snapshot: `data/exercise-catalog/rebuilt-legs-from-sheet.json`.
 
+### Classic exercises (#275)
+
+- The well-known basics carry a **star after the name** in Training → Exercises and in the exercise picker. The list was agreed with the owner by name (64 of 344) and lives in `CLASSIC_EXERCISE_ROWS` of `src/lib/exerciseLibrary.js` by `canonical_key`; do not add or remove a star without the owner. An own exercise is never classic. The name of a classic exercise is shown **whole**, without the two-line clamp of the other rows, so its star is never cut off.
+- **«Классика»** is a 38px button with a word (12px), beside the «Фильтры» icon in Training → Exercises and on its own line under the two filters of the picker; not a switch inside the filter panel. It stands above the linked filters (#254): with it on they offer only what the classics have, and the filters never end in an empty list. A list without classics («Мои упражнения») has no button.
+- Code: `src/components/ClassicExerciseMark.jsx`, `src/classic-exercises.css`. Regression test: `tests/classic-exercises.mjs`; the tester walks it as path «У8».
+
 ### Workout settings (#255)
 
 - A running workout has a **gear** in the right place of its header (same 32px look as «Назад»), opening the bottom sheet **«Настройки тренировки»** with two switches: **«Тренажёр»** and **«Как выполняю»**. They hide these memo lines in every exercise card, alone or in a superset; both are on by default and the choice stays on the device (`gym-workout-card-lines-v1`). Caption and hints **12px**, row titles **14px**.
