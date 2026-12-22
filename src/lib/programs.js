@@ -463,7 +463,7 @@ export async function getProgram(programId) {
   if (exerciseIds.length) {
     const response = await supabase
       .from('exercises')
-      .select('id, name, muscle_group, movement_type, difficulty, canonical_key, variation_axes, owner_id')
+      .select('id, name, muscle_group, movement_type, difficulty, canonical_key, variation_axes, owner_id, equipment')
       .in('id', exerciseIds);
     if (response.error) throw new Error('Не удалось загрузить данные упражнений.');
     exercises = response.data ?? [];
@@ -508,6 +508,8 @@ export async function getProgram(programId) {
           movement_type: exercise.movement_type ?? '',
           canonical_key: exercise.canonical_key ?? null,
           variation_axes: exercise.variation_axes,
+          // Issue #283: what the exercise is done with decides which settings it can plan.
+          equipment: exercise.equipment ?? null,
           owner_id: exercise.owner_id ?? null,
           difficulty: exercise.difficulty ?? null,
           supersetGroup: item.superset_group ?? null,

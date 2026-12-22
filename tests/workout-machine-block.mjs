@@ -328,7 +328,7 @@ assert.match(workout, /onEquipmentRemoved=\{applyRemovedMachine\}/);
 assert.match(css, /\.execution-settings-sheet button\.danger \{[^}]*background: transparent;[^}]*color: var\(--workout-danger\);/);
 // Only the characteristics this exercise has are asked for and shown.
 assert.match(fields, /configurationFields\.filter\(\(\[field\]\)=>fields\.includes\(field\)\)/);
-assert.match(workout, /const settingFieldsOf = \(exercise\) => settingFieldsFor\(\{ canonicalKey: exercise\.canonicalKey, muscleGroup: exercise\.muscleGroup, onMachine: Boolean\(machinesOf\(exercise\)\), variationAxes: catalogVariationAxesOf\(exercise\) \}\);/);
+assert.match(workout, /const settingFieldsOf = \(exercise\) => settingFieldsFor\(\{ canonicalKey: exercise\.canonicalKey, muscleGroup: exercise\.muscleGroup, onMachine: Boolean\(machinesOf\(exercise\)\), variationAxes: catalogVariationAxesOf\(exercise\), equipment: exercise\.equipment, name: exercise\.name \}\);/);
 assert.equal(read('src/lib/workoutSessions.js').split('canonicalKey: exercise?.canonical_key ?? null,').length, 3, 'both ways a workout is loaded carry the catalog key');
 
 // The screen: one load, the machine's own characteristics on new sets, last workout's machine by default.
