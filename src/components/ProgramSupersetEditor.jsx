@@ -28,7 +28,7 @@ const muscleOf = (exercise) => exercise.display_muscle_group || exercise.muscle_
 // squat would offer a grip until the program is reopened, and the workout would drop it (#173).
 function plannedSettings(exercise) {
   const canonicalKey = exercise.canonical_key ?? exercise.canonicalKey ?? null;
-  return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]), variationAxes: catalogVariationAxesOf(exercise) });
+  return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]), variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name });
 }
 const filledSettings = (configuration) => Object.fromEntries(Object.entries(configuration ?? {}).filter(([, value]) => value != null && String(value).trim() !== ''));
 

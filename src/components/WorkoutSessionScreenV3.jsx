@@ -690,7 +690,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     // Until the machines load (or when they do not), the last choice is recorded as it is.
     if (equipment.status !== 'ready') return [exercise.id, { ...chosen, own: Object.fromEntries(Object.entries(chosen.configuration ?? {}).filter(([key]) => !machineCharacteristics.includes(key))) }];
     const machines = machinesOf(exercise);
-    const fields = settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machines), variationAxes: catalogVariationAxesOf(exercise) });
+    const fields = settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machines), variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name });
     const own = catalogSettingValues(pick(chosen.configuration, fields.exercise), fields.definitions);
     if (!machines) return [exercise.id, { configuration: own, equipmentInstanceId: null, own }];
     const machine = machines.instances.find((instance) => instance.id === chosen.equipmentInstanceId);
@@ -718,7 +718,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     });
     chooseMachine(exercise, machine.id);
   }
-  const settingFieldsOf = (exercise) => settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machinesOf(exercise)), variationAxes: catalogVariationAxesOf(exercise) });
+  const settingFieldsOf = (exercise) => settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machinesOf(exercise)), variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name });
   // Issue #173: every exercise has its «как выполняю» line, in a workout from a program or a one-off one.
   // Issue #233: a card of the rebuilt base takes these fields from its variations, so its line does not
   // wait for the machines; only an exercise with a contract has fields that depend on them.
