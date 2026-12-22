@@ -1,3 +1,4 @@
+import { AXES_ALWAYS } from '../src/lib/catalogAxesNotAsked.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read=p=>readFileSync(p,'utf8');
@@ -75,8 +76,11 @@ for (const snapshot of [legs, chest]) {
     }
     // Verify every option across every axis and distinguish it from the base
     // and the superseded stitched-together option changes.
-    for (let i = 0; i < entry.variation_axes.length; i++) {
-      for (const option of entry.variation_axes[i].options) {
+    // Issue #283: a card is shown without its one-option axes (tests/catalog-axes-not-asked.mjs).
+    const shownAxes = entry.variation_axes.filter(axis => !(AXES_ALWAYS[entry.canonical_key] ?? []).includes(axis.label));
+    assert.equal(selected.length, shownAxes.length);
+    for (let i = 0; i < shownAxes.length; i++) {
+      for (const option of shownAxes[i].options) {
         const current = [...selected];
         current[i] = option.label;
         const variation = variationPresentation(entry, current);

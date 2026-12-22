@@ -4,6 +4,7 @@
 import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAILABLE } from './exerciseAnimationManifest.js';
 import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
+import { axesAlwaysOf } from './catalogAxesNotAsked.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
 // Version the gallery independently of the app shell so cached paths refresh on a media release.
@@ -91,7 +92,13 @@ function animationFileForBinding(exercise, selection, theme, binding) {
   // `pinned` names the one drawn option the exercise still performs on a drawn axis the catalogue no longer offers
   // (its options were removed): the other options of that axis have no clip.
   const fixed = Object.entries(binding.fixed ?? {});
-  const pinned = binding.pinned ?? {};
+  // Issue #283: a one-option axis the card is shown without has no switch; the clip drawn for that
+  // option stays bound to the exercise, as if the option were pinned.
+  const pinned = { ...(binding.pinned ?? {}) };
+  const always = axesAlwaysOf(exercise);
+  for (const [label] of drawn) {
+    if (Object.prototype.hasOwnProperty.call(always, label) && !Object.prototype.hasOwnProperty.call(pinned, label)) pinned[label] = always[label];
+  }
   if (axes.length !== drawn.length - Object.keys(pinned).length + fixed.length) return null;
   const used = new Set();
   for (const [label, depicted] of fixed) {

@@ -1,3 +1,4 @@
+import { AXES_ALWAYS } from '../src/lib/catalogAxesNotAsked.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -46,12 +47,15 @@ for (const exercise of source.exercises) {
   };
   assert(isRebuiltTechniqueExercise(row));
   const selection = defaultVariationSelection(row);
-  if (!exercise.variation_axes.length) {
+  // Issue #283: a card is shown without its one-option axes (tests/catalog-axes-not-asked.mjs).
+  const shownAxes = exercise.variation_axes.filter(axis => !(AXES_ALWAYS[exercise.canonical_key] ?? []).includes(axis.label));
+  assert.equal(selection.length, shownAxes.length);
+  if (!shownAxes.length) {
     assert.equal(exerciseTechniqueText(row, variationPresentation(row, selection)),
       exercise.description);
   }
-  for (let axisIndex = 0; axisIndex < exercise.variation_axes.length; axisIndex++) {
-    const axis = exercise.variation_axes[axisIndex];
+  for (let axisIndex = 0; axisIndex < shownAxes.length; axisIndex++) {
+    const axis = shownAxes[axisIndex];
     assert(axis.label && axis.options.length);
     for (const option of axis.options) {
       assert(option.label && option.technique_full.startsWith('1. '));

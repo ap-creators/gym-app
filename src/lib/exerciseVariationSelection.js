@@ -1,16 +1,41 @@
 // Existing string options and authored option objects share the same contract:
 // {label, description?, video_url?, video_path?}, without new exercise IDs.
+import { axisRulesOf } from './catalogAxesNotAsked.js';
+
 function toOption(raw) {
   if (typeof raw === 'string') return { label:raw.trim() };
   if (!raw || typeof raw !== 'object') return { label:'' };
   return { ...raw, label:String(raw.label ?? raw.value ?? raw.name ?? '').trim() };
 }
 
+const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+// Issue #283 (`catalogAxesNotAsked.js`): a card of the shared base is shown without an axis of one
+// option; an axis under a wrong name gets `title`s to show (its labels stay the sheet's: the clips and
+// the recorded settings are matched by them); and an axis can open with the option the name says.
 export function normalizedVariationAxes(exercise) {
+  const rule = axisRulesOf(exercise);
   return (Array.isArray(exercise?.variation_axes) ? exercise.variation_axes : [])
     .filter(axis => axis && typeof axis.label === 'string' && Array.isArray(axis.options))
-    .map(axis => ({ label:axis.label, options:axis.options.map(toOption).filter(o => o.label) }))
+    .filter(axis => !has(rule.always, axis.label))
+    .map(axis => {
+      const names = has(rule.shownAs, axis.label) ? rule.shownAs[axis.label] : null;
+      let options = axis.options.map(toOption).filter(o => o.label);
+      if (names) options = options.map(o => has(names.options, o.label) ? { ...o, title:names.options[o.label] } : o);
+      const first = has(rule.first, axis.label) ? options.find(o => o.label === rule.first[axis.label]) : null;
+      if (first) options = [first, ...options.filter(o => o !== first)];
+      return names ? { label:axis.label, title:names.title, options } : { label:axis.label, options };
+    })
     .filter(axis => axis.options.length > 0);
+}
+// The option of a one-option axis the card is shown without: the way the exercise is always done.
+function alwaysOption(exercise) {
+  const rule = axisRulesOf(exercise);
+  for (const axis of Array.isArray(exercise?.variation_axes) ? exercise.variation_axes : []) {
+    if (!axis || !has(rule.always, axis.label) || !Array.isArray(axis.options)) continue;
+    const option = axis.options.map(toOption).find(o => o.label === rule.always[axis.label]);
+    if (option) return option;
+  }
+  return null;
 }
 
 // Keep the equipment type from the source sheet; show a further tag when the
@@ -48,7 +73,7 @@ export function variationPresentation(exercise, selection) {
   return {
     axes,
     selection:chosen.map(o => o.label),
-    summary:axes.map((axis, i) => axis.label + ' — ' + chosen[i].label).join('; '),
+    summary:axes.map((axis, i) => (axis.title ?? axis.label) + ' — ' + (chosen[i].title ?? chosen[i].label)).join('; '),
     notes:[...new Set(notes)].join('\n\n'),
     techniqueChanges,
     hasVariation:axes.length > 0,
@@ -92,6 +117,13 @@ export function isRebuiltTechniqueExercise(exercise) {
 
 export function exerciseTechniqueText(exercise, variation, activeAxisIndex = 0) {
   if (isRebuiltTechniqueExercise(exercise)) {
+    // Before any switch is tapped (`null`), a card shown without a one-option axis opens with the
+    // technique of that option: its text stays on the screen though its switch does not (#283).
+    if (activeAxisIndex == null) {
+      const always = alwaysOption(exercise);
+      if (always?.technique_full) return String(always.technique_full).trim();
+      activeAxisIndex = 0;
+    }
     const axis = variation?.axes?.[activeAxisIndex] ?? variation?.axes?.[0];
     const selectedLabel = variation?.selection?.[activeAxisIndex] ?? axis?.options?.[0]?.label;
     const option = axis?.options?.find(item => item.label === selectedLabel);

@@ -5,6 +5,9 @@ import path from 'node:path';
 import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAILABLE } from '../src/lib/exerciseAnimationManifest.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile, exerciseAnimationUrl } from '../src/lib/exerciseAnimations.js';
+import { axesAlwaysOf } from '../src/lib/catalogAxesNotAsked.js';
+// Issue #283: a card is shown without its one-option axes; its choices are those of the rest.
+const shownAxesOf = exercise => exercise.variation_axes.filter(axis => !Object.prototype.hasOwnProperty.call(axesAlwaysOf(exercise), axis.label));
 
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const catalog = JSON.parse(read('data/exercise-catalog/rebuilt-legs-from-sheet.json')).exercises;
@@ -140,7 +143,7 @@ const reachable = new Set();
 let fullyCovered = 0, partiallyCovered = 0, uncovered = 0, missingCombinations = 0;
 for (const row of currentCatalog) {
   const exercise = { catalog_number:row.catalog_number, id:row.id, variation_axes:row.axes.map(([label, options]) => ({label, options})) };
-  const choices = row.axes.reduce((all, [, options]) => all.flatMap(head => options.map(label => [...head, label])), [[]]);
+  const choices = shownAxesOf(exercise).reduce((all, { options }) => all.flatMap(head => options.map(label => [...head, label])), [[]]);
   let covered = 0;
   for (const selected of choices) {
     const light = exerciseAnimationFile(exercise, selected, 'light');
@@ -225,7 +228,7 @@ assert.deepEqual(backCover, { full:50, part:5, none:0, missing:22 });
 
 for (const {catalog_number:number} of limbRows) {
   const card = updatedCard(number);
-  const combos = card.variation_axes.reduce((list, axis) => list.flatMap(c => axis.options.map(o => [...c, o.label])), [[]]);
+  const combos = shownAxesOf(card).reduce((list, axis) => list.flatMap(c => axis.options.map(o => [...c, o.label])), [[]]);
   for (const selected of combos) {
     const light = exerciseAnimationFile(card,selected,'light');
     const dark = exerciseAnimationFile(card,selected,'dark');
@@ -248,6 +251,17 @@ for (const theme of ['light','dark']) {
     [270, ['гантель'], 'shoulders-46-0'], [270, ['гиря'], 'shoulders-46-1'],
     [283, ['Гантели'], 'shoulders-59'], [283, ['Свой вес'], null],
   ]) assert.equal(exerciseAnimationFile(updatedCard(number),choices,theme),stem && stem + '-' + theme + '.webp');
+}
+// Issue #283: a one-option axis has no switch, and the clip drawn for it stays bound to the exercise;
+// an axis shown under another name is still matched by the label of the sheet. No clip is lost.
+for (const theme of ['light','dark']) {
+  for (const [number, choices, stem] of [
+    [221, [], 'arms-49-0'],
+    [224, ['две'], 'arms-52-0-0'], [224, ['одна'], 'arms-52-1-0'],
+    [211, ['перед собой','штанга'], 'arms-39-0-0'], [211, ['за спиной','гантели'], 'arms-39-1-1'],
+    [217, ['штанга'], 'arms-45-0'], [217, ['гантели'], 'arms-45-1'],
+    [238, ['стоя'], 'shoulders-14-2'], [238, ['на одном колене'], 'shoulders-14-1'], [238, [], 'shoulders-14-2'],
+  ]) assert.equal(exerciseAnimationFile(updatedCard(number),choices,theme),stem + '-' + theme + '.webp', 'bound to the exercise: ' + stem);
 }
 assert.deepEqual([...reachable].sort(), [...expected].sort(), 'every shipped file is reachable by a stable ID');
 const chestRow = number => {

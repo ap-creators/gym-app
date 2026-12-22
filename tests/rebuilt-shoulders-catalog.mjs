@@ -1,3 +1,4 @@
+import { AXES_ALWAYS } from '../src/lib/catalogAxesNotAsked.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -46,19 +47,22 @@ for (const exercise of shoulder.exercises) {
   };
   assert(isRebuiltTechniqueExercise(asDatabaseRow));
   const initial = defaultVariationSelection(asDatabaseRow);
-  if (!exercise.variation_axes.length) {
+  // Issue #283: a card is shown without its one-option axes (tests/catalog-axes-not-asked.mjs).
+  const shownAxes = exercise.variation_axes.filter(axis => !(AXES_ALWAYS[exercise.canonical_key] ?? []).includes(axis.label));
+  assert.equal(initial.length, shownAxes.length);
+  if (!shownAxes.length) {
     assert.equal(exerciseTechniqueText(asDatabaseRow,
       variationPresentation(asDatabaseRow, initial)), exercise.description);
   }
-  for (let axis = 0; axis < exercise.variation_axes.length; axis++) {
-    for (const option of exercise.variation_axes[axis].options) {
+  for (let axis = 0; axis < shownAxes.length; axis++) {
+    for (const option of shownAxes[axis].options) {
       assert(option.technique_full.startsWith('1. '));
       const selected = [...initial];
       selected[axis] = option.label;
       const text = exerciseTechniqueText(asDatabaseRow,
         variationPresentation(asDatabaseRow, selected), axis);
       assert.equal(text, option.technique_full,
-        `${exercise.name}: ${exercise.variation_axes[axis].label} — ${option.label}`);
+        `${exercise.name}: ${shownAxes[axis].label} — ${option.label}`);
       assert(!text.includes('Изменение техники:'));
     }
   }
