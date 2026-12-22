@@ -90,6 +90,12 @@ above 700. Loaded last: `src/type-scale.css`.
 - In a superset **one** line parts the members from «Круг 1» (2px, `--ink` at 30%); the last member's memo has no bottom line, so there is never a double stripe.
 - Hiding is display only: the machine and grip of the last workout are still carried in and recorded with the sets. Regression test: `tests/workout-card-lines.mjs`.
 
+### ✓ on an empty set (#289)
+
+- ✓ on a set with empty cells **records what they show in grey**: last time's weight and reps, or the planned reps when there is no last time. A typed value is never replaced. Both kinds of set rows do it.
+- Only a set with nothing to record is refused, and it says so **in its own row**: the pale red plate of an unsaved set (`.unfilled`), ✓ unchanged, **no words in the footer or under the row**. Typing takes the mark off.
+- Logic: `fillEmptyFromHints` in `src/lib/previousWorkoutHints.js`; styles: `src/workout-set-unfilled.css`. Regression test: `tests/workout-set-unfilled.mjs`.
+
 ### Completed workout results
 
 - The completed workout **tonnage** totals recorded kilograms × repetitions for completed **working** weight/reps sets in both legacy columns and V2 `resultV2` payloads. Do not infer body mass or multiply per-implement weights without an explicit separate metric. Exclude warmups and non-weight/reps activities. Use the same total for the on-screen card and share text.

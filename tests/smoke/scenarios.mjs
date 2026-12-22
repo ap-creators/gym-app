@@ -141,6 +141,33 @@ export const scenarios = [
       await page.until(async () => (await page.count('.exercise-card-title')) === 3, 'the third exercise card');
     });
   }),
+  // #289: ✓ on an empty set records what its cells show in grey; with nothing in grey the row itself turns red.
+  workout('галочка без ввода: цифры прошлого раза или красная строка', async ({ page, step, open }) => {
+    const cells = (row) => page.evaluate(`[...document.querySelectorAll('.exercise-set-row')[${row}].querySelectorAll('input')].map((field) => field.value)`);
+    await step('open the workout', async () => { await open(`${WORKOUT}?exercises=1&sets=5&previous=1`); await page.until(async () => (await page.count('.exercise-set-check')) === 5, 'the five planned sets'); });
+    await step('tick an empty set: the grey values of the last time are recorded', async () => {
+      // The last workout arrives a moment after the cards: ✓ records what the cells show by then.
+      await page.until(() => page.evaluate(`document.querySelectorAll('.exercise-set-row')[3]?.querySelector('input').placeholder === '45'`), 'the grey weight of the last time');
+      await page.click('.exercise-set-check', { nth: 3 });
+      await page.see('text=Остановить отдых');
+      await page.until(async () => JSON.stringify(await cells(3)) === JSON.stringify(['45', '6']), 'the weight and the repetitions of the last time in the cells');
+      await page.until(async () => (await page.count('.exercise-set-row.done')) === 2, 'the set to be ticked');
+    });
+    await step('a new set has nothing in grey: its row turns red, the footer says nothing', async () => {
+      await page.click('text=+ Подход');
+      await page.until(async () => (await page.count('.exercise-set-check:not(:disabled)')) === 6, 'the sixth set');
+      await page.click('.exercise-set-check', { nth: 5 });
+      await page.see('.exercise-set-row.unfilled');
+      await page.gone('.workout-footer-error');
+      await page.until(async () => (await page.count('.exercise-set-row.done')) === 2, 'the empty set to stay unticked');
+    });
+    await step('typing the repetitions takes the mark off, ✓ records the set', async () => {
+      await page.fill('input[aria-label="Повторы"]', '7', { nth: 5 });
+      await page.gone('.exercise-set-row.unfilled');
+      await page.click('.exercise-set-check', { nth: 5 });
+      await page.until(async () => (await page.count('.exercise-set-row.done')) === 3, 'the typed set to be ticked');
+    });
+  }),
   workout('добавить суперсет', async ({ page, step, open }) => {
     await step('open the workout', async () => { await open(`${WORKOUT}?exercises=1&sets=2`); await page.see('.exercise-card-title'); });
     await step('tick two exercises', async () => { await page.click('text=Добавить суперсет'); await page.click('.exercise-library-row', { nth: 0 }); await page.click('.exercise-library-row', { nth: 1 }); });
