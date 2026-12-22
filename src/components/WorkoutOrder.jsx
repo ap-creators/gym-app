@@ -65,7 +65,7 @@ export function useWorkoutOrder(reload, { onOpenWorkout } = {}) {
     const { running: going, next, retry } = sheet;
     running.current = true;
     setBusy(true); setError('');
-    let discarded = false;
+    let discarded;
     try {
       discarded = await discardUnrecordedWorkout(going.id);
       if (!discarded) await finishActiveWorkout(going.id);
