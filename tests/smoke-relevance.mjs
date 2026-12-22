@@ -31,7 +31,8 @@ assert.deepEqual(names(pick(['docs/user-journeys.md', 'README.md', 'AGENTS.md', 
 // ---- A screen picks who walks it.
 const constructor = names(pick(['src/components/CreateProgramCycleScheduleScreen.jsx']));
 assert.ok(constructor.some((name) => name.startsWith('Путь П12')), 'the last step of the constructor is on the path of creating a program');
-assert.ok(constructor.length <= 3 && !constructor.some((name) => /спортпит|пауза|статистика/.test(name)), constructor.join(' | '));
+// Every journey so far builds its program there; no scenario of another screen does.
+assert.ok(constructor.length <= journeys.length && constructor.every((name) => name.startsWith('Путь ')) && !constructor.some((name) => /спортпит|пауза|статистика/.test(name)), constructor.join(' | '));
 assert.deepEqual(names(pick(['src/components/SportPitScreen.jsx'])), ['Приложение: пять вкладок нижнего меню', 'Приложение: спортпит: поиск']);
 // A file in which nothing runs on a stand concerns those who import it: the sounds of the rest timer → the workouts.
 const sounds = names(pick(['src/lib/restTimerSounds.js']));

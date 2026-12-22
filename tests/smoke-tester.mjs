@@ -19,7 +19,7 @@ for (const scenario of scenarios) {
 }
 for (const stand of Object.keys(stands)) assert.ok(scenarios.some((scenario) => scenario.stand === stand), `the stand «${stand}» is walked`);
 // The paths a failure would hurt most are there by name.
-for (const word of ['пять вкладок', 'от старта до результата', 'боковое меню', 'конструктор программы']) assert.ok(scenarios.some((scenario) => scenario.name.includes(word)), word);
+for (const word of ['пять вкладок', 'от старта до результата', 'боковое меню', 'конструктор программы', 'главный путь']) assert.ok(scenarios.some((scenario) => scenario.name.includes(word)), word);
 
 // ---- The paths of a real person (docs/user-journeys.md): the list is the tester's knowledge of
 // everything a person can set out to do; a tick there means a journey walks the path here.
@@ -32,9 +32,29 @@ assert.equal(Number(/Тестировщик проходит: (\d+)\./.exec(list
 assert.ok(journeys.length >= 1);
 for (const journey of journeys) {
   assert.equal(journey.stand, 'journeys', journey.name);
-  assert.ok(paths.some((item) => item.id === journey.path), `${journey.name}: its path is in the list`);
+  // A journey may walk several paths in one go (#214): it names them all.
+  assert.ok(journey.paths.length >= 1 && journey.paths[0] === journey.path, `${journey.name}: the paths it walks`);
+  assert.equal(new Set(journey.paths).size, journey.paths.length, `${journey.name}: a path is named once`);
+  for (const id of journey.paths) assert.ok(paths.some((item) => item.id === id), `${journey.name}: its path ${id} is in the list`);
 }
-assert.deepEqual(paths.filter((item) => item.walked).map((item) => item.id).sort(), [...new Set(journeys.map((journey) => journey.path))].sort(), 'ticked in the list = walked by a journey');
+assert.deepEqual(paths.filter((item) => item.walked).map((item) => item.id).sort(), [...new Set(journeys.flatMap((journey) => journey.paths))].sort(), 'ticked in the list = walked by a journey');
+
+// ---- The main path (#214): sign-in → the workout of the day → a set → the result, in a real
+// browser at the width of a phone, on the tester's own server instead of the real database.
+const mainPath = journeys.find((journey) => journey.name.includes('главный путь'));
+assert.ok(mainPath, 'the main path is walked');
+for (const id of ['А2', 'Т1', 'Т5', 'Т23', 'Т24']) assert.ok(mainPath.paths.includes(id), `the main path walks ${id}`);
+const mainWalk = mainPath.run.toString();
+const order = ["person.password);\n      await page.click('.auth-submit')", "await page.click('text=Начать')", "await page.click('.exercise-set-check')", "await page.click('text=Завершить')", "await page.seeText('Вы сделали это!')", "await page.click('.completed-reference-done')"]
+  .map((action) => mainWalk.replace(/\r\n/g, '\n').indexOf(action));
+assert.ok(order.every((at, index) => at > (index ? order[index - 1] : -1)), `the main path goes sign-in → start → set → finish → result → home: ${order}`);
+// What the person entered is checked in the database, on the result and after the app is opened again.
+assert.match(mainWalk, /recorded\('Ноги'\)/);
+assert.match(mainWalk, /'565 кг'/);
+assert.match(mainWalk, /await page\.reload\(\);\s*await page\.see\('\.workout-done'\)/);
+// A wrong password is a refusal the walk causes on purpose; any other refusal of the server fails it.
+assert.match(mainWalk, /server\.expectRefusal\(\/Invalid login credentials\/\)/);
+assert.match(read('tests/smoke/browser.mjs'), /Emulation\.setDeviceMetricsOverride', \{ width: 375, height: 667, deviceScaleFactor: 2, mobile: true \}/, 'the width of a phone');
 // A journey runs on the whole app over the tester's own server, not over a stub that answers nothing.
 const journeysStand = read(stands.journeys);
 assert.match(journeysStand, /plugins: \[react\(\), backendPlugin\(\)\]/);
@@ -78,4 +98,4 @@ const ignored = read('.gitignore');
 assert.match(ignored, /^\.vite-smoke\/$/m);
 assert.match(ignored, /^\.smoke-artifacts\/$/m);
 
-console.log(`The tester is wired into the deploy: ${screens.length} scenarios and ${journeys.length} of ${paths.length} user paths on ${Object.keys(stands).length} stands.`);
+console.log(`The tester is wired into the deploy: ${screens.length} scenarios and ${journeys.length} journeys over ${paths.filter((item) => item.walked).length} of ${paths.length} user paths on ${Object.keys(stands).length} stands.`);
