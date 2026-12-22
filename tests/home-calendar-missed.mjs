@@ -27,12 +27,15 @@ assert.deepEqual(calendarWorkoutDates(null, today), []);
 
 // --- The calendar is fed by that rule, and by the current day of the phone. ---
 assert.match(home, /\.\.\.calendarWorkoutDates\(calendarRows, todayKey\), \.\.\.standaloneWorkoutDates\]\)\], \[workoutDates, calendarRows, todayKey, standaloneWorkoutDates\]\);/);
-assert.match(home, /select\('scheduled_date, status, user_programs!inner\(status\)'\)\.eq\('user_programs\.status', 'active'\)\.in\('status', \['scheduled', 'completed'\]\)/);
+// #299: the programs are not narrowed to the going ones in the request: a done workout keeps its dot after its program has ended.
+assert.match(home, /select\('scheduled_date, status, user_programs!inner\(status\)'\)\.in\('status', \['scheduled', 'completed'\]\)/);
+assert.match(home, /setCalendarRows\(\(programResponse\.data \?\? \[\]\)\.filter\(programWorkoutOnHome\)\);/);
 assert.match(home, /<CalendarCard [^>]*workoutDates=\{effectiveWorkoutDates\}/);
 
 // --- The missed workout itself is not lost: its date still opens it, with the pencil. ---
 const dayLoader = home.slice(home.indexOf('async function loadDayWorkoutCards('), home.indexOf('export function HomeScreen('));
-assert.match(dayLoader, /\.eq\('scheduled_date', dateKey\)\.eq\('user_programs\.status', 'active'\)\.neq\('status', 'cancelled'\)/);
+assert.match(dayLoader, /\.eq\('scheduled_date', dateKey\)\.neq\('status', 'cancelled'\)/);
+assert.match(dayLoader, /let programRows = \(response\.data \?\? \[\]\)\.filter\(programWorkoutOnHome\);/, 'A missed workout of a program that is not going is not offered.');
 assert.match(home, /const editable = !active && \(skipped \|\| scheduled\);/);
 
 console.log('Home calendar missed workout contracts passed.');

@@ -52,6 +52,10 @@ assert.ok(order.every((at, index) => at > (index ? order[index - 1] : -1)), `the
 assert.match(mainWalk, /recorded\('Ноги'\)/);
 assert.match(mainWalk, /'565 кг'/);
 assert.match(mainWalk, /await page\.reload\(\);\s*await page\.see\('\.workout-done'\)/);
+// #299: the walk also finishes the last workout of the program, which ends the program, and still finds the day on «Главная».
+assert.match(mainWalk, /\{ program: 'completed', workouts: 2, done: 2 \}/);
+assert.match(mainWalk, /\['Выполнена: Всё тело', 'Выполнена: Ноги'\]/);
+assert.match(mainWalk, /await page\.reload\(\);\s*await page\.see\('\.app-bottom-nav'\);\s*await kept\(\);/, 'also after the app is opened again');
 // A wrong password is a refusal the walk causes on purpose; any other refusal of the server fails it.
 assert.match(mainWalk, /server\.expectRefusal\(\/Invalid login credentials\/\)/);
 assert.match(read('tests/smoke/browser.mjs'), /Emulation\.setDeviceMetricsOverride', \{ width: 375, height: 667, deviceScaleFactor: 2, mobile: true \}/, 'the width of a phone');

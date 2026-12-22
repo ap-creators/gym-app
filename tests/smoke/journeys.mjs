@@ -607,5 +607,45 @@ export const journeys = [
       // The grey hint of the empty weight field is the weight of the last time.
       same(await page.evaluate(`window.__smoke.find('input[aria-label="Вес, кг"]').map((field) => field.value + '/' + field.placeholder.replace(',', '.'))`), ['/42.5'], 'the weight field of the next workout and its hint');
     });
+
+    // #299: «Всё тело» is the last workout of the program, so «Завершить» ends the program too.
+    // The day read «Нет тренировки» then, without a dot, right after «Вы сделали это!».
+    await step('the last workout of the program: «Завершить» → «Готово», «Главная» keeps both workouts of the day «Выполнена», also after the app is opened again', async () => {
+      await page.fill('input[aria-label="Вес, кг"]', '40');
+      await page.click('.exercise-set-check');
+      await page.see('.rest-countdown-stop');
+      await page.click('.rest-countdown-stop');
+      await page.click('text=Завершить');
+      // 40 × 10.
+      for (const text of ['Вы сделали это!', 'Всё тело', '400 кг']) await page.seeText(text);
+      same(await one(`select up.status as program, count(*)::int as workouts, (count(*) filter (where sw.status = 'completed'))::int as done
+        from user_programs up join scheduled_workouts sw on sw.user_program_id = up.id where up.user_id = $1 group by up.status`),
+      { program: 'completed', workouts: 2, done: 2 }, 'the program after its last workout');
+      await page.click('.completed-reference-done');
+      await page.see('.app-bottom-nav');
+      // Every page of the card of the day, the ones out of view too: the name of the workout and whether it is done.
+      const pages = () => page.evaluate(`[...new Set([...document.querySelectorAll('.workout-carousel-slide .summary-col.workout')]
+        .map((card) => (card.classList.contains('workout-done') ? 'Выполнена: ' : 'не выполнена: ') + ['Ноги', 'Всё тело'].find((name) => card.textContent.includes(name))))].sort()`);
+      const kept = async () => {
+        await page.until(async () => JSON.stringify(await pages()) === JSON.stringify(['Выполнена: Всё тело', 'Выполнена: Ноги']), 'both workouts of the day to stay «Выполнена» on «Главная»');
+        expect(!(await page.text()).includes('Нет тренировки'), 'the day of the finished program reads «Нет тренировки»');
+        await page.see(`.day.workout[aria-label^="${dayLabel(today)},"]`);
+      };
+      await kept();
+      await page.evaluate(`document.querySelector('.workout-done').scrollIntoView({ block: 'center' })`);
+      await look();
+      await page.reload();
+      await page.see('.app-bottom-nav');
+      await kept();
+    });
+
+    await step('Г3: «Результат» of the last workout of the program opens its result', async () => {
+      await page.click('text=Тренировка 2 из 2');
+      await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-done .workout-btn', { timeout: 15000 });
+      for (const text of ['Вы сделали это!', 'Всё тело', '400 кг', '40 кг × 10']) await page.seeText(text);
+      await look();
+      await page.click('.completed-reference-done');
+      await page.see('.workout-done');
+    });
   }),
 ];

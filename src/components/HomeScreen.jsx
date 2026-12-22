@@ -4,7 +4,7 @@ import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { calendarWorkoutDates } from '../lib/homeCalendar.js';
-import { firstWorkoutSlide, runningWorkoutOfDay, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
+import { firstWorkoutSlide, programWorkoutOnHome, runningWorkoutOfDay, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
 import '../home-dynamic.css';
 import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
@@ -513,9 +513,10 @@ async function loadDayWorkoutCards(dateKey) {
     activeRow = runningWorkoutOfDay(response.data, dateKey, toDateKey(new Date()));
   }
   // #140: every workout of the day is read, so a finished one does not hide the next.
-  const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('scheduled_date', dateKey).eq('user_programs.status', 'active').neq('status', 'cancelled').order('sequence_number', { ascending: true });
+  // #299: of every program, not only the going ones: a workout that was done keeps its day after its program has ended.
+  const response = await supabase.from('scheduled_workouts').select('id, user_program_id, workout_name, scheduled_date, status, sequence_number, user_programs!inner(status)').eq('scheduled_date', dateKey).neq('status', 'cancelled').order('sequence_number', { ascending: true });
   if (response.error) throw response.error;
-  let programRows = response.data ?? [];
+  let programRows = (response.data ?? []).filter(programWorkoutOnHome);
   const activeStandalone = activeRow?.standalone_owner_id ? activeRow : null;
   // A running workout planned for another date is still the first page of today.
   if (activeRow && !activeStandalone && !programRows.some((row) => row.id === activeRow.id)) programRows = [activeRow, ...programRows];
@@ -589,7 +590,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   useEffect(() => {
     let alive = true;
     Promise.all([
-      supabase.from('scheduled_workouts').select('scheduled_date, status, user_programs!inner(status)').eq('user_programs.status', 'active').in('status', ['scheduled', 'completed']).order('scheduled_date', { ascending: true }),
+      supabase.from('scheduled_workouts').select('scheduled_date, status, user_programs!inner(status)').in('status', ['scheduled', 'completed']).order('scheduled_date', { ascending: true }),
       supabase.from('workout_sessions').select('ended_at, scheduled_workouts!inner(standalone_owner_id)').eq('status', 'completed').not('scheduled_workouts.standalone_owner_id', 'is', null).not('ended_at', 'is', null),
     ]).then(([programResponse, standaloneResponse]) => {
       if (!alive) return;
@@ -598,7 +599,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
         setCalendarStatus('error');
         return;
       }
-      setCalendarRows(programResponse.data ?? []);
+      setCalendarRows((programResponse.data ?? []).filter(programWorkoutOnHome));
       setStandaloneWorkoutDates((standaloneResponse.data ?? []).map((row) => toDateKey(new Date(row.ended_at))).filter(Boolean));
       setCalendarStatus('success');
     });
