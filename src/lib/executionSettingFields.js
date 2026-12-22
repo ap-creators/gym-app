@@ -74,8 +74,9 @@ const LOWER_BODY=new Set(['Ноги','Икры','Ягодицы']);
 // kind. What the exercise is done with is its `equipment` («Гантели»); a record without one (a workout
 // row that lost its exercise) is told by its name.
 export const doneWithDumbbells=({equipment=null,name=null}={})=>/гантел/i.test(String(equipment??'').trim()||String(name??''));
-// In a leg curl the dumbbell is held between the feet: the hands hold nothing, so there is no grip at all.
-export const dumbbellHeldByFeet=({equipment=null,name=null}={})=>doneWithDumbbells({equipment,name})&&/сгибани\S*\s+ног/i.test(String(name??''));
+// A leg curl moves the weight with the legs, a dumbbell between the feet or the roller of a machine:
+// the hands choose nothing, so there is no grip at all. Told by the name the exercise begins with.
+export const isLegCurl=({name=null}={})=>/^\s*сгибани\S*\s+ног/i.test(String(name??''));
 const split=fields=>({machine:fields.filter(field=>machineCharacteristics.includes(field)),exercise:fields.filter(field=>!machineCharacteristics.includes(field))});
 
 // `onMachine`: the catalog ties the exercise to machine types. A machine exercise added to the catalog
@@ -102,13 +103,13 @@ export function catalogVariationAxesOf(exercise) {
     ? axes : undefined;
 }
 export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false,variationAxes,equipment=null,name=null}={}) {
-  const dropped=dumbbellHeldByFeet({equipment,name}) ? GRIP : doneWithDumbbells({equipment,name}) ? ['grip_width_setting'] : [];
+  const dropped=isLegCurl({name}) ? GRIP : doneWithDumbbells({equipment,name}) ? ['grip_width_setting'] : [];
   const held=fields=>fields.filter(field=>!dropped.includes(field));
   const withoutMachine=()=>split(held(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело'])));
   // Issue #233: a rebuilt card has its machine's characteristics listed; how it is done comes from its axes.
   const rebuilt=rebuiltExerciseMachines[canonicalKey];
   const fallback=onMachine&&rebuilt ? {machine:rebuilt.fields,exercise:withoutMachine().exercise} : onMachine
-    ? split(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP]))
+    ? split(held(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP])))
     : withoutMachine();
   if(!Array.isArray(variationAxes))return fallback;
   const definitions=catalogVariationFields(variationAxes);
