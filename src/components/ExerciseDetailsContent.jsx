@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ExercisePhotoGallery } from './ExercisePhotoGallery.jsx';
 import ExerciseTechnique from './ExerciseTechnique.jsx';
 import { exerciseMuscleTags } from '../lib/exerciseLibrary.js';
-import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText, isRebuiltTechniqueExercise, variationPresentation } from '../lib/exerciseVariationSelection.js';
+import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText, isRebuiltTechniqueExercise, normalizedVariationAxes, variationPresentation } from '../lib/exerciseVariationSelection.js';
 import { exerciseAnimationUrl } from '../lib/exerciseAnimations.js';
 import { catalogVariationFields, catalogSettingValues } from '../lib/executionSettingFields.js';
 import { useAppTheme } from '../lib/useAppTheme.js';
@@ -55,19 +55,21 @@ function ExerciseDescription({ exercise, variation, activeAxisIndex }) {
 function initialSelection(exercise) {
   const defaults=defaultVariationSelection(exercise);
   if(!exercise.executionConfiguration)return defaults;
-  const fields=catalogVariationFields(exercise.variation_axes);
+  // The axes the screen shows: a card of the shared base can be shown without some of the sheet (#283).
+  const fields=catalogVariationFields(normalizedVariationAxes(exercise));
   const values=catalogSettingValues(exercise.executionConfiguration,fields);
   return fields.map(({field},i)=>values[field] ?? defaults[i]);
 }
 
 export function ExerciseDetailsContent({ exercise }) {
   const [selection, setSelection] = useState(() => initialSelection(exercise));
-  const [activeTechniqueAxisIndex, setActiveTechniqueAxisIndex] = useState(0);
+  // `null` until a switch is tapped: the technique the card opens with (see exerciseTechniqueText).
+  const [activeTechniqueAxisIndex, setActiveTechniqueAxisIndex] = useState(null);
   // Another exercise, or its variations arrived: the screen starts from the variation of the workout again.
   const exerciseChanged = useChanged(exercise.id, exercise.variation_axes, exercise.executionConfiguration);
   if (exerciseChanged) {
     setSelection(initialSelection(exercise));
-    setActiveTechniqueAxisIndex(0);
+    setActiveTechniqueAxisIndex(null);
   }
   const variation = variationPresentation(exercise, selection);
   const photos = exercise.resolvedPhotoUrls?.length ? exercise.resolvedPhotoUrls
@@ -100,8 +102,8 @@ export function ExerciseDetailsContent({ exercise }) {
     {variation.hasVariation && <section className="training-exercise-variation-axes" aria-label="Вариации упражнения">
       <h2>Вариации</h2>
       {variation.axes.map((axis, axisIndex) => <div className="training-exercise-variation-axis" key={axis.label}>
-        <strong>{axis.label}</strong>
-        <div className="training-exercise-variation-options" role="group" aria-label={axis.label}>
+        <strong>{axis.title ?? axis.label}</strong>
+        <div className="training-exercise-variation-options" role="group" aria-label={axis.title ?? axis.label}>
           {axis.options.map(option => <button key={option.label} type="button"
             className={variation.selection[axisIndex] === option.label ? 'active' : ''}
             aria-pressed={variation.selection[axisIndex] === option.label}
@@ -112,7 +114,7 @@ export function ExerciseDetailsContent({ exercise }) {
                 next[axisIndex] = option.label;
                 return next;
               });
-            }}>{option.label}</button>)}
+            }}>{option.title ?? option.label}</button>)}
         </div>
       </div>)}
     </section>}

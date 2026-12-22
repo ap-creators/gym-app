@@ -9,6 +9,7 @@ import {machineCharacteristics,variationField} from './exerciseConfiguration.js'
 import {normalizedVariationAxes} from './exerciseVariationSelection.js';
 import {rebuiltExerciseMachines} from './rebuiltExerciseMachines.js';
 import {droppedSettingsOf} from './retiredSettingExclusions.js';
+import {AXES_NOT_ASKED} from './catalogAxesNotAsked.js';
 
 const SEAT='seat_setting',BACK='back_setting',FOOT='foot_support_setting';
 // A handle is its kind and where it hangs; a grip is its width and its kind. They go together.
@@ -95,19 +96,9 @@ export function catalogVariationFields(variationAxes) {
     label:axis.label, options:axis.options.map(option=>option.label),
   }));
 }
-// Issue #283: six cards of the rebuilt base have an axis in the sheet that is nothing to set before a
-// set: one option only, a note of the source («Инвентарь по источнику: штанга / гантели» for an exercise
-// at the crossover), or positions the name rules out («Жим лэндмайна стоя»: on the knees). The owner saw
-// each on 2026-12-22 and asked to take them out of «Настройки выполнения». The sheet and the card's
-// information screen (its switches, descriptions and animations) keep the axis.
-export const AXES_NOT_ASKED = Object.freeze({
-  rebuild_arms_40:['Инвентарь по источнику'],
-  rebuild_arms_46:['Инвентарь по источнику'],
-  rebuild_arms_50:['Хват'],
-  rebuild_arms_53:['Оборудование'],
-  rebuild_legs_13:['Постановка ног'],
-  rebuild_shoulders_13:['Положение тела'],
-});
+// Issue #283: six cards of the rebuilt base are shown without an axis of the sheet that is no choice of
+// the person (`catalogAxesNotAsked.js`): it is not asked in «Настройки выполнения» either.
+export {AXES_NOT_ASKED};
 export function catalogVariationAxesOf(exercise) {
   // A rebuilt card with zero axes explicitly has no execution variations. A legacy/retired
   // card with no catalog data keeps its legacy controls, rather than inventing a catalog entry.
