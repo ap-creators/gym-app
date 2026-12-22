@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   firstWorkoutSlide,
+  programWorkoutOnHome,
   runningWorkoutOfDay,
   workoutCarouselAutoplays,
   workoutsOfDay,
@@ -55,7 +56,7 @@ assert.equal(workoutCarouselAutoplays(null), false);
 const dayLoader = home.slice(home.indexOf('async function loadDayWorkoutCards('), home.indexOf('export function HomeScreen('));
 assert.ok(dayLoader.length > 0, 'loadDayWorkoutCards is defined before HomeScreen.');
 assert.match(dayLoader, /const standaloneRequest = loadStandaloneWorkoutsDone\(dateKey\);/);
-assert.match(dayLoader, /let programRows = response\.data \?\? \[\];/, 'Every workout of the date, not one picked from them.');
+assert.match(dayLoader, /let programRows = \(response\.data \?\? \[\]\)\.filter\(programWorkoutOnHome\);/, 'Every workout of the date, not one picked from them.');
 assert.doesNotMatch(dayLoader, /pickWorkoutOfDay/, 'The page to open on is chosen by the card, not by the loader.');
 assert.match(dayLoader, /if \(activeRow && !activeStandalone && !programRows\.some\(\(row\) => row\.id === activeRow\.id\)\) programRows = \[activeRow, \.\.\.programRows\];/,
   'A running workout planned for another date still has a page today.');
@@ -69,6 +70,30 @@ assert.match(standalone, /\.eq\('status', 'completed'\)\.not\('scheduled_workout
 assert.match(standalone, /\.gte\('ended_at', dayStart\.toISOString\(\)\)\.lt\('ended_at', dayEnd\.toISOString\(\)\)/, 'Their day is the day they ended, as in the calendar.');
 assert.match(standalone, /\.order\('ended_at', \{ ascending: true \}\)/);
 assert.match(standalone, /catch \(error\) \{[\s\S]*return \[\];/, 'A failed reading leaves the program workouts on the card.');
+
+// --- #299: a done workout keeps its day and its dot when its program has ended. ---
+// The last workout of a program completes the program; the day then read «Нет тренировки» right after «Вы сделали это!».
+const ofProgram = (status, program) => ({ id: 'w', status, user_programs: { status: program } });
+for (const program of ['active', 'completed', 'paused', 'cancelled']) {
+  assert.equal(programWorkoutOnHome(ofProgram('completed', program)), true, 'A done workout of a program that is ' + program + ' stays in its day.');
+}
+for (const status of ['scheduled', 'skipped']) {
+  assert.equal(programWorkoutOnHome(ofProgram(status, 'active')), true);
+  for (const program of ['completed', 'paused', 'cancelled']) {
+    assert.equal(programWorkoutOnHome(ofProgram(status, program)), false, 'A workout not done is shown only while its program is going.');
+  }
+}
+assert.equal(programWorkoutOnHome({ id: 'w', status: 'scheduled', user_programs: null }), false);
+assert.equal(programWorkoutOnHome(null), false);
+const dayReading = dayLoader.slice(dayLoader.indexOf('// #140'), dayLoader.indexOf('let recoveryRow'));
+assert.match(dayReading, /user_programs!inner\(status\)'\)\.eq\('scheduled_date', dateKey\)\.neq\('status', 'cancelled'\)\.order\('sequence_number', \{ ascending: true \}\);/);
+assert.doesNotMatch(dayReading, /\.eq\('user_programs\.status', 'active'\)/, 'The request must not drop the workouts of an ended program: the rule is programWorkoutOnHome.');
+const calendarReading = home.slice(home.indexOf("supabase.from('scheduled_workouts').select('scheduled_date, status, user_programs!inner(status)')"), home.indexOf('setCalendarStatus(\'success\')'));
+assert.ok(calendarReading.length > 0, 'The calendar reads the planned and the done workouts of the programs.');
+assert.doesNotMatch(calendarReading, /\.eq\('user_programs\.status', 'active'\)/, 'The dot of a done workout does not depend on its program.');
+assert.match(calendarReading, /setCalendarRows\(\(programResponse\.data \?\? \[\]\)\.filter\(programWorkoutOnHome\)\);/);
+// A missed workout is still offered only from a going program.
+assert.match(dayLoader.slice(dayLoader.indexOf('let recoveryRow')), /\.eq\('status', 'scheduled'\)\s*\.eq\('user_programs\.status', 'active'\)/);
 
 // --- #221: a one-off workout that is running or paused has a page, so there is a way back to it. ---
 const oneOff = { id: 's', scheduled_date: '2026-12-16', standalone_owner_id: 'me', user_programs: null };

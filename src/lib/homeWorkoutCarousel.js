@@ -23,6 +23,13 @@ export function runningWorkoutOfDay(row, dateKey, todayKey) {
   return row.scheduled_date === dateKey || dateKey === todayKey ? row : null;
 }
 
+// #299: a workout that was done stays in its day whatever became of its program: the last
+// workout of a program completes the program, and the day would otherwise read «Нет тренировки».
+// A workout still to do, or a skipped one, is shown only while its program is going.
+export function programWorkoutOnHome(row) {
+  return Boolean(row) && (row.status === 'completed' || row.user_programs?.status === 'active');
+}
+
 // The workouts of the day in the order of the pages: the workouts of the programs as the
 // programs order them, then the one-off workouts: the running one, then the finished ones in the order they were finished.
 // A workout that is in both lists, or twice in one, takes one page.

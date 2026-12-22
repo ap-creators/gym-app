@@ -179,7 +179,7 @@ try {
   assert.match(dayQuery, /\.order\('sequence_number', \{ ascending: true \}\);$/, 'the day is read whole, in the order of the program');
   assert.doesNotMatch(dayQuery, /\.limit\(/, 'not only its first workout');
   // #142: the card has a page for every workout of the day and opens on the one picked here.
-  assert.match(home, /let programRows = response\.data \?\? \[\];/);
+  assert.match(home, /let programRows = \(response\.data \?\? \[\]\)\.filter\(programWorkoutOnHome\);/);
   assert.match(read('../src/lib/homeWorkoutCarousel.js'), /const first = list\.find\(\(workout\) => workout\.active\) \?\? pickWorkoutOfDay\(list\);/);
   // Refusals of a move are named for both the new and the earlier wording of the server.
   const controls = read('../src/lib/scheduledWorkoutControls.js');
