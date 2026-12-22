@@ -444,7 +444,7 @@ export const journeys = [
   // #214: the main path of the app in one walk, the way a person goes through it on a training
   // day: into the account, the workout of the day, its sets, «Завершить», the result. Every
   // step is checked where the person will look next and in the database behind the screen.
-  journey(['А6', 'А2', 'Т1', 'Т5', 'Т2', 'Т23', 'Т24', 'Г3'], 'главный путь: войти, провести тренировку дня с подходами, завершить её и найти итог', async ({ page, step, look, open, server, person }) => {
+  journey(['А6', 'А2', 'Т1', 'Т5', 'Т2', 'Т23', 'Т24', 'Г3', 'Т28'], 'главный путь: войти, провести тренировку дня с подходами, завершить её и найти итог', async ({ page, step, look, open, server, person }) => {
     const squat = 'Приседания со штангой на плечах';
     const today = new Date();
     let me;
@@ -611,13 +611,15 @@ export const journeys = [
     // #299: «Всё тело» is the last workout of the program, so «Завершить» ends the program too.
     // The day read «Нет тренировки» then, without a dot, right after «Вы сделали это!».
     await step('the last workout of the program: «Завершить» → «Готово», «Главная» keeps both workouts of the day «Выполнена», also after the app is opened again', async () => {
-      await page.fill('input[aria-label="Вес, кг"]', '40');
+      // Т28 (#289): ✓ with nothing typed records the grey weight of the last time with the planned repetitions.
       await page.click('.exercise-set-check');
       await page.see('.rest-countdown-stop');
+      same(await fields(), ['42.5', '10'], 'the fields of the set ticked without typing');
+      await page.until(async () => JSON.stringify(await recorded('Всё тело')) === JSON.stringify([[1, 42.5, 10, true]]), 'the set to be recorded with the weight of the last time');
       await page.click('.rest-countdown-stop');
       await page.click('text=Завершить');
-      // 40 × 10.
-      for (const text of ['Вы сделали это!', 'Всё тело', '400 кг']) await page.seeText(text);
+      // 42,5 × 10.
+      for (const text of ['Вы сделали это!', 'Всё тело', '425 кг']) await page.seeText(text);
       same(await one(`select up.status as program, count(*)::int as workouts, (count(*) filter (where sw.status = 'completed'))::int as done
         from user_programs up join scheduled_workouts sw on sw.user_program_id = up.id where up.user_id = $1 group by up.status`),
       { program: 'completed', workouts: 2, done: 2 }, 'the program after its last workout');
@@ -642,7 +644,7 @@ export const journeys = [
     await step('Г3: «Результат» of the last workout of the program opens its result', async () => {
       await page.click('text=Тренировка 2 из 2');
       await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-done .workout-btn', { timeout: 15000 });
-      for (const text of ['Вы сделали это!', 'Всё тело', '400 кг', '40 кг × 10']) await page.seeText(text);
+      for (const text of ['Вы сделали это!', 'Всё тело', '425 кг', '42.5 кг × 10']) await page.seeText(text);
       await look();
       await page.click('.completed-reference-done');
       await page.see('.workout-done');

@@ -49,11 +49,12 @@ import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCapt
 import '../workout-exercise-history.css';
 import '../workout-unsaved-set.css';
 import '../workout-set-save-error.css';
+import '../workout-set-unfilled.css';
 import '../workout-execution-settings.css';
 import '../workout-superset.css';
 import { closesSupersetRound, groupSessionExercises, nextSupersetSet, supersetLabels, supersetMemberLabel, supersetOf, supersetRestOf, supersetRoundCount, warmupSets, workingSets } from '../lib/workoutSupersets.js';
 import { formatRounds, formatSupersetRest } from '../lib/programSupersets.js';
-import { matchPreviousSets, previousLegacyValues } from '../lib/previousWorkoutHints.js';
+import { fillEmptyFromHints, legacyRowHints, matchPreviousSets } from '../lib/previousWorkoutHints.js';
 import '../workout-exercise-info-screen.css';
 import { CompletedWorkoutEditor } from './CompletedWorkoutEditor.jsx';
 import { formatExerciseCount } from '../lib/formatRussianCount.js';
@@ -343,6 +344,10 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, failur
   const inFlightRef=useRef(null);
   const timerRef=useRef(null);
   const [retrying,setRetrying]=useState(false);
+  // Issue #289: ✓ on a row with nothing to record marks the row itself, with no words in the footer.
+  const [unfilled,setUnfilled]=useState(false);
+  // Issue #100: last time's weight and reps, shown in grey; without them, the planned reps.
+  const hints=legacyRowHints(previous,set.plannedReps);
   const setRef=useRef(set);
   setRef.current=set;
   const failureRef=useRef(failure);
@@ -411,7 +416,21 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, failur
   function toggle(){
     // A pending autosave carries the old "completed" value and would undo this tap.
     clearTimer();
-    const snapshot=draftRef.current;
+    let snapshot=draftRef.current;
+    if(!setRef.current.completed){
+      // Issue #289: an empty cell records what it shows in grey. The weight stays in kilograms, as it is stored.
+      const filled=fillEmptyFromHints(snapshot,hints);
+      if(!filled.reps||Number(filled.reps)<=0){setUnfilled(true);return Promise.resolve();}
+      if(filled!==snapshot){
+        snapshot=filled;
+        draftRef.current=filled;
+        dirtyRef.current=true;
+        writeSetDraft(set.id,filled);
+        setWeight(toDisplayWeight(filled.weight,unit));
+        setReps(filled.reps);
+      }
+    }
+    setUnfilled(false);
     return onToggle({...setRef.current,...snapshot}).then((saved)=>{if(saved)markSaved(snapshot);else flush();});
   }
   // Issue #179: ↻ repeats what did not reach the server, the ✓ itself or the typed values.
@@ -428,26 +447,26 @@ function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, failur
     onDelete();
   }
   function changeWeight(value){
+    setUnfilled(false);
     setWeight(value);
     schedule({weight:fromDisplayWeight(value,unit),reps:draftRef.current.reps});
   }
   function changeReps(value){
+    setUnfilled(false);
     setReps(value);
     schedule({weight:draftRef.current.weight,reps:value});
   }
 
   // The column head names the unit, so an empty weight shows a dash rather than repeating “кг”.
-  // Issue #100: last time's weight and reps come first, in grey; without them, the dash and the planned reps.
-  const last=previousLegacyValues(previous);
   // Issue #123: last time's weight stays in the unit kept for that workout, named when it is not the column's.
-  const weightHint=last.weight!==''?withUnitIfOther(toDisplayWeight(last.weight,previousUnit),previousUnit,unit):'—';
-  const repsHint=last.reps!==''?last.reps:set.plannedReps?String(set.plannedReps):'—';
+  const weightHint=hints.weight!==''?withUnitIfOther(toDisplayWeight(hints.weight,previousUnit),previousUnit,unit):'—';
+  const repsHint=hints.reps||'—';
   const repeats=repeatsSave(failure,set.completed);
-  return <div className={`exercise-set-row${set.completed?' done':''}${set.warmup?' warmup':''}${dragging?' dragging':''}${failure?' unsaved':''}`} data-set-id={set.id}>
+  return <div className={`exercise-set-row${set.completed?' done':''}${set.warmup?' warmup':''}${dragging?' dragging':''}${failure?' unsaved':''}${unfilled?' unfilled':''}`} data-set-id={set.id}>
     <span className="exercise-set-number" {...handleProps}>{set.displayLabel}</span>
-    <input aria-label={`Вес, ${weightUnitLabel(unit)}`} inputMode="decimal" enterKeyHint="next" placeholder={weightHint} data-past-unit={last.weight!==''&&previousUnit!==unit?previousUnit:undefined} value={weight} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeWeight(e.target.value)} onBlur={flush}/>
-    <input aria-label="Повторы" data-reps-set-id={set.id} inputMode="numeric" enterKeyHint="done" placeholder={repsHint} value={reps} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeReps(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={flush}/>
-    <button className="exercise-set-check" type="button" aria-label={repeats?'Подход не сохранён, повторить':set.completed?'Снять отметку':'Подход выполнен'} onClick={repeats?retry:toggle} disabled={saving||creating||retrying}>{repeats?<RepeatIcon />:<CheckIcon />}</button>
+    <input aria-label={`Вес, ${weightUnitLabel(unit)}`} inputMode="decimal" enterKeyHint="next" placeholder={weightHint} data-past-unit={hints.weight!==''&&previousUnit!==unit?previousUnit:undefined} value={weight} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeWeight(e.target.value)} onBlur={flush}/>
+    <input aria-label="Повторы" data-reps-set-id={set.id} aria-invalid={unfilled||undefined} inputMode="numeric" enterKeyHint="done" placeholder={repsHint} value={reps} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeReps(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={flush}/>
+    <button className="exercise-set-check" type="button" aria-label={repeats?'Подход не сохранён, повторить':unfilled?'Подход пуст: введите повторы':set.completed?'Снять отметку':'Подход выполнен'} onClick={repeats?retry:toggle} disabled={saving||creating||retrying}>{repeats?<RepeatIcon />:<CheckIcon />}</button>
     <button className="exercise-set-delete" type="button" aria-label="Удалить подход" onClick={remove} disabled={saving||creating}><TrashIcon /></button>
   </div>;
 }
@@ -753,7 +772,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   // `ticked`: the save also carries a ✓ the screen does not show yet.
   async function saveSet(exercise, set, ticked = false) {
     if(String(set.id).startsWith('temp:')) return;
-    // A background save must not wipe a message such as «Укажите количество повторений…».
+    // A background save must not wipe a message in the footer.
     try { await updatePerformedSet(set.id, set); } catch (e) {
       setSaveFailures((current) => withSaveFailure(current, set.id, { message: e.message, invalidValues: e.invalidValues, completed: Boolean(set.completed) }));
       const shown = buildDisplaySets(exercise.sets);
@@ -790,7 +809,8 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
     if (!enabled) setRestTimer(null);
   }
   async function toggleComplete(exercise, set) {
-    if (!set.completed && (!set.reps || Number(set.reps) <= 0)) { setLocalError(amountCaption(exercise) === 'повт.' ? 'Укажите количество повторений перед завершением подхода.' : `Заполните «${amountCaption(exercise)}» перед завершением подхода.`); return false; }
+    // Issue #289: a set with nothing to record is marked in its own row; the footer stays silent.
+    if (!set.completed && (!set.reps || Number(set.reps) <= 0)) return false;
     const next={...set,completed:!set.completed};
     patchSet(exercise.id,set.id,{weight:next.weight,reps:next.reps,completed:next.completed});
     applySetToRest(exercise,next);

@@ -26,6 +26,20 @@ export function previousResultV2Value(previous, field, loadMode) {
   return present(result[field]) ? String(result[field]) : '';
 }
 
+// Issue #289: ✓ on a row records what its empty cells show in grey; a typed value is never replaced.
+// Returns `values` itself when there is nothing to add.
+export function fillEmptyFromHints(values, hints) {
+  const added = Object.entries(hints ?? {}).filter(([field, hint]) => !present(values?.[field]) && present(hint));
+  return added.length ? { ...values, ...Object.fromEntries(added) } : values;
+}
+
+// What a weight × reps row shows in grey: last time's weight (kg) and reps; with no reps from last
+// time, the planned ones.
+export function legacyRowHints(previous, plannedReps) {
+  const last = previousLegacyValues(previous);
+  return { weight: last.weight, reps: last.reps !== '' ? last.reps : plannedReps ? String(plannedReps) : '' };
+}
+
 // Weight (kg) and reps of a weight × reps row. A results v2 weight counts only when it is the whole load.
 // Issue #222: the old cards of the base kept the weight of one dumbbell, the added weight and the help of a
 // machine apart. The new card of the same exercise asks for the same number in its one weight field

@@ -82,10 +82,10 @@ assert.match(screen, /function getPastUnits\(exercise\) \{ return pastWeightUnit
 // --- Where past workouts are shown: the grey values of both kinds of rows, and «История».
 assert.match(screen, /const previousUnitOf = \(previous\) => pastWeightUnit\(getPastUnits\(exercise\), previous\?\.completedAt, unit\);/);
 assert.equal(screen.match(/previousUnit=\{previousUnitOf\(previousBySet\.get\(set\.id\)\)\}/g).length, 2, 'both kinds of set rows');
-assert.match(screen, /const weightHint=last\.weight!==''\?withUnitIfOther\(toDisplayWeight\(last\.weight,previousUnit\),previousUnit,unit\):'—';/);
+assert.match(screen, /const weightHint=hints\.weight!==''\?withUnitIfOther\(toDisplayWeight\(hints\.weight,previousUnit\),previousUnit,unit\):'—';/);
 assert.match(resultSet, /if\(!WEIGHT_FIELDS\.includes\(field\)\)return hint;/, 'reps, time and distance have no unit to keep');
 // A grey value that names its unit is marked, and set smaller so that «134.99 lbs» fits a weight cell.
-assert.match(screen, /placeholder=\{weightHint\} data-past-unit=\{last\.weight!==''&&previousUnit!==unit\?previousUnit:undefined\}/);
+assert.match(screen, /placeholder=\{weightHint\} data-past-unit=\{hints\.weight!==''&&previousUnit!==unit\?previousUnit:undefined\}/);
 assert.match(resultSet, /data-past-unit=\{previousUnit!==unit&&WEIGHT_FIELDS\.includes\(field\)&&shownHint\(field\)!==''\?previousUnit:undefined\}/);
 assert.match(screen, /import '\.\.\/workout-unit-question\.css';/);
 const css = read('src/workout-unit-question.css').replace(/\/\*[\s\S]*?\*\//g, '');

@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {entryFieldsV2, parseMetricInput, resultFieldsV2, validateResultV2} from '../lib/exerciseResultsV2.js';
 import {fieldCaption} from '../lib/setCaptions.js';
 import {markResultDraft} from '../lib/resultDraftGuard.js';
-import {previousResultV2Value} from '../lib/previousWorkoutHints.js';
+import {fillEmptyFromHints, previousResultV2Value} from '../lib/previousWorkoutHints.js';
 import {poundsInputToKg, toDisplayWeight, weightUnitLabel, withUnitIfOther} from '../lib/weightUnits.js';
 import {useChanged} from '../lib/useChanged.js';
 
@@ -64,7 +64,9 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
   },[set.id]);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState('');
-  const patch = (key,value) => {markDirty(true);setDraft(current=>({...current,[key]:value}));};
+  // Issue #289: ✓ on a row with nothing to record marks the row itself, with no words under it.
+  const [unfilled,setUnfilled] = useState(false);
+  const patch = (key,value) => {setUnfilled(false);markDirty(true);setDraft(current=>({...current,[key]:value}));};
   // The draft stays in kilograms, as it is stored. With «lbs» a weight field shows the pounds being typed,
   // or the stored kilograms converted, and writes the kilograms into the draft.
   const [typedPounds,setTypedPounds] = useState({});
@@ -84,15 +86,18 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
     setTypedPounds(current=>({...current,[field]:value}));
     patch(field,poundsInputToKg(value));
   }
-  function discard(){setDraft(initial);setTypedPounds({});setError('');markDirty(false);}
+  function discard(){setDraft(initial);setTypedPounds({});setError('');setUnfilled(false);markDirty(false);}
   async function save(completed) {
     setError('');
-    const previous=draft;
-    const result={...draft,set_type:set.setType,completed};
+    const before=draft;
+    // Issue #289: an empty field records what it shows in grey, last time's value of the same set.
+    const hints=completed?Object.fromEntries(entryFieldsV2(draft.measurement_type).map(field=>[field,previousResultV2Value(previous,field,draft.load_mode)])):null;
+    const result={...fillEmptyFromHints(draft,hints),set_type:set.setType,completed};
     if(!set.resultV2){result.configuration_key=configurationKeyValue;result.equipment_instance_id=equipmentInstanceId||null;}
     delete result.measurement_note;
-    for(const field of resultFieldsV2(result.measurement_type))result[field]=parseMetricInput(result[field]);
-    if(validateResultV2(result).length){setError('Заполните необходимые значения.');return;}
+    try{for(const field of resultFieldsV2(result.measurement_type))result[field]=parseMetricInput(result[field]);}catch{setUnfilled(true);return;}
+    if(validateResultV2(result).length){setUnfilled(true);return;}
+    setUnfilled(false);
     setDraft(result);
     setTypedPounds({});
     setSaving(true);
@@ -101,7 +106,7 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
       await onSave({...set,resultV2:result,weight:'',reps:'',completed});
       markDirty(false);
     } catch(e) {
-      setDraft(previous);
+      setDraft(before);
       setError(e.message);
     } finally {setSaving(false);}
   }
@@ -109,7 +114,7 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
   const executionChanged=useChanged(configurationKeyValue,equipmentInstanceId,Boolean(set.resultV2));
   if(executionChanged&&!set.resultV2)setDraft(current=>({...current,configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId||null}));
   const fields = entryFieldsV2(draft.measurement_type);
-  return <div ref={rowRef} className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}${flagged?' unconfirmed':''}`} data-set-id={set.id}>
+  return <div ref={rowRef} className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}${flagged?' unconfirmed':''}${unfilled?' unfilled':''}`} data-set-id={set.id}>
     <span className="result-set-v2-number" {...handleProps}>{label}</span>
     <div className="result-set-v2-fields" style={{ gridTemplateColumns: METRIC_COLUMNS }}>
       {fields.map(field=><label key={field}>
@@ -117,7 +122,7 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
         <input aria-label={fieldLabel(field,draft.load_mode,unit)} inputMode={field==='reps'?'numeric':'decimal'} placeholder={shownHint(field)} value={shownValue(field)} data-past-unit={previousUnit!==unit&&WEIGHT_FIELDS.includes(field)&&shownHint(field)!==''?previousUnit:undefined} onChange={e=>change(field,e.target.value)} disabled={saving}/>
       </label>)}
     </div>
-    <button className="result-set-v2-complete" type="button" disabled={saving} onClick={()=>save(!draft.completed)} aria-label={draft.completed?'Снять отметку':'Записать подход'}>{saving?'…':<CheckIcon />}</button>
+    <button className="result-set-v2-complete" type="button" disabled={saving} onClick={()=>save(!draft.completed)} aria-label={unfilled?'Подход пуст: введите значения':draft.completed?'Снять отметку':'Записать подход'}>{saving?'…':<CheckIcon />}</button>
     <button className="result-set-v2-delete" type="button" disabled={saving} onClick={onDelete} aria-label="Удалить подход"><TrashIcon /></button>
     {error&&<p role="alert" className="workout-session-error">{error}</p>}
     {dirty&&<div className="result-set-v2-pending">

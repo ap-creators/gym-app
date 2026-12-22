@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { matchPreviousSets, previousLegacyValues, previousResultV2Value } from '../src/lib/previousWorkoutHints.js';
+import { legacyRowHints, matchPreviousSets, previousLegacyValues, previousResultV2Value } from '../src/lib/previousWorkoutHints.js';
 
 // Issue #100: an empty cell of a set row shows, in light grey, what the same set held in the previous
 // workout; with nothing from last time the cell stays empty.
@@ -150,7 +150,11 @@ assert.match(resultSet, /placeholder=\{shownHint\(field\)\} value=\{shownValue\(
 const legacyRow = screen.slice(screen.indexOf('function LegacySetRow('), screen.indexOf('function ActiveWorkout('));
 assert.match(legacyRow, /placeholder=\{weightHint\}/);
 assert.match(legacyRow, /placeholder=\{repsHint\}/);
-assert.match(legacyRow, /const repsHint=last\.reps!==''\?last\.reps:set\.plannedReps\?String\(set\.plannedReps\):'—';/, 'without last time, the planned reps as before');
+// Issue #289: the grey values are worked out once (`legacyRowHints`), for the cells and for what ✓ records.
+assert.match(legacyRow, /const hints=legacyRowHints\(previous,set\.plannedReps\);/);
+assert.match(legacyRow, /const repsHint=hints\.reps\|\|'—';/);
+assert.deepEqual(legacyRowHints(null, 10), { weight: '', reps: '10' }, 'without last time, the planned reps as before');
+assert.deepEqual(legacyRowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');
 
 // --- Light grey, from theme tokens only, the same on both kinds of rows.
 assert.match(screen, /import '\.\.\/workout-previous-hints\.css';/);
