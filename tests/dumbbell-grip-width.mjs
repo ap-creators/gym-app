@@ -3,7 +3,7 @@
 // list of the exercise's muscle group, which did not look at what the exercise is done with.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { settingFieldsFor, doneWithDumbbells, dumbbellHeldByFeet, catalogVariationAxesOf } from '../src/lib/executionSettingFields.js';
+import { settingFieldsFor, doneWithDumbbells, isLegCurl, catalogVariationAxesOf } from '../src/lib/executionSettingFields.js';
 import { describeSettings } from '../src/lib/exerciseConfiguration.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
@@ -46,17 +46,30 @@ assert.ok(!settingFieldsFor({ muscleGroup: 'Грудь', equipment: 'Ганте�
 // --- A leg curl with a dumbbell: it is held between the feet, so the card asks for no grip at all, and
 // with nothing else to choose («Ноги ЗПБ» of the old base has only the grip) it has no settings line.
 for (const name of ['Сгибания ног лёжа с гантелью (горизонтальная скамья)', 'Сгибания ног лёжа с гантелью (наклонная скамья)']) {
-  assert.equal(dumbbellHeldByFeet({ equipment: 'Гантели', name }), true, name);
+  assert.equal(isLegCurl({ name }), true, name);
   assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Гантели', name }), { machine: [], exercise: [] }, name);
 }
-assert.equal(dumbbellHeldByFeet({ equipment: null, name: 'Сгибание ног лёжа с гантелью' }), true, 'told by the name alone');
+assert.equal(isLegCurl({ name: 'Сгибание ног лёжа с гантелью' }), true, 'told by the name alone');
 // Other dumbbell exercises of the same group keep the kind of the grip; a curl of the arms is not one of the legs.
 assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Гантели', name: 'Румынская тяга с гантелями (стопы на полу), темп 3+1' }).exercise, ['grip_type_setting']);
-assert.equal(dumbbellHeldByFeet({ equipment: 'Гантели', name: 'Сгибание рук с гантелями стоя' }), false);
-assert.equal(dumbbellHeldByFeet({ equipment: 'Гантели', name: 'Попеременное сгибание рук с гантелями' }), false);
-// A leg curl in a machine is not touched by this rule.
-assert.equal(dumbbellHeldByFeet({ equipment: 'Тренажёр', name: 'Сгибания ног лёжа в тренажёре (колени прижаты, стопы параллельно)' }), false);
-assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Тренажёр', name: 'Сгибания ног сидя (стопы параллельно)' }).exercise, [WIDTH, 'grip_type_setting']);
+assert.equal(isLegCurl({ name: 'Сгибание рук с гантелями стоя' }), false);
+assert.equal(isLegCurl({ name: 'Попеременное сгибание рук с гантелями' }), false);
+// The eight leg curls in a machine of the old base («Ноги ЗПБ», no catalog key) offered the width and the
+// kind of a grip too. The roller is moved by the legs: no grip, with the machine's list or without it.
+for (const name of [
+  'Сгибания ног лёжа в тренажёре (колени на весу, носки внутрь)', 'Сгибания ног лёжа в тренажёре (колени на весу, стопы параллельно)',
+  'Сгибания ног лёжа в тренажёре (колени прижаты, носки внутрь)', 'Сгибания ног лёжа в тренажёре (колени прижаты, стопы параллельно)',
+  'Сгибания ног сидя (носки внутрь)', 'Сгибания ног сидя (носки развёрнуты в стороны)', 'Сгибания ног сидя (с супинацией)', 'Сгибания ног сидя (стопы параллельно)',
+]) {
+  assert.equal(isLegCurl({ name }), true, name);
+  assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Тренажёр', name }), { machine: [], exercise: [] }, name);
+  assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Тренажёр', name, onMachine: true }), { machine: ['seat_setting', 'back_setting'], exercise: [] }, `${name}: tied to a machine`);
+}
+// Only an exercise that is a leg curl: one that merely has the words later in its name keeps its list.
+assert.equal(isLegCurl({ name: 'Планка на локтях со сгибанием ног' }), false);
+assert.equal(isLegCurl({ name: 'Румынская тяга на одну ногу + Сгибания ног сидя (стопы параллельно)' }), false);
+// Another machine exercise of that group keeps its grip.
+assert.deepEqual(settingFieldsFor({ muscleGroup: 'Ноги ЗПБ', equipment: 'Тренажёр', name: 'Гиперэкстензия' }).exercise, [WIDTH, 'grip_type_setting']);
 // A card without fields has no line and no sheet, in a workout and in the program editor.
 assert.match(read('src/components/ExerciseConfigurationEditor.jsx'), /if\(equipmentStatus==='loading'\|\|!fields\.length\)return null;/);
 assert.match(read('src/components/ProgramSupersetEditor.jsx'), /if \(!fields\.length\) return null;/);
