@@ -95,6 +95,19 @@ export function catalogVariationFields(variationAxes) {
     label:axis.label, options:axis.options.map(option=>option.label),
   }));
 }
+// Issue #283: six cards of the rebuilt base have an axis in the sheet that is nothing to set before a
+// set: one option only, a note of the source («Инвентарь по источнику: штанга / гантели» for an exercise
+// at the crossover), or positions the name rules out («Жим лэндмайна стоя»: on the knees). The owner saw
+// each on 2026-12-22 and asked to take them out of «Настройки выполнения». The sheet and the card's
+// information screen (its switches, descriptions and animations) keep the axis.
+export const AXES_NOT_ASKED = Object.freeze({
+  rebuild_arms_40:['Инвентарь по источнику'],
+  rebuild_arms_46:['Инвентарь по источнику'],
+  rebuild_arms_50:['Хват'],
+  rebuild_arms_53:['Оборудование'],
+  rebuild_legs_13:['Постановка ног'],
+  rebuild_shoulders_13:['Положение тела'],
+});
 export function catalogVariationAxesOf(exercise) {
   // A rebuilt card with zero axes explicitly has no execution variations. A legacy/retired
   // card with no catalog data keeps its legacy controls, rather than inventing a catalog entry.
@@ -117,7 +130,8 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
     const gone=droppedSettingsOf(exerciseId);
     return gone.length ? {...fallback,exercise:fallback.exercise.filter(field=>!gone.includes(field))} : fallback;
   }
-  const definitions=catalogVariationFields(variationAxes);
+  const notAsked=AXES_NOT_ASKED[canonicalKey]??[];
+  const definitions=catalogVariationFields(variationAxes).filter(d=>!notAsked.includes(d.label));
   return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};
 }
 // Do not present an invalid historical selection as a current catalog option. Preserve

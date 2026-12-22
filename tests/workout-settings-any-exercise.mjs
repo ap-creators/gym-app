@@ -5,7 +5,7 @@
 // program the settings are planned in the editor, in a one-off workout there was nowhere to choose them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../src/lib/executionSettingFields.js';
+import { AXES_NOT_ASKED, settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../src/lib/executionSettingFields.js';
 import { configurationKey, MACHINE_CHOICE_KEY, parseConfigurationKey, describeSettings } from '../src/lib/exerciseConfiguration.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
@@ -143,14 +143,15 @@ const editor = read('src/components/ProgramSupersetEditor.jsx');
 assert.match(editor, /settingFieldsFor\(\{ canonicalKey, muscleGroup: exercise\.muscle_group \|\| muscleOf\(exercise\) \|\| null, /);
 assert.notDeepEqual(settingFieldsFor({ muscleGroup: 'Ноги' }).exercise, settingFieldsFor({ muscleGroup: 'ППБ' }).exercise, 'the shown muscle would offer a grip for a squat');
 
-// --- Every catalog exercise uses its exact variation axes, including arbitrary labels.
+// --- Every catalog exercise uses its exact variation axes, including arbitrary labels. Issue #283: but
+// for the axes the owner took out of the settings of six cards (tests/catalog-axes-not-asked.mjs).
 for (const name of ['legs','chest','arms','shoulders','back']) {
   const snapshot=JSON.parse(read('data/exercise-catalog/rebuilt-'+name+'-from-sheet.json'));
   for(const exercise of snapshot.exercises){
     const axes=catalogVariationAxesOf(exercise);
     const resolved=settingFieldsFor({canonicalKey:exercise.canonical_key,variationAxes:axes});
     assert.deepEqual(resolved.definitions.map(d=>[d.label,d.options]),
-      (exercise.variation_axes??[]).filter(a=>a.options.length).map(a=>[a.label,a.options.map(o=>typeof o==='string'?o:o.label)]), exercise.name);
+      (exercise.variation_axes??[]).filter(a=>a.options.length&&!(AXES_NOT_ASKED[exercise.canonical_key]??[]).includes(a.label)).map(a=>[a.label,a.options.map(o=>typeof o==='string'?o:o.label)]), exercise.name);
     const chosen=Object.fromEntries(resolved.definitions.map(d=>[d.field,d.options.at(-1)]));
     assert.deepEqual(catalogSettingValues(parseConfigurationKey(configurationKey(chosen)),resolved.definitions),chosen,exercise.name);
   }
