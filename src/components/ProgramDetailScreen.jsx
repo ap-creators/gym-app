@@ -10,7 +10,9 @@ import '../program-detail.css';
 import '../program-participation-controls.css';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';
 import { ProgramScheduleList } from './ProgramScheduleList.jsx';
-import { useWorkoutOrder, WorkoutOrderLayer } from './WorkoutOrder.jsx';
+import { WorkoutOrderLayer } from './WorkoutOrder.jsx';
+import { useWorkoutOrder } from '../lib/useWorkoutOrder.js';
+import { useChanged } from '../lib/useChanged.js';
 import { isAllowedStartDate, localToday, startDateHint } from '../lib/programSchedule.js';
 import { planDate, workoutQueue } from '../lib/workoutOrder.js';
 
@@ -61,9 +63,8 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
   const [resumeError, setResumeError] = useState('');
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
   const [detailTab, setDetailTab] = useState('description');
-  useEffect(() => {
-    if (detailTab === 'schedule' && program?.participation?.status !== 'active') setDetailTab('workouts');
-  }, [detailTab, program?.participation?.status]);
+  // «График» exists only while the program is active: without it the tab falls back to the workouts.
+  if (detailTab === 'schedule' && program?.participation?.status !== 'active') setDetailTab('workouts');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -81,9 +82,12 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
   // #223: the order of the workouts is changed on the «График» tab.
   const order = useWorkoutOrder(reloadProgram, { onOpenWorkout });
 
+  // Another program: the screen starts over while it loads.
+  const programChanged = useChanged(programId);
+  if (programChanged) { setLoading(true); setError(''); }
+
   useEffect(() => {
     let active = true;
-    setLoading(true); setError('');
     getProgram(programId).then(attachScheduledSnapshot).then((data) => { if (active) { setProgram(data); setStartDateDraft(data.participation?.startDate ?? ''); } }).catch((requestError) => { if (active) setError(requestError?.message || 'Не удалось открыть программу.'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [programId]);

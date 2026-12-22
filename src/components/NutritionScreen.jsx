@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { RootSectionHeader } from './RootSectionHeader.jsx';
 import { nutritionImageSrc } from '../lib/nutritionImages.js';
 import { calculateNutrition } from '../lib/nutritionCalculator.js';
 import { NUTRITION_SORT_OPTIONS, sortNutritionCatalog } from '../lib/nutritionCatalogSort.js';
 import { supabase } from '../lib/supabase.js';
 import { appBox, appPoint } from '../lib/portraitLock.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../nutrition-screen.css';
 import '../meal-plans.css';
 
@@ -64,6 +65,12 @@ function ageFromBirthDate(value) {
   return age > 0 ? age : null;
 }
 
+// The calculator's fields with what the profile knows; a field the profile leaves empty keeps its value.
+function formWithProfile(form, profile) {
+  const profileAge = ageFromBirthDate(profile?.birth_date);
+  return { ...form, sex: profile?.sex || form.sex, height: profile?.height_cm ? String(profile.height_cm) : form.height, weight: profile?.weight_kg ? String(profile.weight_kg) : form.weight, activity: profile?.activity_level || form.activity, age: profileAge ? String(profileAge) : form.age };
+}
+
 function caloriesMatch(value, min, max) {
   const calories = Number(value);
   return (!min || calories >= Number(min)) && (!max || calories <= Number(max));
@@ -76,7 +83,9 @@ function FavoriteButton({ active, onClick, label }) {
 function NutritionPhoto({ url, alt = '', loading = 'lazy' }) {
   const resolved = nutritionImageSrc(url);
   const [source, setSource] = useState(resolved);
-  useEffect(() => setSource(resolved), [resolved]);
+  // Another picture in the same place: it gets its own try, whatever happened to the one before.
+  const pictureChanged = useChanged(resolved);
+  if (pictureChanged) setSource(resolved);
   return source
     ? <img src={source} alt={alt} loading={loading} decoding="async" onError={() => setSource(null)} />
     : <span className="recipe-image-placeholder" aria-hidden="true" />;
@@ -117,7 +126,7 @@ function MealPlanCard({ plan, onOpen, favorite, onToggleFavorite }) {
   </div>;
 }
 
-export function mealSwipeTarget(startX, startY, endX, endY, count, index) {
+function mealSwipeTarget(startX, startY, endX, endY, count, index) {
   const deltaX = endX - startX;
   const deltaY = Math.abs(endY - startY);
   if (count < 2 || Math.abs(deltaX) < 55 || Math.abs(deltaX) < deltaY * 1.25) return index;
@@ -127,7 +136,9 @@ export function mealSwipeTarget(startX, startY, endX, endY, count, index) {
 function MealPlanDetails({ plan, meals, onBack }) {
   const [index, setIndex] = useState(0);
   const swipeStart = useRef(null);
-  useEffect(() => setIndex(0), [plan.id]);
+  // Another meal plan opens at its first meal.
+  const planChanged = useChanged(plan.id);
+  if (planChanged) setIndex(0);
 
   function onMealImageTouchStart(event) {
     if (event.touches.length !== 1) return;
@@ -198,7 +209,7 @@ function MealPlanFilters({ value, onChange, goals, onReset }) {
 
 export function NutritionScreen({ user, profile, refreshKey = 0 }) {
   const [tab, setTab] = useState('calculator');
-  const [form, setForm] = useState({ sex: '', height: '', weight: '', activity: '', goal: '', age: '', adjustmentPercent: '0', proteinPercent: '25', fatPercent: '25', carbsPercent: '50' });
+  const [form, setForm] = useState(() => formWithProfile({ sex: '', height: '', weight: '', activity: '', goal: '', age: '', adjustmentPercent: '0', proteinPercent: '25', fatPercent: '25', carbsPercent: '50' }, profile));
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -224,10 +235,14 @@ export function NutritionScreen({ user, profile, refreshKey = 0 }) {
   const [recipeFilters, setRecipeFilters] = useState(EMPTY_RECIPE_FILTERS);
   const [planFilters, setPlanFilters] = useState(EMPTY_PLAN_FILTERS);
 
-  useEffect(() => {
-    const profileAge = ageFromBirthDate(profile?.birth_date);
-    setForm((current) => ({ ...current, sex: profile?.sex || current.sex, height: profile?.height_cm ? String(profile.height_cm) : current.height, weight: profile?.weight_kg ? String(profile.weight_kg) : current.weight, activity: profile?.activity_level || current.activity, age: profileAge ? String(profileAge) : current.age }));
-  }, [profile?.sex, profile?.height_cm, profile?.weight_kg, profile?.activity_level, profile?.birth_date]);
+  // The profile arrived or was edited: the calculator takes what it knows from it.
+  const profileChanged = useChanged(profile?.sex, profile?.height_cm, profile?.weight_kg, profile?.activity_level, profile?.birth_date);
+  if (profileChanged) setForm((current) => formWithProfile(current, profile));
+  // A tab opened or a pull to refresh: its list is read again; the first reading shows the loading state.
+  const listRequestChanged = useChanged(tab, refreshKey);
+  if (listRequestChanged && tab === 'recipes') { if (!recipes.length) setRecipesLoading(true); setRecipesError(''); }
+  if (listRequestChanged && tab === 'plans') { if (!mealPlans.length) setMealPlansLoading(true); setMealPlansError(''); }
+  const openMealPlanId = useEffectEvent(() => selectedMealPlan?.id);
 
   useEffect(() => {
     if (!user?.id) return undefined;
@@ -243,8 +258,6 @@ export function NutritionScreen({ user, profile, refreshKey = 0 }) {
   useEffect(() => {
     if (tab !== 'recipes') return undefined;
     let active = true;
-    if (!recipes.length) setRecipesLoading(true);
-    setRecipesError('');
     supabase.from('recipes').select('id,slug,title,image_url,meal_type,goal,calories,protein_g,fat_g,carbs_g,prep_minutes,ingredients,steps,sort_order').eq('is_active', true).order('sort_order', { ascending: true }).then(({ data, error }) => {
       if (!active) return;
       if (error) {
@@ -263,8 +276,6 @@ export function NutritionScreen({ user, profile, refreshKey = 0 }) {
   useEffect(() => {
     if (tab !== 'plans') return undefined;
     let active = true;
-    if (!mealPlans.length) setMealPlansLoading(true);
-    setMealPlansError('');
     supabase.from('meal_plans').select('id,slug,title,image_url,goal,calories_per_day,short_description,sort_order').eq('is_active', true).order('sort_order', { ascending: true }).then(({ data, error }) => {
       if (!active) return;
       if (error) {
@@ -288,11 +299,12 @@ export function NutritionScreen({ user, profile, refreshKey = 0 }) {
 
   // An open meal-plan detail remains mounted while its meal data is refreshed.
   useEffect(() => {
-    if (!selectedMealPlan?.id || refreshKey === 0) return undefined;
+    const mealPlanId = openMealPlanId();
+    if (!mealPlanId || refreshKey === 0) return undefined;
     let active = true;
     supabase.from('meal_plan_meals')
       .select('id,meal_order,meal_type,title,image_url,calories,protein_g,fat_g,carbs_g,ingredients,steps')
-      .eq('meal_plan_id', selectedMealPlan.id).order('meal_order', { ascending: true })
+      .eq('meal_plan_id', mealPlanId).order('meal_order', { ascending: true })
       .then(({ data, error }) => {
         if (!active) return;
         if (error) console.error('Unable to refresh meal plan meals:', error);

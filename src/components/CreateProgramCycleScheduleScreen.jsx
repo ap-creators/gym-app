@@ -51,6 +51,9 @@ function buildSchedule(workouts, repeatCount, mode, startDate) {
   return result;
 }
 
+// One shared list, so a cycle without workouts does not look like a new list on every render.
+const NO_WORKOUTS = [];
+
 export function CreateProgramCycleScheduleScreen({
   programName,
   programWeeks,
@@ -72,7 +75,7 @@ export function CreateProgramCycleScheduleScreen({
   onStartDateChange,
 }) {
   const setStartDate = onStartDateChange;
-  const workouts = programWeeks[0]?.workouts ?? [];
+  const workouts = programWeeks[0]?.workouts ?? NO_WORKOUTS;
   const repeatCount = Math.max(1, Math.min(52, Number(cycleRepeatCount) || 1));
   const expanded = useMemo(() => buildSchedule(workouts, repeatCount, scheduleMode, startDate), [workouts, repeatCount, scheduleMode, startDate]);
   const firstCycle = expanded.filter((item) => item.cycleNumber === 1);

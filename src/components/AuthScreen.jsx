@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NETWORK_FAILURE_HINT, isNetworkError } from '../lib/requestResilience.js';
+import { useChanged } from '../lib/useChanged.js';
 import { supabase } from '../lib/supabase.js';
 
 function getErrorMessage(error) {
@@ -51,13 +52,13 @@ export function AuthScreen({ recoveryMode = false, onRecoveryComplete }) {
   const isUpdatePassword = mode === 'update-password';
   const isStandardAuth = !isResetRequest && !isUpdatePassword;
 
-  useEffect(() => {
-    if (recoveryMode) {
-      setMode('update-password');
-      setErrorMessage('');
-      setSuccessMessage('');
-    }
-  }, [recoveryMode]);
+  // The recovery link arrived while this screen was open: it turns into the new-password form.
+  const recoveryModeChanged = useChanged(recoveryMode);
+  if (recoveryModeChanged && recoveryMode) {
+    setMode('update-password');
+    setErrorMessage('');
+    setSuccessMessage('');
+  }
 
   function switchMode(nextMode) {
     setMode(nextMode);

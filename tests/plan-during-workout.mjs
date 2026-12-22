@@ -25,10 +25,12 @@ const list = read('docs/user-journeys.md');
 const pkg = read('package.json');
 
 // --- 1. «Сделать сегодня» during a workout: finish it, then start the chosen one. ---
-assert.match(order, /const going = next \? await findRunningWorkout\(\) : null;/, 'Only a workout for today asks to finish the one going on.');
-assert.match(order, /requestError\?\.code === 'workout-running' \? await findRunningWorkout\(\) : null/, 'A refusal of an older server leads to the same choice.');
-assert.match(order, /discarded = await discardUnrecordedWorkout\(going\.id\);\s*if \(!discarded\) await finishActiveWorkout\(going\.id\);/, 'An empty workout is taken back, one with sets is finished.');
-assert.match(order, /await doScheduledWorkoutToday\(next\.id, localToday\(\)\);[\s\S]{0,120}await startWorkout\(next\.id\)[\s\S]{0,60}onOpenWorkout\?\.\(next\.id\)/, 'The chosen workout is put on today, started and opened.');
+// The state of the sheets is a hook of its own (#296); the sheets stay in WorkoutOrder.jsx.
+const orderState = read('src/lib/useWorkoutOrder.js');
+assert.match(orderState, /const going = next \? await findRunningWorkout\(\) : null;/, 'Only a workout for today asks to finish the one going on.');
+assert.match(orderState, /requestError\?\.code === 'workout-running' \? await findRunningWorkout\(\) : null/, 'A refusal of an older server leads to the same choice.');
+assert.match(orderState, /discarded = await discardUnrecordedWorkout\(going\.id\);\s*if \(!discarded\) await finishActiveWorkout\(going\.id\);/, 'An empty workout is taken back, one with sets is finished.');
+assert.match(orderState, /await doScheduledWorkoutToday\(next\.id, localToday\(\)\);[\s\S]{0,120}await startWorkout\(next\.id\)[\s\S]{0,60}onOpenWorkout\?\.\(next\.id\)/, 'The chosen workout is put on today, started and opened.');
 const runningSheet = order.slice(order.indexOf('function RunningSheet('), order.indexOf('export function WorkoutOrderLayer('));
 assert.match(runningSheet, /going\.paused \? `\$\{name\} на паузе` : `Сейчас идёт \$\{name\}`/);
 assert.match(runningSheet, /`Завершить и начать «\$\{next\.workoutName\}»`/);

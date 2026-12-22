@@ -189,7 +189,8 @@ assert.match(between(v3, 'function applySetToRest(', 'function changeRestAutosta
 assert.match(active, /if \(!enabled\) setRestTimer\(null\)/, 'Turning the timer off also stops the running countdown.');
 assert.match(active, /useState\(\(\) => readRestTimer\(session\.id, Date\.now\(\)\)\)/);
 assert.match(active, /if \(restTimer\) writeRestTimer\(restTimer\); else clearRestTimer\(\)/);
-assert.match(active, /if \(state\.paused\) \{ onSessionPaused\?\.\(\); return; \}/, 'A session paused elsewhere does not keep ticking here.');
+assert.match(active, /const noticePause = useEffectEvent\(\(\) => onSessionPaused\?\.\(\)\);/);
+assert.match(active, /if \(state\.paused\) \{ noticePause\(\); return; \}/, 'A session paused elsewhere does not keep ticking here.');
 assert.match(v4, /if \(lifecycle\.paused\) clearRestTimer\(\)/, 'A rest from before the pause does not come back after it.');
 assert.match(lib, /select\('status, paused_at, started_at, active_duration_seconds'\)/);
 

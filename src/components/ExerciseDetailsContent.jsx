@@ -6,6 +6,7 @@ import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText
 import { exerciseAnimationUrl } from '../lib/exerciseAnimations.js';
 import { catalogVariationFields, catalogSettingValues } from '../lib/executionSettingFields.js';
 import { useAppTheme } from '../lib/useAppTheme.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../training-exercise-browser.css';
 
 function isDirectVideo(url) {
@@ -62,10 +63,12 @@ function initialSelection(exercise) {
 export function ExerciseDetailsContent({ exercise }) {
   const [selection, setSelection] = useState(() => initialSelection(exercise));
   const [activeTechniqueAxisIndex, setActiveTechniqueAxisIndex] = useState(0);
-  useEffect(() => {
+  // Another exercise, or its variations arrived: the screen starts from the variation of the workout again.
+  const exerciseChanged = useChanged(exercise.id, exercise.variation_axes, exercise.executionConfiguration);
+  if (exerciseChanged) {
     setSelection(initialSelection(exercise));
     setActiveTechniqueAxisIndex(0);
-  }, [exercise.id, exercise.variation_axes, exercise.executionConfiguration]);
+  }
   const variation = variationPresentation(exercise, selection);
   const photos = exercise.resolvedPhotoUrls?.length ? exercise.resolvedPhotoUrls
     : exercise.resolvedPhotoUrl ? [exercise.resolvedPhotoUrl] : [];
@@ -78,7 +81,9 @@ export function ExerciseDetailsContent({ exercise }) {
     : exerciseAnimationUrl(exercise, variation.selection, theme);
   const requestedVideo = variation.video || animation;
   const [failedVideo,setFailedVideo]=useState(null);
-  useEffect(()=>setFailedVideo(null),[requestedVideo]);
+  // Another video gets its own try: a failure belongs to the one that failed.
+  const videoChanged=useChanged(requestedVideo);
+  if(videoChanged)setFailedVideo(null);
   const video = failedVideo===requestedVideo ? null : requestedVideo;
   const animatedImage = /\.(gif|webp)(?:$|[?#])/i.test(String(video || ''));
 

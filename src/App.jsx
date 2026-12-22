@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccountScreen } from './components/AccountScreen.jsx';
 import { AuthScreen } from './components/AuthScreen.jsx';
 import { CreateProgramScreen } from './components/CreateProgramScreen.jsx';
@@ -20,6 +20,7 @@ import { restoreSession } from './lib/requestResilience.js';
 import { isSupabaseConfigured, isSupabaseReachable, supabase } from './lib/supabase.js';
 import { loadSubscriptionState } from './lib/subscription.js';
 import { incomingProgramShareCode } from './lib/programSharing.js';
+import { useChanged } from './lib/useChanged.js';
 import { programDraftKey, readProgramDraft, clearProgramDraft, hasProgramDraftProgress } from './lib/programDraft.js';
 import { applyTheme } from './lib/appearance.js';
 import './program-create-choice.css';
@@ -91,11 +92,14 @@ export default function App() {
 
   useEffect(() => { applyCachedAppearance(); }, []);
 
-  useEffect(() => {
-    if (!userId || !incomingProgramShareCode()) return;
+  // Signed in through an invitation link: the app opens on «Получить».
+  const userChanged = useChanged(userId);
+  if (userChanged && userId && incomingProgramShareCode()) {
     setTrainingInitialTab('received');
     setActiveScreen('training');
-  }, [userId]);
+  }
+  // Signed out: nothing of the person before stays on screen.
+  if (userChanged && !userId) { setProfile(null); setSubscription(null); setNutritionPlan(null); }
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined;
@@ -152,7 +156,7 @@ export default function App() {
   }, [sessionUnreachable]);
 
   useEffect(() => {
-    if (!userId) { setProfile(null); return undefined; }
+    if (!userId) return undefined;
     let active = true;
     async function loadProfile() {
       const { data, error } = await supabase.from('profiles').select('id, display_name, phone, birth_date, height_cm, weight_kg, sex, activity_level, avatar_url, plan_code, created_at').eq('id', userId).single();
@@ -165,7 +169,7 @@ export default function App() {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId) { setSubscription(null); return undefined; }
+    if (!userId) return undefined;
     let active = true;
     loadSubscriptionState(profile?.plan_code || 'free').then((value) => {
       if (active) setSubscription(value);
@@ -174,7 +178,7 @@ export default function App() {
   }, [userId, profile?.plan_code]);
 
   useEffect(() => {
-    if (!userId) { setNutritionPlan(null); return undefined; }
+    if (!userId) return undefined;
     let active = true;
     async function loadNutrition() {
       const { data, error } = await supabase.from('nutrition_targets').select('calories, protein_g, fat_g, carbs_g, is_active').eq('user_id', userId).maybeSingle();
@@ -188,19 +192,19 @@ export default function App() {
     return () => { active = false; window.removeEventListener('gym-nutrition-updated', handleNutrition); };
   }, [userId]);
 
-  function closeUtilityScreen() {
+  const closeUtilityScreen = useCallback(() => {
     const target = utilityReturnScreen || 'home';
     setActiveScreen(target);
     if (reopenMenuOnUtilityBack && target === 'home') window.setTimeout(() => setMenuOpen(true), 0);
     setReopenMenuOnUtilityBack(false);
-  }
+  }, [utilityReturnScreen, reopenMenuOnUtilityBack]);
 
-  function closeSettingsScreen() {
+  const closeSettingsScreen = useCallback(() => {
     const target = settingsReturnScreen || 'account';
     setActiveScreen(target);
     if (reopenMenuOnSettingsBack && target === 'home') window.setTimeout(() => setMenuOpen(true), 0);
     setReopenMenuOnSettingsBack(false);
-  }
+  }, [settingsReturnScreen, reopenMenuOnSettingsBack]);
 
   function openUtilityFromMenu(screen) {
     setMenuOpen(false);
@@ -289,7 +293,7 @@ export default function App() {
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('click', handleDocumentClick);
     return () => { document.removeEventListener('keydown', handleKeyDown); document.removeEventListener('click', handleDocumentClick); };
-  }, [userId, activeScreen, accountReturnScreen, utilityReturnScreen, reopenMenuOnUtilityBack, settingsReturnScreen, reopenMenuOnSettingsBack, draftChoiceOpen]);
+  }, [userId, activeScreen, accountReturnScreen, closeUtilityScreen, closeSettingsScreen, draftChoiceOpen]);
 
   const authConfigError = useMemo(() => {
     if (isSupabaseConfigured) return null;

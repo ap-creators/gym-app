@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { appBox, appPoint } from '../lib/portraitLock.js';
 import '../pull-to-refresh.css';
 
@@ -6,10 +6,6 @@ export const PULL_REFRESH_THRESHOLD = 150;
 const MAX_VISUAL_PULL = 104;
 const HOLD_OFFSET = 76;
 const RELEASE_DURATION_MS = 300;
-
-export function pullProgress(deltaY) {
-  return Math.max(0, Math.min(1, Number(deltaY) / PULL_REFRESH_THRESHOLD));
-}
 
 function scrollIsAtTop(target) {
   if (!(target instanceof Element)) return false;
@@ -29,8 +25,11 @@ export function PullToRefresh({ onRefresh, disabled = false }) {
   const refreshRef = useRef(onRefresh);
   const busyRef = useRef(false);
   const disabledRef = useRef(disabled);
-  refreshRef.current = onRefresh;
-  disabledRef.current = disabled;
+  // The gesture listeners live for the whole screen and read the latest of both from here.
+  useLayoutEffect(() => {
+    refreshRef.current = onRefresh;
+    disabledRef.current = disabled;
+  });
 
   useEffect(() => {
     let gesture = null;

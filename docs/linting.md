@@ -40,27 +40,32 @@ error stops the deploy.
 
 **After this there are no errors of the rules of hooks** (`react-hooks/rules-of-hooks`).
 
-## What was put off, and how
+## Nothing is put off (#296)
 
-The findings below were in the code before ESLint came in. Fixing them changes
-how screens load and refresh, so each needs its own check on the screens it
-touches. They are listed in `eslint-suppressions.json` (ESLint's bulk
-suppressions): ESLint does not report them, but **a new one in any file is an
-error**.
-
-| Rule | Count | What it means |
-| --- | --- | --- |
-| `react-hooks/set-state-in-effect` | 42 in 24 files | state set right inside an effect: an extra render, sometimes a flash of the old screen |
-| `react-hooks/exhaustive-deps` | 20 in 11 files | an effect or memo that misses a value it reads: it may show stale data |
-| `react-refresh/only-export-components` | 5 | a `.jsx` file that also exports helpers: hot reload in `vite dev` loses state (development only) |
-| `react-hooks/refs` | 3 | a ref written during render (`PullToRefresh`, `ResultSetV2`) |
-| `react-hooks/purity` | 3 | `Date.now()` / `Math.random()` called from render code (`WorkoutSessionScreenV3` clock skew; `StatisticsScreenV3` photo id, inside an event handler) |
-
-When you fix one of them, ESLint fails with «There are suppressions left that
-do not occur anymore»: run `pnpm lint --prune-suppressions` and commit the
-smaller `eslint-suppressions.json`. Never run `--suppress-all` again to hide a
-new error: fix it, or disable that one line with a reason
+When ESLint came in, 73 findings that predated it were listed in
+`eslint-suppressions.json` and left for later. Issue #296 fixed them all and
+removed the file. **It does not come back**: a new error is fixed, or that one
+line is switched off with its reason
 (`// eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on purpose: …`).
+Never run `--suppress-all`; `tests/eslint-setup.mjs` fails on the file and on
+a switch-off without a reason.
+
+How those findings were fixed, and how new code avoids them:
+
+| Rule | Was | How it is written now |
+| --- | --- | --- |
+| `react-hooks/set-state-in-effect` | 42 | State that follows a prop or a request is reset **while rendering**, on the render where the value changes: `const changed = useChanged(programId, reloadKey); if (changed) { setLoading(true); setError(''); }` (`src/lib/useChanged.js`). The effect only starts the request. The screen no longer shows the old state for one frame. The first render answers `false`, so the initial state must already be the reset one. |
+| `react-hooks/exhaustive-deps` | 20 | An effect that must not start over when a value changes reads that value through `useEffectEvent` (the autoplay of the banner and of the workout card, the row of a set, the sync of a running workout). A function a memo needs is a `useCallback`, and its name is in the list. |
+| `react-refresh/only-export-components` | 5 | A `.jsx` file exports components only. The hook `useWorkoutOrder` moved to `src/lib/useWorkoutOrder.js`; helpers used in one file lost their `export`; two that nobody called were removed. |
+| `react-hooks/refs` | 3 | A ref is written in a layout effect, not while rendering (`PullToRefresh`, `ResultSetV2`). |
+| `react-hooks/purity` | 3 | `Date.now()` is read once in a `useState` initializer (the clock skew of a workout; a moved start mounts the timer anew by its `key`); the id of a progress photo is made outside the component. |
+
+Two places changed more than their lines:
+
+- **The home screen** keeps the workouts of the days already read in state
+  (`workoutCache`, a new `Map` on every change) instead of a ref, so the day in
+  view is shown from it while rendering.
+- **The theme** is read with `useSyncExternalStore` (`src/lib/useAppTheme.js`).
 
 ## TypeScript
 

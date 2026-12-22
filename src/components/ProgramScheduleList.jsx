@@ -4,6 +4,7 @@ import { formatExerciseCount } from '../lib/formatRussianCount.js';
 import { appBox, appHeight, appPoint } from '../lib/portraitLock.js';
 import { hasLaterHistory, isAllowedStartDate, localToday, scheduleRowStatus, startDateHint } from '../lib/programSchedule.js';
 import { moveInQueue, workoutQueue } from '../lib/workoutOrder.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../program-schedule-list.css';
 
 const DAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' });
@@ -57,7 +58,8 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy
 
   useEffect(() => () => cancelAnimationFrame(dragState.current?.frame), []);
   // The plan came back rearranged: the open row has done its work.
-  useEffect(() => { setOpenId(null); setPanel(null); }, [queueOrder]);
+  const orderChanged = useChanged(queueOrder);
+  if (orderChanged) { setOpenId(null); setPanel(null); }
 
   function toggle(item) {
     if (busy) return;

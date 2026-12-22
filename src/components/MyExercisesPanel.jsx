@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { deleteCustomExercise, getCustomExerciseUsage, listMyExercises } from '../lib/exerciseLibrary.js';
 import { formatWorkoutCount } from '../lib/formatRussianCount.js';
 import { programDraftUsesExercise } from '../lib/programDraft.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
 import '../my-exercises.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
@@ -16,10 +17,12 @@ export function DeleteExerciseDialog({ exercise, onClose, onDeleted }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
+  // Another exercise or «Повторить»: the check starts over.
+  const checkChanged = useChanged(exercise.id, usageCheck);
+  if (checkChanged) { setUsage(null); setUsageError(''); }
+
   useEffect(() => {
     let active = true;
-    setUsage(null);
-    setUsageError('');
     getCustomExerciseUsage(exercise.id)
       .then((value) => { if (active) setUsage(value); })
       .catch((requestError) => { if (active) setUsageError(requestError?.message || 'Не удалось проверить, где используется упражнение.'); });
@@ -74,10 +77,12 @@ export function MyExercisesPanel({ refreshKey = 0 }) {
   const [form, setForm] = useState(null);
   const panelRef = useRef(null);
 
+  // A pull to refresh or «Повторить»: the list loads again.
+  const reloadAsked = useChanged(refreshKey, reloadKey);
+  if (reloadAsked) { setLoading(true); setError(''); }
+
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError('');
     listMyExercises()
       .then((items) => { if (active) setExercises(items); })
       .catch((requestError) => { if (active) setError(requestError?.message || 'Не удалось загрузить ваши упражнения.'); })

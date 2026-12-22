@@ -36,7 +36,8 @@ assert.doesNotMatch(leave, /runWorkoutRpc|pause_workout/, 'The session stays act
 assert.match(leave, /assertResultsSaved\(\)[\s\S]*setPauseError\(e\.message\); return;/, 'An unconfirmed results v2 row stops the exit instead of being lost');
 assert.match(leave, /props\.onBack\?\.\(\)/);
 // A typed weight or rep count is sent by its row when the screen unmounts.
-assert.match(v3, /return \(\)=>\{unregister\(\);clearTimer\(\);if\(dirtyRef\.current\)onPersistDraft\(\)\.catch\(\(\)=>\{\}\);\};/);
+assert.match(v3, /const sendDraft=useEffectEvent\(\(\)=>onPersistDraft\(\)\);/);
+assert.match(v3, /return \(\)=>\{unregister\(\);clearTimer\(\);if\(dirtyRef\.current\)sendDraft\(\)\.catch\(\(\)=>\{\}\);\};/);
 
 // 5. The leave question is only its title and the three buttons: no caption above, no note below.
 assert.match(dialog, /\{!leaveAsked && <span>Текущая тренировка<\/span>\}/, 'Only the pause question keeps its caption');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   exerciseMuscleGroupFilterOptions,
@@ -12,6 +12,7 @@ import { DeleteExerciseDialog } from './MyExercisesPanel.jsx';
 import { ExerciseDetailsContent } from './ExerciseDetailsContent.jsx';
 import { ExerciseMuscleTagLine } from './ExerciseMuscleTagLine.jsx';
 import { appPoint } from '../lib/portraitLock.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
 import '../training-exercise-browser.css';
 
@@ -91,10 +92,12 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   const [editOrigin, setEditOrigin] = useState('list');
   const [deleting, setDeleting] = useState(null);
 
+  // A pull to refresh or «Повторить»: both lists load again.
+  const reloadAsked = useChanged(refreshKey, reloadKey);
+  if (reloadAsked) { setLoading(true); setError(''); }
+
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError('');
     Promise.all([listExerciseLibrary({ includeLegacy: true }), listMyExercises()])
       .then(([library, own]) => {
         if (!active) return;
@@ -109,10 +112,10 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   const sourceExercises = source === 'base' ? base : mine;
   // Linked filters (#254): each list offers only what the filters above it leave, specialised
   // machines of the imported sheets included, and a choice left without exercises reads «Все».
-  const linkedFilters = choice => linkedExerciseFilters(sourceExercises, choice,
-    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(mine) });
+  const linkedFilters = useCallback(choice => linkedExerciseFilters(sourceExercises, choice,
+    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(mine) }), [sourceExercises, mine]);
   const { muscleGroups, equipmentOptions, movementTypes, selected: { muscleGroup, equipment, movementType } }
-    = useMemo(() => linkedFilters(filterChoice), [sourceExercises, mine, filterChoice]);
+    = useMemo(() => linkedFilters(filterChoice), [linkedFilters, filterChoice]);
   const hasFilters = muscleGroup !== 'Все' || equipment !== 'Все' || movementType !== 'Все';
   const visible = useMemo(() => filterExerciseList(source === 'base' ? base : mine, {
     query, muscleGroup, equipment, movementType,

@@ -54,7 +54,7 @@ for (const caption of ['Вес одного снаряда', 'Штанга с г
 assert.match(resultSet, /const inPounds = field => unit==='lb'&&WEIGHT_FIELDS\.includes\(field\);/);
 assert.match(resultSet, /const shownValue = field => !inPounds\(field\) \? draft\[field\]\?\?'' : typedPounds\[field\]\?\?toDisplayWeight\(draft\[field\],unit\);/);
 assert.match(resultSet, /setTypedPounds\(current=>\(\{\.\.\.current,\[field\]:value\}\)\);\n\s*patch\(field,poundsInputToKg\(value\)\);/);
-assert.match(resultSet, /useEffect\(\(\)=>\{setTypedPounds\(\{\}\);\},\[unit\]\);/, 'switching the unit shows the stored value again, converted');
+assert.match(resultSet, /const unitChanged=useChanged\(unit\);\n\s*if\(unitChanged\)setTypedPounds\(\{\}\);/, 'switching the unit shows the stored value again, converted');
 assert.match(resultSet, /weight_unit:'kg'/, 'a result is stored in kilograms whatever the shown unit');
 // Last time's value is in the unit kept for that workout (#123), which is the column's unless the user chose otherwise.
 assert.match(resultSet, /previousUnit=unit,/);

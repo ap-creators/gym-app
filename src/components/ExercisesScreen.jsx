@@ -7,6 +7,7 @@ import { TrainingExerciseBrowser } from './TrainingExerciseBrowser.jsx';
 import { ProgramDetailScreen } from './ProgramDetailScreen.jsx';
 import { ReceiveProgramPanel } from './ReceiveProgramPanel.jsx';
 import { EMPTY_PROGRAM_FILTERS, matchesProgramFilters } from '../lib/programFilters.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../exercise-catalog.css';
 import '../program-list.css';
 
@@ -54,11 +55,16 @@ function ProgramCard({ program, onOpen }) {
   return <ProgramListCard program={program} onOpen={onOpen} status={programState(program)} />;
 }
 
+// «Мои упражнения» is not a tab of its own: it opens «Упражнения».
+const tabOf = (tab) => (tab === 'my-exercises' ? 'exercises' : tab);
+// The tabs that list the person's own programs.
+const PROGRAM_LIST_TABS = ['your-programs', 'completed'];
+
 export function ExercisesScreen({ initialTab = 'recommendations', refreshKey = 0, onCreateProgram, onEditProgram, onStartProgram, onOpenWorkout }) {
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState(() => tabOf(initialTab));
   const [myProgramsView, setMyProgramsView] = useState('active');
   const [programs, setPrograms] = useState([]);
-  const [programsLoading, setProgramsLoading] = useState(false);
+  const [programsLoading, setProgramsLoading] = useState(() => PROGRAM_LIST_TABS.includes(tabOf(initialTab)));
   const [programsError, setProgramsError] = useState('');
   const [programsReloadKey, setProgramsReloadKey] = useState(0);
   const [query, setQuery] = useState('');
@@ -68,13 +74,22 @@ export function ExercisesScreen({ initialTab = 'recommendations', refreshKey = 0
   const [sortOpen, setSortOpen] = useState(false);
   const [selectedProgramId, setSelectedProgramId] = useState(null);
 
-  useEffect(() => { setActiveTab(initialTab === 'my-exercises' ? 'exercises' : initialTab); }, [initialTab]);
+  // The app asks for another tab, e.g. after a program is saved.
+  const initialTabChanged = useChanged(initialTab);
+  if (initialTabChanged) setActiveTab(tabOf(initialTab));
+  // Another tab starts clean: no search, no filters, «Мои программы» on the active ones.
+  const tabChanged = useChanged(activeTab);
+  if (tabChanged) {
+    setQuery(''); setFiltersOpen(false); setSortOpen(false); setProgramFilters(EMPTY_PROGRAM_FILTERS);
+    if (activeTab === 'your-programs') setMyProgramsView('active');
+  }
+  // A tab with programs, a pull to refresh or «Повторить»: the list loads again.
+  const programsRequestChanged = useChanged(activeTab, refreshKey, programsReloadKey);
+  if (programsRequestChanged && PROGRAM_LIST_TABS.includes(activeTab)) { setProgramsLoading(true); setProgramsError(''); }
 
   useEffect(() => {
-    if (!['your-programs', 'completed'].includes(activeTab)) return undefined;
+    if (!PROGRAM_LIST_TABS.includes(activeTab)) return undefined;
     let active = true;
-    setProgramsLoading(true);
-    setProgramsError('');
     (activeTab === 'completed' ? listRecentCompletedPrograms() : listPrograms())
       .then((data) => { if (active) setPrograms(data); })
       .catch((requestError) => { if (active) setProgramsError(requestError?.message || 'Не удалось загрузить ваши программы.'); })
@@ -82,8 +97,6 @@ export function ExercisesScreen({ initialTab = 'recommendations', refreshKey = 0
     return () => { active = false; };
   }, [activeTab, refreshKey, programsReloadKey]);
 
-  useEffect(() => { setQuery(''); setFiltersOpen(false); setSortOpen(false); setProgramFilters(EMPTY_PROGRAM_FILTERS); }, [activeTab]);
-  useEffect(() => { if (activeTab === 'your-programs') setMyProgramsView('active'); }, [activeTab]);
 
   const filteredPrograms = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('ru');
@@ -104,7 +117,7 @@ export function ExercisesScreen({ initialTab = 'recommendations', refreshKey = 0
       result = result.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     }
     return result;
-  }, [programs, query, sortDirection, activeTab, programFilters]);
+  }, [programs, query, activeTab, programFilters]);
 
   const isCatalogTab = activeTab === 'catalog';
   const isCompletedTab = activeTab === 'completed';

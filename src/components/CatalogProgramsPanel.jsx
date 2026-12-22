@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { adoptCatalogProgram, getCatalogProgram, listCatalogPrograms } from '../lib/catalogPrograms.js';
 import '../catalog-programs.css';
 import { programLevelIndex } from '../lib/programOptions.js';
+import { useChanged } from '../lib/useChanged.js';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';
 import { ProgramListCard } from './ProgramListCard.jsx';
 import { ProgramOverviewIntro, ProgramOverviewMeta, ProgramDetailTabs, ProgramOverviewDescription } from './ProgramOverview.jsx';
@@ -23,9 +24,12 @@ function CatalogProgramDetail({ programId, onBack, onJoin }) {
   const [joinError, setJoinError] = useState('');
   const [detailTab, setDetailTab] = useState('description');
 
+  // Another program: the screen starts over while it loads.
+  const programChanged = useChanged(programId);
+  if (programChanged) { setLoading(true); setError(''); setDetailTab('description'); }
+
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(''); setDetailTab('description');
     getCatalogProgram(programId).then((result) => { if (active) setProgram(result); }).catch((requestError) => { if (active) setError(requestError.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [programId]);
@@ -85,9 +89,12 @@ export function CatalogProgramsPanel({ query = '', sortDirection = 'asc', filter
   const [category, setCategory] = useState(ALL);
   const [level, setLevel] = useState(ALL);
 
+  // «Повторить»: the list loads again from an empty state.
+  const reloadAsked = useChanged(reloadKey);
+  if (reloadAsked) { setLoading(true); setError(''); }
+
   useEffect(() => {
     let active = true;
-    setLoading(true); setError('');
     listCatalogPrograms().then((result) => { if (active) setPrograms(result); }).catch((requestError) => { if (active) setError(requestError.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [reloadKey]);

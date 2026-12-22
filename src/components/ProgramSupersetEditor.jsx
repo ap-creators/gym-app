@@ -30,7 +30,6 @@ function plannedSettings(exercise) {
   const canonicalKey = exercise.canonical_key ?? exercise.canonicalKey ?? null;
   return settingFieldsFor({ canonicalKey, muscleGroup: exercise.muscle_group || muscleOf(exercise) || null, onMachine: Boolean(canonicalKey && machineSettingFields[canonicalKey]), variationAxes: catalogVariationAxesOf(exercise) });
 }
-export function plannedSettingFields(exercise) { return plannedSettings(exercise).exercise; }
 const filledSettings = (configuration) => Object.fromEntries(Object.entries(configuration ?? {}).filter(([, value]) => value != null && String(value).trim() !== ''));
 
 // «Как выполнять»: one line under the exercise name, as the memo of the exercise card in a workout.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   EXERCISE_EQUIPMENT,
   CUSTOM_EXERCISE_MUSCLE_GROUPS,
@@ -36,12 +36,9 @@ export function CustomExerciseForm({ exercise = null, initialChoice = null, hide
   const [draft, setDraft] = useState(() => exercise ? draftFromExercise(exercise) : { ...EMPTY_DRAFT, ...initialChoice });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const [photoPreviews, setPhotoPreviews] = useState([]);
-  useEffect(() => {
-    const previews = draft.photoFiles.map(file => ({ file, url: URL.createObjectURL(file) }));
-    setPhotoPreviews(previews);
-    return () => previews.forEach(preview => URL.revokeObjectURL(preview.url));
-  }, [draft.photoFiles]);
+  // The chosen photos are shown from temporary addresses, given back when the list changes or the form closes.
+  const photoPreviews = useMemo(() => draft.photoFiles.map(file => ({ file, url: URL.createObjectURL(file) })), [draft.photoFiles]);
+  useEffect(() => () => photoPreviews.forEach(preview => URL.revokeObjectURL(preview.url)), [photoPreviews]);
   const visibleExistingPhotos = draft.existingPhotos.filter(photo => !draft.removedPhotoPaths.includes(photo.path));
   const previewGallery = [
     ...visibleExistingPhotos.map(photo => photo.url).filter(Boolean),

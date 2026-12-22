@@ -92,7 +92,7 @@ assert.match(launcher, /<strong>Продолжить разовую тренир
 
 // --- The screen keeps a list for the date, and the card starts over with the list. ---
 assert.match(home, /loadDayWorkoutCards\(selectedDateKey\)\.then\(\(cards\) => \{/);
-assert.match(home, /workoutCacheRef\.current\.set\(selectedDateKey, cards\); setLoadedWorkouts\(cards\);/);
+assert.match(home, /setWorkoutCache\(\(cache\) => new Map\(cache\)\.set\(selectedDateKey, cards\)\); setLoadedWorkouts\(cards\);/);
 assert.match(home, /const summaryKey = `\$\{selectedDateKey\}:\$\{effectiveWorkouts\.map\(\(item\) => item\.id\)\.join\(','\)\}`;/);
 assert.match(home, /<DailySummary key=\{summaryKey\} date=\{selectedDate\} isToday=\{isTodaySelected\} workouts=\{effectiveWorkouts\}/);
 
@@ -110,7 +110,8 @@ const carousel = home.slice(home.indexOf('function WorkoutCarousel('), home.inde
 assert.ok(carousel.length > 0, 'WorkoutCarousel is defined before DailySummary.');
 assert.match(carousel, /const autoplay = workoutCarouselAutoplays\(workouts\);/);
 assert.match(carousel, /if \(!autoplay \|\| held\) return undefined;/, 'Pause while a finger is on the card.');
-assert.match(carousel, /window\.setTimeout\(\(\) => \{\s*changeSlide\(\(slide \+ 1\) % count, 1\);\s*\}, BANNER_AUTOPLAY_MS\);/, 'The six seconds of the banner.');
+assert.match(carousel, /const showNextSlide = useEffectEvent\(\(\) => changeSlide\(\(slide \+ 1\) % count, 1\)\);/);
+assert.match(carousel, /window\.setTimeout\(\(\) => showNextSlide\(\), BANNER_AUTOPLAY_MS\);/, 'The six seconds of the banner.');
 assert.match(carousel, /onTouchStart=\{beginTouch\} onTouchEnd=\{endTouch\} onTouchCancel=\{cancelTouch\}/);
 // The finger is read through appPoint(): the page is turned while the phone is on its side (#102).
 assert.match(carousel, /const touch = appPoint\(event\.changedTouches\[0\]\);/);
@@ -118,7 +119,8 @@ assert.match(carousel, /carouselSwipeIndex\(slide, count, dx, touch\.y - origin\
 assert.match(carousel, /const track = \[workouts\[count - 1\], \.\.\.workouts, workouts\[0\]\];/, 'End clones make the loop continuous.');
 assert.match(carousel, /setTrackIndex\(trackIndex === 0 \? count : 1\)/);
 assert.match(carousel, /window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)/);
-assert.match(carousel, /window\.setTimeout\(settleSlide, WORKOUT_CAROUSEL_SLIDE_MS \+ 150\)/, 'A lost «transitionend» does not lock the card.');
+assert.match(carousel, /const settleStuckSlide = useEffectEvent\(\(\) => settleSlide\(\)\);/);
+assert.match(carousel, /window\.setTimeout\(\(\) => settleStuckSlide\(\), WORKOUT_CAROUSEL_SLIDE_MS \+ 150\)/, 'A lost «transitionend» does not lock the card.');
 assert.match(home, /const WORKOUT_CAROUSEL_SLIDE_MS = 750;/);
 assert.match(carousel, /aria-hidden=\{index !== trackIndex \? 'true' : undefined\} inert=\{index !== trackIndex\}/, 'The buttons of the other pages take no taps and no focus.');
 assert.match(carousel, /className=\{'workout-carousel-dot' \+ \(index === slide \? ' active' : ''\)\}/);
