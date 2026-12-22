@@ -8,6 +8,7 @@
 import {machineCharacteristics,variationField} from './exerciseConfiguration.js';
 import {normalizedVariationAxes} from './exerciseVariationSelection.js';
 import {rebuiltExerciseMachines} from './rebuiltExerciseMachines.js';
+import {droppedSettingsOf} from './retiredSettingExclusions.js';
 
 const SEAT='seat_setting',BACK='back_setting',FOOT='foot_support_setting';
 // A handle is its kind and where it hangs; a grip is its width and its kind. They go together.
@@ -102,7 +103,7 @@ export function catalogVariationAxesOf(exercise) {
   return Array.isArray(axes) && (axes.length>0 || /^rebuild_/.test(key ?? '') || exercise?.owner_id)
     ? axes : undefined;
 }
-export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false,variationAxes,equipment=null,name=null}={}) {
+export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=false,variationAxes,equipment=null,name=null,exerciseId=null}={}) {
   const dropped=isLegCurl({name}) ? GRIP : doneWithDumbbells({equipment,name}) ? ['grip_width_setting'] : [];
   const held=fields=>fields.filter(field=>!dropped.includes(field));
   const withoutMachine=()=>split(held(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело'])));
@@ -111,7 +112,11 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
   const fallback=onMachine&&rebuilt ? {machine:rebuilt.fields,exercise:withoutMachine().exercise} : onMachine
     ? split(held(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP])))
     : withoutMachine();
-  if(!Array.isArray(variationAxes))return fallback;
+  if(!Array.isArray(variationAxes)){
+    // Issue #283: an old card also loses the settings of its group's list that do not apply to it.
+    const gone=droppedSettingsOf(exerciseId);
+    return gone.length ? {...fallback,exercise:fallback.exercise.filter(field=>!gone.includes(field))} : fallback;
+  }
   const definitions=catalogVariationFields(variationAxes);
   return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};
 }

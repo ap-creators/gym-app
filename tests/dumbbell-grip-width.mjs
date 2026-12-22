@@ -106,12 +106,12 @@ assert.ok(dumbbellCards >= 50, `the rebuilt sheets were read: ${dumbbellCards} d
 
 // --- Both places that build the list say what the exercise is done with.
 const workout = read('src/components/WorkoutSessionScreenV3.jsx');
-assert.equal(workout.split('variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name })').length, 3,
+assert.equal(workout.split('variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name, exerciseId: exercise.linkedExerciseId })').length, 3,
   'the card line and the recorded settings of a workout use the same list');
 assert.equal(workout.split('settingFieldsFor(').length, 3, 'no third list in the workout');
 assert.equal(read('src/lib/workoutSessions.js').split('equipment: exercise?.equipment ?? null,').length, 3, 'both ways a workout is loaded carry the equipment');
 const editor = read('src/components/ProgramSupersetEditor.jsx');
-assert.match(editor, /variationAxes: catalogVariationAxesOf\(exercise\), equipment: exercise\.equipment, name: exercise\.name \}\);/);
+assert.match(editor, /variationAxes: catalogVariationAxesOf\(exercise\), equipment: exercise\.equipment, name: exercise\.name, exerciseId: exercise\.linkedExerciseId \?\? exercise\.id \}\);/);
 assert.equal(editor.split('settingFieldsFor(').length, 2);
 // A saved program reopened in the editor knows the equipment too, not only an exercise just picked.
 const programs = read('src/lib/programs.js');
