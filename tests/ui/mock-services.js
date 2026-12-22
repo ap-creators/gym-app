@@ -15,8 +15,11 @@ export const exerciseMuscleGroupFilterOptions = () => EXERCISE_MUSCLE_GROUPS;
 export const exerciseMovementFilterOptions = () => ['Все'];
 // The filters of the stands narrow nothing: every option is offered and the choice is kept (#257).
 export const linkedExerciseFilters = (_, { muscleGroup = 'Все', equipment = 'Все', movementType = 'Все' } = {}) => ({
-  muscleGroups: EXERCISE_MUSCLE_GROUPS, equipmentOptions: EXERCISE_EQUIPMENT, movementTypes: ['Все'], selected: { muscleGroup, equipment, movementType },
+  muscleGroups: EXERCISE_MUSCLE_GROUPS, equipmentOptions: EXERCISE_EQUIPMENT, movementTypes: ['Все'], hasClassics: false,
+  selected: { muscleGroup, equipment, movementType, classicOnly: false },
 });
+// The fixtures of the stands have no classic exercises (#275): no star, no «Классика» button.
+export const isClassicExercise = () => false;
 export const exerciseMuscleTags = (item) => [item?.display_muscle_group || item?.muscle_group].filter(Boolean);
 export const customExerciseMuscleTagsError = () => '';
 const chosenMuscleGroup = ({ muscleGroup, customMuscleGroup = '' }) =>

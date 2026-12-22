@@ -11,6 +11,7 @@ import '../exercise-library-picker.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
 import { ExerciseInfoModal } from './ExerciseInfoModal.jsx';
 import { ExerciseMuscleTagLine } from './ExerciseMuscleTagLine.jsx';
+import { ClassicExerciseMark, ClassicExerciseToggle } from './ClassicExerciseMark.jsx';
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>; }
 function PlusIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>; }
@@ -22,7 +23,7 @@ function LibraryRow({ exercise, selected, onClick, onInfo, multi }) {
     <button className="exercise-library-row" type="button" onClick={onClick} aria-pressed={multi ? selected : undefined}>
       {multi && <span className="exercise-library-check">{selected ? '✓' : ''}</span>}
       {exercise.resolvedPhotoUrl && <span className="exercise-library-row-photo"><img src={exercise.resolvedPhotoUrl} alt="" loading="lazy" /></span>}
-      <span className="exercise-library-row-copy"><strong>{exercise.name}</strong><ExerciseMuscleTagLine exercise={exercise} /></span>
+      <span className="exercise-library-row-copy"><strong>{exercise.name}<ClassicExerciseMark exercise={exercise} /></strong><ExerciseMuscleTagLine exercise={exercise} /></span>
       {!multi && <span className="exercise-library-row-chevron">›</span>}
     </button>
     <button className="exercise-library-row-info" type="button" aria-label={`Информация об упражнении ${exercise.name}`} onClick={() => onInfo(exercise)}><InfoIcon /></button>
@@ -45,7 +46,7 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [filterChoice, setFilterChoice] = useState({ muscleGroup: 'Все', equipment: 'Все' });
+  const [filterChoice, setFilterChoice] = useState({ muscleGroup: 'Все', equipment: 'Все', classicOnly: false });
   const [formOpen, setFormOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState(null);
   const [lastChoice, setLastChoice] = useState(null);
@@ -71,13 +72,13 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
   // equipment choice the new group lacks reads «Все».
   const linkedFilters = useCallback(choice => linkedExerciseFilters(library.all, choice,
     { muscleGroupOptions: exerciseMuscleGroupFilterOptions(library.mine) }), [library]);
-  const { muscleGroups: muscleGroupOptions, equipmentOptions, selected: { muscleGroup, equipment } }
+  const { muscleGroups: muscleGroupOptions, equipmentOptions, hasClassics, selected: { muscleGroup, equipment, classicOnly } }
     = useMemo(() => linkedFilters(filterChoice), [linkedFilters, filterChoice]);
   function chooseFilter(change) {
-    const { selected } = linkedFilters({ muscleGroup, equipment, ...change });
-    setFilterChoice({ muscleGroup: selected.muscleGroup, equipment: selected.equipment });
+    const { selected } = linkedFilters({ muscleGroup, equipment, classicOnly, ...change });
+    setFilterChoice({ muscleGroup: selected.muscleGroup, equipment: selected.equipment, classicOnly: selected.classicOnly });
   }
-  const filterConfig = useMemo(() => ({ query, muscleGroup, equipment }), [query, muscleGroup, equipment]);
+  const filterConfig = useMemo(() => ({ query, muscleGroup, equipment, classicOnly }), [query, muscleGroup, equipment, classicOnly]);
   const visible = useMemo(() => {
     const filter = (items) => filterExerciseList(items, filterConfig).filter((exercise) => exercise.id !== excludeId);
     return { recent: filter(library.recent).slice(0, 5), mine: filter(library.mine), all: filter(library.all) };
@@ -117,6 +118,7 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
         <label className="exercise-library-filter"><span>Группа мышц</span><select value={muscleGroup} onChange={(event) => chooseFilter({ muscleGroup: event.target.value })}>{muscleGroupOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
         <label className="exercise-library-filter"><span>Оборудование</span><select value={equipment} onChange={(event) => chooseFilter({ equipment: event.target.value })}>{equipmentOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
       </div>
+      {hasClassics && <ClassicExerciseToggle active={classicOnly} onChange={(value) => chooseFilter({ classicOnly: value })} />}
     </section>
 
     <button className={`exercise-library-create${formOpen ? ' active' : ''}`} type="button" onClick={() => {setEditingExercise(null);setFormOpen((value) => !value);}}>
