@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { rebuiltExerciseMachines } from '../src/lib/rebuiltExerciseMachines.js';
 import { machineProfiles } from '../data/exercise-catalog/machine-profiles.mjs';
 import { machineCharacteristics } from '../src/lib/exerciseConfiguration.js';
-import { settingFieldsFor } from '../src/lib/executionSettingFields.js';
+import { AXES_NOT_ASKED, settingFieldsFor } from '../src/lib/executionSettingFields.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sheets = ['legs', 'back', 'chest', 'shoulders', 'arms'].flatMap((name) =>
@@ -38,7 +38,9 @@ for (const [key, { profiles, fields }] of Object.entries(rebuiltExerciseMachines
   if (labels.includes('Положение спинки')) assert.ok(!fields.includes('back_setting'), `${key}: the back is a variation`);
   const resolved = settingFieldsFor({ canonicalKey: key, muscleGroup: 'Ноги', onMachine: true, variationAxes: axes });
   assert.deepEqual(resolved.machine, fields, `${key}: the form has the listed characteristics`);
-  assert.equal(resolved.exercise.length, axes.length, `${key}: how it is done still comes from the variations`);
+  // Issue #283: an axis the owner took out of the settings of this card is not asked.
+  const asked = axes.filter((axis) => !(AXES_NOT_ASKED[key] ?? []).includes(axis.label));
+  assert.equal(resolved.exercise.length, asked.length, `${key}: how it is done still comes from the variations`);
 }
 
 // --- The migration.

@@ -756,6 +756,12 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Recorded workouts keep what was written in them; only what the card offers changes, in a workout and in the program editor.
 - Check: `tests/retired-setting-exclusions.mjs` (`test:ui-audit`): every listed card is an old card of the live base, every dropped setting is one its list had, and the wiring of both screens.
 
+## Six cards of the rebuilt base: axes that are not asked — December 2026 (#283)
+- The same review found six cards of the rebuilt base with an axis of the sheet that is nothing to set before a set. One option only: «Оборудование» of «Сжатие кисти», «Хват» of «Разгибания запястий с гантелью одной рукой», «Постановка ног» of «Приседания на BOSU». A note of the source: «Инвентарь по источнику: штанга / гантели» of the wrist curls and extensions at the crossover. Positions the name rules out: «Положение тела» of «Жим лэндмайна стоя в одну руку» (two of three on the knees).
+- The owner saw each and asked to take them out. `AXES_NOT_ASKED` in `src/lib/executionSettingFields.js` names the card by its catalog key and the axis by its label; `settingFieldsFor` leaves these axes out of «Настройки выполнения» in a workout and in the program editor. Three of the six cards have no other axis and so no «как выполняю» line.
+- Only the settings: the sheet, the database and the information screen (switches, descriptions, animations) keep the axis. If she corrects the sheet, the entry here becomes dead and the test says so.
+- Check: `tests/catalog-axes-not-asked.mjs` (`test:ui-audit`).
+
 ## «Настройки тренировки»: hiding the machine and «как выполняю» lines — December 2026 (#255)
 - Some users want the machine settings and the variation in every card, others find them an overload. The owner chose a gear in the workout header (variant 1 of three: the gear, the «⋯» menu of each exercise, the main «Настройки»).
 - The right place of the header of a **running** workout, empty before, holds a gear button of the same size and look as «Назад» (32px, 18px icon, `aria-label="Настройки тренировки"`). A plan, a result or a loading workout keeps the empty place.
