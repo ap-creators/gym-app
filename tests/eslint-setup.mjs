@@ -1,7 +1,7 @@
-// Issue #215: ESLint checks the app code with the rules of hooks, locally and in CI, and the
-// findings put off when it came in stay a closed list (eslint-suppressions.json).
+// Issue #215: ESLint checks the app code with the rules of hooks, locally and in CI.
+// Issue #296: the findings put off when it came in are fixed, and nothing is put off again.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -50,31 +50,37 @@ const config = read('eslint.config.js');
 assert.match(config, /reactHooks\.configs\.flat\['recommended-latest'\]/, 'the hooks plugin with the React Compiler checks');
 assert.match(config, /'react-hooks\/exhaustive-deps': 'error'/, 'a missing dependency is an error');
 
-// The put-off list: no rules of hooks in it, only app code, and nothing new beyond what was there
-// when the linter came in (fixing an old finding makes it smaller with --prune-suppressions).
-const suppressions = JSON.parse(read('eslint-suppressions.json'));
-const ceiling = {
-  'react-hooks/set-state-in-effect': 42,
-  'react-hooks/exhaustive-deps': 20,
-  'react-refresh/only-export-components': 5,
-  'react-hooks/refs': 3,
-  'react-hooks/purity': 3,
-};
-const totals = {};
-for (const [file, rules] of Object.entries(suppressions)) {
-  assert(file.startsWith('src/'), `${file}: only app code has put-off findings`);
-  for (const [rule, { count }] of Object.entries(rules)) totals[rule] = (totals[rule] ?? 0) + count;
-}
-assert(!('react-hooks/rules-of-hooks' in totals), 'no rules-of-hooks error is put off');
-for (const [rule, count] of Object.entries(totals)) {
-  assert(rule in ceiling, `${rule}: a new kind of finding is fixed, not added to eslint-suppressions.json`);
-  assert(count <= ceiling[rule], `${rule}: ${count} put off, more than the ${ceiling[rule]} found when ESLint came in`);
+// Issue #296: nothing is put off. The 73 findings that predated the linter are fixed, their list
+// (eslint-suppressions.json) is gone and does not come back, and `pnpm lint` passes without it.
+assert(!existsSync(new URL('eslint-suppressions.json', root)), 'eslint-suppressions.json is gone: a new finding is fixed, not put off');
+assert.doesNotMatch(pkg.scripts.lint, /suppress/, '`pnpm lint` puts nothing off');
+assert.doesNotMatch(workflow, /--suppress|--prune-suppressions/, 'nor does the deploy');
+
+// A rule is switched off for one line and with its reason, never for a file or without a word.
+const linted = [...readdirSync(new URL('src/', root), { recursive: true }).map((file) => `src/${file.replaceAll('\\', '/')}`).filter((file) => /\.jsx?$/.test(file)), 'public/sw.js'];
+assert.ok(linted.length > 100, 'the app code is found');
+for (const file of linted) {
+  for (const [index, line] of read(file).split('\n').entries()) {
+    if (!line.includes('eslint-disable')) continue;
+    assert.match(line, /eslint-disable(?:-next)?-line [\w@/-]+(?:, ?[\w@/-]+)* -- \S/, `${file}:${index + 1}: a rule is switched off for one line, by name and with «-- reason»`);
+  }
 }
 
-// The rules and the put-off findings are written down.
+// What replaced the put-off code is in place and written down: state that follows a prop or a
+// request is reset while rendering, and a .jsx file exports components only.
+const changed = read('src/lib/useChanged.js');
+assert.match(changed, /export function useChanged\(\.\.\.values\)/);
+assert.match(changed, /Object\.is\(value, values\[index\]\)\)\) return false;\n\s*setSeen\(values\);\n\s*return true;/, 'true on the render where a value changed, and only on it');
+assert.match(read('src/lib/useWorkoutOrder.js'), /export function useWorkoutOrder\(/);
+assert.doesNotMatch(read('src/components/WorkoutOrder.jsx'), /export function use[A-Z]/, 'a hook is not exported next to components');
+assert.match(read('src/lib/useAppTheme.js'), /useSyncExternalStore\(watchTheme, currentTheme/);
+
 const docs = read('docs/linting.md');
-assert.match(docs, /eslint-suppressions\.json/);
-assert.match(docs, /--prune-suppressions/);
-assert.match(read('AGENTS.md'), /## Linting \(ESLint\)/);
+assert.match(docs, /## Nothing is put off \(#296\)/);
+assert.match(docs, /useChanged/);
+assert.match(docs, /useEffectEvent/);
+const agents = read('AGENTS.md');
+assert.match(agents, /## Linting \(ESLint\)/);
+assert.match(agents, /nothing is put off/);
 
-console.log('ESLint setup: rules of hooks, CI step and the put-off list are in place.');
+console.log('ESLint setup: rules of hooks, CI step, and nothing put off.');

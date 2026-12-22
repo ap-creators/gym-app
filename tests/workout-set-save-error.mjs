@@ -90,7 +90,8 @@ assert.match(read('src/lib/workoutSessions.js'), /'Проверьте вес и 
 assert.match(row, /failure\.completed!==Boolean\(set\.completed\)\?toggle\(\):onPersistDraft\(\)/);
 
 // Finishing, pausing and the connection coming back repeat a failed ✓ too, without starting its rest.
-assert.match(row, /registerSetFlusher\(set\.id,\(\)=>\{clearTimer\(\);return persistUnsaved\(\);\}\)/);
+assert.match(row, /const flushUnsaved=useEffectEvent\(\(\)=>\{clearTimer\(\);return persistUnsaved\(\);\}\);/);
+assert.match(row, /registerSetFlusher\(set\.id,\(\)=>flushUnsaved\(\)\)/);
 assert.match(row, /return onPersist\(\{\.\.\.setRef\.current,\.\.\.snapshot,completed:wanted\},true\)/);
 
 // --- Styles: the same red as an unconfirmed results v2 row, theme tokens only.

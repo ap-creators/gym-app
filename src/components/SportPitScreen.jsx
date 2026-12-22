@@ -3,6 +3,7 @@ import { RootSectionHeader } from './RootSectionHeader.jsx';
 import { supabase } from '../lib/supabase.js';
 import { SPORTPIT_IMAGES } from '../data/sportpitImages.js';
 import { paintSupplementPhoto } from '../lib/supplementPhotoEnhancement.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../sportpit-screen.css';
 
 function BackIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>}
@@ -24,10 +25,12 @@ function ProductVisual({ item, compact = false }) {
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
 
-  useEffect(() => {
+  // Another supplement in the same place: its own picture, not yet enhanced.
+  const pictureChanged = useChanged(generated, primary);
+  if (pictureChanged) {
     setSource(generated || primary);
     setEnhanced(false);
-  }, [generated, primary]);
+  }
 
   useEffect(() => {
     if (compact || !source || isGeneratedHero) return undefined;

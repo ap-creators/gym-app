@@ -43,7 +43,7 @@ assert.match(list, /Перенести на другую дату нельзя: 
 assert.match(list, /aria-expanded=\{open\} aria-controls=\{bodyId\}/);
 assert.match(list, /const expandable = actionable \|\| item\.status === 'completed' \|\| item\.status === 'skipped';/, 'Cancelled rows have nothing to open.');
 assert.match(list, /const \[openId, setOpenId\] = useState\(null\);/);
-assert.match(list, /useEffect\(\(\) => \{ setOpenId\(null\); setPanel\(null\); \}, \[queueOrder\]\);/);
+assert.match(list, /const orderChanged = useChanged\(queueOrder\);\n\s*if \(orderChanged\) \{ setOpenId\(null\); setPanel\(null\); \}/);
 
 // --- Statuses of a row. ---
 const today = '2026-11-16';

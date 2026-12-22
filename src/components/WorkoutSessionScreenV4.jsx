@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useChanged } from '../lib/useChanged.js';
 import {assertResultsSaved,flushPendingSetEdits} from '../lib/resultDraftGuard.js';
 import { describeRequestError, withDeadline } from '../lib/requestResilience.js';
 import { finishActiveWorkout, replaceSessionExercise } from '../lib/workoutSessions.js';
@@ -40,6 +41,10 @@ export function WorkoutSessionScreen(props) {
   const [dateMoveError, setDateMoveError] = useState('');
   const [version, setVersion] = useState(0);
 
+  // Another workout, or this one changed: its state is checked again.
+  const lifecycleRequestChanged = useChanged(props.scheduledWorkoutId, version);
+  if (lifecycleRequestChanged) setLifecycle((current) => ({ ...current, loading: true, error: '' }));
+
   useEffect(() => {
     let active = true;
     async function loadLifecycle() {
@@ -65,7 +70,6 @@ export function WorkoutSessionScreen(props) {
         canShiftTail: !(laterCompleted?.length),
       };
     }
-    setLifecycle((current) => ({ ...current, loading: true, error: '' }));
     withDeadline(loadLifecycle(), LIFECYCLE_DEADLINE_MS)
       .then((next) => { if (active) setLifecycle(next); })
       .catch((error) => { if (active) setLifecycle((current) => ({ ...current, loading: false, error: describeRequestError(error, 'Не удалось проверить тренировку.') })); });

@@ -36,7 +36,7 @@ assert.equal(backSwipeDirection(-40, 0), 'scroll', 'A drag to the left is not a 
 // Nothing re-renders the whole exercise list on a timer or while it scrolls.
 const activeWorkout = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
 assert.doesNotMatch(activeWorkout, /setInterval|IntersectionObserver/);
-assert.match(activeWorkout, /<WorkoutElapsedTime session=\{session\}/);
+assert.match(activeWorkout, /<WorkoutElapsedTime key=\{session\.startedAt\} session=\{session\}/);
 assert.match(between(workout, 'function RestCountdown(', 'function LegacySetRow('), /useSecondTick\(timer\.endsAt\)/);
 assert.match(between(workout, 'function RestCountdown(', 'function LegacySetRow('), /navigator\.vibrate/);
 

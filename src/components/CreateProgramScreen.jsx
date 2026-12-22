@@ -10,6 +10,7 @@ import { JoinReadyProgramScreen } from './JoinReadyProgramScreen.jsx';
 import { getCatalogProgram } from '../lib/catalogPrograms.js';
 import { catalogProgramCycleCount } from '../lib/catalogProgramDefaults.js';
 import { defaultTrainingWeekdays, normalizeTrainingWeekdays, nextTrainingDate, trainingFrequencyLabel, trainingScheduleLabel } from '../lib/readyProgramSchedule.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../create-program.css';
 import '../program-persistence.css';
 
@@ -182,15 +183,17 @@ export function CreateProgramScreen({ onBack, onCreated, programId = null, launc
       }
     })();
     return () => { active = false; };
-  }, [draftKey]);
+  }, [draftKey, restored?.hasCover]);
 
   useEffect(() => {
     if (!draftKey || draftFinished.current || draftBlocked) return;
+    let failure = '';
     try {
       writeProgramDraft(localStorage, draftKey, { step, name, description, categories, place, equipment, level, details,
         scheduleMode, cycleRepeatCount, programWeeks, editingWorkoutId, startDate, hasCover: Boolean(coverFile) || coverNeedsSelection });
-      setDraftError('');
-    } catch { setDraftError('Не удалось сохранить черновик на устройстве. Не закрывайте страницу до сохранения программы.'); }
+    } catch { failure = 'Не удалось сохранить черновик на устройстве. Не закрывайте страницу до сохранения программы.'; }
+    // What the device's storage answered to this write: known only here, after it.
+    setDraftError(failure);
   }, [draftKey, step, name, description, categories, place, equipment, level, details, scheduleMode, cycleRepeatCount,
     programWeeks, editingWorkoutId, startDate, coverFile, coverNeedsSelection, draftBlocked]);
 
@@ -213,11 +216,17 @@ export function CreateProgramScreen({ onBack, onCreated, programId = null, launc
 
   useEffect(() => () => { if (coverUrl?.startsWith('blob:')) URL.revokeObjectURL(coverUrl); }, [coverUrl]);
 
+  // Another program to edit or start: the form waits for it; a new program has nothing to wait for.
+  const programChanged = useChanged(programId, launchOnly);
+  if (programChanged) {
+    setInitialLoading(Boolean(programId));
+    if (programId) setInitialError('');
+  }
+
   useEffect(() => {
-    if (!programId) { setInitialLoading(false); return undefined; }
+    if (!programId) return undefined;
     let active = true;
     async function loadProgram() {
-      setInitialLoading(true); setInitialError('');
       try {
         const program = await getProgram(programId);
         let prescribedCycleCount = program.cycleRepeatCount ?? 1;

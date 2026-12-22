@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildProgramShareUrl, createProgramShare, listProgramShares, revokeProgramShare } from '../lib/programSharing.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../program-sharing.css';
 
 function ShareIcon() {
@@ -14,10 +15,13 @@ export function ShareProgramButton({programId}) {
   const [notice,setNotice]=useState('');
   const [loading,setLoading]=useState(false);
 
+  // The sheet opens: its links load again.
+  const sheetChanged=useChanged(open,programId);
+  if(sheetChanged&&open){setLoading(true);setError('');}
+
   useEffect(()=>{
     if(!open)return undefined;
     let active=true;
-    setLoading(true);setError('');
     listProgramShares(programId).then(rows=>{if(active)setShares(rows)})
       .catch(e=>{if(active)setError(e.message)})
       .finally(()=>{if(active)setLoading(false)});

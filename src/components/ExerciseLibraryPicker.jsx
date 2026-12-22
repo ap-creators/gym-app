@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   exerciseMuscleGroupFilterOptions,
   filterExerciseList,
@@ -6,6 +6,7 @@ import {
   listExerciseLibrary,
   muscleGroupDraft,
 } from '../lib/exerciseLibrary.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
 import { ExerciseInfoModal } from './ExerciseInfoModal.jsx';
@@ -56,20 +57,22 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
     setFormOpen(true);
   }
 
-  function reload() {
-    setLoading(true);
-    setError('');
-    listExerciseLibrary({ includeLegacy: browseOnly }).then(setLibrary).catch((requestError) => setError(requestError?.message || 'Не удалось загрузить базу упражнений.')).finally(() => setLoading(false));
-  }
+  // «Повторить», or the list of another mode: the base loads again from the loading state.
+  const [reloadKey, setReloadKey] = useState(0);
+  const requestChanged = useChanged(browseOnly, reloadKey);
+  if (requestChanged) { setLoading(true); setError(''); }
+  function reload() { setReloadKey((value) => value + 1); }
 
-  useEffect(reload, [browseOnly]);
+  useEffect(() => {
+    listExerciseLibrary({ includeLegacy: browseOnly }).then(setLibrary).catch((requestError) => setError(requestError?.message || 'Не удалось загрузить базу упражнений.')).finally(() => setLoading(false));
+  }, [browseOnly, reloadKey]);
 
   // Linked filters (#254): the equipment list offers only what the chosen muscle group has, and an
   // equipment choice the new group lacks reads «Все».
-  const linkedFilters = choice => linkedExerciseFilters(library.all, choice,
-    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(library.mine) });
+  const linkedFilters = useCallback(choice => linkedExerciseFilters(library.all, choice,
+    { muscleGroupOptions: exerciseMuscleGroupFilterOptions(library.mine) }), [library]);
   const { muscleGroups: muscleGroupOptions, equipmentOptions, selected: { muscleGroup, equipment } }
-    = useMemo(() => linkedFilters(filterChoice), [library, filterChoice]);
+    = useMemo(() => linkedFilters(filterChoice), [linkedFilters, filterChoice]);
   function chooseFilter(change) {
     const { selected } = linkedFilters({ muscleGroup, equipment, ...change });
     setFilterChoice({ muscleGroup: selected.muscleGroup, equipment: selected.equipment });

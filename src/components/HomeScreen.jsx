@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
@@ -11,7 +11,9 @@ import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
 import { appPoint } from '../lib/portraitLock.js';
 import { completedWorkoutFacts, tonnageFromSetRows } from '../lib/completedWorkoutFacts.js';
 import { todayChoices } from '../lib/workoutOrder.js';
-import { OtherWorkoutIcon, useWorkoutOrder, WorkoutOrderLayer } from './WorkoutOrder.jsx';
+import { OtherWorkoutIcon, WorkoutOrderLayer } from './WorkoutOrder.jsx';
+import { useWorkoutOrder } from '../lib/useWorkoutOrder.js';
+import { useChanged } from '../lib/useChanged.js';
 
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GENITIVE = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -104,11 +106,10 @@ export function PromoBanner() {
   }
 
   // Autoplay remains six seconds and pauses while the banner is touched.
+  const showNextSlide = useEffectEvent(() => changeSlide((activeSlide + 1) % BANNER_SLIDE_COUNT, 1));
   useEffect(() => {
     if (held) return undefined;
-    const timer = window.setTimeout(() => {
-      changeSlide((activeSlide + 1) % BANNER_SLIDE_COUNT, 1);
-    }, BANNER_AUTOPLAY_MS);
+    const timer = window.setTimeout(() => showNextSlide(), BANNER_AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
   }, [activeSlide, held, snapping]);
 
@@ -176,7 +177,9 @@ export function PromoBanner() {
 function CalendarCard({ today, selectedDateKey, workoutDates, onSelectDate }) {
   const selectedDate = useMemo(() => dateFromKey(selectedDateKey), [selectedDateKey]);
   const [displayMonth, setDisplayMonth] = useState(() => startOfMonth(selectedDate));
-  useEffect(() => { if (selectedDate.getFullYear() !== displayMonth.getFullYear() || selectedDate.getMonth() !== displayMonth.getMonth()) setDisplayMonth(startOfMonth(selectedDate)); }, [selectedDateKey]);
+  // Another day chosen: the calendar turns to its month.
+  const selectedDayChanged = useChanged(selectedDateKey);
+  if (selectedDayChanged && (selectedDate.getFullYear() !== displayMonth.getFullYear() || selectedDate.getMonth() !== displayMonth.getMonth())) setDisplayMonth(startOfMonth(selectedDate));
   const workoutDateSet = useMemo(() => new Set(workoutDates), [workoutDates]);
   const days = useMemo(() => buildCalendarDays(displayMonth, today, selectedDateKey, workoutDateSet), [displayMonth, today, selectedDateKey, workoutDateSet]);
   const changeMonth = (delta) => setDisplayMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
@@ -280,11 +283,10 @@ function WorkoutCarousel({ workouts, slide, onSlideChange, renderWorkout }) {
   }
 
   // The banner's six seconds. The countdown waits while a finger is on the card.
+  const showNextSlide = useEffectEvent(() => changeSlide((slide + 1) % count, 1));
   useEffect(() => {
     if (!autoplay || held) return undefined;
-    const timer = window.setTimeout(() => {
-      changeSlide((slide + 1) % count, 1);
-    }, BANNER_AUTOPLAY_MS);
+    const timer = window.setTimeout(() => showNextSlide(), BANNER_AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
   }, [autoplay, slide, held, snapping, count]);
 
@@ -310,9 +312,10 @@ function WorkoutCarousel({ workouts, slide, onSlideChange, renderWorkout }) {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
     settleSlide();
   }
+  const settleStuckSlide = useEffectEvent(() => settleSlide());
   useEffect(() => {
     if (!transitionBusy.current) return undefined;
-    const timer = window.setTimeout(settleSlide, WORKOUT_CAROUSEL_SLIDE_MS + 150);
+    const timer = window.setTimeout(() => settleStuckSlide(), WORKOUT_CAROUSEL_SLIDE_MS + 150);
     return () => window.clearTimeout(timer);
   }, [trackIndex]);
 
@@ -560,20 +563,24 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const [completionDate, setCompletionDate] = useState(todayKey);
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
-  const workoutCacheRef = useRef(new Map());
+  // The cards of the days read so far, by date. In state, not in a ref: the day in view is shown
+  // from it while rendering. Never changed in place: every change is a new Map.
+  const [workoutCache, setWorkoutCache] = useState(() => new Map());
 
   // #223: after a change of the order the home screen shows today, read again from the plan.
   const order = useWorkoutOrder(async () => {
-    workoutCacheRef.current.clear();
+    setWorkoutCache(new Map());
     const cards = await loadDayWorkoutCards(todayKey).catch(() => null);
-    if (cards) workoutCacheRef.current.set(todayKey, cards);
+    if (cards) setWorkoutCache((cache) => new Map(cache).set(todayKey, cards));
     setSelectionPinned(false); setSelectedDateKey(todayKey); setReloadKey((value) => value + 1);
   }, { onOpenWorkout });
 
-  useEffect(() => { if (!selectionPinned) setSelectedDateKey(todayKey); }, [todayKey, selectionPinned]);
+  // Midnight has passed, or the chosen day was let go: the day in view is today again.
+  const todayOrPinChanged = useChanged(todayKey, selectionPinned);
+  if (todayOrPinChanged && !selectionPinned) setSelectedDateKey(todayKey);
   useEffect(() => { document.body.style.overflow = scheduleEditor || order.sheet ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [scheduleEditor, order.sheet]);
   useEffect(() => {
-    const refresh = () => { workoutCacheRef.current.clear(); setReloadKey((value) => value + 1); };
+    const refresh = () => { setWorkoutCache(new Map()); setReloadKey((value) => value + 1); };
     const visible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', visible);
     return () => { window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', visible); };
@@ -598,20 +605,28 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     return () => { alive = false; };
   }, [reloadKey, refreshKey]);
 
+  // What the «Тренировка» card shows of a day: the cards read earlier, or nothing yet.
+  function showKnownWorkouts(dateKey) {
+    if (workoutCache.has(dateKey)) { setLoadedWorkouts(workoutCache.get(dateKey) ?? NO_WORKOUTS); setLoadedWorkoutDateKey(dateKey); return true; }
+    setLoadedWorkouts(NO_WORKOUTS); setLoadedWorkoutDateKey(null);
+    return false;
+  }
+  // Another day, or the same one asked again: a day read earlier shows at once and is read anew behind it.
+  const dayRequestChanged = useChanged(selectedDateKey, reloadKey, refreshKey);
+  if (dayRequestChanged) {
+    setWorkoutStatusDateKey(selectedDateKey);
+    setWorkoutStatus(showKnownWorkouts(selectedDateKey) ? 'success' : 'loading');
+  }
+  const showFailedDay = useEffectEvent((dateKey) => { showKnownWorkouts(dateKey); setWorkoutStatus('error'); });
+
   useEffect(() => {
     let alive = true;
-    const cached = workoutCacheRef.current.get(selectedDateKey);
-    setWorkoutStatusDateKey(selectedDateKey);
-    if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkouts(cached ?? NO_WORKOUTS); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success'); }
-    else { setLoadedWorkouts(NO_WORKOUTS); setLoadedWorkoutDateKey(null); setWorkoutStatus('loading'); }
     loadDayWorkoutCards(selectedDateKey).then((cards) => {
       if (!alive) return;
-      workoutCacheRef.current.set(selectedDateKey, cards); setLoadedWorkouts(cards); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success');
+      setWorkoutCache((cache) => new Map(cache).set(selectedDateKey, cards)); setLoadedWorkouts(cards); setLoadedWorkoutDateKey(selectedDateKey); setWorkoutStatus('success');
     }).catch((error) => {
       console.error(`Unable to load home workout for ${selectedDateKey}:`, error);
-      if (!alive) return;
-      if (workoutCacheRef.current.has(selectedDateKey)) { setLoadedWorkouts(workoutCacheRef.current.get(selectedDateKey) ?? NO_WORKOUTS); setLoadedWorkoutDateKey(selectedDateKey); } else { setLoadedWorkouts(NO_WORKOUTS); setLoadedWorkoutDateKey(null); }
-      setWorkoutStatus('error');
+      if (alive) showFailedDay(selectedDateKey);
     });
     return () => { alive = false; };
   }, [selectedDateKey, reloadKey, refreshKey]);
@@ -629,7 +644,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
   const hasRefreshError = calendarStatus === 'error' || (effectiveWorkoutStatus === 'error' && effectiveWorkouts.length > 0);
 
   function selectDate(value) { setSelectedDateKey(value); setSelectionPinned(value !== todayKey); }
-  function retryHomeData() { workoutCacheRef.current.delete(selectedDateKey); setReloadKey((value) => value + 1); }
+  function retryHomeData() { setWorkoutCache((cache) => { const rest = new Map(cache); rest.delete(selectedDateKey); return rest; }); setReloadKey((value) => value + 1); }
   // `workout` is the one on the page of the card in view (#142).
   function openScheduleEditor(workout) {
     if (!workout?.editable) return;
@@ -646,7 +661,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     setScheduleSaving(true); setScheduleError('');
     try {
       await rescheduleScheduledWorkoutScoped(scheduleEditor.workout.id, scheduleDate, scope);
-      workoutCacheRef.current.clear();
+      setWorkoutCache(new Map());
       setScheduleEditor(null); setScheduleStep('date'); setSelectionPinned(scheduleDate !== todayKey); setSelectedDateKey(scheduleDate); setReloadKey((value) => value + 1);
     } catch (error) {
       setScheduleError(error?.message || 'Не удалось изменить расписание.');
@@ -663,7 +678,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     setScheduleError('');
     try {
       const finished = await markScheduledWorkoutCompleted(scheduleEditor.workout.id, completionDate);
-      workoutCacheRef.current.clear();
+      setWorkoutCache(new Map());
       setScheduleEditor(null);
       setScheduleStep('date');
       setSelectionPinned(completionDate !== todayKey);

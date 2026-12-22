@@ -58,7 +58,7 @@ assert.match(orderCss, /\.workout-order-open::before\{[^}]*inset:8px/, 'The plat
 assert.match(order, /title="Что делаем сегодня\?"/);
 for (const label of ['Только один раз, ', 'До конца программы', 'отметьте все, которые больше не делаете', 'Оставьте хотя бы одну тренировку', 'Вернуть']) assert.ok(order.includes(label), `«${label}» is said.`);
 assert.match(order, /disabled=\{order\.busy \|\| nothingLeft \|\| \(forever && !chosen\.length\)\}/, 'At least one workout stays in the program.');
-assert.match(order, /undoWorkoutOrder\(arrangement\)/);
+assert.match(read('src/lib/useWorkoutOrder.js'), /undoWorkoutOrder\(arrangement\)/);
 assert.match(order, /aria-modal="true"/);
 assert.match(order, /event\.key === 'Escape'/);
 

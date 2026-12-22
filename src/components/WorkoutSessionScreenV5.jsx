@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useChanged } from '../lib/useChanged.js';
 import { findActiveWorkoutId, getWorkoutEntry, startWorkout } from '../lib/workoutSessions.js';
 import { localDateKey, plannedWorkoutIsInFuture } from '../lib/workoutLifecycle.js';
 import { WorkoutSessionScreen as WorkoutSessionScreenV4 } from './WorkoutSessionScreenV4.jsx';
@@ -47,14 +48,19 @@ export function WorkoutSessionScreen(props) {
   const [activeWorkoutId, setActiveWorkoutId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  // Another workout or «Повторить»: the screen starts over while it loads.
+  const entryRequestChanged = useChanged(props.scheduledWorkoutId, reloadKey);
+  if (entryRequestChanged) {
     setLoading(true);
     setError('');
     setDelegate(false);
     setEntry(null);
     setLoadedEntry(null);
     setActiveWorkoutId(null);
+  }
+
+  useEffect(() => {
+    let active = true;
     getWorkoutEntry(props.scheduledWorkoutId)
       .then((result) => {
         if (!active) return;

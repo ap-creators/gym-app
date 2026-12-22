@@ -44,8 +44,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # ESLint (#215): the rules of hooks and the React Compiler checks. Old findings are listed in
-      # eslint-suppressions.json; a new one stops the deploy (docs/linting.md).
+      # ESLint (#215): the rules of hooks and the React Compiler checks. Nothing is put off (#296):
+      # any finding stops the deploy (docs/linting.md).
       - name: Lint
         run: pnpm run lint
 

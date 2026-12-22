@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { appPoint } from '../lib/portraitLock.js';
+import { useChanged } from '../lib/useChanged.js';
 import '../exercise-photo-gallery.css';
 
 /** Swipe only for a clearly horizontal gesture; vertical scroll stays native. */
-export function gallerySwipeIndex(current, count, deltaX, deltaY) {
+function gallerySwipeIndex(current, count, deltaX, deltaY) {
   if (count < 2 || Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return current;
   return (current + (deltaX < 0 ? 1 : -1) + count) % count;
 }
@@ -17,10 +18,12 @@ export function ExercisePhotoGallery({ photos = [], alt = 'Фото упражн
   const swiped = useRef(false);
   const current = Math.min(index, Math.max(0, count - 1));
 
-  useEffect(() => {
+  // Fewer photos than before: the gallery stays on one that exists and closes with the last.
+  const countChanged = useChanged(count);
+  if (countChanged) {
     setIndex(i => Math.min(i, Math.max(0, count - 1)));
     if (!count) setExpanded(false);
-  }, [count]);
+  }
 
   useEffect(() => {
     if (!expanded) return undefined;

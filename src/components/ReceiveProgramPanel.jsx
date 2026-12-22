@@ -7,22 +7,24 @@ export function ReceiveProgramPanel({onAccepted}) {
   const [input,setInput]=useState(()=>incomingProgramShareCode());
   const [preview,setPreview]=useState(null);
   const [acceptedProgramId,setAcceptedProgramId]=useState(null);
-  const [loading,setLoading]=useState(false);
+  const [loading,setLoading]=useState(()=>Boolean(incomingProgramShareCode()));
   const [accepting,setAccepting]=useState(false);
   const [error,setError]=useState('');
 
+  function loadPreview(code) {
+    return previewProgramShare(code).then(setPreview).catch(e=>setError(e.message)).finally(()=>setLoading(false));
+  }
   async function inspect(inputValue) {
     const code=extractProgramShareCode(inputValue);
     setError('');setPreview(null);setAcceptedProgramId(null);
     if(!code){setError('Вставьте корректную ссылку или код приглашения.');return;}
     setLoading(true);
-    try{setPreview(await previewProgramShare(code));}
-    catch(e){setError(e.message)}
-    finally{setLoading(false)}
+    await loadPreview(code);
   }
+  // Opened by an invitation link: its program is looked up at once, and `loading` starts as true for it.
   useEffect(()=>{
     const code=incomingProgramShareCode();
-    if(code)void inspect(code);
+    if(code)void loadPreview(code);
   },[]);
 
   async function accept(){

@@ -1,9 +1,10 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {entryFieldsV2, parseMetricInput, resultFieldsV2, validateResultV2} from '../lib/exerciseResultsV2.js';
 import {fieldCaption} from '../lib/setCaptions.js';
 import {markResultDraft} from '../lib/resultDraftGuard.js';
 import {previousResultV2Value} from '../lib/previousWorkoutHints.js';
 import {poundsInputToKg, toDisplayWeight, weightUnitLabel, withUnitIfOther} from '../lib/weightUnits.js';
+import {useChanged} from '../lib/useChanged.js';
 
 // The same icons as the other set rows of the exercise card.
 const CheckIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>;
@@ -46,15 +47,15 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
   const [flagged,setFlagged] = useState(false);
   const rowRef=useRef(null);
   const rowInfo=useRef(null);
-  rowInfo.current={exerciseName,setLabel:label,order};
-  const editor=useRef({
+  useLayoutEffect(()=>{rowInfo.current={exerciseName,setLabel:label,order};});
+  const [editor]=useState(()=>({
     describe:()=>rowInfo.current,
     flag:reveal=>{
       setFlagged(true);
       // Under the screen header by the row's scroll-margin-top, so the footer with the message cannot cover it.
       if(reveal)rowRef.current?.scrollIntoView({block:'start'});
     },
-  }).current;
+  }));
   function markDirty(value){dirtyRef.current=value;setDirty(value);if(!value)setFlagged(false);markResultDraft(set.id,value,editor);}
   useEffect(()=>{
     const warn=e=>{if(dirtyRef.current){e.preventDefault();e.returnValue='';}};
@@ -67,7 +68,9 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
   // The draft stays in kilograms, as it is stored. With «lbs» a weight field shows the pounds being typed,
   // or the stored kilograms converted, and writes the kilograms into the draft.
   const [typedPounds,setTypedPounds] = useState({});
-  useEffect(()=>{setTypedPounds({});},[unit]);
+  // Another unit: what was typed in pounds no longer stands for the stored kilograms.
+  const unitChanged=useChanged(unit);
+  if(unitChanged)setTypedPounds({});
   const inPounds = field => unit==='lb'&&WEIGHT_FIELDS.includes(field);
   const shownValue = field => !inPounds(field) ? draft[field]??'' : typedPounds[field]??toDisplayWeight(draft[field],unit);
   // Issue #123: last time's weight is shown in the unit kept for that workout, named when it is not the column's.
@@ -102,7 +105,9 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
       setError(e.message);
     } finally {setSaving(false);}
   }
-  useEffect(()=>{if(!set.resultV2)setDraft(current=>({...current,configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId||null}));},[configurationKeyValue,equipmentInstanceId,set.resultV2]);
+  // A set not recorded yet follows the settings and the machine chosen for the exercise.
+  const executionChanged=useChanged(configurationKeyValue,equipmentInstanceId,Boolean(set.resultV2));
+  if(executionChanged&&!set.resultV2)setDraft(current=>({...current,configuration_key:configurationKeyValue,equipment_instance_id:equipmentInstanceId||null}));
   const fields = entryFieldsV2(draft.measurement_type);
   return <div ref={rowRef} className={`result-set-v2 compact${draft.completed?' done':''}${set.setType==='warmup'?' warmup':''}${dragging?' dragging':''}${flagged?' unconfirmed':''}`} data-set-id={set.id}>
     <span className="result-set-v2-number" {...handleProps}>{label}</span>

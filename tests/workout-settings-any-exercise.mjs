@@ -99,7 +99,7 @@ assert.doesNotMatch(active, /metricContract && <div className="exercise-executio
 // Issue #233: no exercise of the shared base has a contract, so a machine that waited for one was never
 // shown. The catalog's link decides; the machines are loaded and kept by the exercise itself.
 assert.doesNotMatch(active, /metricContract && <MachineRow|metricContract\?\.exercise_id/, 'a machine does not need a contract');
-assert.match(active, /const machinesOf = \(exercise\) => equipment\.byExercise\[String\(exercise\.linkedExerciseId\)\] \|\| null;/);
+assert.match(active, /const machinesOf = useCallback\(\(exercise\) => equipment\.byExercise\[String\(exercise\.linkedExerciseId\)\] \|\| null, \[equipment\]\);/);
 assert.match(active, /workout\.exercises\.map\(\(exercise\) => exercise\.linkedExerciseId\)\.filter\(Boolean\)/);
 assert.match(active, /const hasMachineRow = \(exercise\) => Boolean\(machinesOf\(exercise\) \|\| exercise\.metricContract \|\| rebuiltExerciseMachines\[exercise\.canonicalKey\]\);/);
 // Without a contract there are no machines to wait for: the line is there at once.

@@ -85,7 +85,8 @@ assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(/i, 'theme tokens only, so t
 
 // 5. Dropping saves the whole order in one call; a cancelled gesture or a failed save restores it.
 const drop = between(screen, 'function drop(event)', 'window.addEventListener');
-assert.match(drop, /if \(event\.type === 'pointerup'\) saveSetOrder\(current\.exerciseId, current\.order, current\.numbers\);/);
+assert.match(drop, /if \(event\.type === 'pointerup'\) storeSetOrder\(current\.exerciseId, current\.order, current\.numbers\);/);
+assert.match(screen, /const storeSetOrder = useEffectEvent\(\(exerciseId, order, numbers\) => saveSetOrder\(exerciseId, order, numbers\)\);/);
 const save = between(screen, 'async function saveSetOrder(', 'function holdSetHandle(');
 assert.match(save, /patchExerciseSets\(exerciseId, \(sets\) => renumberSets\(sets, order\)\);/);
 assert.match(save, /await reorderPerformedSets\(exerciseId, order\);/);
