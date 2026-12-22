@@ -749,6 +749,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Cards of the rebuilt base take their settings from the sheet's axes; none of the dumbbell ones has a width axis, and the test holds that.
 - Nothing new to look at: the sheet is the same, one field shorter. Check: `tests/dumbbell-grip-width.mjs` (`test:ui-audit`).
 
+## Old cards offer only the settings that apply — December 2026 (#283)
+- After the dumbbells the owner asked to look at the settings of every exercise. The base before the rebuild (524 cards, status `retired`, still in older programs and workouts) takes them from the list of its muscle group, so 274 cards offered a setting that does not apply: the grip for legs, abs and back extensions (the groups «Ноги ЗПБ», «Ноги ППБ», «Кор», «Пресс» and the like are unknown to the lists and got only the grip), the bench angle for exercises done standing or at a cable, the width of a grip for one arm, a rope or a kettlebell, the width of a stance for lunges, one leg and a leg moved aside.
+- She was shown every card by name with its reason on 2026-12-22 and asked to take them all away. `src/lib/retiredSettingExclusions.js` lists the cards by id with the settings each loses; `settingFieldsFor` takes `exerciseId` and drops them from the group's list. 113 cards lose every setting and have no «как выполняю» line.
+- The list is by id, not by a rule over names: it holds exactly the cards she saw, and a user's own exercise with a similar name keeps its list. A card of the rebuilt base is never in it: its settings are the axes of the sheet.
+- Recorded workouts keep what was written in them; only what the card offers changes, in a workout and in the program editor.
+- Check: `tests/retired-setting-exclusions.mjs` (`test:ui-audit`): every listed card is an old card of the live base, every dropped setting is one its list had, and the wiring of both screens.
+
 ## «Настройки тренировки»: hiding the machine and «как выполняю» lines — December 2026 (#255)
 - Some users want the machine settings and the variation in every card, others find them an overload. The owner chose a gear in the workout header (variant 1 of three: the gear, the «⋯» menu of each exercise, the main «Настройки»).
 - The right place of the header of a **running** workout, empty before, holds a gear button of the same size and look as «Назад» (32px, 18px icon, `aria-label="Настройки тренировки"`). A plan, a result or a loading workout keeps the empty place.
