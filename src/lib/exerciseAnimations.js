@@ -8,7 +8,7 @@ import { axesAlwaysOf } from './catalogAxesNotAsked.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
 // Version the gallery independently of the app shell so cached paths refresh on a media release.
-const ANIMATION_REVISION = '35425e6964f6';
+const ANIMATION_REVISION = '30aced623134';
 const bindingByUuid = new Map(Object.entries(EXERCISE_ANIMATION_BINDINGS).map(([id, binding]) => [binding.uuid, id]));
 const HEIGHT_ASSETS = new Set(['60', '61', '77']);
 

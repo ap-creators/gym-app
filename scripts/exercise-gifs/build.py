@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image, ImageDraw
 import render3d as r3
-from catalog import CLIPS, SHEETS, PREFIX
+from catalog import CLIPS, SHEETS, PREFIX, WORDS, stem
 
 DATA = os.path.join(HERE, '..', '..', 'data', 'exercise-catalog')
 SOURCE = os.path.join(DATA, 'rebuilt-legs-from-sheet.json')
@@ -57,7 +57,7 @@ def combos(exercise):
 
 
 def file_name(row, indexes, theme):
-    return '-'.join([str(row)] + [str(i) for i in indexes] + [theme]) + '.' + FORMAT
+    return stem('legs', row, indexes) + '-' + theme + '.' + FORMAT
 
 
 class Clip:
@@ -96,8 +96,13 @@ def write_manifest(path):
         if not clips:
             continue
         table = exercises(sheet)
-        rows.update({PREFIX[sheet] + str(row): [[axis['label'], [option['label'] for option in axis['options']]] for axis in (table[row].get('variation_axes') or [])]
-                     for row in sorted(clips)})
+        for row in sorted(clips):
+            axes = [[axis['label'], [option['label'] for option in axis['options']]] for axis in (table[row].get('variation_axes') or [])]
+            place, words = WORDS.get(sheet, {}).get(row, (None, ('',)))
+            if place is not None and place < len(axes):
+                axes.pop(place)                        # its options are words in the file names: a key of its own for each
+            for word in words:
+                rows[PREFIX[sheet] + '-'.join([str(row)] + [word] * bool(word))] = axes
     lines = ['// Written by `python scripts/exercise-gifs/build.py --manifest <this file>`: do not edit by hand.',
              '// Render key (the row of the sheet a clip was drawn from; legs: "2", other sheets with their prefix: "chest-2")',
              '// -> the variation axes it was drawn with [label, option labels], in the order of the file names.',

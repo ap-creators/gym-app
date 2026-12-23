@@ -20,7 +20,7 @@ def order(stem):
     """Legs stems ('66-3-1') first, then each other sheet ('chest-2-0-1'), rows and options as numbers."""
     parts = stem.split('-')
     prefix = '' if parts[0].isdigit() else parts.pop(0)
-    return (prefix, [int(v) for v in parts])
+    return (prefix, [(not v.isdigit(), int(v) if v.isdigit() else 0, v) for v in parts])      # '12-machine-0' has a word
 
 
 def norm(v):

@@ -44,7 +44,18 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   },
   "11": {
     "uuid": "0f119071-2706-4ce7-85ee-0c0166837410",
-    "assetKey": "12"
+    "assetKey": "12",
+    "fixed": {
+      "Оборудование": "пояс"
+    },
+    "alternates": [
+      {
+        "assetKey": "12-machine",
+        "fixed": {
+          "Оборудование": "тренажёр"
+        }
+      }
+    ]
   },
   "12": {
     "uuid": "0fc5b889-a9b7-4551-bb6a-1f32daaa9bef",
