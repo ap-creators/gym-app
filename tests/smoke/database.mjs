@@ -8,6 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { machineProfiles } from '../../data/exercise-catalog/machine-profiles.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (file) => readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -110,6 +111,11 @@ export async function buildDatabase({ log = () => {} } = {}) {
   await attempt('grants of the platform', PLATFORM_GRANTS);
   // The base of exercises people choose from: the same statements that filled the real one.
   for (const part of ['legs', 'chest', 'back', 'arms', 'shoulders']) await attempt(`exercises ${part}`, read(`data/exercise-catalog/rebuild-${part}-upsert.sql`));
+  // The kinds of machines, filled in the real database by a script, and their links to the exercises:
+  // the migration that links them ran above, before there was anything to link. It is repeatable.
+  await attempt('machine profiles', Object.entries(machineProfiles).map(([code, columns]) => `insert into public.machine_profiles(code, name_ru, machine_category, loading_mechanism)
+    values (${[code, ...columns].map((value) => `'${value.replaceAll("'", "''")}'`).join(', ')}) on conflict do nothing;`).join('\n'));
+  await attempt('machines of the exercises', read('supabase/migrations/20261216120000_rebuilt_exercise_machines.sql'));
   return { db, problems };
 }
 
