@@ -86,6 +86,7 @@ button.owned-schedule-row-head{cursor:pointer}
   border-color:color-mix(in srgb,var(--schedule-danger) 35%,var(--line));
   color:var(--schedule-danger);
 }
+.owned-schedule-action.quiet{border-color:transparent;background:none;color:var(--muted)}
 .owned-schedule-action:disabled{opacity:.5;cursor:default}
 .owned-schedule-action-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .owned-schedule-action-pair.single{grid-template-columns:1fr}
@@ -109,7 +110,7 @@ button.owned-schedule-row-head{cursor:pointer}
   font-size:var(--text-caption);line-height:var(--lh-caption);
 }
 .owned-schedule-confirm input{
-  width:100%;min-height:44px;box-sizing:border-box;
+  width:100%;min-height:var(--control-small);box-sizing:border-box;
   padding:var(--space-2) var(--space-3);
   border:1px solid var(--line);background:var(--surface);color:var(--ink);
   font:inherit;

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { formatExerciseCount } from '../lib/formatRussianCount.js';
 import { appBox, appHeight, appPoint } from '../lib/portraitLock.js';
 import { hasLaterHistory, isAllowedStartDate, localToday, scheduleRowStatus, startDateHint } from '../lib/programSchedule.js';
-import { moveInQueue, workoutQueue } from '../lib/workoutOrder.js';
+import { moveInQueue, planDate, workoutQueue } from '../lib/workoutOrder.js';
 import { useChanged } from '../lib/useChanged.js';
 import '../program-schedule-list.css';
 
@@ -31,6 +31,9 @@ function scrollParent(element) {
 // The workouts still to do are always dragged by their grips (#223): the dates
 // stay and the workouts move along them. The ones that are done or skipped
 // stand folded above.
+// «Перенести на другую дату» (#292): the date first, then «Только эту тренировку» or «Эту и все
+// оставшиеся». Nothing moves until that answer; the last workout of the plan has nothing after
+// it, so its date is saved at once.
 export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy = false, onOpenResult, onMarkComplete, onReschedule, onMove, onDoToday, onSkip, onReturn }) {
   const today = localToday();
   const [openId, setOpenId] = useState(null);
@@ -67,14 +70,15 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy
     setPanel(null); setError('');
   }
 
-  async function submitReschedule(item) {
+  async function submitReschedule(item, scope) {
     if (busy || !rescheduleDate) return;
     if (rescheduleDate < today) { setError('Новая дата не может быть в прошлом.'); return; }
-    if (!isAllowedStartDate(rescheduleDate, scheduleMode)) { setError(hint); return; }
+    // The rhythm of the program binds the rest of the plan, not one workout moved by hand.
+    if (scope === 'tail' && !isAllowedStartDate(rescheduleDate, scheduleMode)) { setError(hint); return; }
     setSaving(true); setError('');
     try {
-      await onReschedule(item, rescheduleDate);
-      setPanel(null);
+      // The answer and a refusal are said by the message with «Вернуть»; a refusal leaves the row open.
+      if (await onReschedule(item, rescheduleDate, scope) !== false) { setPanel(null); setOpenId(null); }
     } catch (actionError) {
       setError(actionError?.message || 'Не удалось перенести тренировку.');
     } finally {
@@ -196,6 +200,8 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy
       const expandable = actionable || item.status === 'completed' || item.status === 'skipped';
       const open = expandable && openId === item.id;
       const laterHistory = actionable && hasLaterHistory(workouts, item);
+      // Something still to do after this workout: only then «все оставшиеся» differs from «только эту».
+      const hasRest = actionable && workouts.some((other) => other.status === 'scheduled' && other.sequenceNumber > item.sequenceNumber);
       const place = queue.indexOf(item);
       const movable = place >= 0 && queue.length > 1;
       const dragging = preview?.id === item.id;
@@ -252,12 +258,18 @@ export function ProgramScheduleList({ workouts, isCycle, scheduleMode, orderBusy
           </>}
           {actionable && panel === 'reschedule' && !laterHistory && <div className="owned-schedule-confirm">
             <label><span>Новая дата</span><input type="date" min={today} value={rescheduleDate} onChange={(event) => { setRescheduleDate(event.target.value); setError(''); }} /></label>
-            {hint && <small>{hint}</small>}
-            <p>Эта и все следующие невыполненные тренировки будут пересчитаны по ритму программы.</p>
             <div className="owned-schedule-action-pair">
               <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => setPanel(null)}>Отмена</button>
-              <button type="button" className="owned-schedule-action primary" disabled={busy || !rescheduleDate || !isAllowedStartDate(rescheduleDate, scheduleMode)} onClick={() => submitReschedule(item)}>{busy ? 'Переносим…' : 'Сохранить'}</button>
+              {!hasRest
+                ? <button type="button" className="owned-schedule-action primary" disabled={busy || !rescheduleDate || rescheduleDate === item.scheduledDate} onClick={() => submitReschedule(item, 'single')}>{busy ? 'Переносим…' : 'Сохранить'}</button>
+                : <button type="button" className="owned-schedule-action primary" disabled={busy || !rescheduleDate || rescheduleDate === item.scheduledDate} onClick={() => { setError(''); setPanel('scope'); }}>Продолжить</button>}
             </div>
+          </div>}
+          {actionable && panel === 'scope' && !laterHistory && <div className="owned-schedule-confirm">
+            <strong>Что подвинуть на {planDate(rescheduleDate)}?</strong>
+            <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => submitReschedule(item, 'single')}>Только эту тренировку</button>
+            <button type="button" className="owned-schedule-action" disabled={busy} onClick={() => submitReschedule(item, 'tail')}>Эту и все оставшиеся</button>
+            <button type="button" className="owned-schedule-action quiet" disabled={busy} onClick={() => { setError(''); setPanel('reschedule'); }}>{busy ? 'Переносим…' : '← Изменить дату'}</button>
           </div>}
           {error && <div className="owned-schedule-error" role="alert">{error}</div>}
         </div>}
