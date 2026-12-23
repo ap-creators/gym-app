@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { runInNewContext } from 'node:vm';
 
@@ -33,6 +33,12 @@ function loadHandler({ env, admin }) {
   return { handler, created };
 }
 
+// What the person keeps in the storage: a photo of the profile and two photos of an own exercise.
+const FILES = {
+  'account-avatars': [{ name: 'avatar.jpg', id: 'file-1' }],
+  'exercise-photos': [{ name: 'squat-1.jpg', id: 'file-2' }, { name: 'squat-2.jpg', id: 'file-3' }],
+};
+
 function makeAdmin({ user = { id: 'user-1' }, userError = null, listError = null, removeError = null, deleteError = null } = {}) {
   const calls = [];
   return {
@@ -46,9 +52,10 @@ function makeAdmin({ user = { id: 'user-1' }, userError = null, listError = null
         list: async (prefix) => {
           calls.push(['list', bucket, prefix]);
           if (listError) return { data: null, error: listError };
-          return { data: bucket === 'account-avatars' ? [{ name: 'avatar.jpg', id: 'file-1' }] : [], error: null };
+          return { data: FILES[bucket] ?? [], error: null };
         },
-        remove: async (paths) => { calls.push(['remove', bucket, paths]); return { error: removeError }; },
+        // removeError: an error for every bucket, or { bucket: error } for some of them.
+        remove: async (paths) => { calls.push(['remove', bucket, paths]); return { error: removeError?.message ? removeError : removeError?.[bucket] ?? null }; },
       }),
     },
   };
@@ -138,16 +145,30 @@ const removed = (admin) => admin.calls.some(([name]) => name === 'remove');
   assert.equal(response.status, 500);
   assertReadableFromBrowser(response, 'Storage failure');
   assert.deepEqual(await response.json(), { error: 'Unable to delete account storage' });
-  assert.ok(!deleted(admin), 'The user stays when their files could not be removed');
+  assert.ok(!deleted(admin) && !removed(admin), 'The user and the files stay when the files could not be listed');
 }
+// Issue #313: the server may refuse to delete the user. The files must be where they were:
+// the person stays in the app and still has the photos, the videos and the covers.
 {
-  const { response } = await run(post(), { deleteError: { message: 'auth is down' } });
+  const { response, admin } = await run(post(), { deleteError: { message: 'auth is down' } });
   assert.equal(response.status, 500);
   assertReadableFromBrowser(response, 'Auth failure');
   assert.deepEqual(await response.json(), { error: 'Unable to delete account' });
+  assert.ok(deleted(admin), 'The deletion of the user was tried');
+  assert.ok(!removed(admin), 'No file is removed when the account could not be deleted');
+}
+// The account is gone and a bucket fails: the answer is still a success (the app must leave to
+// the sign-in screen), and the other buckets are cleaned all the same.
+{
+  const { response, admin } = await run(post(), { removeError: { 'account-avatars': { message: 'storage is down' } } });
+  assert.equal(response.status, 200);
+  assertReadableFromBrowser(response, 'Storage failure after the deletion');
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(admin.calls.filter(([name]) => name === 'remove').map(([, bucket]) => bucket), ['account-avatars', 'exercise-photos']);
 }
 
-// 3. The deletion itself is unchanged: files of the token's owner first, then the user.
+// 3. The deletion itself: the files of the token's owner are listed, the user is deleted, and
+// only then the files are removed, the photos of own exercises among them.
 {
   const { response, admin } = await run(post({ token: 'user-token' }));
   assert.equal(response.status, 200);
@@ -158,10 +179,12 @@ const removed = (admin) => admin.calls.some(([name]) => name === 'remove');
   assert.deepEqual(JSON.parse(JSON.stringify(admin.calls)), [
     ['getUser', 'user-token'],
     ['list', 'account-avatars', 'user-1'],
-    ['remove', 'account-avatars', ['user-1/avatar.jpg']],
+    ['list', 'exercise-photos', 'user-1'],
     ['list', 'exercise-videos', 'user-1'],
     ['list', 'program-covers', 'user-1'],
     ['deleteUser', 'user-1'],
+    ['remove', 'account-avatars', ['user-1/avatar.jpg']],
+    ['remove', 'exercise-photos', ['user-1/squat-1.jpg', 'user-1/squat-2.jpg']],
   ]);
 }
 
@@ -169,4 +192,19 @@ const removed = (admin) => admin.calls.some(([name]) => name === 'remove');
 const account = readFileSync('src/components/AccountScreen.jsx', 'utf8');
 assert.match(account, /supabase\.functions\.invoke\('delete-account',\s*\{\s*body:\s*\{\s*confirm:\s*true\s*\}\s*\}\)/);
 
-console.log('delete-account answers the CORS preflight and sends CORS headers on every response.');
+// Every bucket the app keeps a person's files in is cleaned with the account (#313: the photos
+// of own exercises were not). The buckets are read from the sources of the app, so a new one
+// cannot be forgotten here.
+const functionBuckets = JSON.parse(source.match(/const USER_STORAGE_BUCKETS = (\[[^\]]*\]);/)[1]);
+const appBuckets = new Set();
+for (const entry of readdirSync('src', { recursive: true })) {
+  if (!/\.(js|jsx)$/.test(entry)) continue;
+  const text = readFileSync(`src/${entry}`, 'utf8');
+  for (const [, bucket] of text.matchAll(/BUCKET\s*=\s*'([a-z0-9-]+)'/g)) appBuckets.add(bucket);
+  for (const [, bucket] of text.matchAll(/storage\s*\.from\('([a-z0-9-]+)'\)/g)) appBuckets.add(bucket);
+}
+assert.deepEqual([...appBuckets].sort(), ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers'],
+  'The app has a new storage bucket: add it to USER_STORAGE_BUCKETS of delete-account and to this list');
+assert.deepEqual([...functionBuckets].sort(), [...appBuckets].sort(), 'delete-account cleans every bucket of the app');
+
+console.log('delete-account answers the CORS preflight, deletes the account before its files and sends CORS headers on every response.');

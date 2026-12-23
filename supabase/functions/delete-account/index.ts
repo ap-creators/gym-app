@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const USER_STORAGE_BUCKETS = ["account-avatars", "exercise-videos", "program-covers"];
+// Every bucket that keeps a person's files under a folder named by their ID.
+const USER_STORAGE_BUCKETS = ["account-avatars", "exercise-photos", "exercise-videos", "program-covers"];
 
 // The app calls this function from the browser, so every response needs the CORS headers,
 // errors included: without them the browser hides the answer behind "Failed to fetch".
@@ -36,14 +37,31 @@ async function collectFiles(admin: ReturnType<typeof createClient>, bucket: stri
   return files;
 }
 
-async function removeUserStorage(admin: ReturnType<typeof createClient>, userId: string) {
+type UserFiles = { bucket: string; paths: string[] }[];
+
+// Only reads: the list is taken while the account still exists and used after it is gone.
+async function listUserStorage(admin: ReturnType<typeof createClient>, userId: string): Promise<UserFiles> {
+  const found: UserFiles = [];
   for (const bucket of USER_STORAGE_BUCKETS) {
     const paths = await collectFiles(admin, bucket, userId);
+    if (paths.length) found.push({ bucket, paths });
+  }
+  return found;
+}
+
+// Goes on after a failure, so that one bucket in trouble does not keep the files of the others.
+async function removeUserStorage(admin: ReturnType<typeof createClient>, files: UserFiles): Promise<string[]> {
+  const failed: string[] = [];
+  for (const { bucket, paths } of files) {
     for (let index = 0; index < paths.length; index += 100) {
       const { error } = await admin.storage.from(bucket).remove(paths.slice(index, index + 100));
-      if (error) throw error;
+      if (error) {
+        console.error("Unable to delete account storage", bucket, error);
+        if (!failed.includes(bucket)) failed.push(bucket);
+      }
     }
   }
+  return failed;
 }
 
 Deno.serve(async (req) => {
@@ -75,10 +93,13 @@ Deno.serve(async (req) => {
     return json({ error: "Unauthorized" }, 401);
   }
 
+  // The account goes first and the files after it (#313). The other way round a refused
+  // deletion left the person in the app without their photos, videos and covers.
+  let files: UserFiles;
   try {
-    await removeUserStorage(admin, user.id);
+    files = await listUserStorage(admin, user.id);
   } catch (storageError) {
-    console.error("Unable to delete account storage", storageError);
+    console.error("Unable to list account storage", storageError);
     return json({ error: "Unable to delete account storage" }, 500);
   }
 
@@ -87,6 +108,11 @@ Deno.serve(async (req) => {
     console.error("Unable to delete auth user", deleteError);
     return json({ error: "Unable to delete account" }, 500);
   }
+
+  // The account is gone, so the answer is a success whatever happens to the files: an error
+  // here would tell the person «не удалось» about an account that no longer exists.
+  const failed = await removeUserStorage(admin, files);
+  if (failed.length) console.error("Files of a deleted account are left in storage", user.id, failed);
 
   return json({ ok: true });
 });

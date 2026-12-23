@@ -141,6 +141,7 @@
   "programs/programs_set_updated_at",
   "scheduled_workout_exercises/scheduled_workout_exercises_copy_plan",
   "users/on_auth_user_created",
+  "users/on_auth_user_deleted",
   "workout_session_exercises/protect_result_exercise_v2",
   "workout_session_exercises/workout_session_exercises_copy_plan",
   "workout_sessions/gym_reset_idle_on_resume"
