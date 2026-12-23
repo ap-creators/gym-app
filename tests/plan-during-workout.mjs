@@ -20,7 +20,7 @@ const sheetCss = read('src/home-schedule-edit.css');
 const orderCss = read('src/workout-order.css');
 const sizes = read('src/control-sizes.css');
 const migration = read('supabase/migrations/20261221120000_edit_plan_during_workout.sql');
-const journeys = read('tests/smoke/journeys.mjs');
+const journeys = read('tests/smoke/journeys/home.mjs');
 const list = read('docs/user-journeys.md');
 const pkg = read('package.json');
 

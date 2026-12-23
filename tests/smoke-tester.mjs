@@ -97,6 +97,10 @@ const workflow = read('.github/workflows/pages.yml');
 const stepAt = workflow.indexOf('run: node tests/smoke/run.mjs --changed "$CHANGE_BASE"');
 assert.ok(stepAt > 0, 'the workflow runs the tester');
 assert.ok(stepAt < workflow.indexOf('run: pnpm run build'), 'before the build that is deployed');
+// Side by side: a part is the same file started anew with its own browser, stands and server.
+assert.match(workflow, /--changed "\$CHANGE_BASE" --jobs auto/, 'the workflow walks the scenarios in parts side by side');
+assert.match(runner, /valueOf\('--jobs'\)/);
+assert.match(runner, /'--part', String\(number\), '--names', names, '--result', result/);
 assert.match(workflow, /if: failure\(\)\s*\n\s*uses: actions\/upload-artifact@v\d+\s*\n\s*with:\s*\n\s*name: tester-screenshots\s*\n\s*path: \.smoke-artifacts/);
 const ignored = read('.gitignore');
 assert.match(ignored, /^\.vite-smoke\/$/m);

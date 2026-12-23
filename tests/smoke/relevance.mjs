@@ -19,6 +19,7 @@ const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const short = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 export const MAP_FILE = 'tests/smoke/relevance.json';
+const JOURNEYS = 'tests/smoke/journeys';
 
 /** Every file under a folder of the project, as paths from the root. */
 export function filesUnder(root, folder, extensions) {
@@ -114,14 +115,18 @@ export function importers(root) {
   return graph;
 }
 
-/** The mark of a scenario: its own steps and the helpers written above the list in its file. */
+/** The mark of a scenario: its own steps and the helpers written above the list in its file; for a journey also the helpers all journeys share. */
 export function markOf(scenario, sources) {
   // The same mark on every machine: the line ends of a Windows copy do not count.
-  return short(`${scenario.name}\n${scenario.run.toString().replace(/\r\n/g, '\n')}\n${sources[scenario.stand === 'journeys' ? 'journeys' : 'scenarios']}`);
+  const helpers = scenario.stand === 'journeys' ? `${sources.journeys}${sources.files[scenario.file] ?? ''}` : sources.scenarios;
+  return short(`${scenario.name}\n${scenario.run.toString().replace(/\r\n/g, '\n')}\n${helpers}`);
 }
 export function helperSources(root) {
-  const head = (file, list) => { const text = read(path.join(root, file)); return text.slice(0, text.indexOf(`export const ${list} = [`)).replace(/^\s*\/\/.*$/gm, ''); };
-  return { scenarios: head('tests/smoke/scenarios.mjs', 'scenarios'), journeys: head('tests/smoke/journeys.mjs', 'journeys') };
+  const plain = (text) => text.replace(/^\s*\/\/.*$/gm, '');
+  const head = (file, list) => { const text = read(path.join(root, file)); return plain(text.slice(0, text.indexOf(`export const ${list} = [`))); };
+  // The journeys stand one file a section (tests/smoke/journeys/): what they all share is common.mjs.
+  const files = Object.fromEntries(filesUnder(root, JOURNEYS, ['.mjs']).filter((file) => !file.endsWith('/common.mjs')).map((file) => [path.posix.basename(file), head(file, 'journeys')]));
+  return { scenarios: head('tests/smoke/scenarios.mjs', 'scenarios'), journeys: plain(read(path.join(root, `${JOURNEYS}/common.mjs`))), files };
 }
 
 /** The files a change touches: everything that differs from `base`, the uncommitted included. */
@@ -131,10 +136,23 @@ export function changedSince(root, base) {
 }
 
 // A change of the tester's own engine or of how the app is built concerns every scenario.
-const EVERYTHING = [/^tests\/smoke\/(browser|run|relevance)\.mjs$/, /^tests\/ui\/(?!journeys)/, /^package\.json$/, /^pnpm-lock\.yaml$/, /^vite\.config\.[cm]?js$/, /^index\.html$/, /^public\/(sw\.js|manifest\.webmanifest)$/];
+const EVERYTHING = [/^tests\/smoke\/(browser|run|relevance)\.mjs$/, /^tests\/ui\/(?!journeys)/, /^pnpm-lock\.yaml$/, /^vite\.config\.[cm]?js$/, /^index\.html$/, /^public\/(sw\.js|manifest\.webmanifest)$/];
 // The tester's own server concerns every journey.
 const EVERY_JOURNEY = [/^tests\/smoke\/(backend|database)\.mjs$/, /^tests\/ui\/journeys/, /^tests\/fixtures\/catalog-live-schema-.*\.json$/];
 const DATABASE = /^supabase\/(migrations|schema)\/.*\.sql$/;
+
+/**
+ * package.json: what the app is built from concerns every scenario; a line of «scripts» (a new
+ * check added to a list) concerns none. `lines` are the changed lines; without them all counts.
+ */
+export function onlyScripts(text, lines) {
+  if (!lines?.length) return false;
+  const rows = text.split('\n');
+  const from = rows.findIndex((row) => /^\s*"scripts":\s*\{\s*$/.test(row));
+  const to = from < 0 ? -1 : rows.findIndex((row, index) => index > from && /^\s*\},?\s*$/.test(row));
+  // The lines between the braces of «scripts», numbered from one.
+  return from >= 0 && to > from && lines.every(([first, last]) => first > from + 1 && last < to + 1);
+}
 const EXERCISE_BASE = /^data\/exercise-catalog\//;
 
 /**
@@ -153,7 +171,8 @@ export function relevant({ root, scenarios, map, changed, linesOf = () => null }
   const graph = importers(root);
   const walkedBy = (file) => scenarios.filter((scenario) => map[scenario.name]?.files.includes(file));
   for (const file of changed) {
-    if (EVERYTHING.some((pattern) => pattern.test(file))) { for (const scenario of scenarios) choose(scenario, file); continue; }
+    if (file === 'package.json' && existsSync(path.join(root, file)) && onlyScripts(read(path.join(root, file)), linesOf(file))) continue;
+    if (file === 'package.json' || EVERYTHING.some((pattern) => pattern.test(file))) { for (const scenario of scenarios) choose(scenario, file); continue; }
     if (EVERY_JOURNEY.some((pattern) => pattern.test(file))) { for (const scenario of scenarios) if (scenario.stand === 'journeys') choose(scenario, file); continue; }
     if (DATABASE.test(file) || EXERCISE_BASE.test(file)) {
       const text = EXERCISE_BASE.test(file) ? 'exercises' : existsSync(path.join(root, file)) ? read(path.join(root, file)) : '';

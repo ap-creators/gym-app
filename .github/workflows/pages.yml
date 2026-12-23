@@ -90,11 +90,12 @@ jobs:
 
       # The tester (#213) in a real browser: only the scenarios and paths the change concerns
       # (tests/smoke/relevance.mjs). A broken one stops the deploy. Without a commit to compare
-      # with (a run started by hand) it walks everything.
+      # with (a run started by hand) it walks everything. «--jobs auto»: several parts side by side,
+      # each with its own browser, stands and server, as many as the processors of the runner allow.
       - name: Tester walks what the change concerns
         env:
           CHANGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
-        run: node tests/smoke/run.mjs --changed "$CHANGE_BASE"
+        run: node tests/smoke/run.mjs --changed "$CHANGE_BASE" --jobs auto
 
       - name: Keep the tester's screenshots
         if: failure()

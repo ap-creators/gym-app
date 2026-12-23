@@ -167,7 +167,7 @@ above 700. Loaded last: `src/type-scale.css`.
   error. A new screen or flow gets a scenario in `tests/smoke/scenarios.mjs`;
   a scenario that fails is fixed in the app, not removed.
 - The tester also walks **the paths of a real person**
-  (`tests/smoke/journeys.mjs`): a new account, the whole task with taps and
+  (`tests/smoke/journeys/`, one file a section of the list): a new account, the whole task with taps and
   typing only, the result checked on the other screens, after a reload and in
   the database. They run on the tester's own copy of the server
   (`tests/smoke/database.mjs`, `backend.mjs`), never on the real one.
