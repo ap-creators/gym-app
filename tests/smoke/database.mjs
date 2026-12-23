@@ -8,6 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { machineProfiles } from '../../data/exercise-catalog/machine-profiles.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (file) => readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -27,6 +28,10 @@ const LIVE_ONLY = `
   alter table public.exercises add column if not exists catalog_number integer;
   alter table public.exercises add column if not exists variation_axes jsonb not null default '[]'::jsonb check (jsonb_typeof(variation_axes) = 'array');
   create unique index if not exists exercises_catalog_number_unique_idx on public.exercises (catalog_number) where catalog_number is not null;
+`;
+// These tables were made without grants of their own: a Supabase project gives them to every new table.
+const PLATFORM_GRANTS = `
+  grant select, insert, update, delete on public.user_statistics_measurements, public.user_statistics_photos, public.user_statistics_preferences to authenticated;
 `;
 const quote = (value) => '"' + String(value).replaceAll('"', '""') + '"';
 
@@ -102,8 +107,14 @@ export async function buildDatabase({ log = () => {} } = {}) {
   // What the real database has and no file of the repository creates (found on 2026-12-18 by
   // comparing the copy with the real one, column by column): two columns of the exercises.
   await attempt('live-only columns', LIVE_ONLY);
+  await attempt('grants of the platform', PLATFORM_GRANTS);
   // The base of exercises people choose from: the same statements that filled the real one.
   for (const part of ['legs', 'chest', 'back', 'arms', 'shoulders']) await attempt(`exercises ${part}`, read(`data/exercise-catalog/rebuild-${part}-upsert.sql`));
+  // The kinds of machines, filled in the real database by a script, and their links to the exercises:
+  // the migration that links them ran above, before there was anything to link. It is repeatable.
+  await attempt('machine profiles', Object.entries(machineProfiles).map(([code, columns]) => `insert into public.machine_profiles(code, name_ru, machine_category, loading_mechanism)
+    values (${[code, ...columns].map((value) => `'${value.replaceAll("'", "''")}'`).join(', ')}) on conflict do nothing;`).join('\n'));
+  await attempt('machines of the exercises', read('supabase/migrations/20261216120000_rebuilt_exercise_machines.sql'));
   return { db, problems };
 }
 
