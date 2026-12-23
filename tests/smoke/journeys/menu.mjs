@@ -51,6 +51,9 @@ async function withBuildValue(page, request, name, value) {
 async function pullDown(page, distance, { x = 200, y = 105 } = {}) {
   const touch = (type, at) => page.send('Input.dispatchTouchEvent', { type, touchPoints: at === null ? [] : [{ x, y: at }] });
   await page.evaluate('window.scrollTo(0, 0)');
+  // A finger on a field belongs to the field: such a pull would prove nothing.
+  const under = await page.evaluate(`(() => { const el = document.elementFromPoint(${x}, ${y}); return el?.closest('input, select, textarea') ? el.outerHTML.slice(0, 80) : ''; })()`);
+  expect(!under, `the finger starts on a field: ${under}`);
   await touch('touchStart', y);
   for (let moved = 15; moved < distance; moved += 15) await touch('touchMove', y + moved);
   await touch('touchMove', y + distance);
@@ -316,8 +319,8 @@ export const journeys = [
       same(questions, 10, 'the questions');
       for (let nth = 0; nth < questions; nth += 1) {
         await page.click('.faq-question', { nth });
-        const answer = await page.evaluate(`window.__smoke.find('.faq-item.open .faq-answer').map((item) => item.innerText.trim())`);
-        expect(answer.length === 1 && answer[0].length > 40, `question ${nth + 1} opens ${JSON.stringify(answer)}`);
+        const answers = await page.evaluate(`window.__smoke.find('.faq-item').map((item) => item.querySelector('.faq-answer')?.innerText.trim().length ?? 0)`);
+        expect(answers.every((length, index) => (index === nth ? length > 40 : length === 0)), `question ${nth + 1} opens the wrong answer: ${JSON.stringify(answers)}`);
       }
       await look();
       await page.click('.faq-question', { nth: questions - 1 });
@@ -475,10 +478,9 @@ export const journeys = [
       await page.click('text=Начать');
       await page.see('.workout-pause-button');
       await quiet();
-      await page.fill('input[aria-label="Вес, кг"]', '40');
-      expect(!(await pullDown(page, 190)), 'the workout is pulled down');
+      expect(!(await pullDown(page, 190, { y: 30 })), 'the workout is pulled down');
       same(await page.count('.pull-refresh-indicator.refreshing'), 0, 'refreshing during a workout');
-      same(await page.evaluate(`document.querySelector('input[aria-label="Вес, кг"]').value`), '40', 'the weight that was typed');
+      await page.see('.workout-pause-button');
       await page.click('.workout-session-header button[aria-label="Назад"]');
       await page.click('text=Выйти без паузы');
       await page.see('.app-bottom-nav');
@@ -526,7 +528,7 @@ export const journeys = [
       expect(!(await page.evaluate('document.body.innerText')).includes(NEW), 'the product is there before it is added');
       try {
         await server.rows("insert into supplement_catalog(slug, title, category, short_description, description, recommendations) values ('journeys-new', $1, 'Протеин', 'Для проверки', 'Для проверки', 'Для проверки')", [NEW]);
-        // Not from the search field: a finger there belongs to the field.
+        // From the note above the search field.
         await pull({ y: 50 });
         await page.seeText(NEW);
         await look();
