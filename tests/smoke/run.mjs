@@ -9,6 +9,8 @@
 //   node tests/smoke/run.mjs --map            walks the new and the rewritten scenarios and notes in
 //                                             the map (relevance.json) what they touch; --all: every one
 //   node tests/smoke/run.mjs --list           names only
+//   node tests/smoke/run.mjs --jobs 3         three parts walked side by side, each with its own browser,
+//                                             stands and server («--jobs auto»: by the processors of the machine)
 //   node tests/smoke/run.mjs --shots          a picture of the screen after every step (.smoke-artifacts/steps)
 //
 // The scenarios run on the stands of tests/ui (real screens, test data, no login, no network).
@@ -21,7 +23,9 @@ import { launchBrowser } from './browser.mjs';
 import { randomBytes } from 'node:crypto';
 import { scenarios as screens, stands } from './scenarios.mjs';
 import { journeys } from './journeys.mjs';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { availableParallelism, tmpdir } from 'node:os';
 import { MAP_FILE, changedLines, changedSince, helperSources, markOf, reachedOnServer, readMap, relevant } from './relevance.mjs';
 
 const scenarios = [...screens, ...journeys];
@@ -56,6 +60,15 @@ if (changedAt >= 0 && !mapping) {
   } else console.log('No change to compare with: everything is walked.\n');
 }
 
+// A part of a run that is walked side by side with the others (--jobs): the run names its scenarios.
+const valueOf = (flag) => { const at = args.indexOf(flag); return at >= 0 ? args[at + 1] : undefined; };
+const part = valueOf('--part') === undefined ? null : Number(valueOf('--part'));
+if (part !== null) {
+  const names = new Set(JSON.parse(readFileSync(valueOf('--names'), 'utf8')));
+  chosen = scenarios.filter((scenario) => names.has(scenario.name));
+}
+const recording = mapping || args.includes('--record');
+
 if (args.includes('--list')) {
   for (const scenario of scenarios) console.log(`${scenario.stand.padEnd(9)} ${scenario.name}`);
   process.exit(0);
@@ -65,6 +78,47 @@ if (!chosen.length) { console.error('No scenario matches.'); process.exit(1); }
 // The flags of the production build (.github/workflows/pages.yml).
 process.env.VITE_EXERCISE_CATALOG_V2 ??= 'true';
 process.env.VITE_EXERCISE_RESULTS_V2 ??= 'true';
+
+/** What every scenario touches, for «--changed». Written only from a walk where nothing is broken. */
+function writeMap(touched) {
+  const sources = helperSources(root);
+  const known = readMap(root);
+  const map = {};
+  for (const scenario of scenarios) {
+    const walked = touched.get(scenario.name);
+    map[scenario.name] = walked ? { mark: markOf(scenario, sources), files: walked.files, classes: [...walked.classes].sort(), server: walked.server } : known[scenario.name];
+  }
+  // One line a scenario: the file is read by the tester, and a change of it stays easy to see.
+  writeFileSync(path.join(root, MAP_FILE), `{\n${Object.entries(map).map(([name, entry]) => ` ${JSON.stringify(name)}: ${JSON.stringify(entry)}`).join(',\n')}\n}\n`);
+  console.log(`\nThe map of what ${scenarios.length} scenarios touch is written (${touched.size} walked now): ${MAP_FILE}`);
+}
+
+// Side by side (--jobs): the scenarios are dealt out into parts, and every part is this same file
+// started anew with its own browser, stands and server, so the parts do not meet anywhere.
+const asked = valueOf('--jobs');
+const jobs = part !== null || !asked ? 1 : Math.min(asked === 'auto' ? Math.max(1, Math.min(4, availableParallelism() - 1)) : Number(asked) || 1, Math.ceil(chosen.length / 3));
+if (jobs > 1) {
+  const began = Date.now();
+  const dir = mkdtempSync(path.join(tmpdir(), 'gym-smoke-parts-'));
+  console.log(`${chosen.length} scenarios are walked ${jobs} at a time.\n`);
+  const results = await Promise.all(Array.from({ length: jobs }, (_, number) => new Promise((resolve) => {
+    const names = path.join(dir, `names-${number}.json`);
+    const result = path.join(dir, `result-${number}.json`);
+    writeFileSync(names, JSON.stringify(chosen.filter((_, index) => index % jobs === number).map((scenario) => scenario.name)));
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--part', String(number), '--names', names, '--result', result, ...(mapping ? ['--record'] : []), ...(args.includes('--shots') ? ['--shots'] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
+    child.on('exit', (code) => { let data = null; try { data = JSON.parse(readFileSync(result, 'utf8')); } catch {} resolve({ code, data }); });
+  })));
+  rmSync(dir, { recursive: true, force: true });
+  const seconds = ((Date.now() - began) / 1000).toFixed(0);
+  if (results.some((item) => item.code !== 0 || !item.data)) {
+    const broken = results.reduce((sum, item) => sum + (item.data?.failed ?? 0), 0);
+    console.log(broken ? `\nThe tester found ${broken} broken of ${chosen.length} scenarios in ${seconds}s.` : `\nA part of the tester's run did not finish (${seconds}s).`);
+    process.exit(1);
+  }
+  if (mapping) writeMap(new Map(results.flatMap((item) => Object.entries(item.data.touched))));
+  console.log(`\nThe tester walked ${chosen.length} scenarios in ${seconds}s, ${jobs} at a time: nothing is broken.`);
+  process.exit(0);
+}
 
 const ARTIFACTS = path.join(root, '.smoke-artifacts');
 const SCENARIO_LIMIT = 120000;
@@ -78,8 +132,8 @@ async function standOrigin(name) {
     logLevel: 'error',
     clearScreen: false,
     // Each stand has its own aliases, so its own cache of dependencies.
-    cacheDir: path.join(root, '.vite-smoke', name),
-    server: { host: '127.0.0.1', port: 43210 + servers.size, strictPort: false, hmr: false, watch: null, forwardConsole: false, fs: { strict: false } },
+    cacheDir: path.join(root, '.vite-smoke', part === null ? name : `${name}-${part}`),
+    server: { host: '127.0.0.1', port: 43210 + (part ?? 0) * 10 + servers.size, strictPort: false, hmr: false, watch: null, forwardConsole: false, fs: { strict: false } },
   });
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
@@ -170,10 +224,11 @@ try {
   }
   for (const [index, scenario] of chosen.entries()) {
     const origin = await standOrigin(scenario.stand);
-    const shot = path.join(ARTIFACTS, `${String(index + 1).padStart(2, '0')}.png`);
+    const number = `${part === null ? '' : `${part + 1}-`}${String(index + 1).padStart(2, '0')}`;
+    const shot = path.join(ARTIFACTS, `${number}.png`);
     const begun = Date.now();
-    const record = mapping ? {} : null;
-    let failure = await attempt(browser, scenario, origin, shot, args.includes('--shots') ? path.join(ARTIFACTS, 'steps', String(index + 1).padStart(2, '0')) : null, record);
+    const record = recording ? {} : null;
+    let failure = await attempt(browser, scenario, origin, shot, args.includes('--shots') ? path.join(ARTIFACTS, 'steps', number) : null, record);
     // One more try: a deploy must not be held by a hiccup of the test machine. A second failure is a failure.
     const retried = Boolean(failure);
     const first = failure;
@@ -183,13 +238,16 @@ try {
     if (!failure) console.log(`ok    ${scenario.name} (${seconds}s${retried ? ', second try' : ''})`);
     else {
       failures.push({ scenario, failure });
-      console.log(`FAIL  ${scenario.name} (${seconds}s)`);
-      console.log(`      step:   ${failure.step}`);
-      console.log(`      reason: ${failure.message}`);
-      if (first.step !== failure.step || first.message !== failure.message) console.log(`      first try: ${first.step}: ${first.message}`);
-      for (const problem of failure.problems.slice(0, 5)) console.log(`      seen:   ${problem}`);
-      console.log(`      screen: ${failure.screen.slice(0, 300)}`);
-      console.log(`      shot:   ${path.relative(root, failure.shot)}`);
+      // One piece: the lines of two parts walked side by side do not mix.
+      console.log([
+        `FAIL  ${scenario.name} (${seconds}s)`,
+        `      step:   ${failure.step}`,
+        `      reason: ${failure.message}`,
+        ...(first.step !== failure.step || first.message !== failure.message ? [`      first try: ${first.step}: ${first.message}`] : []),
+        ...failure.problems.slice(0, 5).map((problem) => `      seen:   ${problem}`),
+        `      screen: ${failure.screen.slice(0, 300)}`,
+        `      shot:   ${path.relative(root, failure.shot)}`,
+      ].join('\n'));
     }
   }
 } finally {
@@ -197,23 +255,16 @@ try {
   for (const { server } of servers.values()) await server.close().catch(() => {});
 }
 
+if (part !== null) {
+  // The run that started this part counts and reports.
+  writeFileSync(valueOf('--result'), JSON.stringify({ failed: failures.length, touched: Object.fromEntries([...touched].map(([name, walked]) => [name, { ...walked, classes: [...walked.classes] }])) }));
+  process.exit(failures.length ? 1 : 0);
+}
 const total = ((Date.now() - started) / 1000).toFixed(0);
 if (failures.length) {
   console.log(`\nThe tester found ${failures.length} broken of ${chosen.length} scenarios in ${total}s.`);
   process.exit(1);
 }
-if (mapping) {
-  // What every scenario touches, for «--changed». Written only from a walk where nothing is broken.
-  const sources = helperSources(root);
-  const known = readMap(root);
-  const map = {};
-  for (const scenario of scenarios) {
-    const walked = touched.get(scenario.name);
-    map[scenario.name] = walked ? { mark: markOf(scenario, sources), files: walked.files, classes: [...walked.classes].sort(), server: walked.server } : known[scenario.name];
-  }
-  // One line a scenario: the file is read by the tester, and a change of it stays easy to see.
-  writeFileSync(path.join(root, MAP_FILE), `{\n${Object.entries(map).map(([name, entry]) => ` ${JSON.stringify(name)}: ${JSON.stringify(entry)}`).join(',\n')}\n}\n`);
-  console.log(`\nThe map of what ${scenarios.length} scenarios touch is written (${touched.size} walked now): ${MAP_FILE}`);
-}
+if (mapping) writeMap(touched);
 console.log(`\nThe tester walked ${chosen.length} scenarios in ${total}s: nothing is broken.`);
 process.exit(0);
