@@ -334,10 +334,11 @@ assert.equal(read('src/lib/workoutSessions.js').split('canonicalKey: exercise?.c
 // The screen: one load, the machine's own characteristics on new sets, last workout's machine by default.
 assert.match(workout, /loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
 assert.match(workout, /chosenExecution\(exercise\) \|\| startingExecution\(exercise\)/);
-// Issue #168: the program's planned settings come first; without them it is last workout's, machine included.
-assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;/);
-assert.match(workout, /equipmentInstanceId: machineId !== undefined \? machineId : inherited\?\.equipmentInstanceId \?\? null/);
-assert.match(workout, /previousSets\.get\(String\(exercise\.exerciseId\)\)\?\.find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\)\?\.resultV2/);
+// Issue #168: a workout of a program starts with its planned settings. Issue #290: over them stand
+// the ones chosen in the earlier workouts of the program. The machine is last workout's in any workout.
+assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*const card = exercise\.plannedConfiguration;/);
+assert.match(workout, /const machineId = card && MACHINE_CHOICE_KEY in card \? card\[MACHINE_CHOICE_KEY\] : inherited\?\.equipmentInstanceId \?\? null;/);
+assert.match(workout, /const lastSet = previousSets\.get\(key\)\?\.find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
 // A set is recorded with the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);
 assert.match(workout, /const own = catalogSettingValues\(pick\(chosen\.configuration, fields\.exercise\), fields\.definitions\);/);

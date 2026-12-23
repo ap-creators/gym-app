@@ -4,6 +4,7 @@ import WorkoutSettingsSheet from './WorkoutSettingsSheet.jsx';
 import { WorkoutFinishConfirmation } from './WorkoutFinishConfirmation.jsx';
 import { readWorkoutCardLines, WORKOUT_CARD_LINES, writeWorkoutCardLines } from '../lib/workoutCardLines.js';
 import { configurationKey, MACHINE_CHOICE_KEY, machineCharacteristics, parseConfigurationKey } from '../lib/exerciseConfiguration.js';
+import { rememberedExecution, startingSettings } from '../lib/executionMemory.js';
 import { loadExerciseEquipment } from '../lib/exerciseEquipment.js';
 import { rebuiltExerciseMachines } from '../lib/rebuiltExerciseMachines.js';
 import { settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../lib/executionSettingFields.js';
@@ -89,6 +90,7 @@ const EXECUTION_SETTINGS_STORAGE_PREFIX = 'gym-exercise-execution-settings-v1:';
 const RESULTS_V2 = import.meta.env.VITE_EXERCISE_RESULTS_V2 === 'true';
 // One object for «nothing set», so the settings block does not see a new value on every render.
 const STANDARD_EXECUTION = { configuration: parseConfigurationKey('standard'), equipmentInstanceId: null };
+const NO_PREVIOUS_CARDS = { cards: new Map(), plans: new Map() };
 const DEFAULT_REST_SECONDS = 90;
 const REST_PRESETS = [30, 60, 90, 120];
 
@@ -507,25 +509,31 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   // Issue #100: last time's sets of each exercise, shown in grey in the empty cells. Optional:
   // without a connection the cells simply stay empty. Reloaded when an exercise is added or replaced.
   const [previousSets, setPreviousSets] = useState(() => new Map());
-  // Issue #173: how each exercise was done last time (grip, stance, bench), from the same load.
-  const [previousSettings, setPreviousSettings] = useState(() => new Map());
+  // Issue #173: the cards of each exercise in the earlier workouts (machine, grip, stance, bench), from the same load.
+  // Issue #290: and, in a workout of a program, what the program planned for every card of this one.
+  const [previousCards, setPreviousCards] = useState(NO_PREVIOUS_CARDS);
   const previousKeys = JSON.stringify([...new Set(workout.exercises.map((exercise) => exercise.exerciseId).filter(Boolean).map(String))].sort());
+  // Issue #290: a one-off workout remembers the machine only, so it does not ask about a program.
+  const programScheduledWorkoutId = workout.standalone ? null : session.scheduledWorkoutId;
   useEffect(() => {
     let active = true;
-    getPreviousWorkout(JSON.parse(previousKeys), session.id).then((found) => { if (active) { setPreviousSets(found.sets); setPreviousSettings(found.settings); } }).catch(() => {});
+    getPreviousWorkout(JSON.parse(previousKeys), session.id, programScheduledWorkoutId).then((found) => { if (active) { setPreviousSets(found.sets); setPreviousCards({ cards: found.cards, plans: found.plans }); } }).catch(() => {});
     return () => { active = false; };
-  }, [previousKeys, session.id]);
-  // Issue #149: the next workout opens an exercise on the machine and with the settings of its last one.
+  }, [previousKeys, session.id, programScheduledWorkoutId]);
+  // Issue #149: the next workout opens an exercise on the machine of its last one.
+  // Issue #290: a workout of a program also opens it with the settings of the earlier workouts of that
+  // program; a one-off workout takes the machine and nothing else (`rememberedExecution`).
   const inheritedExecution = useMemo(() => new Map(workout.exercises.map((exercise) => {
+    const key = String(exercise.exerciseId);
+    const kept = rememberedExecution(previousCards.cards.get(key), { standalone: workout.standalone });
     // Issue #222: sets borrowed from the old card of the exercise name its machine and settings, not this card's.
-    const last = previousSets.get(String(exercise.exerciseId))?.find((set) => set.resultV2 && !set.fromPredecessor)?.resultV2;
-    if (last) return [exercise.id, { configuration: parseConfigurationKey(last.configuration_key || 'standard'), equipmentInstanceId: last.equipment_instance_id || null }];
-    // Issue #173: weight × reps sets carry no settings, so such an exercise takes the ones kept on its last card.
-    const kept = previousSettings.get(String(exercise.exerciseId));
-    if (!kept) return [exercise.id, null];
-    const { [MACHINE_CHOICE_KEY]: machineId = null, ...settings } = kept;
-    return [exercise.id, { configuration: { ...STANDARD_EXECUTION.configuration, ...settings }, equipmentInstanceId: machineId }];
-  }).filter(([, settings]) => settings)), [workout.exercises, previousSets, previousSettings]);
+    const lastSet = previousSets.get(key)?.find((set) => set.resultV2 && !set.fromPredecessor);
+    // A results v2 set names its machine; weight × reps sets cannot, so their card does (#233).
+    const equipmentInstanceId = lastSet ? lastSet.resultV2.equipment_instance_id || null : kept.equipmentInstanceId ?? null;
+    // Results v2 sets also tell the settings of a workout done before the cards kept them (#173).
+    const settings = kept.settings ?? (lastSet?.sameProgram && !workout.standalone ? { values: parseConfigurationKey(lastSet.resultV2.configuration_key || 'standard'), plannedThen: {} } : null);
+    return [exercise.id, { settings, equipmentInstanceId }];
+  })), [workout.exercises, workout.standalone, previousSets, previousCards]);
   // Issue #149: the user's machines for the exercises of this workout, in one load. `byExercise` has an
   // entry only for an exercise done on a machine; the others keep the plain settings fields.
   // Issue #183: each entry lists only the machines created in that exercise.
@@ -672,15 +680,19 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   // the machine and survive a change of machine. An exercise without machine types never carries a
   // machine, whatever an old choice says, because the database would refuse the set. Only the fields the
   // exercise has are kept. Built once per change, so the sheets are not handed a new object on every render.
-  // Issue #168: settings planned in the program («как выполнять») come before last time's; the machine
-  // is still last time's, because a program does not know the user's machines.
+  // Issue #168: a workout of a program starts with the settings the program planned («как выполнять»).
+  // Issue #290: a planned field is as it was chosen in the last workout of the program, until the
+  // program plans something else for it (`startingSettings`). The machine is still last time's,
+  // because a program does not know the user's machines.
   const startingExecution = useCallback((exercise) => {
     const inherited = inheritedExecution.get(exercise.id);
-    if (!exercise.plannedConfiguration) return inherited || STANDARD_EXECUTION;
+    const card = exercise.plannedConfiguration;
+    // An exercise added in the workout has no plan; of the others it is known once the earlier workouts load.
+    const plan = workout.standalone || exercise.addedInWorkout ? null : previousCards.plans.get(exercise.id);
     // Issue #233: the row of this workout also keeps the machine chosen in it, «Без тренажёра» included.
-    const { [MACHINE_CHOICE_KEY]: machineId, ...planned } = exercise.plannedConfiguration;
-    return { configuration: { ...inherited?.configuration, ...planned }, equipmentInstanceId: machineId !== undefined ? machineId : inherited?.equipmentInstanceId ?? null };
-  }, [inheritedExecution]);
+    const machineId = card && MACHINE_CHOICE_KEY in card ? card[MACHINE_CHOICE_KEY] : inherited?.equipmentInstanceId ?? null;
+    return { configuration: { ...STANDARD_EXECUTION.configuration, ...startingSettings({ card, plan, remembered: inherited?.settings }) }, equipmentInstanceId: machineId };
+  }, [inheritedExecution, previousCards, workout.standalone]);
   // Issue #233: a replaced exercise keeps its row, so a choice counts only for the exercise it was made for.
   const chosenExecution = useCallback((exercise, settings = executionSettings) => {
     const chosen = settings[exercise.id];

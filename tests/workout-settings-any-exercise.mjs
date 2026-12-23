@@ -127,15 +127,16 @@ assert.match(active, /\.\.\.patch, exerciseId: exercise\.exerciseId \}/);
 assert.match(active, /onChange=\{\(configuration\) => changeExecutionConfiguration\(settingsExercise, configuration\)\}/);
 assert.match(workout, /\n  updateExerciseConfiguration,\n/);
 // The row's settings are what a card starts with when this phone holds no choice of its own.
-assert.match(active, /if \(!exercise\.plannedConfiguration\) return inherited \|\| STANDARD_EXECUTION;[\s\S]{0,200}?const \{ \[MACHINE_CHOICE_KEY\]: machineId, \.\.\.planned \} = exercise\.plannedConfiguration;\s*return \{ configuration: \{ \.\.\.inherited\?\.configuration, \.\.\.planned \}/);
+assert.match(active, /const card = exercise\.plannedConfiguration;[\s\S]{0,700}?return \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.startingSettings\(\{ card, plan, remembered: inherited\?\.settings \}\) \}, equipmentInstanceId: machineId \};/);
 
 // --- Last time's settings. Sets of results v2 carry them (#149); an exercise without a contract takes
 // them from the cards of its past workouts, loaded together with the grey hints of the sets.
-assert.match(workout, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousSettings\(found\.settings\); \} \}\)/);
-assert.match(workout, /if \(last\) return \[exercise\.id, \{ configuration: parseConfigurationKey\(last\.configuration_key \|\| 'standard'\), equipmentInstanceId: last\.equipment_instance_id \|\| null \}\];/, 'results v2 sets come first, as before');
-assert.match(workout, /const kept = previousSettings\.get\(String\(exercise\.exerciseId\)\);\s*if \(!kept\) return \[exercise\.id, null\];\s*const \{ \[MACHINE_CHOICE_KEY\]: machineId = null, \.\.\.settings \} = kept;\s*return \[exercise\.id, \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.settings \}, equipmentInstanceId: machineId \}\];/);
-assert.match(workout, /\[workout\.exercises, previousSets, previousSettings\]\);/, 'the cards follow the settings once they load');
-assert.match(sessionsSource, /\.select\('id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration'\)/);
+// Issue #290: which of them a workout takes is decided in executionMemory.js (tests/execution-memory.mjs).
+assert.match(workout, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id, programScheduledWorkoutId\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousCards\(\{ cards: found\.cards, plans: found\.plans \}\); \} \}\)/);
+assert.match(workout, /const equipmentInstanceId = lastSet \? lastSet\.resultV2\.equipment_instance_id \|\| null : kept\.equipmentInstanceId \?\? null;/, 'the machine of results v2 sets comes first, as before');
+assert.match(workout, /const kept = rememberedExecution\(previousCards\.cards\.get\(key\), \{ standalone: workout\.standalone \}\);/);
+assert.match(workout, /\[workout\.exercises, workout\.standalone, previousSets, previousCards\]\);/, 'the cards follow the settings once they load');
+assert.match(sessionsSource, /\.select\(`id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration\$\{inProgram \? ', scheduled_workout_exercises\(configuration\)' : ''\}`\)/);
 
 // --- The program editor offers the same fields as the workout: by the main group («Ноги»), not by
 // the muscle shown in the card («ППБ»), which no list knows and which a saved program does not keep.

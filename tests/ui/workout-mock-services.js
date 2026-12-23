@@ -307,15 +307,18 @@ function previousSetsOf(index) {
   }));
 }
 // Issue #173: with `lastsettings=1` every exercise was done with a narrow reverse grip last time.
+// Issue #290: last time is the same workout of the same program. A one-off workout (`standalone=1`)
+// has no program, so it takes the machine from these cards and leaves the grip.
+const lastCard = (configuration) => ({ configuration, plan: null, sameProgram: !standalone, sameWorkout: !standalone });
 export async function getPreviousWorkout(exerciseKeys) {
-  const settings = new Map(params.get('lastsettings') === '1' ? (exerciseKeys ?? []).map((key) => [String(key), { grip_width_setting: 'узкий', grip_type_setting: 'обратный' }]) : []);
-  if (onBase && params.get('lastmachine') === '1') settings.set('catalog-0', { ...settings.get('catalog-0'), equipment_instance_id: 'machine-gravitron' });
-  return { sets: await getPreviousWorkoutSets(exerciseKeys), settings };
+  const cards = new Map(params.get('lastsettings') === '1' ? (exerciseKeys ?? []).map((key) => [String(key), [lastCard({ grip_width_setting: 'узкий', grip_type_setting: 'обратный' })]]) : []);
+  if (onBase && params.get('lastmachine') === '1') cards.set('catalog-0', [...(cards.get('catalog-0') ?? []), lastCard({ equipment_instance_id: 'machine-gravitron' })]);
+  return { sets: await getPreviousWorkoutSets(exerciseKeys), cards, plans: new Map() };
 }
 export async function getPreviousWorkoutSets(exerciseKeys) {
   await pause(400);
   if (!withPrevious) return new Map();
-  return new Map(exerciseKeys.map((key) => [key, previousSetsOf(Number(String(key).replace('catalog-', '')))]));
+  return new Map(exerciseKeys.map((key) => [key, previousSetsOf(Number(String(key).replace('catalog-', ''))).map((set) => (standalone ? set : { ...set, sameProgram: true }))]));
 }
 // Past notes (#124), with `previous=1`: the first exercise has a short one from last week and two
 // older ones, the second a long one, the others none. `notes=fail`: the notes do not load, with the
