@@ -42,7 +42,7 @@ export function displacedDate(workouts, current, today) {
   return workoutQueue(workouts, today).filter((item) => item.id !== current.id)[0]?.scheduledDate ?? null;
 }
 
-// The names a workout can be skipped by «до конца программы», in the order of the plan.
+// The names still to do, in the order of the plan: «до конца программы» needs another one to stay.
 export function plannedNames(workouts) {
   return [...new Set((workouts ?? []).filter((item) => item.status === 'scheduled').map((item) => item.workoutName))];
 }
@@ -51,7 +51,7 @@ export function plannedIdsByName(workouts, names) {
   return (workouts ?? []).filter((item) => item.status === 'scheduled' && names.includes(item.workoutName)).map((item) => item.id);
 }
 
-// What a single skip does to the rest of the plan, for the line under «Только один раз».
+// What a single skip does to the rest of the plan, for the message after it.
 export function singleSkipEffect(workouts, item, today) {
   const rest = (workouts ?? []).filter((row) => row.status === 'scheduled' && row.id !== item.id);
   if (!rest.length) return 'это последняя тренировка, программа завершится';

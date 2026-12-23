@@ -125,8 +125,9 @@ export default function ResultSetV2({set,previous=null,unit='kg',previousUnit=un
     <button className="result-set-v2-complete" type="button" disabled={saving} onClick={()=>save(!draft.completed)} aria-label={unfilled?'Подход пуст: введите значения':draft.completed?'Снять отметку':'Записать подход'}>{saving?'…':<CheckIcon />}</button>
     <button className="result-set-v2-delete" type="button" disabled={saving} onClick={onDelete} aria-label="Удалить подход"><TrashIcon /></button>
     {error&&<p role="alert" className="workout-session-error">{error}</p>}
-    {dirty&&<div className="result-set-v2-pending">
-      {flagged&&<span className="result-set-v2-unconfirmed-note" role="status">Не записан: нажмите <CheckIcon /> или</span>}
+    {/* #288: typing shows nothing under the row; the way back appears only where the row stopped an action. */}
+    {dirty&&flagged&&<div className="result-set-v2-pending">
+      <span className="result-set-v2-unconfirmed-note" role="status">Не записан: нажмите <CheckIcon /> или</span>
       <button className="result-set-v2-discard" type="button" disabled={saving} onClick={discard}>Отменить</button>
     </div>}
   </div>;

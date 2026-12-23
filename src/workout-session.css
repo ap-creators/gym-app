@@ -121,14 +121,15 @@ html:has(.workout-session-phone) {
   border-radius: 19px;
   background: var(--surface);
   display: grid;
-  grid-template-columns: 34px minmax(0,1fr);
+  grid-template-columns: 24px minmax(0,1fr);
   gap: 12px;
 }
 
+/* Issue 276: the number is a small mark beside the name, not a tile of its own. */
 .workout-plan-number {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   background: var(--ink);
   color: var(--surface);
   display: grid;

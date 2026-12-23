@@ -56,8 +56,17 @@ assert.match(orderCss, /\.workout-order-open::before\{[^}]*inset:8px/, 'The plat
 
 // --- The sheets and the message with undo. ---
 assert.match(order, /title="Что делаем сегодня\?"/);
-for (const label of ['Только один раз, ', 'До конца программы', 'отметьте все, которые больше не делаете', 'Оставьте хотя бы одну тренировку', 'Вернуть']) assert.ok(order.includes(label), `«${label}» is said.`);
-assert.match(order, /disabled=\{order\.busy \|\| nothingLeft \|\| \(forever && !chosen\.length\)\}/, 'At least one workout stays in the program.');
+for (const label of ['Только один раз, ', 'До конца программы', 'Вернуть']) assert.ok(order.includes(label), `«${label}» is said.`);
+// #291: the two choices are one line each, as high as a button; nothing is written under them and nothing is ticked.
+const skipSheet = order.slice(order.indexOf('function SkipSheet('), order.indexOf('function RunningSheet('));
+assert.doesNotMatch(skipSheet, /<span>|workout-order-names|Оставьте хотя бы одну тренировку|отметьте все/);
+assert.equal(skipSheet.split('className="workout-order-option plain"').length - 1, 2);
+assert.match(skipSheet, /if \(forever\) order\.skip\(plannedIdsByName\(workouts, \[workout\.workoutName\]\), `Убрали до конца программы: \$\{workout\.workoutName\}`\);/,
+  '«До конца программы» drops every workout of the skipped name that is still to do.');
+assert.match(skipSheet, /const otherNamesStay = plannedNames\(workouts\)\.length > 1;[\s\S]*\{otherNamesStay && <button className="workout-order-option plain"/, 'At least one workout stays in the program.');
+assert.match(skipSheet, /<button className="workout-order-submit" type="button" disabled=\{order\.busy\} onClick=\{submit\}>/);
+assert.match(orderCss, /\.workout-order-option\.plain\{\s*min-height:var\(--control-button\);[^}]*border-radius:var\(--radius-sm\);/);
+assert.doesNotMatch(orderCss, /workout-order-names/);
 assert.match(read('src/lib/useWorkoutOrder.js'), /undoWorkoutOrder\(arrangement\)/);
 assert.match(order, /aria-modal="true"/);
 assert.match(order, /event\.key === 'Escape'/);

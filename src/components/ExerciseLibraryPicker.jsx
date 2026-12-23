@@ -30,10 +30,11 @@ function LibraryRow({ exercise, selected, onClick, onInfo, multi }) {
   </div>;
 }
 
-function LibrarySection({ title, items, selectedIds, multi, onPick, onInfo, hideHeading = false }) {
-  const [open, setOpen] = useState(true);
+// #284: «Недавние» and «Мои» start folded, so the whole base is on the screen at once.
+function LibrarySection({ title, items, selectedIds, multi, onPick, onInfo, hideHeading = false, startOpen = true }) {
+  const [open, setOpen] = useState(startOpen);
   return <section className="exercise-library-section" aria-label={title}>
-    {!hideHeading && <button className="exercise-library-section-head" type="button" onClick={() => setOpen((value) => !value)}>
+    {!hideHeading && <button className="exercise-library-section-head" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <span className="exercise-library-section-title"><strong>{title}</strong><small>{items.length}</small></span>
       <ChevronIcon open={open} />
     </button>}
@@ -132,8 +133,8 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
     {loading && <div className="exercise-library-state"><div className="exercise-list-spinner" aria-hidden="true" /><span>Загружаем упражнения…</span></div>}
     {!loading && error && <div className="exercise-library-state error"><span>{error}</span><button type="button" onClick={reload}>Повторить</button></div>}
     {!loading && !error && <div className="exercise-library-sections">
-      {!browseOnly && <LibrarySection title="Недавние упражнения" items={visible.recent} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
-      {!browseOnly && <LibrarySection title="Мои упражнения" items={visible.mine} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
+      {!browseOnly && <LibrarySection title="Недавние упражнения" startOpen={false} items={visible.recent} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
+      {!browseOnly && <LibrarySection title="Мои упражнения" startOpen={false} items={visible.mine} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
       <LibrarySection title="Все упражнения" items={visible.all} selectedIds={selectedIds} multi={multi} hideHeading={browseOnly} onPick={pick} onInfo={setInfoExercise} />
     </div>}
     {infoExercise && <ExerciseInfoModal exercise={infoExercise} onClose={() => setInfoExercise(null)} onEdit={editExercise} />}

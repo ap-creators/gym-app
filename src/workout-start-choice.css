@@ -23,39 +23,22 @@
   gap: var(--space-3);
 }
 
+/* Issue 277: two ordinary buttons of the app, a word each and no caption under it. */
 .workout-start-options > button {
-  display: grid;
-  gap: var(--space-1);
-  min-height: 76px;
-  padding: var(--space-4);
+  min-height: var(--control-button);
+  padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--ink);
-  text-align: left;
-  font: inherit;
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
 }
 
 .workout-start-options > button.primary {
   background: var(--ink);
   color: var(--surface);
-}
-
-.workout-start-options strong {
-  font-size: var(--gym-type-m);
-  line-height: var(--lh-h3);
-  font-weight: var(--weight-bold);
-}
-
-.workout-start-options span {
-  color: var(--muted);
-  font-size: var(--gym-type-xs);
-  line-height: var(--lh-caption);
-  font-weight: var(--weight-medium);
-}
-
-.workout-start-options > button.primary span {
-  color: color-mix(in srgb, var(--surface) 68%, transparent);
 }
 
 .workout-start-complete p {
