@@ -81,6 +81,7 @@ const toBase64 = async (body) => {
 const bucket = (name) => ({
   upload: async (path, body, options = {}) => send({ kind: 'storage', action: 'upload', bucket: name, path, base64: await toBase64(body), contentType: options.contentType || body?.type || 'application/octet-stream', upsert: Boolean(options.upsert) }),
   createSignedUrl: (path) => send({ kind: 'storage', action: 'sign', bucket: name, path }),
+  copy: (path, to) => send({ kind: 'storage', action: 'copy', bucket: name, path, to }),
   remove: (paths) => send({ kind: 'storage', action: 'remove', bucket: name, paths }),
   getPublicUrl: (path) => ({ data: { publicUrl: `/__backend/file/${name}/${path}` } }),
 });

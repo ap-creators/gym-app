@@ -315,6 +315,15 @@ export async function createBackend({ log = () => {} } = {}) {
         if (!rows.length || !files.has(`${bucket}/${request.path}`)) return storageError(404, 'Object not found');
         return { data: { signedUrl: `/__backend/file/${bucket}/${request.path.split('/').map(encodeURIComponent).join('/')}` }, error: null };
       }
+      // A copy reads the source and puts the new file, each under its own policy.
+      if (request.action === 'copy') {
+        const [source] = await as(userId, async () => (await db.query('select metadata from storage.objects where bucket_id = $1 and name = $2', [bucket, request.path])).rows);
+        const file = files.get(`${bucket}/${request.path}`);
+        if (!source || !file) return storageError(404, 'Object not found');
+        await as(userId, () => db.query('insert into storage.objects(bucket_id, name, owner, owner_id, metadata) values ($1, $2, $3::uuid, $3, $4::jsonb)', [bucket, request.to, userId, JSON.stringify(source.metadata)]));
+        files.set(`${bucket}/${request.to}`, file);
+        return { data: { path: `${bucket}/${request.to}` }, error: null };
+      }
       if (request.action === 'remove') {
         const rows = await as(userId, async () => (await db.query('delete from storage.objects where bucket_id = $1 and name = any($2::text[]) returning name', [bucket, request.paths ?? []])).rows);
         for (const row of rows) files.delete(`${bucket}/${row.name}`);
