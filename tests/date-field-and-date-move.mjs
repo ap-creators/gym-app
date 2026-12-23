@@ -82,6 +82,6 @@ assert.match(home, /await moveWorkoutToDate\(scheduleEditor\.workout\.id, schedu
 // --- The checks run. ---
 assert.match(pkg, /"test:ui-audit": "[^"]*node tests\/date-field-and-date-move\.mjs/);
 assert.match(pkg, /"test:lifecycle": "[^"]*node tests\/single-workout-date-move-db\.mjs/);
-assert.match(read('tests/smoke/journeys.mjs'), /journey\('П11', 'перенести тренировку на другую дату в «Графике»/);
+assert.match(read('tests/smoke/journeys/programs-schedule.mjs'), /journey\('П11', 'перенести тренировку на другую дату в «Графике»/);
 
 console.log('The date field and the move to another date passed.');

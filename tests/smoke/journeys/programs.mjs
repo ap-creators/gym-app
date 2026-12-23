@@ -810,7 +810,11 @@ export const journeys = [
       await page.click('text=Перенести на другую дату');
       await page.pick('.owned-schedule-confirm input[type=date]', iso(day(3)));
       await look();
-      await page.click('.owned-schedule-confirm .primary');
+      // #292: the date alone moves nothing, the app asks what goes with it.
+      await page.click('text=Продолжить');
+      await page.seeText('Что подвинуть на');
+      await page.click('text=Эту и все оставшиеся');
+      await page.seeText('Перенесли с');
       await check('after the move', ['Спина', day(0)], ['Ноги', day(3)], ['Грудь', day(5)]);
     });
 

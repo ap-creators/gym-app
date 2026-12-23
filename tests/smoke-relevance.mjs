@@ -31,9 +31,13 @@ assert.deepEqual(names(pick(['docs/user-journeys.md', 'README.md', 'AGENTS.md', 
 // ---- A screen picks who walks it.
 const constructor = names(pick(['src/components/CreateProgramCycleScheduleScreen.jsx']));
 assert.ok(constructor.some((name) => name.startsWith('Путь П12')), 'the last step of the constructor is on the path of creating a program');
-// Every journey so far builds its program there; no scenario of another screen does.
-assert.ok(constructor.length <= journeys.length && constructor.every((name) => name.startsWith('Путь ')) && !constructor.some((name) => /спортпит|пауза|статистика/.test(name)), constructor.join(' | '));
-assert.deepEqual(names(pick(['src/components/SportPitScreen.jsx'])), ['Приложение: пять вкладок нижнего меню', 'Приложение: спортпит: поиск']);
+// Journeys of many sections build a program there (a statistics path needs a workout too); no
+// scenario of a stand with a stub does, and a path that never builds a program is not picked.
+assert.ok(constructor.length < journeys.length && constructor.every((name) => name.startsWith('Путь ')) && !constructor.some((name) => /^Путь (Ш|Н8|А1:|М1,)/.test(name)), constructor.join(' | '));
+// «Спортпит»: its two scenarios of the stand and the journeys that open the section, nobody else.
+const sportpit = names(pick(['src/components/SportPitScreen.jsx']));
+assert.deepEqual(sportpit.filter((name) => !name.startsWith('Путь ')), ['Приложение: пять вкладок нижнего меню', 'Приложение: спортпит: поиск']);
+assert.ok(sportpit.some((name) => name.startsWith('Путь Ш1')) && sportpit.length <= 6 && !sportpit.some((name) => /^Путь (Т|П|А)\d/.test(name)), sportpit.join(' | '));
 // A file in which nothing runs on a stand concerns those who import it: the sounds of the rest timer → the workouts.
 const sounds = names(pick(['src/lib/restTimerSounds.js']));
 assert.ok(sounds.includes('Тренировка: от старта до результата') && !sounds.some((name) => name.startsWith('Приложение:')), sounds.join(' | '));
@@ -97,7 +101,9 @@ assert.ok(concerns(changedSelectors(sample, [[2, 2]]), ['anything']));
 const sheet = 'src/november-card-navigation-refinements.css';
 const tagRule = read(sheet).split('\n').findIndex((line) => line.includes('.exercise-catalog-content .program-list-tag-key {')) + 2;
 const tags = names(pick([sheet], () => [[tagRule, tagRule]]));
-assert.ok(tags.includes('Программы: списки программ') && tags.length <= 4 && !tags.some((name) => name.startsWith('Тренировка:')), tags.join(' | '));
+// The journeys that open a list of programs are concerned too; the stands of a workout and the
+// sections that never show a program card are not.
+assert.ok(tags.includes('Программы: списки программ') && tags.length < scenarios.length / 2 && !tags.some((name) => /^(Тренировка:|Путь (Ш|Н|С)\d)/.test(name)), `${tags.length}: ${tags.join(' | ')}`);
 assert.equal(pick(['src/design-system.css'], () => [[5, 5]]).size, scenarios.length, 'the design tokens are on every screen');
 
 // ---- The deploy walks what the change concerns.
