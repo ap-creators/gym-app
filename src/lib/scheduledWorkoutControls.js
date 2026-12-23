@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { singleMoveArrangement, tailBeforeMove } from './workoutOrder.js';
 
 function assertDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) throw new Error('Выберите новую дату тренировки.');
@@ -74,6 +75,41 @@ export function doScheduledWorkoutToday(workoutId, today) {
 // Answers { finished, undo }: the last workout skipped finishes the program, and that has no undo.
 export function skipScheduledWorkouts(workoutIds, today) {
   return changeOrder('skip_scheduled_workouts', { p_workout_ids: workoutIds, p_today: today }, 'Не удалось пропустить тренировку.');
+}
+
+// #292: a workout goes to another date. «Только эту тренировку» moves that one alone to any day
+// from today on: it steps over the workouts it passes and they keep their dates. «Эту и все
+// оставшиеся» moves it and recounts the ones after it by the rhythm of the program.
+// Answers the arrangement as it was, for «Вернуть».
+export async function moveWorkoutToDate(workoutId, newDate, scope, today) {
+  assertDate(newDate);
+  if (!['single', 'tail'].includes(scope)) throw new Error('Не удалось определить способ переноса.');
+  if (today && newDate < today) throw new Error('Новая дата не может быть в прошлом.');
+  await requireUser();
+  const fallback = 'Не удалось перенести тренировку.';
+  const { data: workout, error: workoutError } = await supabase.from('scheduled_workouts')
+    .select('user_program_id, status, user_programs(start_date)').eq('id', workoutId).maybeSingle();
+  if (workoutError) throw new Error(fallback);
+  if (!workout) throw new Error('Тренировка уже изменилась. Обновите экран.');
+  // A skipped workout that comes back is the server's own case, with its rules about the history.
+  if (workout.status !== 'scheduled') { await rescheduleScheduledWorkoutScoped(workoutId, newDate, scope); return null; }
+  const { data: plan, error: planError } = await supabase.from('scheduled_workouts')
+    .select('id, sequence_number, scheduled_date, status').eq('user_program_id', workout.user_program_id).in('status', ['scheduled', 'completed']).order('sequence_number');
+  if (planError || !plan?.length) throw new Error(fallback);
+  const moved = plan.find((row) => row.id === workoutId);
+  // A workout done after this one closes the move, as it does on the server.
+  if (moved && plan.some((row) => row.status === 'completed' && row.sequence_number > moved.sequence_number)) throw new Error('Нельзя перестроить расписание после уже сохранённой более поздней тренировки.');
+  const rows = plan.filter((row) => row.status === 'scheduled');
+  if (scope === 'tail') {
+    const before = { user_program_id: workout.user_program_id, start_date: workout.user_programs?.start_date ?? null, workouts: tailBeforeMove(rows, workoutId) };
+    await rescheduleScheduledWorkoutScoped(workoutId, newDate, 'tail');
+    return before.workouts.length ? before : null;
+  }
+  const workouts = singleMoveArrangement(rows, workoutId, newDate);
+  if (!workouts) throw new Error('Тренировка уже изменилась. Обновите экран.');
+  // The program starts on the day of its first workout.
+  const first = workouts.find((row) => row.sequence_number === 1);
+  return changeOrder('arrange_scheduled_workouts', { p_arrangement: { user_program_id: workout.user_program_id, start_date: first?.scheduled_date ?? null, workouts } }, fallback);
 }
 
 // #293: the workout going on now, running or paused: «Сделать сегодня» offers to finish it first.

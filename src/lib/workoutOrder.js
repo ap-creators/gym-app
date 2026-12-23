@@ -21,6 +21,28 @@ export function workoutQueue(workouts, today) {
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.sequenceNumber - b.sequenceNumber);
 }
 
+// #292: one workout goes to another date and the others keep theirs. The workouts still to do
+// keep the numbers of the plan in the order of their dates, so the moved one steps over the ones
+// it passes; two on one day stay in the order they had. `rows` are the rows of the database
+// ({ id, sequence_number, scheduled_date, status }); the answer is what arrange_scheduled_workouts takes.
+export function singleMoveArrangement(rows, workoutId, newDate) {
+  const planned = (rows ?? []).filter((row) => row.status === 'scheduled');
+  if (!planned.some((row) => row.id === workoutId)) return null;
+  const numbers = planned.map((row) => row.sequence_number).sort((a, b) => a - b);
+  return planned
+    .map((row) => (row.id === workoutId ? { ...row, scheduled_date: newDate } : row))
+    .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date) || a.sequence_number - b.sequence_number)
+    .map((row, index) => ({ id: row.id, sequence_number: numbers[index], scheduled_date: row.scheduled_date, status: 'scheduled' }));
+}
+
+// What «Вернуть» takes back after «Эту и все оставшиеся»: that workout and the ones after it, as they were.
+export function tailBeforeMove(rows, workoutId) {
+  const moved = (rows ?? []).find((row) => row.id === workoutId);
+  if (!moved) return [];
+  return rows.filter((row) => row.status === 'scheduled' && row.sequence_number >= moved.sequence_number)
+    .map((row) => ({ id: row.id, sequence_number: row.sequence_number, scheduled_date: row.scheduled_date, status: row.status }));
+}
+
 export function moveInQueue(queue, from, to) {
   const next = queue.slice();
   next.splice(to, 0, ...next.splice(from, 1));

@@ -4,7 +4,7 @@ import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { ShareProgramButton } from './ShareProgramButton.jsx';
 import { ProgramOverviewIntro, ProgramOverviewMeta, ProgramDetailTabs, ProgramOverviewDescription } from './ProgramOverview.jsx';
 import { completeProgram, pauseProgram, resumeProgram } from '../lib/programParticipation.js';
-import { rescheduleScheduledWorkout, rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
+import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { supabase } from '../lib/supabase.js';
 import '../program-detail.css';
 import '../program-participation-controls.css';
@@ -261,7 +261,7 @@ export function ProgramDetailScreen({ programId, onBack, onEdit, onStart, onDele
           orderBusy={order.busy}
           onOpenResult={(item) => onOpenWorkout?.(item.id)}
           onMarkComplete={(item) => { setManualWorkoutId(item.id); setManualWorkoutDate(localToday()); setManualWorkoutError(''); }}
-          onReschedule={async (item, date) => { order.dismiss(); await rescheduleScheduledWorkout(item.id, date); await reloadProgram(); }}
+          onReschedule={(item, date, scope) => order.reschedule(item, date, scope)}
           onMove={(item, target) => order.move(item, target)}
           onDoToday={(item) => order.doToday(item, program.scheduledWorkouts)}
           onSkip={(item) => order.openSkip(item, program.scheduledWorkouts)}

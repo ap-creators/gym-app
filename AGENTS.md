@@ -27,6 +27,7 @@ above 700. Loaded last: `src/type-scale.css`.
 - **38px**, corner 12: every button with a word outside an exercise card, the main ones included.
 - **32px**, corner 10: icons, the small buttons of cards and **every field**, in forms and search too.
 - A lone 32px icon gets a 44px area for the finger through `::after`.
+- A date field is an ordinary 32px field, never wider than what holds it (#292): the rule for every `input[type='date']` is in `src/control-sizes.css`, a new date field needs no styles of its own. Regression test: `tests/date-field-and-date-move.mjs`.
 - Tokens `--control-button`, `--control-small`; rules in `src/control-sizes.css`, loaded last.
 - `tests/app-type-and-control-sizes.mjs` checks every stylesheet: do not add a size, change the token.
 
@@ -119,6 +120,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - Calendar workout indicator dots sit **2px below the selected day's 31px circular badge** in the 39px grid cell; ordinary and selected workout days share the same dot offset. The dot remains visible in light and dark themes.
 - Home edit sheet: no upper caption; heading **16px**, workout name **16px**, errors **12px**. The new date is one row «Сегодня» / «Завтра» / «Другое» at **14px**; **no helper text** and no transfer-option descriptions in either step (#293). Drawer: heading **16px**, menu items **16px**, no name/profile row. The root bottom navigation is **not rendered while the home drawer is open** and returns on close. All five navigation labels are **10px**, including at narrow widths.
 - UI contract: tests/home-typography-refresh.mjs.
+
+### Moving a workout to another date (#292)
+
+- «График» → «Перенести на другую дату»: the date first, then the question «Что подвинуть на …?» with «Только эту тренировку» and «Эту и все оставшиеся». The date alone moves nothing; the choices have no captions.
+- «Только эту тренировку» (in «График» and in the home pencil sheet) moves that workout alone to any day from today on: it steps over the workouts it passes, they keep their dates. Do not bring back the limit «не позже следующей тренировки».
+- After a move the message of the order changes offers «Вернуть» for 10 seconds.
+- Logic: `moveWorkoutToDate` in `src/lib/scheduledWorkoutControls.js`; checks: `tests/single-workout-date-move-db.mjs`, journey П11.
 
 ### Bottom navigation — binding design contract
 

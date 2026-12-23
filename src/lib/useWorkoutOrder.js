@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { localToday } from './programSchedule.js';
-import { doScheduledWorkoutToday, findRunningWorkout, moveScheduledWorkout, skipScheduledWorkouts, undoWorkoutOrder } from './scheduledWorkoutControls.js';
+import { doScheduledWorkoutToday, findRunningWorkout, moveScheduledWorkout, moveWorkoutToDate, skipScheduledWorkouts, undoWorkoutOrder } from './scheduledWorkoutControls.js';
 import { discardUnrecordedWorkout, finishActiveWorkout, startWorkout } from './workoutSessions.js';
-import { planDay, todayNotice } from './workoutOrder.js';
+import { planDate, planDay, todayNotice } from './workoutOrder.js';
 
 // #223: the state behind changing the order of the workouts of a running program. The sheets and
 // the message that show it are in components/WorkoutOrder.jsx; the home card and the «График» tab
@@ -101,6 +101,9 @@ export function useWorkoutOrder(reload, { onOpenWorkout } = {}) {
       const today = localToday();
       return change(() => moveScheduledWorkout(workout.id, target.id, today), (undo) => ({ text: `«${workout.workoutName}» теперь ${planDay(target.scheduledDate, today)}`, undo }));
     },
+    // #292: «Перенести на другую дату» of the «График» tab, `scope` is 'single' or 'tail'.
+    reschedule: (workout, date, scope) => change(() => moveWorkoutToDate(workout.id, date, scope, localToday()),
+      (undo) => ({ text: scope === 'tail' ? `Перенесли с ${planDate(date)}: «${workout.workoutName}» и все оставшиеся` : `Перенесли на ${planDate(date)}: «${workout.workoutName}»`, undo })),
     skip: (ids, text) => change(() => skipScheduledWorkouts(ids, localToday()),
       ({ finished, undo }) => (finished ? { text: 'Тренировок больше не осталось, программа завершена' } : { text, undo })),
     undo: () => {

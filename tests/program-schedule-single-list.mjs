@@ -31,7 +31,8 @@ assert.match(list, /<li key=\{item\.id\}/);
 // --- Nothing the two lists could do is lost. ---
 assert.match(panel, /onOpenResult=\{\(item\) => onOpenWorkout\?\.\(item\.id\)\}/);
 assert.match(panel, /onMarkComplete=\{\(item\) => \{ setManualWorkoutId\(item\.id\);/);
-assert.match(panel, /onReschedule=\{async \(item, date\) => \{ order\.dismiss\(\); await rescheduleScheduledWorkout\(item\.id, date\); await reloadProgram\(\); \}\}/);
+// #292: the date, then «только эту» or «все оставшиеся»; see tests/date-field-and-date-move.mjs.
+assert.match(panel, /onReschedule=\{\(item, date, scope\) => order\.reschedule\(item, date, scope\)\}/);
 assert.match(panel, /onReturn=\{async \(item\) => \{ order\.dismiss\(\); await rescheduleScheduledWorkoutScoped\(item\.id, localToday\(\), 'single'\); await reloadProgram\(\); \}\}/, 'A skipped workout can come back (#223).');
 assert.match(panel, /Осталось \{remainingSchedule\.length\}/, 'The summary above the list says what is left (#223).');
 for (const label of ['Посмотреть / изменить веса', 'Отметить выполненной', 'Сделать сегодня', 'Перенести на другую дату', 'Пропустить', 'Вернуть на сегодня', 'Выполненные и пропущенные', 'Сохранить']) {
