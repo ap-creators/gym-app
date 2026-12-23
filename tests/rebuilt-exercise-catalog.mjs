@@ -9,7 +9,7 @@ const chestSql=read('data/exercise-catalog/rebuild-chest-upsert.sql');
 const library=read('src/lib/exerciseLibrary.js');
 const details=read('src/components/ExerciseDetailsContent.jsx');
 for(const {snap,sheet,gid,count,axes,opts} of [
- {snap:legs,sheet:'Упражнения (Ноги) список',gid:598353243,count:113,axes:128,opts:308},
+ {snap:legs,sheet:'Упражнения (Ноги) список',gid:598353243,count:113,axes:129,opts:310},
  {snap:chest,sheet:'Упражнения (Грудь) список',gid:598353244,count:65,axes:70,opts:158},
 ]){
  assert.equal(snap.source_sheet,sheet);
@@ -116,4 +116,4 @@ const legacyTechnique = { description:'Основная техника',
   variation_axes:[{label:'Хват',options:[{label:'обычный'},{label:'иной',description:'Инструкция к варианту'}]}] };
 assert.match(exerciseTechniqueText(legacyTechnique,
   variationPresentation(legacyTechnique,['иной'])), /Инструкция к варианту/);
-console.log('Rebuilt exercise catalog: 178 rows, 198 axes, 466 complete variation techniques verified.');
+console.log('Rebuilt exercise catalog: 178 rows, 199 axes, 468 complete variation techniques verified.');

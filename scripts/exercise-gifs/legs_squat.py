@@ -1,9 +1,10 @@
 """Squats, machine squats, single-leg squats, holds and jumps."""
 import math
 
-from rig import (add, mul, lerp, lerp3, rep, hold, ease, within_reach, Body, planted, swing,
+from rig import (add, sub, mul, norm, perpendicular, two_bone, lerp, lerp3, rep, hold, ease, within_reach, Body, planted, swing,
                  LEG, THIGH, SHIN, HIP_HALF, SIDES, TRUNK, ANKLE_HEIGHT)
-from kit import load_of, stance, heel_rise, carry, grip, arms_of, hack_machine, bosu_top
+from kit import load_of, stance, heel_rise, carry, grip, arms_of, hack_machine, bosu_top, belt_squat_machine, BELT_BASE, BELT_HANDLE
+from chest_kit import fist, model_shoulder
 
 # How the trunk sits at the bottom for each way of holding the weight: (pelvis x, lean).
 POSTURE = {
@@ -72,6 +73,37 @@ def squat(s, t, o, load='bar_back', half=None, toe=None, depth=0.44, surface=Non
 def plie(s, t, o, **kw):
     kw.setdefault('loads', {**SQUAT_LOADS, 'kb': 'kb_hang'})
     return squat(s, t, o, half=0.4, toe=44.0, depth=0.5, **kw)
+
+
+def belt_squat(s, t, o, **kw):
+    """«Приседания из ямы»: a weight on a belt round the hips. «пояс»: from two boxes, a plate on the chain (squat());
+    «тренажёр»: on a lever belt squat machine."""
+    if o.get('Оборудование') == 'тренажёр':
+        return belt_squat_lever(s, t, o)
+    return squat(s, t, o, load='belt', surface='blocks', **kw)
+
+
+def belt_squat_lever(s, t, o, depth=0.44, low_x=-0.18, low_lean=24.0):
+    """The athlete stands on the foot plates facing the tower and holds the upper crossbar of the frame, which does not
+    move; the trunk stays more upright than under a bar. The lever follows the belt on its chain (kit.belt_squat_machine)."""
+    half, toe = stance(o)
+    phase = rep(t)
+    feet = {side: planted(0.0, half, sign, toe, 0.0, BELT_BASE) for side, sign in SIDES}
+    ankle = feet['r']['ankle']
+    top = ankle[1] + math.sqrt((LEG * 0.992) ** 2 - (half - HIP_HALF) ** 2 - 0.03 ** 2)
+    pelvis = (lerp(-0.03, low_x, phase), lerp(top, BELT_BASE + depth, phase), 0.0)
+    pelvis = within_reach(pelvis, [(feet[side], sign) for side, sign in SIDES])
+    lean = lerp(2.0, low_lean, phase)
+    body = Body(pelvis, lean)
+    arms = {}
+    for side, sign in SIDES:
+        # the fist stays where it is on the bar and turns about it with the forearm, so that the wrist stays straight
+        hand = (BELT_HANDLE[0], BELT_HANDLE[1], sign * 0.24)
+        pole = (-0.3, -1.0, sign * 0.55)
+        fore = norm(sub(hand, two_bone(model_shoulder(body, sign), hand, 0.275, 0.32, pole)))
+        arms[side] = fist(hand, (0.0, 0.0, 1.0), perpendicular((0.0, 1.0, 0.0), (fore[0], fore[1], 0.0)), pole)
+    s.figure({'pelvis': pelvis, 'lean': lean, 'legs': feet, 'arms': arms})
+    belt_squat_machine(s, body)
 
 
 def hack_squat(s, t, o, incline=False, reverse=False):
