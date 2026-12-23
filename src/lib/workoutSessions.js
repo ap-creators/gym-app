@@ -777,3 +777,22 @@ export async function changeCompletedWorkoutDate(sessionId,date) {
   if(error||!data)throw new Error(error?.message||'Не удалось изменить дату выполнения.');
   return loadWorkoutSession(data);
 }
+
+// Retrospective additions are persisted together, only into this completed session.
+export async function addCompletedWorkoutExercises(sessionId, exercises) {
+  const { error } = await settled(supabase.rpc('add_completed_workout_exercises', {
+    p_session_id: sessionId, p_exercises: exercises,
+  }));
+  if (error) throw new Error(describeRequestError(error, 'Не удалось добавить упражнения в завершённую тренировку.'));
+}
+
+export async function resumeCompletedWorkout(sessionId) {
+  const { data, error } = await settled(supabase.rpc('resume_completed_workout', { p_session_id: sessionId }));
+  if (data) return data;
+  if (error?.code === '23505') throw new Error('У вас уже есть активная тренировка или новый запуск этой программы.');
+  if (error?.code === '22023') throw new Error('Возобновить тренировку можно только в течение часа после завершения.');
+  // A response can be lost after the server reopened the session.
+  const current = await loadWorkoutSession(sessionId).catch(() => null);
+  if (current?.mode === 'active') return sessionId;
+  throw new Error(describeRequestError(error, 'Не удалось возобновить тренировку.'));
+}

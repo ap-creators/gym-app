@@ -41,7 +41,7 @@ const ui = readFileSync('src/components/CompletedWorkoutEditor.jsx', 'utf8');
 const css = readFileSync('src/program-ui-refresh.css', 'utf8');
 assert.match(ui, /type="checkbox" checked=\{Boolean\(drafts\[set\.id\]\?\.completed\)\}/);
 assert.match(ui, /onChange=\{event => change\(set\.id, 'completed', event\.target\.checked\)\}/);
-assert.match(ui, /entry\.workout\.exercises\.filter\(exercise => exercise\.sets\.length\)/);
+assert.match(ui, /exercises\.filter\(exercise => exercise\.sets\.length\)/);
 assert.match(ui, /prepareCompletedSetUpdate\(set, drafts\[set\.id\]\)/);
 assert.match(ui, /updatePerformedSet\(change\.id, change\.values\)/);
 assert.match(ui, /await onReload\(\)/);

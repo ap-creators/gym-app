@@ -101,7 +101,12 @@ export const scenarios = [
     await step('enter weight and reps', async () => { await page.fill('text=Вес, кг', '42,5', { nth: 1 }); await page.fill('text=Повторы', '8', { nth: 1 }); });
     await step('tick the set: the rest starts', async () => { await page.click('text=Подход выполнен'); await page.see('text=Остановить отдых'); });
     await step('longer rest, then stop it', async () => { await page.click('text=+30 сек'); await page.click('text=Остановить отдых'); await page.see('.rest-timer-start'); });
-    await step('finish', async () => { await page.click('text=Завершить'); await page.seeText('Вы сделали это!'); });
+    await step('cancel finishing and continue', async () => {
+      await page.click('text=Завершить'); await page.seeText('Точно ли вы хотите завершить тренировку?');
+      await page.click('.workout-finish-confirm .workout-interrupt-confirm-actions button:not(.primary)');
+      await page.gone('.workout-finish-confirm'); await page.see('.workout-pause-button');
+    });
+    await step('finish', async () => { await page.click('text=Завершить'); await page.click('.workout-finish-confirm .primary'); await page.seeText('Вы сделали это!'); });
     await step('the result has the workout', async () => { await page.see('text=Поделиться'); await page.see('text=Изменить дату и веса'); });
   }),
   workout('отметить выполненной без таймера', async ({ page, step, open }) => {

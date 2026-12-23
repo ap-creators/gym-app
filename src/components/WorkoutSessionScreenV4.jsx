@@ -8,6 +8,7 @@ import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControl
 import { supabase } from '../lib/supabase.js';
 import { clearRestTimer } from '../lib/workoutTimers.js';
 import { ExerciseLibraryPicker } from './ExerciseLibraryPicker.jsx';
+import { WorkoutFinishConfirmation } from './WorkoutFinishConfirmation.jsx';
 import { WorkoutSessionScreen as WorkoutSessionScreenV3 } from './WorkoutSessionScreenV3.jsx';
 import '../exercise-library-picker.css';
 import '../workout-exercise-info-media.css';
@@ -35,6 +36,7 @@ export function WorkoutSessionScreen(props) {
   const [lifecycle, setLifecycle] = useState({ loading: true, error: '', paused: false, hasActiveSession: false, scheduledDate: '', status: '', canShiftTail: true });
   const [resumeLoading, setResumeLoading] = useState(false);
   const [finishLoading, setFinishLoading] = useState(false);
+  const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
   const [finishedEntry, setFinishedEntry] = useState(null);
   const [dateMoveOpen, setDateMoveOpen] = useState(false);
   const [dateMoveLoading, setDateMoveLoading] = useState(false);
@@ -155,7 +157,7 @@ export function WorkoutSessionScreen(props) {
   }
 
   async function finishFromRecovery() {
-    if (finishLoading || !window.confirm('Завершить тренировку? Записанные подходы попадут в результат.')) return;
+    if (finishLoading) return;
     setFinishLoading(true);
     setPauseError('');
     try {
@@ -183,7 +185,14 @@ export function WorkoutSessionScreen(props) {
     }
   }
 
-  if (finishedEntry) return <WorkoutSessionScreenV3 key="finished" {...props} initialEntry={finishedEntry} onExit={props.onBack} />;
+  function onResumeCompleted() {
+    clearRestTimer();
+    setFinishedEntry(null);
+    setVersion(value => value + 1);
+  }
+  const finishConfirmation = finishConfirmOpen && <WorkoutFinishConfirmation onCancel={() => setFinishConfirmOpen(false)} onConfirm={() => { setFinishConfirmOpen(false); finishFromRecovery(); }} />;
+
+  if (finishedEntry) return <WorkoutSessionScreenV3 key="finished" {...props} initialEntry={finishedEntry} onExit={props.onBack} onResumeCompleted={onResumeCompleted} />;
 
   const header = <header className="workout-lifecycle-header"><button type="button" aria-label="Назад" onClick={props.onBack}><BackIcon /></button><strong>Тренировка</strong><span /></header>;
 
@@ -191,12 +200,14 @@ export function WorkoutSessionScreen(props) {
 
   if (lifecycle.error) return <div className="phone workout-lifecycle-screen">
     {header}
-    <main className="workout-lifecycle-content"><section className="workout-lifecycle-card"><span>Тренировка</span><h1>Не удалось открыть тренировку</h1><p>Записанные подходы не потеряются.</p><div className="workout-lifecycle-error" role="alert">{pauseError || lifecycle.error}</div><button type="button" onClick={() => { setPauseError(''); setVersion((value) => value + 1); }} disabled={finishLoading}>Повторить</button>{props.initialEntry?.mode === 'active' && <button className="secondary" type="button" onClick={finishFromRecovery} disabled={finishLoading}>{finishLoading ? 'Завершаем…' : 'Завершить тренировку'}</button>}<button className="secondary" type="button" onClick={props.onBack} disabled={finishLoading}>Вернуться на главную</button></section></main>
+    <main className="workout-lifecycle-content"><section className="workout-lifecycle-card"><span>Тренировка</span><h1>Не удалось открыть тренировку</h1><p>Записанные подходы не потеряются.</p><div className="workout-lifecycle-error" role="alert">{pauseError || lifecycle.error}</div><button type="button" onClick={() => { setPauseError(''); setVersion((value) => value + 1); }} disabled={finishLoading}>Повторить</button>{props.initialEntry?.mode === 'active' && <button className="secondary" type="button" onClick={() => setFinishConfirmOpen(true)} disabled={finishLoading}>{finishLoading ? 'Завершаем…' : 'Завершить тренировку'}</button>}<button className="secondary" type="button" onClick={props.onBack} disabled={finishLoading}>Вернуться на главную</button></section></main>
+    {finishConfirmation}
   </div>;
 
   if (lifecycle.paused) return <div className="phone workout-lifecycle-screen">
     {header}
-    <main className="workout-lifecycle-content"><section className="workout-lifecycle-card paused"><span>Тренировка на паузе</span><h1>Можно продолжить в любой момент</h1><p>Подходы, веса, повторы, заметки и уже прошедшее время сохранены. Время на паузе в длительность тренировки не попадёт.</p>{pauseError && <div className="workout-lifecycle-error" role="alert">{pauseError}</div>}<button type="button" onClick={resumeWorkout} disabled={resumeLoading || finishLoading}>{resumeLoading ? 'Продолжаем…' : 'Продолжить тренировку'}</button><button className="secondary" type="button" onClick={finishFromRecovery} disabled={resumeLoading || finishLoading}>{finishLoading ? 'Завершаем…' : 'Завершить тренировку'}</button><button className="secondary" type="button" onClick={props.onBack} disabled={resumeLoading || finishLoading}>Вернуться на главную</button></section></main>
+    <main className="workout-lifecycle-content"><section className="workout-lifecycle-card paused"><span>Тренировка на паузе</span><h1>Можно продолжить в любой момент</h1><p>Подходы, веса, повторы, заметки и уже прошедшее время сохранены. Время на паузе в длительность тренировки не попадёт.</p>{pauseError && <div className="workout-lifecycle-error" role="alert">{pauseError}</div>}<button type="button" onClick={resumeWorkout} disabled={resumeLoading || finishLoading}>{resumeLoading ? 'Продолжаем…' : 'Продолжить тренировку'}</button><button className="secondary" type="button" onClick={() => setFinishConfirmOpen(true)} disabled={resumeLoading || finishLoading}>{finishLoading ? 'Завершаем…' : 'Завершить тренировку'}</button><button className="secondary" type="button" onClick={props.onBack} disabled={resumeLoading || finishLoading}>Вернуться на главную</button></section></main>
+    {finishConfirmation}
   </div>;
 
   const today = localDateKey();
@@ -215,7 +226,7 @@ export function WorkoutSessionScreen(props) {
   const requestLeave = () => openInterrupt(true);
 
   return <div>
-    <WorkoutSessionScreenV3 key={version} {...props} initialEntry={version === 0 ? props.initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={props.onBack} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} />
+    <WorkoutSessionScreenV3 key={version} {...props} initialEntry={version === 0 ? props.initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={props.onBack} onResumeCompleted={onResumeCompleted} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} />
 
     {pauseConfirmOpen && <div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label={leaveAsked ? 'Выйти из тренировки' : 'Поставить тренировку на паузу'}>
       <button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={() => !pauseLoading && setPauseConfirmOpen(false)} />

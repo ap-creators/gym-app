@@ -20,9 +20,13 @@ assert.deepEqual(backend.problems, [], 'every file of the schema and every migra
 // Telegram bot, and a table of own exercises that was replaced long ago.
 const NOT_COPIED = [/^telegram_issue_/, /^user_exercises[=/]/, /^gym_telegram_append_image\//];
 const copy = await fingerprint(backend.db);
+// This PR's migration is intentionally not applied to production. Keep the real snapshot intact;
+// check the two new RPCs separately until a post-deploy fingerprint is captured.
+const pendingFunctions = [/^add_completed_workout_exercises\/2=/, /^resume_completed_workout\/1=/];
+for (const pattern of pendingFunctions) assert.ok(copy.functions.some(mark => pattern.test(mark)), 'new RPC exists on the copy');
 for (const kind of ['tables', 'functions', 'triggers', 'policies', 'storage_policies']) {
   assert.ok(live[kind].length > 10, `${kind}: the snapshot of the real database is there`);
-  assert.deepEqual(copy[kind], live[kind].filter((mark) => !NOT_COPIED.some((pattern) => pattern.test(mark))), `${kind}: the copy and the real database are the same`);
+  assert.deepEqual(copy[kind].filter(mark => kind !== 'functions' || !pendingFunctions.some(pattern => pattern.test(mark)) || live[kind].includes(mark)), live[kind].filter((mark) => !NOT_COPIED.some((pattern) => pattern.test(mark))), `${kind}: the copy and the real database are the same`);
 }
 
 // ---- The base of exercises a person chooses from.

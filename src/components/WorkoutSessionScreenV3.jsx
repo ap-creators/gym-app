@@ -1,6 +1,7 @@
 import ResultSetV2, { ResultSetV2Head } from './ResultSetV2.jsx';
 import ExerciseConfigurationEditor, { ExecutionSettingsRow, MachineRow } from './ExerciseConfigurationEditor.jsx';
 import WorkoutSettingsSheet from './WorkoutSettingsSheet.jsx';
+import { WorkoutFinishConfirmation } from './WorkoutFinishConfirmation.jsx';
 import { readWorkoutCardLines, WORKOUT_CARD_LINES, writeWorkoutCardLines } from '../lib/workoutCardLines.js';
 import { configurationKey, MACHINE_CHOICE_KEY, machineCharacteristics, parseConfigurationKey } from '../lib/exerciseConfiguration.js';
 import { loadExerciseEquipment } from '../lib/exerciseEquipment.js';
@@ -23,6 +24,7 @@ import {
   deletePerformedSet,
   deleteSessionExercise,
   finishActiveWorkout,
+  resumeCompletedWorkout,
   getExerciseHistorySummary,
   getPastExerciseNotes,
   getPreviousWorkout,
@@ -1010,7 +1012,7 @@ function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, onSessi
   return <><main ref={contentRef} className="workout-session-content active v3"><section className="workout-active-head"><div><span>Тренировка идёт</span><h1>{workout.name}</h1></div><WorkoutElapsedTime key={session.startedAt} session={session} /></section><section className="workout-execution-list">{(() => { let supersets = 0; return groupSessionExercises(workout.exercises).map((block) => block.members ? renderSuperset(block, supersets++) : renderExercise(block.exercise, block.index)); })()}</section><WorkoutExerciseAdder sessionId={session.id} empty={!workout.exercises.length} standalone={workout.standalone} canAddToProgram={Boolean(workout.programWorkoutId)} onEntryChange={onEntryChange} /></main><footer className="workout-session-footer workout-session-footer-dual">{footerError && <div className="workout-session-error workout-footer-error" role="alert">{footerError}</div>}<RestTimerDock timer={restTimer} autostart={restAutostart} idleSeconds={idleRestSeconds} onStart={() => setRestTimer(createRestTimer({ sessionId: session.id, exerciseName: restExercise?.name ?? '', seconds: idleRestSeconds, now: Date.now() }))} onStop={() => setRestTimer(null)} onAdd={(seconds) => setRestTimer((current) => current && extendRestTimer(current, seconds, Date.now()))} onShorten={(seconds) => setRestTimer((current) => current && shortenRestTimer(current, seconds, Date.now()))} onAutostartChange={changeRestAutostart} /><button className="workout-pause-button" type="button" onClick={onPauseRequest} disabled={finishing || pausing}>{pausing ? 'Сохраняем…' : 'Пауза'}</button><button type="button" onClick={onFinish} disabled={finishing || pausing}>{finishing ? 'Завершаем…' : 'Завершить'}</button></footer>{unitQuestion && <WeightUnitQuestion exercise={unitQuestion.exercise} unit={unitQuestion.unit} onAnswer={answerUnitQuestion} onClose={() => setUnitQuestion(null)} />}{actionTarget && !unitQuestion && <ExerciseActionsPopup exercise={actionTarget} unit={getUnit(actionTarget)} restSeconds={getRestSeconds(actionTarget)} onUnitChange={(unit) => requestUnit(actionTarget, unit)} onRestChange={(seconds) => setRestSeconds(actionTarget, seconds)} onReplace={() => openReplacement(actionTarget)} onReorder={() => { setReorderState({ focusId: actionTarget.id }); setActionTarget(null); }} onDelete={() => removeExercise(actionTarget)} onClose={() => setActionTarget(null)} />}{settingsExercise && !unitQuestion && <ExerciseConfigurationEditor key={`${settingsSheet.kind}:${settingsExercise.id}`} kind={settingsSheet.kind} exerciseName={settingsExercise.name} exerciseId={settingsExercise.linkedExerciseId ?? null} equipmentStatus={settingsSheet.kind === 'machine' ? equipment.status : settingsStatusOf(settingsExercise)} machines={machinesOf(settingsExercise)} machineFields={settingFieldsOf(settingsExercise).machine} settingFields={settingFieldsOf(settingsExercise).exercise} settingDefinitions={settingFieldsOf(settingsExercise).definitions} onEquipmentRetry={() => setEquipmentReload((count) => count + 1)} equipmentInstanceId={getExecutionSettings(settingsExercise).equipmentInstanceId} value={getExecutionSettings(settingsExercise).own ?? STANDARD_EXECUTION.configuration} onChange={(configuration) => changeExecutionConfiguration(settingsExercise, configuration)} onEquipmentChange={(equipmentInstanceId) => chooseMachine(settingsExercise, equipmentInstanceId)} onEquipmentSaved={(machine) => applySavedMachine(settingsExercise, machine)} onEquipmentRemoved={applyRemovedMachine} onClose={() => setSettingsSheet(null)} />}{history && <HistoryModal data={history.data} exerciseName={history.exerciseName} unit={history.unit} pastUnits={history.pastUnits} onClose={() => setHistory(null)} />}{reorderState && <ReorderExerciseScreen sessionOnly={workout.standalone || workout.exercises.some((exercise) => exercise.addedInWorkout)} exercises={workout.exercises} focusId={reorderState.focusId} saving={reorderSaving} onSave={saveReorder} onClose={() => !reorderSaving && setReorderState(null)} />}{exerciseInfo && <ExerciseInfoScreen exercise={exerciseInfo.exercise} details={exerciseInfo.details} configuration={exerciseInfo.configuration} loading={infoLoading} onClose={() => setExerciseInfo(null)} />}</>;
 }
 
-function CompletedWorkout({ entry, onDone, onReload }) {
+function CompletedWorkout({ entry, onDone, onReload, onResume }) {
   const [recordExerciseIds, setRecordExerciseIds] = useState(() => new Set());
   const [shareState, setShareState] = useState('idle');
   const tonnage = workingTonnage(entry.workout.exercises.flatMap((exercise) => exercise.sets));
@@ -1047,6 +1049,31 @@ function CompletedWorkout({ entry, onDone, onReload }) {
   }, [entry.session.id, rows]);
 
   const completionDay = entry.workout.completedDate || entry.workout.scheduledDate;
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [resumeError, setResumeError] = useState('');
+  const resumeDeadline = Date.parse(entry.session.endedAt) + 3600000;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const delay = resumeDeadline - Date.now();
+    if (!(delay > 0)) return undefined;
+    const timeout = setTimeout(() => setNow(Date.now()), delay);
+    return () => clearTimeout(timeout);
+  }, [resumeDeadline]);
+  const canResume = Number.isFinite(resumeDeadline) && now < resumeDeadline;
+
+  async function resume() {
+    if (resumeBusy || Date.now() >= resumeDeadline) { setNow(Date.now()); return; }
+    setResumeBusy(true);
+    setResumeError('');
+    try {
+      await resumeCompletedWorkout(entry.session.id);
+      onResume();
+    } catch (e) {
+      setResumeError(e.message);
+      setNow(Date.now());
+    } finally { setResumeBusy(false); }
+  }
+
   const completedDate = completionDay
     ? new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${completionDay}T12:00:00`))
     : '';
@@ -1109,7 +1136,10 @@ function CompletedWorkout({ entry, onDone, onReload }) {
       </div>
     </section>
 
-    <CompletedWorkoutEditor key={entry.session.id + entry.workout.completedDate} entry={entry} onReload={onReload}/>
+    <CompletedWorkoutEditor key={entry.session.id + entry.workout.completedDate} entry={entry} onReload={onReload} resumeBusy={resumeBusy} resumeAction={onResume && (canResume || resumeError) && <div className="completed-resume-action">
+      {canResume && <button className="completed-results-edit-button" type="button" onClick={resume} disabled={resumeBusy}>{resumeBusy ? 'Возобновляем…' : 'Возобновить тренировку'}</button>}
+      {resumeError && <p className="completed-editor-error" role="alert">{resumeError}</p>}
+    </div>}/>
     <section className="completed-share-section">
       <h3>Поделитесь результатами тренировки со своими друзьями</h3>
       <button className="completed-share-button" type="button" onClick={shareResult}>
@@ -1126,10 +1156,11 @@ function AbandonedWorkout({ entry, onDone }) {
   return <><main className="workout-session-content completed"><section className="workout-complete-hero abandoned"><div className="workout-abandoned-mark">×</div><span>Тренировка прервана</span><h1>{entry.workout.name}</h1><p>Она отмечена как пропущенная. Следующая тренировка программы останется в расписании.</p></section><section className="workout-result-grid"><div><span>Время до остановки</span><strong>{formatTime(entry.session.activeDurationSeconds)}</strong></div><div><span>Выполнено подходов</span><strong>{completedSets.length}</strong></div><div><span>Рабочих</span><strong>{workingSets.length}</strong></div><div><span>Статус</span><strong>Пропущена</strong></div></section><div className="workout-abandoned-note">Выполненные подходы сохранены внутри этой сессии, но не используются как завершённый результат для «Предыдущего результата» и личных рекордов.</div></main><footer className="workout-session-footer"><button type="button" onClick={onDone}>На главную</button></footer></>;
 }
 
-export function WorkoutSessionScreen({ scheduledWorkoutId, initialEntry, canRecoverFinish = false, onBack, onExit, onCompleted, onRequestReplacement, onPauseRequest, onSessionPaused, pausing = false }) {
+export function WorkoutSessionScreen({ scheduledWorkoutId, initialEntry, canRecoverFinish = false, onBack, onExit, onCompleted, onRequestReplacement, onPauseRequest, onSessionPaused, onResumeCompleted, pausing = false }) {
   const [entry, setEntry] = useState(initialEntry ?? null); const [loading, setLoading] = useState(!initialEntry); const [starting, setStarting] = useState(false); const [finishing, setFinishing] = useState(false); const [error, setError] = useState(''); const [reloadKey, setReloadKey] = useState(0);
   const skipFirstLoad = useRef(Boolean(initialEntry));
   const finishPending = useRef(false);
+  const [finishConfirmation, setFinishConfirmation] = useState('');
   // Issue #255: the gear in the header opens «Настройки тренировки»; what it hides, it hides in every card.
   const [cardLines, setCardLines] = useState(readWorkoutCardLines); const [settingsOpen, setSettingsOpen] = useState(false);
   // Issue #125: the plan, the running workout and the result take turns in the same scrolling .phone.
@@ -1157,11 +1188,11 @@ export function WorkoutSessionScreen({ scheduledWorkoutId, initialEntry, canReco
     } catch (e) { if (!e.failedSets) setError(e.message); } finally { finishPending.current = false; setFinishing(false); }
   }
   async function handleRecoveryFinish() {
-    if (finishPending.current || !window.confirm('Завершить тренировку? Записанные подходы попадут в результат.')) return;
+    if (finishPending.current) return;
     finishPending.current = true; setFinishing(true); setError('');
     try { setEntry(await finishActiveWorkout(scheduledWorkoutId)); } catch (e) { setError(e.message); } finally { finishPending.current = false; setFinishing(false); }
   }
   // Pausing only applies to a running session; every other state must always be able to leave.
   const handleBack = entry?.mode === 'active' ? onBack : (onExit ?? onBack);
-  return <div ref={phoneRef} className={`phone workout-session-phone${entry?.mode === 'completed' ? ' completed-reference-mode' : ''}`}>{entry?.mode !== 'completed' && <header className="workout-session-header"><button type="button" aria-label="Назад" onClick={handleBack}><BackIcon /></button><strong>Тренировка</strong>{!loading && entry?.mode === 'active' ? <button type="button" className="workout-session-settings" aria-label="Настройки тренировки" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><GearIcon /></button> : <span />}</header>}{loading && <div className="workout-session-loading">Загружаем тренировку…</div>}{!loading && !entry && <div className="workout-session-error standalone" role="alert">{error || 'Тренировка не найдена.'}<div className="workout-session-recovery"><button type="button" onClick={() => setReloadKey((value) => value + 1)} disabled={finishing}>Повторить</button>{canRecoverFinish && <button className="secondary" type="button" onClick={handleRecoveryFinish} disabled={finishing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button>}</div></div>}{!loading && entry?.mode === 'planned' && <PlannedWorkout workout={entry.workout} onStart={handleStart} onMarkedCompleted={setEntry} starting={starting} error={error} />}{!loading && entry?.mode === 'active' && <ActiveWorkout entry={entry} onEntryChange={setEntry} onFinish={handleFinish} onPauseRequest={onPauseRequest} onSessionPaused={onSessionPaused} onRequestReplacement={onRequestReplacement} finishing={finishing} pausing={pausing} error={error} cardLines={cardLines} />}{!loading && entry?.mode === 'active' && settingsOpen && <WorkoutSettingsSheet lines={cardLines} onChange={(next) => setCardLines(writeWorkoutCardLines(next))} onClose={() => setSettingsOpen(false)} />}{!loading && entry?.mode === 'completed' && <CompletedWorkout entry={entry} onDone={onCompleted} onReload={async()=>setEntry(await loadWorkoutSession(entry.session.id))}/>}{!loading && entry?.mode === 'abandoned' && <AbandonedWorkout entry={entry} onDone={onCompleted} />}</div>;
+  return <div ref={phoneRef} className={`phone workout-session-phone${entry?.mode === 'completed' ? ' completed-reference-mode' : ''}`}>{entry?.mode !== 'completed' && <header className="workout-session-header"><button type="button" aria-label="Назад" onClick={handleBack}><BackIcon /></button><strong>Тренировка</strong>{!loading && entry?.mode === 'active' ? <button type="button" className="workout-session-settings" aria-label="Настройки тренировки" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><GearIcon /></button> : <span />}</header>}{loading && <div className="workout-session-loading">Загружаем тренировку…</div>}{!loading && !entry && <div className="workout-session-error standalone" role="alert">{error || 'Тренировка не найдена.'}<div className="workout-session-recovery"><button type="button" onClick={() => setReloadKey((value) => value + 1)} disabled={finishing}>Повторить</button>{canRecoverFinish && <button className="secondary" type="button" onClick={() => setFinishConfirmation('recovery')} disabled={finishing}>{finishing ? 'Завершаем…' : 'Завершить тренировку'}</button>}</div></div>}{!loading && entry?.mode === 'planned' && <PlannedWorkout workout={entry.workout} onStart={handleStart} onMarkedCompleted={setEntry} starting={starting} error={error} />}{!loading && entry?.mode === 'active' && <ActiveWorkout entry={entry} onEntryChange={setEntry} onFinish={() => setFinishConfirmation('active')} onPauseRequest={onPauseRequest} onSessionPaused={onSessionPaused} onRequestReplacement={onRequestReplacement} finishing={finishing} pausing={pausing} error={error} cardLines={cardLines} />}{!loading && entry?.mode === 'active' && settingsOpen && <WorkoutSettingsSheet lines={cardLines} onChange={(next) => setCardLines(writeWorkoutCardLines(next))} onClose={() => setSettingsOpen(false)} />}{!loading && entry?.mode === 'completed' && <CompletedWorkout entry={entry} onDone={onCompleted} onResume={onResumeCompleted} onReload={async()=>setEntry(await loadWorkoutSession(entry.session.id))}/>}{!loading && entry?.mode === 'abandoned' && <AbandonedWorkout entry={entry} onDone={onCompleted} />}{finishConfirmation && <WorkoutFinishConfirmation onCancel={() => setFinishConfirmation('')} onConfirm={() => { const confirm = finishConfirmation; setFinishConfirmation(''); if (confirm === 'active') handleFinish(); else handleRecoveryFinish(); }} />}</div>;
 }
