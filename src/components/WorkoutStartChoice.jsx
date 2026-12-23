@@ -75,8 +75,8 @@ export function WorkoutStartChoice({ workout, starting, onStart, onMarkedComplet
           <button className="primary" type="button" disabled={saving || !completionDate || completionDate > today} onClick={markCompleted}>{saving ? 'Сохраняем…' : 'Отметить выполненной'}</button>
           <button type="button" disabled={saving} onClick={() => goTo('choice')}>Назад</button>
         </div> : <div className="workout-start-options">
-          <button className="primary" type="button" disabled={busy} onClick={start}><strong>{starting ? 'Начинаем…' : 'Начать'}</strong><span>С таймером и отметкой каждого подхода.</span></button>
-          <button type="button" disabled={busy} onClick={() => goTo('complete')}><strong>Отметить выполненной</strong><span>Без таймера и без отметки подходов.</span></button>
+          <button className="primary" type="button" disabled={busy} onClick={start}>{starting ? 'Начинаем…' : 'Начать'}</button>
+          <button type="button" disabled={busy} onClick={() => goTo('complete')}>Отметить выполненной</button>
         </div>}
       </section>
     </div>}

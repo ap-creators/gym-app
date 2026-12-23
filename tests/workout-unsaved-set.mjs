@@ -59,8 +59,10 @@ assert.match(row, /markResultDraft\(set\.id,value,editor\)/);
 assert.match(row, /if\(reveal\)rowRef\.current\?\.scrollIntoView\(\{block:'start'\}\);/, 'the first unsaved row is scrolled into view');
 assert.match(row, /if\(!value\)setFlagged\(false\);/, 'the mark leaves with the unsaved input');
 assert.match(row, /\$\{flagged\?' unconfirmed':''\}/);
-assert.match(row, /\{flagged&&<span className="result-set-v2-unconfirmed-note" role="status">Не записан: нажмите <CheckIcon \/> или<\/span>\}\n\s*<button className="result-set-v2-discard"/,
+// #288: nothing under a row that is only being typed in; the note and «Отменить» come with the mark.
+assert.match(row, /\{dirty&&flagged&&<div className="result-set-v2-pending">\n\s*<span className="result-set-v2-unconfirmed-note" role="status">Не записан: нажмите <CheckIcon \/> или<\/span>\n\s*<button className="result-set-v2-discard"/,
   'the note under the row reads into «Отменить»');
+assert.equal(row.split('result-set-v2-discard').length - 1, 1, '«Отменить» has no other place in the row');
 
 // --- The screen passes the exercise name and the position, and its footer message follows the rows.
 const screen = read('src/components/WorkoutSessionScreenV3.jsx');

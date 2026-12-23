@@ -45,27 +45,24 @@ function TodaySheet({ order }) {
   </OrderSheet>;
 }
 
+// #291: two plain choices with nothing under them. «До конца программы» drops every workout of
+// this name that is still to do; it is offered while a workout of another name stays in the plan.
 function SkipSheet({ order }) {
   const { workout, workouts } = order.sheet;
   const today = localToday();
-  const names = plannedNames(workouts);
   const [forever, setForever] = useState(false);
-  const [chosen, setChosen] = useState([workout.workoutName]);
-  const nothingLeft = forever && chosen.length === names.length;
-  const toggle = (name) => setChosen((list) => (list.includes(name) ? list.filter((item) => item !== name) : [...list, name]));
+  const otherNamesStay = plannedNames(workouts).length > 1;
   const effect = singleSkipEffect(workouts, workout, today);
   function submit() {
-    if (forever) order.skip(plannedIdsByName(workouts, chosen), `Убрали до конца программы: ${names.filter((name) => chosen.includes(name)).join(', ')}`);
+    if (forever) order.skip(plannedIdsByName(workouts, [workout.workoutName]), `Убрали до конца программы: ${workout.workoutName}`);
     else order.skip([workout.id], `«${workout.workoutName}» пропущена, ${effect === 'следующие сдвинутся на её место' ? 'следующие сдвинулись на её место' : 'остальные остались на своих датах'}`);
   }
   return <OrderSheet title={`Пропустить «${workout.workoutName}»?`} busy={order.busy} error={order.error} onClose={order.close}>
-    <button className="workout-order-option" type="button" aria-pressed={!forever} disabled={order.busy} onClick={() => setForever(false)}>
-      <strong>Только один раз, {planDay(workout.scheduledDate, today)}</strong><span>{effect}</span></button>
-    {names.length > 1 && <button className="workout-order-option" type="button" aria-pressed={forever} disabled={order.busy} onClick={() => setForever(true)}>
-      <strong>До конца программы</strong><span>отметьте все, которые больше не делаете</span></button>}
-    {forever && <div className="workout-order-names">{names.map((name) => <button key={name} type="button" aria-pressed={chosen.includes(name)} disabled={order.busy} onClick={() => toggle(name)}>{name}</button>)}</div>}
-    {nothingLeft && <p role="status">Оставьте хотя бы одну тренировку</p>}
-    <button className="workout-order-submit" type="button" disabled={order.busy || nothingLeft || (forever && !chosen.length)} onClick={submit}>{order.busy ? 'Сохраняем…' : 'Пропустить'}</button>
+    <button className="workout-order-option plain" type="button" aria-pressed={!forever} disabled={order.busy} onClick={() => setForever(false)}>
+      <strong>Только один раз, {planDay(workout.scheduledDate, today)}</strong></button>
+    {otherNamesStay && <button className="workout-order-option plain" type="button" aria-pressed={forever} disabled={order.busy} onClick={() => setForever(true)}>
+      <strong>До конца программы</strong></button>}
+    <button className="workout-order-submit" type="button" disabled={order.busy} onClick={submit}>{order.busy ? 'Сохраняем…' : 'Пропустить'}</button>
   </OrderSheet>;
 }
 

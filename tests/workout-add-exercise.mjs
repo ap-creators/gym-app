@@ -119,4 +119,11 @@ assert.match(scoped, /insert into public\.performed_sets \(workout_session_exerc
 assert.match(scoped, /revoke all on function public\.add_session_exercise\(uuid, uuid, text\) from public, anon;/);
 assert.match(scoped, /grant execute on function public\.add_session_exercise\(uuid, uuid, text\) to authenticated;/);
 
+// --- #284: the picker opens on the whole base; «Недавние» and «Мои» wait folded under their headings.
+const picker = read('src/components/ExerciseLibraryPicker.jsx');
+assert.match(picker, /function LibrarySection\(\{[^}]*startOpen = true \}\) \{\n  const \[open, setOpen\] = useState\(startOpen\);/);
+for (const title of ['Недавние упражнения', 'Мои упражнения']) assert.ok(picker.includes(`<LibrarySection title="${title}" startOpen={false} `), `«${title}» starts folded`);
+assert.match(picker, /<LibrarySection title="Все упражнения" items=\{visible\.all\}/, '«Все упражнения» starts open');
+assert.match(picker, /className="exercise-library-section-head" type="button" aria-expanded=\{open\}/, 'A screen reader hears whether a section is open');
+
 console.log('Adding exercises to an active workout: button for every workout, order of steps, look and database function passed.');

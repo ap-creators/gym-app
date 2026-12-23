@@ -16,8 +16,14 @@ const sources = fs.readdirSync('src/components').map((name) => read(`src/compone
 assert.doesNotMatch(sources, /Начать тренировку/, 'No screen starts a planned workout straight from «Начать тренировку»');
 assert.match(choice, /<footer className="workout-session-footer"><button type="button" onClick=\{open\} disabled=\{busy\}>\{starting \? 'Начинаем…' : 'К тренировке'\}<\/button><\/footer>/);
 assert.match(choice, /className="workout-modal-shell workout-start-choice" role="dialog" aria-modal="true"/, 'The choice is the shared bottom sheet of the workout');
-assert.match(choice, /<button className="primary" type="button" disabled=\{busy\} onClick=\{start\}><strong>\{starting \? 'Начинаем…' : 'Начать'\}<\/strong>/);
-assert.match(choice, /onClick=\{\(\) => goTo\('complete'\)\}><strong>Отметить выполненной<\/strong><span>Без таймера и без отметки подходов\.<\/span>/);
+// #277: a word on each button and nothing under it, at the height of every other button of the app.
+assert.match(choice, /<button className="primary" type="button" disabled=\{busy\} onClick=\{start\}>\{starting \? 'Начинаем…' : 'Начать'\}<\/button>/);
+assert.match(choice, /onClick=\{\(\) => goTo\('complete'\)\}>Отметить выполненной<\/button>/);
+assert.doesNotMatch(choice, /С таймером и отметкой|Без таймера и без отметки/, 'No captions under the two buttons');
+assert.match(css, /\.workout-start-options > button \{\s*min-height: var\(--control-button\);[^}]*border-radius: var\(--radius-sm\);[^}]*font-size: var\(--gym-type-s\);/);
+assert.doesNotMatch(css, /\.workout-start-options (strong|span)/);
+// #276: the number of an exercise in the plan is a 24px mark.
+assert.match(read('src/workout-session.css'), /\.workout-plan-card \{[^}]*grid-template-columns: 24px minmax\(0,1fr\);[^}]*\}[\s\S]{0,120}\.workout-plan-number \{\s*width: 24px;\s*height: 24px;\s*border-radius: 8px;/);
 
 // --- Both not-started screens use it: the first one and the one after «move to today» ---
 for (const [name, screen] of [['V5', v5], ['V3', v3]]) {
@@ -51,7 +57,7 @@ assert.doesNotMatch(mark, /new Error\(error\?\.message/, 'Raw server text is nev
 // --- Styles: theme tokens and the six type sizes only ---
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, 'Colours come from the tokens the dark theme redefines');
 for (const token of css.match(/var\(--[a-z0-9-]+\)/g)) {
-  assert.match(token, /--(bg|surface|surface-2|ink|muted|line|gym-type-(xs|s|m|l)|lh-(caption|body|h2|h3)|weight-(medium|semibold|bold)|space-[1-4]|radius-md|control-h)\)/, `${token} is a shared token`);
+  assert.match(token, /--(bg|surface|surface-2|ink|muted|line|gym-type-(xs|s|m|l)|lh-(caption|body|h2|h3)|weight-(medium|semibold|bold)|space-[1-4]|radius-(sm|md)|control-h|control-button)\)/, `${token} is a shared token`);
 }
 assert.doesNotMatch(css, /font-size:\s*\d/, 'Font sizes use the --gym-type tokens');
 assert.match(css, /\.workout-start-choice \.workout-modal-head > div > span \{[^}]*text-transform: none;/, 'No automatic uppercase in the sheet');

@@ -385,8 +385,10 @@ export async function launchBrowser({ timeout = 8000 } = {}) {
   try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
 
   const portFile = path.join(profile, 'DevToolsActivePort');
+  // Edge 157 on Windows hands the browser over to another process: the one started here leaves
+  // with code 0 before the port file is written, and the browser goes on. Only a failure ends the wait.
   for (let attempt = 0; !existsSync(portFile); attempt += 1) {
-    if (attempt > 300 || child.exitCode !== null) { child.kill(); throw new Error(`The browser did not start: ${executable}`); }
+    if (attempt > 300 || (child.exitCode !== null && child.exitCode !== 0)) { child.kill(); throw new Error(`The browser did not start: ${executable}`); }
     await sleep(100);
   }
   await sleep(100);
@@ -413,7 +415,8 @@ export async function launchBrowser({ timeout = 8000 } = {}) {
     },
     async close() {
       await connection.send('Browser.close').catch(() => {});
-      await Promise.race([new Promise((resolve) => child.once('exit', resolve)), sleep(5000)]);
+      // A process that has already left sends no «exit»: the profile is removed with retries below.
+      if (child.exitCode === null) await Promise.race([new Promise((resolve) => child.once('exit', resolve)), sleep(5000)]);
       if (child.exitCode === null) child.kill();
       for (let attempt = 0; attempt < 10; attempt += 1) {
         try { rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(300); }
