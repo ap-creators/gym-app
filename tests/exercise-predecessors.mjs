@@ -118,7 +118,7 @@ const { getExerciseHistorySummary, getPastExerciseNotes, getPreviousWorkout } = 
 const previous = await getPreviousWorkout([bridge], 'current');
 assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets'], 'no request more than before');
 assert.deepEqual(previous.sets.get(bridge).map((set) => [set.id, set.fromPredecessor]), [['n1', true]], 'the latest workout with any of the old cards');
-assert.equal(previous.settings.has(bridge), false, 'the machine and the settings of the old card are not taken over');
+assert.equal(previous.cards.has(bridge), false, 'the machine and the settings of the old card are not taken over');
 assert.deepEqual(previousLegacyValues(previous.sets.get(bridge)[0]), { weight: '45', reps: '10' });
 assert.equal((await getPreviousWorkout([oldBridge], 'current')).sets.get(oldBridge)[0].fromPredecessor, undefined, 'the old card itself works as before');
 
@@ -132,7 +132,7 @@ tables.workout_session_exercises.push({ id: 'own-nov', workout_session_id: 'nov'
 tables.performed_sets.push({ id: 'own1', workout_session_exercise_id: 'own-nov', set_number: 1, set_type: 'working', completed: true, weight: 50, reps: 8, result_v2: null });
 const own = await getPreviousWorkout([bridge], 'current');
 assert.deepEqual(own.sets.get(bridge).map((set) => [set.id, set.fromPredecessor]), [['own1', undefined]]);
-assert.deepEqual(own.settings.get(bridge), { stance_width_setting: 'своя' });
+assert.deepEqual(own.cards.get(bridge).map((card) => card.configuration), [{ stance_width_setting: 'своя' }]);
 assert.deepEqual((await getExerciseHistorySummary(bridge, 'current')).workouts.map((workout) => workout.sets.map((set) => set.id)), [['own1'], ['o1']]);
 
 // --- The one weight field of the new card gets the number as it was entered on the old one ---
@@ -143,6 +143,6 @@ assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { we
 assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { weight: 10, reps: 5 })), { weight: '10', reps: '5' });
 
 // --- The screen opens the new card on its own machine and settings, never on those of the old one ---
-assert.match(read('src/components/WorkoutSessionScreenV3.jsx'), /find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\)\?\.resultV2;/);
+assert.match(read('src/components/WorkoutSessionScreenV3.jsx'), /find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
 
 console.log(`Exercise predecessors: ${linked.size} old cards give their results to ${Object.keys(EXERCISE_PREDECESSORS).length} cards of the base.`);

@@ -569,38 +569,54 @@ export async function getPreviousWorkoutSets(exerciseKeys, currentSessionId = nu
   return (await getPreviousWorkout(exerciseKeys, currentSessionId)).sets;
 }
 
-// Issue #173: the same three requests also tell how each exercise was done last time. `settings` is
-// Map(exercise key → execution settings), read from the cards of the exercise in those workouts, laid
-// oldest first with each newer card over it. A card written in a workout names every field (null: set
-// to «Не выбрано»), a card planned by a program only its own fields, and a card nobody touched holds
-// null and is passed over. So the settings chosen once stay with the exercise until they are changed,
-// and a cleared field stays cleared. Resolves to { sets, settings }.
+// Issue #173: the same three requests also tell how each exercise was done before. `cards` is
+// Map(exercise key → the cards of the exercise in those workouts, oldest first), each
+// `{ configuration, plan, sameProgram, sameWorkout }`. A card written in a workout names every field
+// (null: set to «Не выбрано»), a card planned by a program only its own fields, and a card nobody
+// touched holds null. What a new workout takes from them is decided in `executionMemory.js`.
 // Issue #222: an exercise of the rebuilt base also finds the workouts done on its old cards. Their sets
 // are marked `fromPredecessor`: the numbers are shown, but the machine and the settings of the old card
 // are not taken over, since the new card has its own of both.
-export async function getPreviousWorkout(exerciseKeys, currentSessionId = null) {
+// Issue #290: a workout of a program (`programScheduledWorkoutId`) also asks which of those workouts
+// belong to its program and what the program planned for every card (`plan`), in the same three
+// requests and one more beside the first. `plans` is Map(card id of the open workout → its plan).
+// A one-off workout asks for none of it: it remembers the machine only.
+const settingsOf = (configuration) => (configuration && typeof configuration === 'object' && !Array.isArray(configuration) ? configuration : null);
+const programOf = (scheduled) => scheduled?.user_programs?.program_id ?? scheduled?.user_program_id ?? null;
+export async function getPreviousWorkout(exerciseKeys, currentSessionId = null, programScheduledWorkoutId = null) {
   const keys = new Set((exerciseKeys ?? []).filter(Boolean).map(String));
   const found = new Map();
-  const settings = new Map();
-  const result = { sets: found, settings };
+  const cards = new Map();
+  const plans = new Map();
+  const result = { sets: found, cards, plans };
   if (keys.size === 0) return result;
+  const inProgram = Boolean(programScheduledWorkoutId);
 
   let sessionQuery = supabase
     .from('workout_sessions')
-    .select('id, started_at, ended_at')
+    .select(inProgram ? 'id, started_at, ended_at, scheduled_workouts(workout_name, user_program_id, user_programs(program_id))' : 'id, started_at, ended_at')
     .eq('status', 'completed')
     .order('ended_at', { ascending: false, nullsFirst: false })
     .limit(PREVIOUS_WORKOUTS_SEARCHED);
   if (currentSessionId) sessionQuery = sessionQuery.neq('id', currentSessionId);
-  const { data: sessions, error: sessionsError } = await withDeadline(Promise.resolve(sessionQuery), LOAD_DEADLINE_MS);
+  // The program of the open workout. Optional: without it the cards open as the program planned them.
+  const openWorkoutQuery = inProgram
+    ? Promise.resolve(supabase.from('scheduled_workouts').select('workout_name, user_program_id, user_programs(program_id)').eq('id', programScheduledWorkoutId).limit(1))
+      .then(({ data }) => data?.[0] ?? null, () => null)
+    : Promise.resolve(null);
+  const [{ data: sessions, error: sessionsError }, openWorkout] = await withDeadline(Promise.all([Promise.resolve(sessionQuery), openWorkoutQuery]), LOAD_DEADLINE_MS);
   if (sessionsError) throw new Error('Не удалось загрузить прошлую тренировку.');
   const sessionOrder = new Map((sessions ?? []).map((session, index) => [session.id, index]));
   if (sessionOrder.size === 0) return result;
+  const openProgram = programOf(openWorkout);
+  const scheduledOf = new Map((sessions ?? []).map((session) => [session.id, session.scheduled_workouts ?? null]));
+  const sameProgram = (sessionId) => Boolean(openProgram) && programOf(scheduledOf.get(sessionId)) === openProgram;
+  const sameWorkout = (sessionId) => sameProgram(sessionId) && scheduledOf.get(sessionId)?.workout_name === openWorkout?.workout_name;
 
   const { data: exerciseRows, error: exercisesError } = await withDeadline(Promise.resolve(supabase
     .from('workout_session_exercises')
-    .select('id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration')
-    .in('workout_session_id', [...sessionOrder.keys()])), LOAD_DEADLINE_MS);
+    .select(`id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration${inProgram ? ', scheduled_workout_exercises(configuration)' : ''}`)
+    .in('workout_session_id', inProgram && currentSessionId ? [...sessionOrder.keys(), currentSessionId] : [...sessionOrder.keys()])), LOAD_DEADLINE_MS);
   if (exercisesError) throw new Error('Не удалось загрузить прошлую тренировку.');
 
   // The newest workout wins; inside one workout, the exercise's first card.
@@ -608,8 +624,10 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null) 
   // Its own card comes before an old one of the same workout.
   const rankFor = ({ row, fromPredecessor }) => rank(row) + (fromPredecessor ? 500 : 0);
   const latestRowByKey = new Map();
-  const settingsRowsByKey = new Map();
+  const cardRowsByKey = new Map();
   for (const row of exerciseRows ?? []) {
+    const plan = settingsOf(row.scheduled_workout_exercises?.configuration);
+    if (!sessionOrder.has(row.workout_session_id)) { plans.set(row.id, plan); continue; }
     const ownKey = String(snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot));
     for (const key of exerciseKeysServedBy(ownKey)) {
       if (!keys.has(key)) continue;
@@ -617,9 +635,16 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null) 
       const candidate = { row, fromPredecessor: key !== ownKey };
       if (!current || rankFor(candidate) < rankFor(current)) latestRowByKey.set(key, candidate);
     }
-    if (keys.has(ownKey) && row.configuration && typeof row.configuration === 'object' && !Array.isArray(row.configuration)) settingsRowsByKey.set(ownKey, [...(settingsRowsByKey.get(ownKey) ?? []), row]);
+    if (keys.has(ownKey) && settingsOf(row.configuration)) cardRowsByKey.set(ownKey, [...(cardRowsByKey.get(ownKey) ?? []), row]);
   }
-  for (const [key, rows] of settingsRowsByKey) settings.set(key, Object.assign({}, ...rows.sort((a, b) => rank(b) - rank(a)).map((row) => row.configuration)));
+  for (const [key, rows] of cardRowsByKey) {
+    cards.set(key, rows.sort((a, b) => rank(b) - rank(a)).map((row) => ({
+      configuration: row.configuration,
+      plan: settingsOf(row.scheduled_workout_exercises?.configuration),
+      sameProgram: sameProgram(row.workout_session_id),
+      sameWorkout: sameWorkout(row.workout_session_id),
+    })));
+  }
   if (latestRowByKey.size === 0) return result;
 
   const { data: setRows, error: setsError } = await withDeadline(Promise.resolve(supabase
@@ -631,8 +656,8 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null) 
   if (setsError) throw new Error('Не удалось загрузить подходы прошлой тренировки.');
 
   for (const [key, { row, fromPredecessor }] of latestRowByKey) {
-    const sets = (setRows ?? []).filter((set) => set.workout_session_exercise_id === row.id).map(mapSet);
-    found.set(key, fromPredecessor ? sets.map((set) => ({ ...set, fromPredecessor })) : sets);
+    const marks = { ...(fromPredecessor ? { fromPredecessor } : {}), ...(sameProgram(row.workout_session_id) ? { sameProgram: true } : {}) };
+    found.set(key, (setRows ?? []).filter((set) => set.workout_session_exercise_id === row.id).map((set) => ({ ...mapSet(set), ...marks })));
   }
   return result;
 }

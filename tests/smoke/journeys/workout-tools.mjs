@@ -74,9 +74,10 @@ const leave = async (page, how) => {
 };
 
 export const journeys = [
-  journey(['Т15', 'Т16'], 'завести свой тренажёр, указать постановку ног и найти их в следующей тренировке', async ({ page, step, look, open, server, person }) => {
+  journey(['Т15', 'Т16'], 'завести свой тренажёр, указать постановку ног и найти их в следующей тренировке программы, а в разовой — только тренажёр', async ({ page, step, look, open, server, person }) => {
     const press = 'Жим ногами в горизонтальном тренажёре (в две ноги)';
     const FEET = 'Постановка стоп: носки развёрнуты наружу · Ширина постановки стоп: широкая';
+    const NO_FEET = 'Постановка стоп · Высота стоп на платформе · Ширина постановки стоп';
     let ask;
     let me;
     const row = async (workout) => (await server.rows(`select e.configuration, i.custom_name as machine from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id
@@ -91,7 +92,7 @@ export const journeys = [
       ask = asked(server, me);
       await createProgram(page, 'Жим ногами', [{ name: 'Ноги', exercise: press, reps: 10 }, { name: 'Ноги ещё раз', exercise: press, reps: 10 }]);
       await startToday(page);
-      await eventually(page, memo, ['Тренажёр не выбран', 'Постановка стоп · Высота стоп на платформе · Ширина постановки стоп'], 'the empty memo of the card');
+      await eventually(page, memo, ['Тренажёр не выбран', NO_FEET], 'the empty memo of the card');
     });
 
     await step('Т15: «Тренажёр не выбран» → «+ Добавить тренажёр»: without a name it says what is missing, then it is saved and chosen', async () => {
@@ -171,6 +172,30 @@ export const journeys = [
       await page.click('.execution-settings-row');
       await page.seeText('Жим у окна');
       await look();
+    });
+
+    // Issue #290: a one-off workout remembers the machine of the last workout and nothing else.
+    await step('the machine is chosen again and the workout of the program is finished', async () => {
+      await page.click('text=Жим у окна');
+      await page.gone('.execution-settings-sheet');
+      await eventually(page, memo, ['Жим у окна Спинка 4', FEET], 'the machine in the card again');
+      await recordSet(page, 0, '125');
+      await finish(page);
+    });
+
+    await step('«Разовая тренировка» with the same leg press: the machine is there, the feet are asked anew', async () => {
+      await page.click('.standalone-workout-trigger');
+      await page.see('.workout-pause-button');
+      await page.click('text=Добавить упражнение');
+      await tickExercise(page, press);
+      await page.gone('.workout-modal-shell');
+      await eventually(page, memo, ['Жим у окна Спинка 4', NO_FEET], 'the machine of the last workout and an empty settings line');
+      await page.click('.execution-settings-row', { nth: 1 });
+      same(await page.evaluate(`['Постановка стоп', 'Ширина постановки стоп'].map((label) => window.__smoke.find('select[aria-label="' + label + '"]')[0].value)`), ['', ''], 'nothing chosen in «Настройки выполнения»');
+      await look();
+      await page.click('button=Готово');
+      await page.gone('.execution-settings-sheet');
+      same((await row('Разовая тренировка')).configuration?.['variation:Ширина постановки стоп'] ?? null, null, 'no feet written to the card of the one-off workout');
     });
   }),
 
