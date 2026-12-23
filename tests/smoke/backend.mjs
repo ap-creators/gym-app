@@ -324,11 +324,12 @@ export async function createBackend({ log = () => {} } = {}) {
       }
       if (request.action === 'deleteUser') {
         if (!userId) return { data: null, error: { message: 'Unauthorized' } };
-        // The same buckets as in supabase/functions/delete-account.
-        const buckets = ['account-avatars', 'exercise-videos', 'program-covers'];
+        // The same buckets and the same order as in supabase/functions/delete-account: the
+        // account first, the files after it, so that a refused deletion leaves the files alone.
+        const buckets = ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers'];
+        await admin('delete from auth.users where id = $1', [userId]);
         for (const key of [...files.keys()]) if (buckets.includes(key.split('/')[0]) && key.split('/')[1] === userId) files.delete(key);
         await admin("delete from storage.objects where bucket_id = any($2::text[]) and split_part(name, '/', 1) = $1", [userId, buckets]);
-        await admin('delete from auth.users where id = $1', [userId]);
         return { data: { deleted: true }, error: null };
       }
       return { data: {}, error: null };

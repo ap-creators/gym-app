@@ -1,7 +1,7 @@
 // The paths of the section «Аккаунт и вход» (А) of docs/user-journeys.md.
 // А2 and А6 (sign in, sign out) are walked by the main path in workout.mjs.
 import path from 'node:path';
-import { root, APP, tab, journey, expect, same, MONTHS, register, createProgram, finishWorkout } from './common.mjs';
+import { root, APP, tab, journey, expect, same, MONTHS, register, createProgram, finishWorkout, tickExercise } from './common.mjs';
 
 const squat = 'Приседания со штангой на плечах';
 const PHOTO = path.join(root, 'public/assets/home-slider-ad-1.webp');
@@ -408,6 +408,8 @@ export const journeys = [
       const files = await server.rows("select 'files' as place, count(*)::int as rows from storage.objects where split_part(name, '/', 1) = $1", [me]);
       return [...rows, ...files].filter((row) => row.rows).map((row) => row.place).sort();
     };
+    const OWN = 'Тяга резины к поясу';
+    const ownPhotos = async () => (await server.rows("select count(*)::int as n from storage.objects where bucket_id = 'exercise-photos' and split_part(name, '/', 1) = $1", [me]))[0].n;
 
     await step('somebody with a history: a photo, a measurement, a program and a finished workout', async () => {
       await register(page, open, person);
@@ -433,10 +435,42 @@ export const journeys = [
       await page.seeText('Вы сделали это!');
       await page.click('.completed-reference-done');
       await page.see('.app-bottom-nav');
-      // Defect (reported): a person who has ever started «Разовая тренировка» cannot delete the account
-      // at all: the server refuses (scheduled_workouts_standalone_owner_id_fkey). So there is none here.
       const places = await traces();
       for (const place of ['files', 'profiles.id', 'programs.owner_id', 'user_statistics_measurements.user_id', 'workout_sessions.user_id']) expect(places.includes(place), `${place} is not among the data of the person: ${places.join(', ')}`);
+    });
+
+    // Issue #313: with a one-off workout the server refused to delete the account at all, and so
+    // it did with an own exercise that stands in a workout. The photos of own exercises stayed
+    // in the storage after the account.
+    await step('…and an own exercise with a photo, done in «Разовая тренировка»', async () => {
+      await page.click(tab('Тренировки'));
+      await page.click('button=Упражнения');
+      await page.click('button=Мои упражнения');
+      await page.click('button=Создать своё упражнение');
+      await page.fill('.exercise-library-create-form input[required]', OWN);
+      await page.choose('.exercise-library-create-form-grid select', 'Широчайшие');
+      await page.choose('.exercise-library-create-form-grid select', 'Свой вес', { nth: 1 });
+      await page.attach('.exercise-library-photo-upload input[type=file]', PHOTO);
+      await page.see('.exercise-library-photo-thumb img');
+      await page.click('.exercise-library-create-actions .primary');
+      await page.gone('.training-exercise-editor-page');
+      await page.until(async () => (await ownPhotos()) === 1, 'the photo of the own exercise in the storage');
+      await page.click(tab('Главная'));
+      await page.click('.standalone-workout-trigger');
+      await page.see('.workout-pause-button');
+      await page.click('text=Добавить упражнение');
+      await tickExercise(page, OWN);
+      await page.gone('.workout-modal-shell');
+      await page.fill('input[aria-label="Повторы"]', '10');
+      await page.click('.exercise-set-check');
+      await page.click('.rest-countdown-stop');
+      await finishWorkout(page);
+      await page.seeText('Вы сделали это!');
+      await page.click('.completed-reference-done');
+      await page.see('.app-bottom-nav');
+      const places = await traces();
+      for (const place of ['exercises.owner_id', 'scheduled_workouts.standalone_owner_id']) expect(places.includes(place), `${place} is not among the data of the person: ${places.join(', ')}`);
+      same((await server.rows(`select count(*)::int as n from workout_session_exercises e join exercises x on x.id = e.exercise_id where x.owner_id = $1`, [me]))[0].n, 1, 'the own exercise in a workout');
     });
 
     await step('«Удалить аккаунт» → «Отмена», then up to the last screen → «Оставить аккаунт»: nothing is deleted', async () => {
