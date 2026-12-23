@@ -79,6 +79,24 @@
   font-size: var(--text-body) !important;
   line-height: 18px !important;
 }
+/* A date field (#292). iOS draws a native date control as its own pill, sized as a content box and
+   wider than its card; without the native look it obeys the box model like every other field.
+   The date under «Другое» of the home sheet is invisible and keeps its own size. */
+:is(#root#root#root, body) input[type='date']:not(.home-schedule-other input) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 10px !important;
+  overflow: hidden;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+:is(#root#root#root, body) input[type='date']::-webkit-date-and-time-value { min-width: 0; margin: 0; text-align: left; }
+:is(#root#root#root, body) input[type='date']::-webkit-calendar-picker-indicator { margin-left: auto; }
 :is(#root#root#root, body) :is(.auth-field, .account-form-field, .settings-password, .settings-select, .support-form, .nutrition-grid, .nutrition-field, .statistics-field, .execution-settings-field) :is(input:not([type='checkbox'], [type='radio']), select) { padding: 0 10px !important; }
 :is(#root#root#root, body) :is(.support-form textarea, .completed-results-edit-fields textarea) { border-radius: 10px !important; }
 :is(#root#root#root, body) .exercise-card-note { padding-top: 6px !important; padding-bottom: 6px !important; }

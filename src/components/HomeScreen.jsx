@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { StandaloneWorkoutLauncher } from './StandaloneWorkoutLauncher.jsx';
-import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
+import { moveWorkoutToDate } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { calendarWorkoutDates } from '../lib/homeCalendar.js';
 import { firstWorkoutSlide, programWorkoutOnHome, runningWorkoutOfDay, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
@@ -661,7 +661,7 @@ export function HomeScreen({ menuOpen, onOpenMenu, onCloseMenu, onOpenWorkout, w
     if (!scheduleEditor || scheduleSaving) return;
     setScheduleSaving(true); setScheduleError('');
     try {
-      await rescheduleScheduledWorkoutScoped(scheduleEditor.workout.id, scheduleDate, scope);
+      await moveWorkoutToDate(scheduleEditor.workout.id, scheduleDate, scope, todayKey);
       setWorkoutCache(new Map());
       setScheduleEditor(null); setScheduleStep('date'); setSelectionPinned(scheduleDate !== todayKey); setSelectedDateKey(scheduleDate); setReloadKey((value) => value + 1);
     } catch (error) {
