@@ -58,3 +58,38 @@ export function prepareCompletedSetUpdate(set, draft) {
   modified ||= weight !== String(set.weight ?? '') || reps !== String(set.reps ?? '');
   return modified ? { ...set, weight, reps, completed, resultV2: null } : null;
 }
+
+// New cards remain drafts until «Сохранить изменения», with stable IDs for a safe retry.
+export function emptyCompletedSet(setNumber) {
+  return { id: crypto.randomUUID(), setNumber, setType: 'working', weight: '', reps: '', completed: false, resultV2: null };
+}
+
+export function newCompletedExercises(members, rounds, restSeconds) {
+  const group = members.length > 1 ? crypto.randomUUID() : null;
+  return members.map(member => ({
+    id: crypto.randomUUID(), exerciseId: member.id, name: member.name,
+    supersetGroup: group, supersetRestSeconds: group ? restSeconds : null,
+    sets: Array.from({ length: rounds }, (_, index) => emptyCompletedSet(index + 1)),
+  }));
+}
+
+// An added exercise with no repetitions in any set is not saved silently: the result would get an
+// empty row. The person fills it in or takes it away.
+export function completedAdditionsPayload(additions, drafts) {
+  return additions.map(exercise => {
+    const sets = exercise.sets.map(set => {
+      const values = prepareCompletedSetUpdate(set, drafts[set.id]) ?? set;
+      return { id: set.id, weight: values.weight === '' ? null : Number(values.weight),
+        reps: values.reps === '' ? null : Number(values.reps), completed: Boolean(values.completed) };
+    });
+    if (!sets.some(set => set.reps !== null))
+      throw new Error(`У «${exercise.name}» нет ни одного подхода с повторами. Заполните его или уберите.`);
+    return {
+      id: exercise.id,
+      exercise_id: exercise.exerciseId,
+      superset_group: exercise.supersetGroup,
+      superset_rest_seconds: exercise.supersetRestSeconds,
+      sets,
+    };
+  });
+}

@@ -1,5 +1,5 @@
 // The paths of the section «Упражнения» (У) of docs/user-journeys.md.
-import { root, tab, journey, expect, same, iso, daysFromToday, register, tickExercise, createProgram, chooseDay } from './common.mjs';
+import { root, tab, journey, expect, same, iso, daysFromToday, register, tickExercise, createProgram, chooseDay, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
 const BASE = 344;
@@ -50,7 +50,7 @@ async function trainToday(page, name) {
   await page.click('.exercise-set-check');
   await page.see('.rest-countdown-stop');
   await page.click('.rest-countdown-stop');
-  await page.click('text=Завершить');
+  await finishWorkout(page);
   await page.seeText('Вы сделали это!');
   await page.click('.completed-reference-done');
   await page.see('.workout-done');

@@ -19,6 +19,12 @@ export const MONTHS = ['января', 'февраля', 'марта', 'апре
 export const dayLabel = (date) => `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 
 /** A new person opens the app for the first time and makes an account. */
+/** «Завершить» of a running workout and the answer to «Завершить?» (#315). */
+export async function finishWorkout(page) {
+  await page.click('text=Завершить');
+  await page.click('.workout-finish-confirm .primary');
+}
+
 export async function register(page, open, person) {
   await open(APP);
   await page.click('text=Регистрация');

@@ -45,7 +45,7 @@ function revealAddedCard(id, framesLeft = 10) {
 // done, then one sheet asks the rounds and the rest after a round (and, in a program workout, where
 // the superset goes; the owner wanted no explanation under the two answers there). It lands at the
 // end of the workout as one card.
-export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToProgram, onEntryChange }) {
+export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToProgram, onEntryChange, onDraftAdd, disabled = false }) {
   // '' when closed, otherwise what the open library adds: 'exercise' or 'superset'.
   const [picker, setPicker] = useState('');
   // The picked exercise while the user chooses where it goes.
@@ -74,7 +74,8 @@ export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToPro
   }
   function pick(exercise) {
     if (pending.current) return;
-    if (canAddToProgram) { setError(''); setChoice(exercise); } else add(exercise, 'session');
+    if (onDraftAdd) { onDraftAdd([exercise], 1, null); closePicker(); }
+    else if (canAddToProgram) { setError(''); setChoice(exercise); } else add(exercise, 'session');
   }
   function openSuperset() {
     const known = new Map(catalog.map((exercise) => [exercise.id, exercise]));
@@ -122,17 +123,22 @@ export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToPro
     return ids[0];
   });
 
+  function confirmSuperset() {
+    if (onDraftAdd) { onDraftAdd(superset.members, superset.rounds, superset.restSeconds); closePicker(); }
+    else addSuperset('session');
+  }
+
   const forSuperset = picker === 'superset';
   const enough = selectedIds.length >= 2;
   return <section className="workout-exercise-adder">
     {empty && <p className="workout-exercise-adder-empty">Пока нет упражнений. Добавьте первое, затем укажите подходы и результаты.{standalone ? ' Ничего из программы не копируется.' : ''}</p>}
-    <button className="workout-add-exercise" type="button" disabled={Boolean(busy)} onClick={() => openPicker('exercise')}><PlusIcon />Добавить упражнение</button>
-    <button className="workout-add-exercise workout-add-superset" type="button" disabled={Boolean(busy)} onClick={() => openPicker('superset')}><PlusIcon />Добавить суперсет</button>
+    <button className="workout-add-exercise" type="button" disabled={disabled || Boolean(busy)} onClick={() => openPicker('exercise')}><PlusIcon />Добавить упражнение</button>
+    <button className="workout-add-exercise workout-add-superset" type="button" disabled={disabled || Boolean(busy)} onClick={() => openPicker('superset')}><PlusIcon />Добавить суперсет</button>
     {error && !picker && <p className="workout-exercise-adder-error" role="alert">{error}</p>}
     {picker && <div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label={forSuperset ? 'Добавить суперсет' : 'Добавить упражнение'}>
       <button className="workout-modal-scrim" type="button" aria-label="Закрыть" disabled={Boolean(busy)} onClick={closePicker} />
       <section className={`workout-modal-card replace-modal${forSuperset ? ' workout-add-superset-modal' : ''}`}>
-        <div className="workout-modal-head"><div><span>Текущая тренировка</span><h3>{forSuperset ? 'Добавить суперсет' : 'Добавить упражнение'}</h3></div><button type="button" aria-label="Закрыть" disabled={Boolean(busy)} onClick={closePicker}>×</button></div>
+        <div className="workout-modal-head"><div><span>{onDraftAdd ? 'Завершённая тренировка' : 'Текущая тренировка'}</span><h3>{forSuperset ? 'Добавить суперсет' : 'Добавить упражнение'}</h3></div><button type="button" aria-label="Закрыть" disabled={Boolean(busy)} onClick={closePicker}>×</button></div>
         {error && <p className="workout-exercise-adder-error" role="alert">{error}</p>}
         {forSuperset
           ? <>
@@ -157,7 +163,7 @@ export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToPro
     {superset && <div className="reorder-scope-shell workout-add-scope" role="dialog" aria-modal="true" aria-label="Новый суперсет">
       <button className="exercise-actions-scrim" type="button" aria-label="Назад к выбору упражнений" disabled={Boolean(busy)} onClick={closeSuperset} />
       <section className="reorder-scope-card workout-add-superset-card">
-        <span>Текущая тренировка</span>
+        <span>{onDraftAdd ? 'Завершённая тренировка' : 'Текущая тренировка'}</span>
         <h3>Новый суперсет</h3>
         <ol className="workout-add-superset-members">{superset.members.map((member) => <li key={member.id}>{member.name}</li>)}</ol>
         <div className="workout-add-superset-settings">
@@ -173,7 +179,7 @@ export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToPro
             <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => addSuperset('session')}>{busy === 'session' ? 'Добавляем…' : 'Только в эту тренировку'}</button>
             <button type="button" disabled={Boolean(busy)} onClick={() => addSuperset('program')}>{busy === 'program' ? 'Добавляем…' : 'Во всю программу'}</button>
           </>
-          : <button className="primary" type="button" disabled={Boolean(busy)} onClick={() => addSuperset('session')}>{busy ? 'Добавляем…' : 'Добавить суперсет'}</button>}
+          : <button className="primary" type="button" disabled={Boolean(busy)} onClick={confirmSuperset}>{busy ? 'Добавляем…' : 'Добавить суперсет'}</button>}
         <button className="cancel" type="button" disabled={Boolean(busy)} onClick={closeSuperset}>Назад</button>
       </section>
     </div>}

@@ -915,3 +915,9 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - **The exercise picker (#284).** «Недавние упражнения» and «Мои упражнения» start folded, «Все упражнения» open, in a program and in a workout alike. A heading says whether its section is open (`aria-expanded`). Search and filters still reach every section: the counters beside the headings follow them.
 - **A set being typed in (#288).** Nothing appears under the row. «Отменить» comes only together with «Не записан: нажмите ✓ или» on a row that stopped finishing, pausing or adding an exercise.
 - **«Пропустить» (#291).** «Только один раз» and «До конца программы» are two one-line choices as high as a button (38px, 12px corner, the word in the middle), with no line under them. «До конца программы» drops every remaining workout of the skipped name at once: the list of names to tick is gone, and so is the warning about the last workout.
+
+## Подтверждение завершения и исправление результата
+
+- Ручное завершение активной или поставленной на паузу тренировки открывает лист «Завершить?» с кнопками «Отмена» и «Завершить тренировку». Отмена не меняет сессию и не останавливает таймер; предупреждение о несохранённых подходах остаётся.
+- «Изменить дату и веса» позволяет добавить упражнение и суперсет из той же базы, настроить число кругов и сохранить результаты вместе с прежними правками. Новые записи до сохранения — черновики только этой сессии, не программы.
+- В течение часа после фактического завершения доступно «Возобновить тренировку». Сервер проверяет срок и отсутствие другой активной сессии; время между завершением и возобновлением не прибавляется.

@@ -1,7 +1,7 @@
 // The second half of the section «Тренировка» (Т) of docs/user-journeys.md: what a person uses
 // around the sets of a workout (the machine, the settings, the history, the notes, the pause) and
 // what becomes of a workout afterwards (forgotten, corrected, aborted, not wanted any more).
-import { tab, journey, expect, same, iso, daysFromToday, dayLabel, MONTHS, register, createProgram, chooseDay, tickExercise } from './common.mjs';
+import { tab, journey, expect, same, iso, daysFromToday, dayLabel, MONTHS, register, createProgram, chooseDay, tickExercise, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
 const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
@@ -54,7 +54,7 @@ async function recordSet(page, nth, weight, reps) {
 }
 /** «Завершить» → the result → «Готово» → «Главная». */
 async function finish(page) {
-  await page.click('text=Завершить');
+  await finishWorkout(page);
   await page.seeText('Вы сделали это!');
   await page.click('.completed-reference-done');
   await page.see('.workout-done');
@@ -375,11 +375,15 @@ export const journeys = [
       await page.seeText('На паузе');
       await page.click('text=Продолжить');
       await page.seeText('Тренировка на паузе');
-      // The phone's own question «Завершить тренировку?»: the person answers «ОК».
-      await page.evaluate(`window.confirm = (question) => { window.__question = question; return true; }`);
+      // The question «Завершить?» (#315): «Отмена» leaves the pause as it was, «Завершить тренировку» ends it.
       await page.click('text=Завершить тренировку');
+      await page.see('.workout-finish-confirm'); await page.seeText('Завершить?');
+      await page.click('.workout-finish-confirm .workout-interrupt-confirm-actions button:not(.primary)');
+      await page.seeText('Тренировка на паузе');
+      await page.click('text=Завершить тренировку');
+      await look();
+      await page.click('.workout-finish-confirm .primary');
       await page.seeText('Вы сделали это!');
-      expect(/Завершить тренировку\?/.test(await page.evaluate('window.__question')), 'the workout ended without a question');
       await page.seeText('480 кг');
       await look();
       await page.click('.completed-reference-done');
@@ -411,7 +415,7 @@ export const journeys = [
     await step('a set typed and not ticked: «Завершить» keeps its numbers, as «не отмечен» and out of the tonnage', async () => {
       await page.fill(WEIGHT, '70');
       await page.fill(REPS, '9');
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText('Вы сделали это!');
       await page.seeText('70 кг × 9 (не отмечен)');
       await page.seeText('0 кг');
@@ -434,7 +438,7 @@ export const journeys = [
     });
 
     await step('«Завершить» stops with «Не записан подход 1…», the row says what to do', async () => {
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText(say);
       await page.see('.result-set-v2.unconfirmed');
       await page.see('.result-set-v2-discard');
@@ -473,7 +477,7 @@ export const journeys = [
     });
 
     await step('«Отменить» under the row empties it and the message leaves', async () => {
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText(say);
       await page.click('.result-set-v2-discard');
       await page.gone('.workout-footer-error');
@@ -486,7 +490,7 @@ export const journeys = [
       await page.fill('input[aria-label="Повторения"]', '8');
       await page.click('.result-set-v2-complete');
       await eventually(page, results, [[52.5, 8, true]], 'the set to be recorded');
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText('Вы сделали это!');
       await page.seeText('420 кг');
       await look();
@@ -717,7 +721,7 @@ export const journeys = [
     });
 
     await step('the emptied workout can only be finished: it stays in the calendar as «Выполнена»', async () => {
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText('Вы сделали это!');
       await page.seeText('В тренировке нет упражнений.');
       await page.click('text=Изменить дату и веса');

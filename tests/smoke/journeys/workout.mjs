@@ -5,7 +5,7 @@ export const journeys = [
   // #214: the main path of the app in one walk, the way a person goes through it on a training
   // day: into the account, the workout of the day, its sets, «Завершить», the result. Every
   // step is checked where the person will look next and in the database behind the screen.
-  journey(['А6', 'А2', 'Т1', 'Т5', 'Т2', 'Т23', 'Т24', 'Г3', 'Т28'], 'главный путь: войти, провести тренировку дня с подходами, завершить её и найти итог', async ({ page, step, look, open, server, person }) => {
+  journey(['А6', 'А2', 'Т1', 'Т5', 'Т2', 'Т23', 'Т24', 'Г3', 'Т28', 'Т25'], 'главный путь: войти, провести тренировку дня с подходами, завершить её и найти итог', async ({ page, step, look, open, server, person }) => {
     const squat = 'Приседания со штангой на плечах';
     const today = new Date();
     let me;
@@ -104,6 +104,12 @@ export const journeys = [
 
     await step('Т23: «Завершить»: the result opens, the workout and its day are done', async () => {
       await page.click('text=Завершить');
+      await page.see('.workout-finish-confirm'); await page.seeText('Завершить?');
+      await page.click('.workout-finish-confirm .workout-interrupt-confirm-actions button:not(.primary)');
+      await page.see('.workout-pause-button');
+      same((await one('select status from workout_sessions where user_id = $1')).status, 'active', 'cancelling leaves the session active');
+      await page.click('text=Завершить');
+      await page.click('.workout-finish-confirm .primary');
       await page.seeText('Вы сделали это!');
       same(await one(`select ws.status, sw.status as day, up.status as program, (ws.ended_at is not null) as ended from workout_sessions ws
         join scheduled_workouts sw on sw.id = ws.scheduled_workout_id join user_programs up on up.id = sw.user_program_id where ws.user_id = $1`),
@@ -179,6 +185,8 @@ export const journeys = [
       await page.until(async () => JSON.stringify(await recorded('Всё тело')) === JSON.stringify([[1, 42.5, 10, true]]), 'the set to be recorded with the weight of the last time');
       await page.click('.rest-countdown-stop');
       await page.click('text=Завершить');
+      await page.see('.workout-finish-confirm'); await page.seeText('Завершить?');
+      await page.click('.workout-finish-confirm .primary');
       // 42,5 × 10.
       for (const text of ['Вы сделали это!', 'Всё тело', '425 кг']) await page.seeText(text);
       same(await one(`select up.status as program, count(*)::int as workouts, (count(*) filter (where sw.status = 'completed'))::int as done
@@ -207,6 +215,51 @@ export const journeys = [
       await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-done .workout-btn', { timeout: 15000 });
       for (const text of ['Вы сделали это!', 'Всё тело', '425 кг', '42.5 кг × 10']) await page.seeText(text);
       await look();
+    });
+
+    await step('Т25: add an exercise and a superset to the saved workout', async () => {
+      const snapshot = () => one(`select ws.id, ws.status, ws.active_duration_seconds as duration, up.status as program, sw.status as day,
+        (select count(*)::int from workout_session_exercises e where e.workout_session_id = ws.id) as exercises
+        from workout_sessions ws join scheduled_workouts sw on sw.id = ws.scheduled_workout_id
+        join user_programs up on up.id = sw.user_program_id where ws.user_id = $1 and sw.workout_name = 'Всё тело'`);
+      const before = await snapshot();
+      await page.click('text=Изменить дату и веса');
+      await page.click('text=Добавить упражнение'); await page.click('.exercise-library-row');
+      await page.see('.completed-editor-exercise:nth-of-type(2)');
+      await page.fill('.completed-editor-exercise:nth-of-type(2) input[type="number"]', '20', { nth: 0 });
+      await page.fill('.completed-editor-exercise:nth-of-type(2) input[type="number"]', '10', { nth: 1 });
+      await page.click('.completed-editor-exercise:nth-of-type(2) input[type="checkbox"]');
+      await page.click('text=Добавить суперсет');
+      await page.click('.exercise-library-row', { nth: 0 }); await page.click('.exercise-library-row', { nth: 1 });
+      await page.click('.workout-add-superset-next'); await page.click('.workout-add-superset-card .primary');
+      same((await snapshot()).exercises, before.exercises, 'the draft is not yet in the database');
+      // The superset is shown round by round. Left empty, it is not saved silently.
+      await page.see('.completed-editor-superset');
+      same(await page.evaluate(`[...document.querySelectorAll('.completed-editor-superset .completed-editor-round-title')].map((node) => node.textContent)`), ['Круг 1', 'Круг 2', 'Круг 3'], 'the rounds of the added superset');
+      await page.click('text=Сохранить изменения');
+      await page.seeText('нет ни одного подхода с повторами');
+      same((await snapshot()).exercises, before.exercises, 'nothing is saved while an added exercise is empty');
+      // Round 1: the repetitions of both members, not ticked, so the tonnage stays.
+      await page.fill('.completed-editor-superset input[type="number"]', '12', { nth: 1 });
+      await page.fill('.completed-editor-superset input[type="number"]', '15', { nth: 3 });
+      await page.click('text=Сохранить изменения');
+      await page.seeText('625 кг');
+      const saved = await snapshot();
+      same(saved.exercises, before.exercises + 3, 'one exercise and two superset members appended');
+      const groups = await server.rows(`select count(*)::int as members from workout_session_exercises where workout_session_id=$1 and superset_group is not null group by superset_group`, [saved.id]);
+      same(groups, [{ members: 2 }], 'one superset in the completed session');
+      // Forty-seven minutes of work: after the resume the clock goes on from them, not from zero.
+      await server.rows('update workout_sessions set active_duration_seconds = 2832 where id = $1', [saved.id]);
+      await page.click('text=Возобновить тренировку');
+      await page.see('.workout-pause-button');
+      const shown = await page.evaluate(`document.querySelector('.workout-timer').textContent`);
+      expect(/^00:47:\d\d$/.test(shown), `the clock after the resume goes on from 47 minutes: it shows ${shown}`);
+      await look();
+      const reopened = await snapshot();
+      same(reopened, { ...saved, duration: 2832, status: 'active', program: 'active', day: 'scheduled' }, 'the same session and program reopened, elapsed time retained');
+      await page.click('text=Завершить'); await page.click('.workout-finish-confirm .primary');
+      await page.seeText('625 кг');
+      expect((await snapshot()).duration >= 2832, 'the time of the workout after the second finish is not less than before the resume');
       await page.click('.completed-reference-done');
       await page.see('.workout-done');
     });

@@ -266,7 +266,7 @@ assert.match(v4,/hasActiveSession: Boolean\(sessions\?\.\[0\]\)/);
 assert.match(v4,/if \(sessionsError\) throw sessionsError/,'A failed check must not be mistaken for "not paused"');
 assert.match(v4,/onExit=\{props\.onBack\}/);
 assert.match(v4,/Выйти без паузы/);
-assert.match(v4,/lifecycle\.paused\) return[\s\S]*finishFromRecovery[\s\S]*Вернуться на главную/);
+assert.match(v4,/lifecycle\.paused\) return[\s\S]*setFinishConfirmOpen[\s\S]*Вернуться на главную/);
 assert.match(v4,/if \(finishedEntry\) return <WorkoutSessionScreenV3[\s\S]*if \(lifecycle\.loading\)/,'The result of a recovery finish must not depend on the check that failed');
 assert.match(v3,/if \(finishPending\.current \|\| !entry\?\.session\?\.id\) return/,'Rapid taps on finish send one request');
 assert.match(v3,/entry\?\.mode === 'active' \? onBack : \(onExit \?\? onBack\)/,'Only a running session asks about pausing on the way out');

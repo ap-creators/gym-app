@@ -166,7 +166,7 @@ function buildMarkedEntry(date) {
 }
 function currentEntry() {
   if (stage === 'planned') return buildPlannedEntry();
-  return stage === 'marked' ? structuredClone(markedEntry) : buildEntry();
+  return stage === 'marked' || stage === 'completed' ? structuredClone(markedEntry) : buildEntry();
 }
 
 export async function getWorkoutEntry() { await pause(); return currentEntry(); }
@@ -226,11 +226,17 @@ export async function addSessionSuperset(_, exerciseIds, { rounds, restSeconds, 
     return added.id;
   });
 }
-export async function updatePerformedSet(_, values) {
+export async function updatePerformedSet(id, values) {
   await pause();
   if (saveFails && !window.__saveOnline) throw new Error(`Не удалось сохранить подход. ${values.resultV2 ? '' : 'Нет связи с сервером. '}Проверьте интернет и повторите.`);
   // What a set is recorded with (#149): its machine and settings are in `resultV2`.
   (window.__setSaves ??= []).push(values);
+  if (stage === 'completed' || stage === 'marked') {
+    for (const exercise of markedEntry.workout.exercises) {
+      const set = exercise.sets.find(item => item.id === id);
+      if (set) Object.assign(set, values);
+    }
+  }
   return values;
 }
 export async function addPerformedSet(_, setNumber, setType = 'working') {
@@ -340,8 +346,8 @@ function buildCompletedEntry() {
   sessionStorage.removeItem(CLOCK_KEY);
   return { ...completed, mode: 'completed', session: { ...completed.session, status: 'completed', endedAt: new Date().toISOString(), activeDurationSeconds: clock.activeDurationSeconds + (clock.pausedAt ? 0 : segmentSeconds(clock)), autoCompleted: false }, workout: { ...completed.workout, completedDate: workout.scheduledDate } };
 }
-export async function completeWorkout() { await pause(); return buildCompletedEntry(); }
-export async function finishActiveWorkout() { await pause(); return buildCompletedEntry(); }
+export async function completeWorkout() { await pause(); markedEntry = buildCompletedEntry(); stage = 'completed'; return structuredClone(markedEntry); }
+export async function finishActiveWorkout() { return completeWorkout(); }
 export async function changeCompletedWorkoutDate() { throw new Error('Не используется на этом стенде'); }
 
 export async function getExerciseDetails(id) {
@@ -441,3 +447,23 @@ export const supabase = {
   },
   auth: { getUser: async () => ({ data: { user: { id: 'fixture-user' } }, error: null }) },
 };
+
+export async function addCompletedWorkoutExercises(_, additions) {
+  await pause();
+  for (const item of additions) {
+    const source = LIBRARY.find(exercise => exercise.id === item.exercise_id);
+    const exercise = { id: item.id, exerciseId: source.id, linkedExerciseId: source.id, name: source.name,
+      supersetGroup: item.superset_group, supersetRestSeconds: item.superset_rest_seconds, sets: item.sets.map((set, index) => ({
+        id: set.id, setNumber: index + 1, setType: 'working', weight: set.weight ?? '', reps: set.reps ?? '', completed: set.completed,
+      })) };
+    markedEntry.workout.exercises.push(exercise);
+  }
+  return 'fixture-session';
+}
+export async function resumeCompletedWorkout() {
+  await pause();
+  workout.exercises = structuredClone(markedEntry.workout.exercises);
+  writeClock({ startedAt: new Date().toISOString(), activeDurationSeconds: markedEntry.session.activeDurationSeconds, pausedAt: null });
+  stage = 'active';
+  return 'fixture-session';
+}

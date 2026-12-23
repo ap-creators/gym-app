@@ -1,5 +1,5 @@
 // The paths of the section «Главная» (Г) of docs/user-journeys.md.
-import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, createProgram, chooseDay } from './common.mjs';
+import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, createProgram, chooseDay, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
 const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
@@ -370,7 +370,7 @@ export const journeys = [
       await page.click('.exercise-set-check');
       await page.see('.rest-countdown-stop');
       await page.click('.rest-countdown-stop');
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText('Вы сделали это!');
       await page.click('.completed-reference-done');
       await page.see('.workout-done');

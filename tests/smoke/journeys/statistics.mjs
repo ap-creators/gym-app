@@ -1,7 +1,7 @@
 // The paths of the section «Статистика» (С) of docs/user-journeys.md.
 // The numbers a journey waits for are counted here from what the person entered, never read from the screen.
 import path from 'node:path';
-import { root, APP, tab, journey, expect, same, iso, daysFromToday, dayLabel, register, tickExercise, createProgram } from './common.mjs';
+import { root, APP, tab, journey, expect, same, iso, daysFromToday, dayLabel, register, tickExercise, createProgram, finishWorkout } from './common.mjs';
 
 const squat = 'Приседания со штангой на плечах';
 const bench = 'Жим штанги лёжа на горизонтальной скамье';
@@ -84,7 +84,7 @@ async function train(page, server, me, sets, more = async () => {}) {
   await more();
   // Nobody trains for 47 minutes here: the start is moved back, the end is the person's.
   await server.rows(`update workout_sessions set started_at = now() - interval '47 minutes' where user_id = $1 and status = 'active'`, [me]);
-  await page.click('text=Завершить');
+  await finishWorkout(page);
   await page.seeText('Вы сделали это!');
   await page.click('.completed-reference-done');
   await page.see('.app-bottom-nav');

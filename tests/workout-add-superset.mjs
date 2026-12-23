@@ -24,8 +24,8 @@ const rule = (source, selector) => {
 };
 
 // 1. Two buttons of one look, the exercise first.
-const exerciseButton = '<button className="workout-add-exercise" type="button" disabled={Boolean(busy)} onClick={() => openPicker(\'exercise\')}><PlusIcon />Добавить упражнение</button>';
-const supersetButton = '<button className="workout-add-exercise workout-add-superset" type="button" disabled={Boolean(busy)} onClick={() => openPicker(\'superset\')}><PlusIcon />Добавить суперсет</button>';
+const exerciseButton = '<button className="workout-add-exercise" type="button" disabled={disabled || Boolean(busy)} onClick={() => openPicker(\'exercise\')}><PlusIcon />Добавить упражнение</button>';
+const supersetButton = '<button className="workout-add-exercise workout-add-superset" type="button" disabled={disabled || Boolean(busy)} onClick={() => openPicker(\'superset\')}><PlusIcon />Добавить суперсет</button>';
 assert.ok(adder.includes(`${exerciseButton}\n    ${supersetButton}`), '«Добавить суперсет» follows «Добавить упражнение» and shares its class');
 assert.equal(adder.match(/<PlusIcon \/>Добавить суперсет</g)?.length, 1, 'one superset button');
 
@@ -42,7 +42,7 @@ assert.match(open, /rounds: supersetPlan\?\.rounds \?\? DEFAULT_SUPERSET_ROUNDS,
 // 3. «Новый суперсет»: the exercises, the rounds, the rest, then where it goes.
 const sheet = adder.slice(adder.indexOf('{superset && <div className="reorder-scope-shell workout-add-scope"'), adder.lastIndexOf('</section>;'));
 assert.ok(sheet.length > 0, 'the sheet is the scope sheet the workout screen already uses');
-assert.match(sheet, /<span>Текущая тренировка<\/span>\n        <h3>Новый суперсет<\/h3>\n        <ol className="workout-add-superset-members">\{superset\.members\.map\(\(member\) => <li key=\{member\.id\}>\{member\.name\}<\/li>\)\}<\/ol>/);
+assert.match(sheet, /<span>\{onDraftAdd \? 'Завершённая тренировка' : 'Текущая тренировка'\}<\/span>\n        <h3>Новый суперсет<\/h3>\n        <ol className="workout-add-superset-members">\{superset\.members\.map\(\(member\) => <li key=\{member\.id\}>\{member\.name\}<\/li>\)\}<\/ol>/);
 assert.match(sheet, /aria-label="Меньше кругов" disabled=\{superset\.rounds <= 1 \|\| Boolean\(busy\)\}/);
 assert.match(sheet, /aria-label="Больше кругов" disabled=\{superset\.rounds >= MAX_SUPERSET_ROUNDS \|\| Boolean\(busy\)\}/);
 assert.match(sheet, /<span>Отдых после круга<\/span><SupersetRestField seconds=\{superset\.restSeconds\} onChange=\{\(restSeconds\) => setSuperset\(\(current\) => \(\{ \.\.\.current, restSeconds \}\)\)\} \/>/);
@@ -53,7 +53,7 @@ const answers = [...sheet.matchAll(/<button className="(\w+)" type="button" disa
 assert.deepEqual(answers, [
   ['primary', "() => addSuperset('session')", "{busy === 'session' ? 'Добавляем…' : 'Только в эту тренировку'}"],
   ['', "() => addSuperset('program')", "{busy === 'program' ? 'Добавляем…' : 'Во всю программу'}"],
-  ['primary', "() => addSuperset('session')", "{busy ? 'Добавляем…' : 'Добавить суперсет'}"],
+  ['primary', 'confirmSuperset', "{busy ? 'Добавляем…' : 'Добавить суперсет'}"],
   ['cancel', 'closeSuperset', 'Назад'],
 ], 'a program workout asks where the superset goes, any other adds at once; «Назад» returns to the ticks');
 assert.match(sheet, /\{canAddToProgram\n          \? <>/, 'the two answers only in a workout made from a program workout');

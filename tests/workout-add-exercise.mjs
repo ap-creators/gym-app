@@ -40,7 +40,7 @@ assert.match(screen, /\{!sessionOnly && <button type="button" disabled=\{saving\
 assert.match(sessions, /\.select\('id, workout_name, scheduled_date, status, standalone_owner_id, source_program_workout_id'\)/);
 assert.match(sessions, /programWorkoutId: workout\.source_program_workout_id \?\? null,/);
 assert.match(adder, /<ExerciseLibraryPicker onSelect=\{pick\} \/>/);
-assert.match(adder, /function pick\(exercise\) \{\n    if \(pending\.current\) return;\n    if \(canAddToProgram\) \{ setError\(''\); setChoice\(exercise\); \} else add\(exercise, 'session'\);\n  \}/);
+assert.match(adder, /function pick\(exercise\) \{\n    if \(pending\.current\) return;\n    if \(onDraftAdd\)[^\n]+\n    else if \(canAddToProgram\) \{ setError\(''\); setChoice\(exercise\); \} else add\(exercise, 'session'\);\n  \}/);
 // The sheet of a new superset follows it (#248, workout-add-superset.mjs).
 const ask = adder.slice(adder.indexOf('{choice && <div className="reorder-scope-shell workout-add-scope"'), adder.indexOf('{superset && <div className="reorder-scope-shell workout-add-scope"'));
 assert.ok(ask.length > 0, 'the question is the scope sheet the workout screen already uses for moving exercises');
@@ -72,7 +72,7 @@ for (const step of order) {
 assert.match(flow, /catch \(e\) \{\n(?:      \/\/.*\n)?      setChoice\(null\);\n      setSuperset\(null\);\n      setError\(e\.message\);\n      pending\.current = false; setBusy\(''\);\n      return;/);
 assert.match(adder, /function closePicker\(\) \{ if \(!pending\.current\) \{ setPicker\(''\); setChoice\(null\); setSuperset\(null\); setError\(''\); \} \}/);
 assert.match(adder, /function closeChoice\(\) \{ if \(!pending\.current\) setChoice\(null\); \}/);
-assert.match(adder, /<button className="workout-add-exercise" type="button" disabled=\{Boolean\(busy\)\} onClick=\{\(\) => openPicker\('exercise'\)\}><PlusIcon \/>Добавить упражнение<\/button>/);
+assert.match(adder, /<button className="workout-add-exercise" type="button" disabled=\{disabled \|\| Boolean\(busy\)\} onClick=\{\(\) => openPicker\('exercise'\)\}><PlusIcon \/>Добавить упражнение<\/button>/);
 // The new card is brought fully above the fixed footer.
 // Measured through appBox(): the page is turned while the phone is on its side (#102).
 assert.match(adder, /const footer = document\.querySelector\('\.workout-session-footer'\);[\s\S]*appBox\(footer\)\.top/);

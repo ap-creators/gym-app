@@ -1,7 +1,7 @@
 // The paths of the section «Аккаунт и вход» (А) of docs/user-journeys.md.
 // А2 and А6 (sign in, sign out) are walked by the main path in workout.mjs.
 import path from 'node:path';
-import { root, APP, tab, journey, expect, same, MONTHS, register, createProgram } from './common.mjs';
+import { root, APP, tab, journey, expect, same, MONTHS, register, createProgram, finishWorkout } from './common.mjs';
 
 const squat = 'Приседания со штангой на плечах';
 const PHOTO = path.join(root, 'public/assets/home-slider-ad-1.webp');
@@ -429,7 +429,7 @@ export const journeys = [
       await page.fill('input[aria-label="Вес, кг"]', '40');
       await page.click('.exercise-set-check');
       await page.click('.rest-countdown-stop');
-      await page.click('text=Завершить');
+      await finishWorkout(page);
       await page.seeText('Вы сделали это!');
       await page.click('.completed-reference-done');
       await page.see('.app-bottom-nav');

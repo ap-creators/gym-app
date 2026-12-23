@@ -1,6 +1,6 @@
 // The paths of the section «Тренировка» (Т) of docs/user-journeys.md that happen inside a workout:
 // its sets, the rest, a superset, the unit of the weight, and the list of its exercises.
-import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, tickExercise, chooseDay } from './common.mjs';
+import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, tickExercise, chooseDay, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
 const DEADLIFT = 'Румынская тяга со штангой';
@@ -86,7 +86,7 @@ async function reopen(page, by = 'text=Продолжить') {
 }
 
 async function finish(page) {
-  await page.click('text=Завершить');
+  await finishWorkout(page);
   await page.seeText('Вы сделали это!');
 }
 
