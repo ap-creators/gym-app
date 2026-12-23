@@ -2,7 +2,7 @@
 import math
 import os
 
-from rig import add, mul, ARM, SIDES, TRUNK
+from rig import add, sub, mul, norm, length, perpendicular, ARM, SIDES, TRUNK
 from render3d import Chain
 
 # «Отягощение» option label -> load key.
@@ -200,6 +200,108 @@ def rack(body, bar, share=1.0, spread=RACK_SPREAD, drop=0.45):
 def bosu_top(r):
     """Height of the dome of a BOSU at `r` metres from its middle: the feet stand on it, not above it."""
     return 0.035 + 0.155 * math.sqrt(max(0.0, 1.0 - (r / 0.3) ** 2)) - 0.012
+
+
+def link_chain(s, a, b, link=0.046):
+    """A taut chain from a to b: oval links, every other one turned a quarter about the line of the chain."""
+    way = sub(b, a)
+    line, size = norm(way), length(way)
+    count = max(2, round(size / (link * 0.74)))
+    step, half, obj = size / count, link / 2 - 0.004, s.fresh()
+    flat = (0.0, 0.0, 1.0)
+    for k in range(count):
+        centre, out = add(a, mul(line, step * (k + 0.5))), mul(flat if k % 2 else perpendicular((1.0, 0.0, 0.0), line), 0.0105)
+        corners = [add(add(centre, mul(line, u * half)), mul(out, v)) for u, v in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+        for p, q in zip(corners, corners[1:] + corners[:1]):
+            s.tube(p, q, 0.0042, 'steel', obj=obj)
+
+
+# The lever belt squat (row 12, «тренажёр»), after the plate-loaded machine of the owner's photo. All in metres.
+BELT_BASE = 0.12               # the top of the two foot plates over the floor
+BELT_HINGE = (1.42, 0.55)      # the axle of the lever between the uprights of the tower
+BELT_LEVER = 1.30              # from the axle to the hole the chain hangs in
+BELT_CHAIN = 0.42              # from the ring of the belt to that hole
+BELT_HANDLE = (0.46, 1.14)     # the upper crossbar of the frame in front of the athlete: the hands are on it
+BELT_HORN = (0.46, -0.07)      # the bar with the plates on the lever: this far from the axle, this far under the line of the lever
+
+
+def belt_ring(body):
+    """The belt lies on the hips, lower in front where the chain pulls it down. Returns its balls and the ring on its front."""
+    balls = []
+    for i in range(16):
+        ahead, side = math.cos(i * math.pi / 8), math.sin(i * math.pi / 8)
+        balls.append((body.at(0.115 - 0.015 * ahead, 0.012 + 0.131 * ahead, 0.182 * side), 0.026))
+    return balls, body.at(0.085, 0.178)
+
+
+def belt_lever(ring):
+    """Where the hole at the end of the lever is when the chain from `ring` is taut: the lever is rigid and only turns about
+    its axle, the chain keeps its length, so the hole is where the two circles meet (the lower of the two points)."""
+    dx, dy = BELT_HINGE[0] - ring[0], BELT_HINGE[1] - ring[1]
+    far = math.hypot(dx, dy)
+    along = (BELT_CHAIN ** 2 - BELT_LEVER ** 2 + far ** 2) / (2 * far)
+    off = math.sqrt(BELT_CHAIN ** 2 - along ** 2)
+    ux, uy = dx / far, dy / far
+    return min(((ring[0] + along * ux + k * off * uy, ring[1] + along * uy - k * off * ux, 0.0) for k in (1.0, -1.0)), key=lambda p: p[1])
+
+
+def belt_squat_machine(s, body):
+    """The lever belt squat round the athlete, who stands on it facing its tower: two foot plates with a slot between them, a
+    frame with crossbars at two heights in front, the tower with the axle, and the lever that comes from the axle between
+    the posts of the frame and between the legs to the chain of the belt. Only the lever moves, about its axle."""
+    (hx, hy), top = BELT_HINGE, 1.42
+    frame, lever = s.fresh(), s.fresh()
+    # the foot plates and the base
+    for sign in (1.0, -1.0):
+        s.box((-0.27, BELT_BASE - 0.022, sign * 0.075) if sign > 0 else (-0.27, BELT_BASE - 0.022, -0.47),
+              (0.36, BELT_BASE, 0.47) if sign > 0 else (0.36, BELT_BASE, -0.075))
+        s.beam((0.3, 0.05, sign * 0.36), (hx + 0.08, 0.05, sign * 0.36), 0.06, mat='frame', obj=frame)          # side rails
+        for x in (-0.2, hx):
+            s.tube((x, 0.0, sign * 0.36), (x, 0.02, sign * 0.36), 0.05, 'pad', obj=frame)                       # rubber feet
+    for x in (-0.2, 0.3, hx):
+        s.beam((x, 0.055, -0.39), (x, 0.055, 0.39), 0.06, mat='frame', obj=frame)
+    s.beam((-0.24, 0.055, 0.0), (hx, 0.055, 0.0), 0.08, depth=0.06, mat='frame', obj=frame)                     # along the slot
+    # the tower: two uprights joined by an arch, a column in the middle behind the axle, short pegs for spare plates
+    for sign in (1.0, -1.0):
+        arch = [(hx, 0.05, sign * 0.36), (hx, 1.16, sign * 0.36), (hx, 1.33, sign * 0.29), (hx, top, sign * 0.15), (hx, top, 0.0)]
+        for a, b in zip(arch, arch[1:]):
+            s.beam(a, b, 0.055, up=(1.0, 0.0, 0.0), depth=0.07, mat='frame', obj=frame)
+        for y in (0.33, 1.08):
+            s.tube((hx + 0.02, y, sign * 0.38), (hx + 0.02, y, sign * 0.52), 0.021, 'pad', obj=frame)
+        s.tube((hx, hy, sign * 0.27), (hx, hy, sign * 0.335), 0.042, 'prop', obj=frame)                         # bearings
+    s.beam((hx + 0.07, 0.05, 0.0), (hx + 0.07, top, 0.0), 0.1, up=(1.0, 0.0, 0.0), depth=0.05, mat='frame', obj=frame)
+    # the frame of the handles: two posts, one on each side of the lever, with crossbars at two heights
+    bx, by = BELT_HANDLE
+    for sign in (1.0, -1.0):
+        post = [(bx - 0.03, 0.08, sign * 0.085), (bx - 0.05, 0.72, sign * 0.085), (bx, by, sign * 0.085)]
+        for a, b in zip(post, post[1:]):
+            s.beam(a, b, 0.04, up=(1.0, 0.0, 0.0), depth=0.05, mat='frame', obj=frame)
+    for x, y in (BELT_HANDLE, (bx - 0.026, by - 0.24)):
+        s.tube((x, y, -0.12), (x, y, 0.12), 0.024, 'frame', obj=frame)
+        for sign in (1.0, -1.0):
+            s.tube((x, y, sign * 0.12), (x, y, sign * 0.335), 0.0165, 'pad', obj=frame)                         # the grips
+            s.tube((x, y, sign * 0.335), (x, y, sign * 0.352), 0.022, 'steel', obj=frame)
+    # the belt, the chain and the lever
+    balls, ring = belt_ring(body)
+    s.blob(balls, 'pad', 0.32)
+    s.tube(add(ring, (0.0, 0.0, -0.03)), add(ring, (0.0, 0.0, 0.03)), 0.009, 'steel')
+    for sign in (1.0, -1.0):
+        s.tube(body.at(0.1, 0.143, sign * 0.035), add(ring, (0.0, 0.0, sign * 0.026)), 0.009, 'pad')            # the straps to the ring
+    end = belt_lever(ring)
+    link_chain(s, ring, end)
+    u = norm((end[0] - hx, end[1] - hy, 0.0))                          # from the axle to the hole
+    n = (u[1], -u[0], 0.0)                                             # square to it, up
+    at = lambda out, up=0.0, z=0.0: (hx + u[0] * out + n[0] * up, hy + u[1] * out + n[1] * up, z)
+    out, drop = BELT_HORN
+    s.beam(at(BELT_LEVER - 0.2), at(BELT_LEVER + 0.02), 0.012, up=n, depth=0.05, mat='steel', obj=lever)        # the flat end with the hole
+    s.tube(at(out, drop), at(BELT_LEVER - 0.16), 0.032, 'prop', obj=lever)
+    s.tube(at(out, drop, -0.3), at(out, drop, 0.3), 0.03, 'prop', obj=lever)
+    s.tube(at(0.0, 0.0, -0.33), at(0.0, 0.0, 0.33), 0.02, 'steel', obj=lever)                                   # the axle
+    for sign in (1.0, -1.0):
+        s.tube(at(0.0, 0.0, sign * 0.25), at(out, drop, sign * 0.25), 0.028, 'prop', obj=lever)
+        s.tube(at(out, drop, sign * 0.3), at(out, drop, sign * 0.54), 0.024, 'steel', obj=lever)                # the horns
+        s.disc(at(out, drop, sign * 0.38), (0.0, 0.0, 1.0), 0.2)
+    return end
 
 
 def carry(s, body, load, x=None, spread=None, hands=None):

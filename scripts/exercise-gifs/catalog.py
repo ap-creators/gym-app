@@ -29,7 +29,7 @@ CLIPS = {
     9: (sq.hack_squat, {'reverse': True}, SIDE),
     10: (sq.hack_squat, {'incline': True}, SIDE),
     11: (sq.hack_squat, {'incline': True, 'reverse': True}, SIDE),
-    12: (sq.squat, {'load': 'belt', 'surface': 'blocks'}, SIDE),
+    12: (sq.belt_squat, {}, lambda o: PROFILE if o.get('Оборудование') == 'тренажёр' else SIDE),   # the machine is long: more from the side (the owner's word)
     13: (sq.squat, {'load': 'bar_back', 'surface': 'bosu'}, SIDE),
     14: (sq.sissy, {}, SIDE),
     15: (sq.sissy, {'machine': True}, SIDE),
@@ -158,5 +158,17 @@ SHEETS = {'legs': CLIPS, 'chest': CHEST, 'back': BACK}
 PREFIX = {'legs': '', 'chest': 'chest-', 'back': 'back-'}
 
 
+# An axis that was added to a row after its files had been drawn and shipped: sheet -> row -> (number of the axis, a word for
+# each of its options). The option goes into the stem as that word, right after the row, not as an index: '' is the option
+# the shipped files show, and they keep their names. Row 12, «Оборудование»: «пояс» 12-0, 12-1; «тренажёр» 12-machine-0,
+# 12-machine-1 (the index is that of «Постановка ног»).
+WORDS = {'legs': {12: (1, ('', 'machine'))}}
+
+
 def stem(sheet, row, indexes=()):
-    return PREFIX[sheet] + '-'.join([str(row)] + [str(i) for i in indexes])
+    parts = [str(i) for i in indexes]
+    axis, words = WORDS.get(sheet, {}).get(row, (None, ()))
+    if axis is not None and axis < len(parts):             # (a catalogue from before the axis has no such index)
+        word = words[int(parts.pop(axis))]
+        parts = [word] * bool(word) + parts
+    return PREFIX[sheet] + '-'.join([str(row)] + parts)

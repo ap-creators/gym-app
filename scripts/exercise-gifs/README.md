@@ -52,6 +52,12 @@ and others, each described where it is read), so a pose without them, every legs
 A file name is `<original render row>-<option indexes>-<theme>.webp` (the row is a fixed asset key, not the current spreadsheet row): `66-3-1-dark.webp` is the exercise of row 66 of the
 sheet, the fourth option of its first axis, the second of its second.
 
+An axis added to a row after its files had been shipped goes into the name as a word, so that the shipped files keep their
+names (`WORDS` in `catalog.py`, read by `catalog.stem`). Row 12, «Приседания из ямы»: «пояс» is `12-0`, `12-1`, «тренажёр» is
+`12-machine-0`, `12-machine-1`; the number is the option of «Постановка ног». The machine is a plate-loaded lever belt squat
+(`belt_squat_machine` in `kit.py`): the lever turns about a fixed axle, and its angle is found from the taut chain between
+the belt and the end of the lever.
+
 ## The files
 
 - `catalog.py` — which movement plays for each row of the sheet.
