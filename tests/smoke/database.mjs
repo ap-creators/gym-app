@@ -28,6 +28,10 @@ const LIVE_ONLY = `
   alter table public.exercises add column if not exists variation_axes jsonb not null default '[]'::jsonb check (jsonb_typeof(variation_axes) = 'array');
   create unique index if not exists exercises_catalog_number_unique_idx on public.exercises (catalog_number) where catalog_number is not null;
 `;
+// These tables were made without grants of their own: a Supabase project gives them to every new table.
+const PLATFORM_GRANTS = `
+  grant select, insert, update, delete on public.user_statistics_measurements, public.user_statistics_photos, public.user_statistics_preferences to authenticated;
+`;
 const quote = (value) => '"' + String(value).replaceAll('"', '""') + '"';
 
 // What Supabase gives every project and the migrations lean on: roles, the auth schema, the
@@ -37,7 +41,8 @@ const PLATFORM = `
   create schema auth; create schema private; create schema extensions; create schema storage;
   create schema vault; create schema net; create schema cron;
   create table auth.users(id uuid primary key, email text unique, encrypted_password text,
-    raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+    raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(),
+    email_confirmed_at timestamptz default now(), email_change text);
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid$$;
   create function auth.role() returns text language sql stable as $$select current_user::text$$;
   create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('sub', current_setting('request.jwt.claim.sub', true))$$;
@@ -102,6 +107,7 @@ export async function buildDatabase({ log = () => {} } = {}) {
   // What the real database has and no file of the repository creates (found on 2026-12-18 by
   // comparing the copy with the real one, column by column): two columns of the exercises.
   await attempt('live-only columns', LIVE_ONLY);
+  await attempt('grants of the platform', PLATFORM_GRANTS);
   // The base of exercises people choose from: the same statements that filled the real one.
   for (const part of ['legs', 'chest', 'back', 'arms', 'shoulders']) await attempt(`exercises ${part}`, read(`data/exercise-catalog/rebuild-${part}-upsert.sql`));
   return { db, problems };

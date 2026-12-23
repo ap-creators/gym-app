@@ -8,11 +8,16 @@ const listeners = new Set();
 const readSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } };
 let session = readSession();
 
-async function send(request) {
+// The internet of the phone, for a journey that turns it off: localStorage 'journeys-network' is
+// 'off', 'slow' (the answer about the session does not come yet) or absent.
+const network = () => localStorage.getItem('journeys-network');
+
+async function send(request, userId = session?.user.id) {
+  if (network() === 'off') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
   try {
     const response = await fetch('/__backend', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(session ? { 'x-user': session.user.id } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(userId ? { 'x-user': userId } : {}) },
       body: JSON.stringify(request),
     });
     return await response.json();
@@ -25,6 +30,25 @@ function setSession(next, event) {
   session = next;
   if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next)); else localStorage.removeItem(SESSION_KEY);
   for (const listener of listeners) queueMicrotask(() => listener(event, session));
+}
+
+// The app opened by the link of a letter: the address brings the session, as supabase-js takes it.
+const arrived = (async () => {
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const id = link.get('access_token');
+  if (!id) return;
+  const { data } = await send({ kind: 'auth', action: 'getUser' }, id);
+  window.location.hash = '';
+  if (data?.user) setSession({ access_token: id, token_type: 'bearer', refresh_token: link.get('refresh_token'), user: data.user }, link.get('type') === 'recovery' ? 'PASSWORD_RECOVERY' : 'SIGNED_IN');
+})();
+
+async function currentSession() {
+  await arrived;
+  while (network() === 'slow') await new Promise((resolve) => setTimeout(resolve, 100));
+  // The token of a person who comes back after an hour has run out. Without the internet it cannot
+  // be renewed: auth-js answers «no session» with this error and keeps the session stored.
+  if (session && network() === 'off') return { data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 } };
+  return { data: { session }, error: null };
 }
 
 class Query {
@@ -86,7 +110,7 @@ const bucket = (name) => ({
 });
 
 export const isSupabaseConfigured = true;
-export const isSupabaseReachable = async () => true;
+export const isSupabaseReachable = async () => network() !== 'off';
 export const supabase = {
   from: (table) => new Query(table),
   rpc: (name, args = {}) => { const call = send({ kind: 'rpc', name, args }); call.abortSignal = () => call; return call; },
@@ -100,16 +124,16 @@ export const supabase = {
     },
   },
   auth: {
-    getSession: async () => ({ data: { session }, error: null }),
+    getSession: currentSession,
     getUser: () => send({ kind: 'auth', action: 'getUser' }),
     onAuthStateChange: (listener) => {
       listeners.add(listener);
-      queueMicrotask(() => listener('INITIAL_SESSION', session));
+      currentSession().then(({ data }) => { if (listeners.has(listener)) listener('INITIAL_SESSION', data.session); });
       return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
     },
     signUp: async ({ email, password, options = {} }) => {
-      const result = await send({ kind: 'auth', action: 'signUp', email, password, data: options.data });
-      if (!result.error) setSession(result.data.session, 'SIGNED_IN');
+      const result = await send({ kind: 'auth', action: 'signUp', email, password, data: options.data, redirectTo: options.emailRedirectTo });
+      if (result.data?.session) setSession(result.data.session, 'SIGNED_IN');
       return result;
     },
     signInWithPassword: async ({ email, password }) => {
@@ -119,12 +143,12 @@ export const supabase = {
       return result;
     },
     signOut: async () => { setSession(null, 'SIGNED_OUT'); return { error: null }; },
-    updateUser: async (attributes) => {
-      const result = await send({ kind: 'auth', action: 'updateUser', ...attributes });
+    updateUser: async (attributes, options = {}) => {
+      const result = await send({ kind: 'auth', action: 'updateUser', ...attributes, redirectTo: options.emailRedirectTo });
       if (!result.error && session) setSession({ ...session, user: result.data.user }, 'USER_UPDATED');
       return result;
     },
-    resetPasswordForEmail: (email, options = {}) => send({ kind: 'door', door: 'mail:reset-password', payload: { email, redirectTo: options.redirectTo ?? null } }),
+    resetPasswordForEmail: (email, options = {}) => send({ kind: 'auth', action: 'recover', email, redirectTo: options.redirectTo }),
   },
   channel: () => ({ on() { return this; }, subscribe() { return this; }, unsubscribe() {} }),
   removeChannel: () => {},

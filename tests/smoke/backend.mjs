@@ -7,6 +7,8 @@
 //   storage  a file put, read, signed or removed;
 //   door     what the app hands to another service: a letter, a payment, a push. Nothing is sent:
 //            it is noted for the journey to read, and answered the way the journey said.
+// A letter with a link (forgotten password, new address) carries it in the payload of its door:
+// GET /__backend/verify does what the link of Supabase does, once, and sends the person to the app.
 // Every request runs under the signed-in user's role, so the row security policies and the
 // server functions decide exactly as on the real server.
 import { buildDatabase } from './database.mjs';
@@ -244,8 +246,27 @@ export async function createBackend({ log = () => {} } = {}) {
     } catch (error) { return refused(error); }
   }
 
-  // ---- Accounts. An address is confirmed at once: there is no mail here.
-  const userRow = (row) => (row ? { id: row.id, aud: 'authenticated', role: 'authenticated', email: row.email, user_metadata: row.raw_user_meta_data ?? {}, created_at: row.created_at } : null);
+  // ---- Accounts. An address is confirmed at once, unless the journey asks for the letter of the real
+  // server: server.answer('mail:confirm-signup', { data: {}, error: null }).
+  const CONFIRM = 'mail:confirm-signup';
+  const mailLinks = new Map();
+  /** A letter with a link that works once. */
+  const letter = (name, type, row, redirectTo) => {
+    const token = crypto.randomUUID();
+    mailLinks.set(token, { type, userId: row.id });
+    doors.push({ door: name, payload: { email: type === 'email_change' ? row.email_change : row.email, redirectTo: redirectTo ?? null, link: `/__backend/verify?${new URLSearchParams({ token, type, redirect_to: redirectTo ?? '/' })}` }, user: row.id });
+  };
+  /** The tap on the link of a letter: where the person is sent. */
+  async function verify(token, redirectTo) {
+    const link = mailLinks.get(token);
+    mailLinks.delete(token);
+    const [row] = link ? await admin('select * from auth.users where id = $1', [link.userId]) : [];
+    if (!row) return `${redirectTo}#${new URLSearchParams({ error: 'access_denied', error_code: 'otp_expired', error_description: 'Email link is invalid or has expired' })}`;
+    if (link.type === 'email_change') await admin('update auth.users set email = email_change, email_change = null where id = $1', [row.id]);
+    else await admin('update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1', [row.id]);
+    return `${redirectTo}#${new URLSearchParams({ access_token: row.id, refresh_token: `refresh-${row.id}`, expires_in: '3600', token_type: 'bearer', type: link.type })}`;
+  }
+  const userRow = (row) => (row ? { id: row.id, aud: 'authenticated', role: 'authenticated', email: row.email, user_metadata: row.raw_user_meta_data ?? {}, created_at: row.created_at, ...(row.email_change ? { new_email: row.email_change } : {}) } : null);
   const sessionOf = (user) => ({ access_token: user.id, token_type: 'bearer', expires_in: 3600, refresh_token: `refresh-${user.id}`, user });
   const authError = (status, code, message) => ({ data: { user: null, session: null }, error: { name: 'AuthApiError', status, code, message } });
   async function auth(userId, request) {
@@ -253,15 +274,22 @@ export async function createBackend({ log = () => {} } = {}) {
     try {
       if (request.action === 'signUp') {
         if (String(request.password ?? '').length < 6) return authError(422, 'weak_password', 'Password should be at least 6 characters.');
-        if ((await admin('select 1 from auth.users where email = $1', [email])).length) return authError(422, 'user_already_exists', 'User already registered');
-        const [row] = await admin(`insert into auth.users(id, email, encrypted_password, raw_user_meta_data)
-          values (gen_random_uuid(), $1, extensions.crypt($2, extensions.gen_salt('bf', 4)), $3::jsonb) returning *`, [email, request.password, JSON.stringify(request.data ?? {})]);
+        const confirming = doorAnswers.has(CONFIRM);
+        const [known] = await admin('select * from auth.users where email = $1', [email]);
+        if (known && !confirming) return authError(422, 'user_already_exists', 'User already registered');
+        // With letters on, Supabase does not tell that an address is taken: the answer looks like that
+        // of a new account, only nothing is made and no letter goes out.
+        if (known?.email_confirmed_at) return { data: { user: { ...userRow(known), id: crypto.randomUUID(), user_metadata: {}, identities: [] }, session: null }, error: null };
+        const [row] = known ? [known] : await admin(`insert into auth.users(id, email, encrypted_password, raw_user_meta_data, email_confirmed_at)
+          values (gen_random_uuid(), $1, extensions.crypt($2, extensions.gen_salt('bf', 4)), $3::jsonb, case when $4::boolean then null else now() end) returning *`, [email, request.password, JSON.stringify(request.data ?? {}), confirming]);
         const user = userRow(row);
+        if (confirming) { letter(CONFIRM, 'signup', row, request.redirectTo); return { data: { user, session: null }, error: null }; }
         return { data: { user, session: sessionOf(user) }, error: null };
       }
       if (request.action === 'signIn') {
         const [row] = await admin('select * from auth.users where email = $1 and encrypted_password = extensions.crypt($2, encrypted_password)', [email, String(request.password ?? '')]);
         if (!row) return authError(400, 'invalid_credentials', 'Invalid login credentials');
+        if (!row.email_confirmed_at) return authError(400, 'email_not_confirmed', 'Email not confirmed');
         const user = userRow(row);
         return { data: { user, session: sessionOf(user) }, error: null };
       }
@@ -269,8 +297,20 @@ export async function createBackend({ log = () => {} } = {}) {
         const [row] = userId ? await admin('select * from auth.users where id = $1', [userId]) : [];
         return row ? { data: { user: userRow(row) }, error: null } : { data: { user: null }, error: { name: 'AuthSessionMissingError', status: 400, message: 'Auth session missing!' } };
       }
+      if (request.action === 'recover') {
+        // An address without an account gets the same answer and no letter.
+        const [row] = await admin('select * from auth.users where email = $1', [email]);
+        if (row) letter('mail:reset-password', 'recovery', row, request.redirectTo);
+        return doorAnswers.get('mail:reset-password') ?? { data: {}, error: null };
+      }
       if (request.action === 'updateUser') {
         if (!userId) return authError(401, 'no_authorization', 'Auth session missing!');
+        // The old address stays until the link in the letter to the new one is opened.
+        if (request.email !== undefined) {
+          if ((await admin('select 1 from auth.users where email = $1 and id <> $2', [email, userId])).length) return authError(422, 'email_exists', 'A user with this email address has already been registered');
+          const [row] = await admin('update auth.users set email_change = $2 where id = $1 and email <> $2 returning *', [userId, email]);
+          if (row) letter('mail:email-change', 'email_change', row, request.redirectTo);
+        }
         if (request.password !== undefined) {
           if (String(request.password).length < 6) return authError(422, 'weak_password', 'Password should be at least 6 characters.');
           if ((await admin('select 1 from auth.users where id = $1 and encrypted_password = extensions.crypt($2, encrypted_password)', [userId, request.password])).length) {
@@ -284,8 +324,10 @@ export async function createBackend({ log = () => {} } = {}) {
       }
       if (request.action === 'deleteUser') {
         if (!userId) return { data: null, error: { message: 'Unauthorized' } };
-        for (const key of [...files.keys()]) if (key.split('/')[1] === userId) files.delete(key);
-        await admin('delete from storage.objects where owner = $1', [userId]);
+        // The same buckets as in supabase/functions/delete-account.
+        const buckets = ['account-avatars', 'exercise-videos', 'program-covers'];
+        for (const key of [...files.keys()]) if (buckets.includes(key.split('/')[0]) && key.split('/')[1] === userId) files.delete(key);
+        await admin("delete from storage.objects where bucket_id = any($2::text[]) and split_part(name, '/', 1) = $1", [userId, buckets]);
         await admin('delete from auth.users where id = $1', [userId]);
         return { data: { deleted: true }, error: null };
       }
@@ -334,7 +376,7 @@ export async function createBackend({ log = () => {} } = {}) {
   }
 
   return {
-    db, problems, seen,
+    db, problems, seen, verify,
     /** One request of the app. `userId` is who is signed in, or null. */
     async handle(userId, request) {
       const answer = await (request.kind === 'query' ? table(userId, request)
@@ -380,6 +422,13 @@ export function backendPlugin(options = {}) {
       server.journeysBackend = backend;
       server.middlewares.use('/__backend', async (request, response) => {
         try {
+          if (request.method === 'GET' && request.url.startsWith('/verify?')) {
+            const asked = new URL(request.url, 'http://stand').searchParams;
+            response.statusCode = 303;
+            response.setHeader('Location', await backend.verify(asked.get('token'), asked.get('redirect_to')));
+            response.end();
+            return;
+          }
           if (request.method === 'GET') {
             const file = backend.file(decodeURIComponent(request.url.replace(/^\/file\//, '').split('?')[0]));
             if (!file) { response.statusCode = 404; response.end('Object not found'); return; }
