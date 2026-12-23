@@ -92,10 +92,11 @@ export const supabase = {
   rpc: (name, args = {}) => { const call = send({ kind: 'rpc', name, args }); call.abortSignal = () => call; return call; },
   storage: { from: bucket },
   functions: {
-    invoke: async (name) => {
+    invoke: async (name, options = {}) => {
       if (name === 'delete-account') return send({ kind: 'auth', action: 'deleteUser' });
-      // The payment provider is another party: here it is simply not connected.
-      return { data: null, error: { message: `Edge Function ${name} is not available on the journeys stand` } };
+      // The payment provider, the push service, the mail are other parties: the request stops at
+      // their door, where a journey reads it and says what they answer (server.doors, server.answer).
+      return send({ kind: 'door', door: `function:${name}`, payload: options.body ?? null });
     },
   },
   auth: {
@@ -123,7 +124,7 @@ export const supabase = {
       if (!result.error && session) setSession({ ...session, user: result.data.user }, 'USER_UPDATED');
       return result;
     },
-    resetPasswordForEmail: async () => ({ data: {}, error: null }),
+    resetPasswordForEmail: (email, options = {}) => send({ kind: 'door', door: 'mail:reset-password', payload: { email, redirectTo: options.redirectTo ?? null } }),
   },
   channel: () => ({ on() { return this; }, subscribe() { return this; }, unsubscribe() {} }),
   removeChannel: () => {},

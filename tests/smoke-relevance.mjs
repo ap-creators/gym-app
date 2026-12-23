@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scenarios as screens } from './smoke/scenarios.mjs';
 import { journeys } from './smoke/journeys.mjs';
-import { changedSelectors, concerns, helperSources, importers, markOf, readMap, relevant, rulesOf, selectorsOf } from './smoke/relevance.mjs';
+import { changedSelectors, concerns, helperSources, importers, markOf, onlyScripts, readMap, relevant, rulesOf, selectorsOf } from './smoke/relevance.mjs';
 
 const root = process.cwd();
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -47,6 +47,20 @@ assert.deepEqual(names(pick(['supabase/migrations/20261218150000_client_error_re
 // ---- The tester itself: its engine concerns everything, its server every journey.
 assert.equal(pick(['tests/smoke/browser.mjs']).size, scenarios.length);
 assert.equal(pick(['package.json']).size, scenarios.length);
+// package.json: a dependency concerns everything, a check added to a list of «scripts» concerns nothing.
+const manifest = read('package.json').split('\n');
+const lineOf = (start) => manifest.findIndex((row) => row.trimStart().startsWith(start)) + 1;
+assert.ok(lineOf('"test:ui-audit"') > 0 && lineOf('"dependencies"') > 0);
+assert.equal(pick(['package.json'], () => [[lineOf('"test:ui-audit"'), lineOf('"test:ui-audit"')]]).size, 0, 'a new check in «scripts»');
+assert.equal(pick(['package.json'], () => [[lineOf('"dependencies"') + 1, lineOf('"dependencies"') + 1]]).size, scenarios.length, 'a dependency');
+assert.equal(pick(['package.json'], () => [[lineOf('"test:ui-audit"'), lineOf('"dependencies"') + 1]]).size, scenarios.length, 'both at once');
+assert.equal(onlyScripts(manifest.join('\n'), [[lineOf('"scripts"'), lineOf('"scripts"')]]), false, 'the line that opens «scripts» is not inside it');
+assert.equal(onlyScripts('{ "scripts": { "a": "b" } }', [[1, 1]]), false, 'a manifest on one line: everything');
+// A journey is marked by its own file and by what all journeys share; another section does not touch it.
+const other = { ...sources, files: { ...sources.files, 'programs.mjs': `${sources.files['programs.mjs']}\nconst added = 1;` } };
+for (const journey of journeys) assert.equal(markOf(journey, other) !== markOf(journey, sources), journey.file === 'programs.mjs', `${journey.name}: a helper of «Программы»`);
+for (const journey of journeys) assert.notEqual(markOf(journey, { ...sources, journeys: `${sources.journeys}\nconst added = 1;` }), markOf(journey, sources), `${journey.name}: a shared helper`);
+assert.ok(journeys.every((journey) => sources.files[journey.file] !== undefined), 'every journey knows its file');
 assert.deepEqual(names(pick(['tests/smoke/backend.mjs'])), journeys.map((journey) => journey.name));
 // A new or a rewritten scenario is walked, whatever else changed.
 const added = { name: 'Приложение: новый экран', stand: 'app', warmup: '/tests/ui/app.html', run: async () => {} };

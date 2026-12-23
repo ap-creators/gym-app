@@ -4,7 +4,9 @@
 //   query    a table request as the app wrote it: columns, filters, order, a write;
 //   rpc      a server function with its arguments;
 //   auth     sign-up, sign-in, the current user, a new password, account deletion;
-//   storage  a file put, read, signed or removed.
+//   storage  a file put, read, signed or removed;
+//   door     what the app hands to another service: a letter, a payment, a push. Nothing is sent:
+//            it is noted for the journey to read, and answered the way the journey said.
 // Every request runs under the signed-in user's role, so the row security policies and the
 // server functions decide exactly as on the real server.
 import { buildDatabase } from './database.mjs';
@@ -41,6 +43,8 @@ export async function createBackend({ log = () => {} } = {}) {
   const files = new Map();
   const seen = { tables: new Set(), functions: new Set() };
   const refusals = [];
+  const doors = [];
+  const doorAnswers = new Map();
 
   // ---- What the database says about itself: column types, keys, links between tables.
   const columnTypes = new Map();
@@ -322,6 +326,13 @@ export async function createBackend({ log = () => {} } = {}) {
     }
   }
 
+  // ---- Another service. Without an answer from the journey a letter «is sent» and a function is not connected.
+  async function door(userId, request) {
+    doors.push({ door: request.door, payload: request.payload ?? null, user: userId });
+    if (doorAnswers.has(request.door)) return doorAnswers.get(request.door);
+    return request.door.startsWith('function:') ? { data: null, error: { message: `Edge Function ${request.door.slice(9)} is not available on the journeys stand` }, quiet: true } : { data: {}, error: null };
+  }
+
   return {
     db, problems, seen,
     /** One request of the app. `userId` is who is signed in, or null. */
@@ -330,9 +341,10 @@ export async function createBackend({ log = () => {} } = {}) {
         : request.kind === 'rpc' ? rpc(userId, request)
         : request.kind === 'auth' ? auth(userId, request)
         : request.kind === 'storage' ? storage(userId, request)
+        : request.kind === 'door' ? door(userId, request)
         : fail(400, 'PGRST100', `unknown request kind ${request.kind}`));
       // What the server refused: a journey fails on a refusal it did not expect.
-      if (answer?.error) {
+      if (answer?.error && !answer.quiet) {
         const what = request.kind === 'query' ? `${request.action} ${request.table}` : request.kind === 'rpc' ? `rpc ${request.name}` : `${request.kind} ${request.action}${request.bucket ? ' ' + request.bucket : ''}`;
         refusals.push(`${what} → ${answer.error.code ?? answer.error.statusCode ?? answer.error.status ?? ''} ${answer.error.message}`.replace(/\s+/g, ' '));
       }
@@ -347,6 +359,10 @@ export async function createBackend({ log = () => {} } = {}) {
     },
     /** The refusals since the last call. */
     takeRefusals: () => refusals.splice(0),
+    /** What went to the doors of other services since the last call: [{ door, payload, user }]. */
+    takeDoors: () => doors.splice(0),
+    /** What a door answers from now on: { data, error }. Without arguments every door answers as at the start. */
+    answerDoor: (name, answer) => { if (name === undefined) doorAnswers.clear(); else doorAnswers.set(name, answer); },
     file: (key) => files.get(key) ?? null,
     /** For the checks of a journey: what really is in the database, past every policy. */
     rows: (sql, params) => admin(sql, params),

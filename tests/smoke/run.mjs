@@ -103,8 +103,13 @@ function serverOf(stand) {
   const expected = [];
   backend.takeRefusals();
   backend.takeSeen();
+  backend.takeDoors();
+  backend.answerDoor();
   return {
     rows: (sql, params) => backend.rows(sql, params),
+    // The door of another service (a letter, a payment, a push): what went there, and what it answers.
+    doors: () => backend.takeDoors(),
+    answer: (door, answer) => backend.answerDoor(door, answer),
     expectRefusal: (pattern) => expected.push(pattern),
     unexpected: () => backend.takeRefusals().filter((line) => !expected.some((pattern) => pattern.test(line))),
     reached: () => reachedOnServer((sql) => backend.rows(sql), backend.takeSeen()),
@@ -116,6 +121,9 @@ async function attempt(browser, scenario, origin, shot, shotsOf = null, record =
   if (record) await page.record();
   const server = serverOf(scenario.stand);
   const steps = [];
+  // One more phone of the journey: its own storage, the same server.
+  const phones = [];
+  const phone = async () => { const other = await browser.newPage(); phones.push(other); return other; };
   // Each step is named, so a failure says where the walk stopped.
   // With --shots every step leaves a picture: where the scenario says «look», or at its end.
   let pictured = false;
@@ -131,8 +139,9 @@ async function attempt(browser, scenario, origin, shot, shotsOf = null, record =
     await look();
   };
   try {
-    await withLimit(scenario.run({ page, step, look, open: (address) => page.goto(origin + address), server, person: newPerson() }), SCENARIO_LIMIT, 'the scenario');
+    await withLimit(scenario.run({ page, step, look, open: (address, on = page) => on.goto(origin + address), server, person: newPerson(), newPerson, phone }), SCENARIO_LIMIT, 'the scenario');
     await page.check();
+    for (const other of phones) await other.check();
     const refused = server?.unexpected() ?? [];
     if (refused.length) throw new Error(`the server refused: ${refused.slice(0, 3).join(' ; ')}`);
     if (record) Object.assign(record, await page.touched(), { server: await server?.reached() ?? [] });
@@ -140,8 +149,9 @@ async function attempt(browser, scenario, origin, shot, shotsOf = null, record =
   } catch (error) {
     let screen = '';
     try { screen = await page.text(); await page.screenshot(shot); } catch {}
-    return { message: error.message, step: steps.at(-1) ?? 'opening the stand', screen, shot, problems: [...page.problems, ...(server?.unexpected() ?? []).map((line) => `server refused: ${line}`)] };
+    return { message: error.message, step: steps.at(-1) ?? 'opening the stand', screen, shot, problems: [...page.problems, ...phones.flatMap((other) => other.problems), ...(server?.unexpected() ?? []).map((line) => `server refused: ${line}`)] };
   } finally {
+    for (const other of phones) await other.close().catch(() => {});
     await page.close();
   }
 }
