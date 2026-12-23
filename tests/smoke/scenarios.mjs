@@ -102,7 +102,7 @@ export const scenarios = [
     await step('tick the set: the rest starts', async () => { await page.click('text=Подход выполнен'); await page.see('text=Остановить отдых'); });
     await step('longer rest, then stop it', async () => { await page.click('text=+30 сек'); await page.click('text=Остановить отдых'); await page.see('.rest-timer-start'); });
     await step('cancel finishing and continue', async () => {
-      await page.click('text=Завершить'); await page.seeText('Точно ли вы хотите завершить тренировку?');
+      await page.click('text=Завершить'); await page.see('.workout-finish-confirm'); await page.seeText('Завершить?');
       await page.click('.workout-finish-confirm .workout-interrupt-confirm-actions button:not(.primary)');
       await page.gone('.workout-finish-confirm'); await page.see('.workout-pause-button');
     });

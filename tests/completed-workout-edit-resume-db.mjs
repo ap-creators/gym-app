@@ -17,6 +17,9 @@ try {
   const extra = newCompletedExercises([exercises[0]],2,null);
   const superset = newCompletedExercises(exercises.slice(1),3,60);
   const draft = {[extra[0].sets[0].id]:{weight:'20',reps:'10',completed:true},[extra[0].sets[1].id]:{weight:'25',reps:'8',completed:false}};
+  // An added exercise without repetitions in any set is refused before anything is sent.
+  assert.throws(() => completedAdditionsPayload([...extra,...superset],draft), /нет ни одного подхода с повторами/);
+  for (const member of superset) draft[member.sets[0].id] = {weight:'',reps:'12',completed:true};
   const payload = completedAdditionsPayload([...extra,...superset],draft);
   const args = {p_session_id:session,p_exercises:payload};
   assert.ok((await rpc(alice,'add_completed_workout_exercises',args)).error,'cannot add retrospective rows to an active session');

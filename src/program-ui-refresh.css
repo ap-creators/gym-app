@@ -168,3 +168,11 @@
 }
 
 .completed-resume-action { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+
+/* A superset in «Изменить дату и веса»: its members, then round by round, as in the workout. */
+.completed-editor-superset-members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-body); font-weight: var(--weight-semibold); }
+.completed-editor-superset-members li { display: flex; gap: var(--space-2); align-items: baseline; min-width: 0; }
+.completed-editor-superset-members small { flex: none; min-width: 22px; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-bold); }
+.completed-editor-round { display: grid; gap: 10px; }
+.completed-editor-round-title { color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-bold); }
+.completed-editor-superset .completed-editor-set > span { font-weight: var(--weight-bold); }

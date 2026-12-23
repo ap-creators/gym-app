@@ -3,7 +3,8 @@ import { addCompletedWorkoutExercises, changeCompletedWorkoutDate, updatePerform
 import { completedAdditionsPayload, editableCompletedSetFields, emptyCompletedSet, initialCompletedSetDraft, newCompletedExercises, prepareCompletedSetUpdate } from '../lib/completedWorkoutEdits.js';
 
 import { WorkoutExerciseAdder } from './WorkoutExerciseAdder.jsx';
-import { supersetLabels } from '../lib/workoutSupersets.js';
+import { groupSessionExercises, supersetLabels, supersetRoundCount, warmupSets, workingSets } from '../lib/workoutSupersets.js';
+import { formatRounds } from '../lib/programSupersets.js';
 
 const METRIC_LABELS = { weight: 'Вес, кг', reps: 'Повторы', assistance_weight: 'Помощь, кг' };
 
@@ -46,6 +47,13 @@ export function CompletedWorkoutEditor({ entry, onReload, resumeAction, resumeBu
     setDrafts(current => ({ ...current, [set.id]: initialCompletedSetDraft(set) }));
   }
 
+  // A round of an added superset: one more set of every member, as the server asks of a superset.
+  function addRound(group) {
+    const next = additions.filter(item => item.supersetGroup === group).map(item => [item.id, emptyCompletedSet(item.sets.length + 1)]);
+    setAdditions(current => current.map(item => { const set = next.find(([id]) => id === item.id)?.[1]; return set ? { ...item, sets: [...item.sets, set] } : item; }));
+    setDrafts(current => ({ ...current, ...Object.fromEntries(next.map(([, set]) => [set.id, initialCompletedSetDraft(set)])) }));
+  }
+
   function removeDraft(exercise) {
     setAdditions(current => current.filter(item => exercise.supersetGroup ? item.supersetGroup !== exercise.supersetGroup : item.id !== exercise.id));
   }
@@ -86,6 +94,42 @@ export function CompletedWorkoutEditor({ entry, onReload, resumeAction, resumeBu
     }
   }
 
+  const isAdded = exercise => additions.some(item => item.id === exercise.id);
+  // One row of a set: «Подход 2» in an exercise, the member's mark («A1») in a round of a superset.
+  const setRow = (set, caption) => <div className="completed-editor-set" key={set.id}>
+    <span>{caption}</span>
+    {editableCompletedSetFields(set).map(field =>
+      <label key={field}>{METRIC_LABELS[field]}
+        <input type="number" inputMode={field === 'reps' ? 'numeric' : 'decimal'}
+          min={field === 'reps' ? '1' : '0'} max={field === 'reps' ? '999' : '10000'}
+          step={field === 'reps' ? '1' : 'any'}
+          value={drafts[set.id]?.[field] ?? ''}
+          onChange={event => change(set.id, field, event.target.value)} disabled={busy} />
+      </label>)}
+    <label className="completed-editor-completion">
+      <input type="checkbox" checked={Boolean(drafts[set.id]?.completed)}
+        onChange={event => change(set.id, 'completed', event.target.checked)} disabled={busy} />
+      <span>Выполнен</span>
+    </label>
+  </div>;
+  // A superset is shown the way it is done in the workout: round by round, every member in a round.
+  const supersetBlock = ({ group, members }) => {
+    const rounds = supersetRoundCount(members);
+    const added = isAdded(members[0].exercise);
+    const warmups = members.flatMap(({ exercise }) => warmupSets(exercise).map(set => setRow(set, marks.get(exercise.id))));
+    return <section className="completed-editor-exercise completed-editor-superset" key={group}>
+      <strong>Суперсет · {formatRounds(rounds)}</strong>
+      <ol className="completed-editor-superset-members">{members.map(({ exercise }) => <li key={exercise.id}><small>{marks.get(exercise.id)}</small>{exercise.name}</li>)}</ol>
+      {warmups.length > 0 && <div className="completed-editor-round"><span className="completed-editor-round-title">Разминка</span>{warmups}</div>}
+      {Array.from({ length: rounds }, (_, round) => <div className="completed-editor-round" key={round}>
+        <span className="completed-editor-round-title">Круг {round + 1}</span>
+        {members.map(({ exercise }) => { const set = workingSets(exercise)[round]; return set ? setRow(set, marks.get(exercise.id)) : null; })}
+      </div>)}
+      {added && rounds < 20 && <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => addRound(group)}>+ Круг</button>}
+      {added && <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => removeDraft(members[0].exercise)}>Убрать суперсет</button>}
+    </section>;
+  };
+
   return <section className="completed-results-editor">
     {!open && !dirty && resumeAction}
     <button className="completed-results-edit-button" type="button" disabled={busy || resumeBusy} onClick={() => { setOpen(value => !value); setError(''); }}>
@@ -96,30 +140,13 @@ export function CompletedWorkoutEditor({ entry, onReload, resumeAction, resumeBu
       <label className="completed-results-date">Дата выполнения
         <input type="date" value={date} max={localToday()} disabled={busy} onChange={event => { setDate(event.target.value); setDirty(true); }} />
       </label>
-      {exercises.filter(exercise => exercise.sets.length).map(exercise =>
-        <section className="completed-editor-exercise" key={exercise.id}>
-          <strong>{marks.has(exercise.id) && <small className="completed-result-superset">Суперсет {marks.get(exercise.id)}</small>}{exercise.name}</strong>
-          {exercise.sets.map(set =>
-            <div className="completed-editor-set" key={set.id}>
-              <span>Подход {set.setNumber}</span>
-              {editableCompletedSetFields(set).map(field =>
-                <label key={field}>{METRIC_LABELS[field]}
-                  <input type="number" inputMode={field === 'reps' ? 'numeric' : 'decimal'}
-                    min={field === 'reps' ? '1' : '0'} max={field === 'reps' ? '999' : '10000'}
-                    step={field === 'reps' ? '1' : 'any'}
-                    value={drafts[set.id]?.[field] ?? ''}
-                    onChange={event => change(set.id, field, event.target.value)} disabled={busy} />
-                </label>)}
-              <label className="completed-editor-completion">
-                <input type="checkbox" checked={Boolean(drafts[set.id]?.completed)}
-                  onChange={event => change(set.id, 'completed', event.target.checked)} disabled={busy} />
-                <span>Выполнен</span>
-              </label>
-            </div>)}
-          {additions.some(item => item.id === exercise.id) && <>
-            {!exercise.supersetGroup && exercise.sets.length < 20 && <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => addSet(exercise)}>+ Подход</button>}
-            {(!exercise.supersetGroup || additions.find(item => item.supersetGroup === exercise.supersetGroup)?.id === exercise.id) &&
-              <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => removeDraft(exercise)}>{exercise.supersetGroup ? 'Убрать суперсет' : 'Убрать упражнение'}</button>}
+      {groupSessionExercises(exercises.filter(exercise => exercise.sets.length)).map(block => block.members ? supersetBlock(block) :
+        <section className="completed-editor-exercise" key={block.exercise.id}>
+          <strong>{block.exercise.name}</strong>
+          {block.exercise.sets.map(set => setRow(set, `Подход ${set.setNumber}`))}
+          {isAdded(block.exercise) && <>
+            {block.exercise.sets.length < 20 && <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => addSet(block.exercise)}>+ Подход</button>}
+            <button className="completed-results-edit-button" type="button" disabled={busy} onClick={() => removeDraft(block.exercise)}>Убрать упражнение</button>
           </>}
         </section>)}
       <WorkoutExerciseAdder onDraftAdd={addDraft} disabled={busy} />
