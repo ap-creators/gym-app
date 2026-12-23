@@ -90,7 +90,6 @@ const archived = new Set([
 ]);
 const excluded = new Set([
   '14','25','26-0','36','38','53-1-1','53-1-2','53-1-3','108-0','arms-20-0','chest-39-0-1',
-  '12-machine-0','12-machine-1', // the machine of «Приседания из ямы» is described but not drawn yet (#282)
   'back-26-1-1','back-27-0-1','back-27-2-1','back-28-1-1',
   ...[0,2].flatMap(width => [0,1,2].map(grip => 'back-21-' + width + '-' + grip + '-1')),
 ]);
@@ -105,8 +104,8 @@ for (const [row, axes] of Object.entries(EXERCISE_ANIMATIONS)) {
   }
 }
 assert.deepEqual([...EXERCISE_ANIMATION_AVAILABLE].sort(), [...expected].filter(name=>name.endsWith('-light.webp')).map(name=>name.slice(0,-11)).sort(), 'the available render index exactly matches shipped pairs');
-assert.equal(expected.size, 2 * (397 + 187 + 130 + 247 + 159));
-assert.equal(expected.size + archiveFiles.length, 2 * 1132);
+assert.equal(expected.size, 2 * (399 + 187 + 130 + 247 + 159));
+assert.equal(expected.size + archiveFiles.length, 2 * 1134);
 const header = EXERCISE_ANIMATION_FORMAT === 'gif' ? content => content.toString('ascii', 0, 6) === 'GIF89a'
   : content => content.toString('ascii', 0, 4) === 'RIFF' && content.toString('ascii', 8, 12) === 'WEBP';
 for (const name of [...expected, ...archiveFiles]) {
@@ -168,9 +167,9 @@ for (const row of currentCatalog) {
   else if (covered > 0) partiallyCovered++;
   else uncovered++;
 }
-// «Приседания из ямы»: both stances with the belt have a clip, the two with the machine wait for theirs.
-assert.deepEqual([fullyCovered, partiallyCovered, uncovered, missingCombinations], [102, 7, 5, 20]);
-assert.equal(reachable.size, 794, 'all 397 approved leg pairs remain reachable');
+// «Приседания из ямы» has both stances on the platforms and on the lever machine.
+assert.deepEqual([fullyCovered, partiallyCovered, uncovered, missingCombinations], [103, 6, 5, 18]);
+assert.equal(reachable.size, 798, 'all 399 approved leg pairs remain reachable');
 for (const removed of ['14','25','26-0','36','38','53-1-1','53-1-2','53-1-3','108-0']) {
   assert.ok(!EXERCISE_ANIMATION_AVAILABLE.has(removed));
 }

@@ -2,7 +2,7 @@
 
 Makes the animations of `public/assets/exercise-animations/`: every exercise of the sheet
 «Упражнения (Ноги)» (`data/exercise-catalog/rebuilt-legs-from-sheet.json`), every combination of
-its variation options, in the light and in the dark theme: 406 variations, 812 WebP files.
+its variation options, in the light and in the dark theme. The leg generator covers 408 variations. The app ships 399 pairs of WebP files.
 
 There are two stages.
 
@@ -58,6 +58,12 @@ names (`WORDS` in `catalog.py`, read by `catalog.stem`). Row 12, «Присед�
 (`belt_squat_machine` in `kit.py`): the lever turns about a fixed axle, and its angle is found from the taut chain between
 the belt and the end of the lever.
 
+The two machine loops use a 24° forward lean at the bottom. For the final render the model's
+local anatomy tools distribute the arm twist before posing, then run `sculpt.finish` and
+`contours.correction` on each baked body. The upper arm and forearm use profile weights of
+0.93 and 0.95 followed by 28 smoothing iterations at 0.62. These tools live with the model.
+Review the near arm from shoulder to wrist throughout the loop before replacing either pair.
+
 ## The files
 
 - `catalog.py` — which movement plays for each row of the sheet.
@@ -92,4 +98,4 @@ generator's own renderer. Its figure is built from two anatomy models, which are
 
 ## Stable catalogue identity
 
-The renderer still uses the frozen source rows in `rebuilt-legs-from-sheet.json`; regenerating `exerciseAnimationManifest.js` describes these immutable file names. `src/lib/exerciseAnimationBindings.js` maps each permanent `exercises.catalog_number` and existing UUID to the corresponding render key. Maintain this mapping explicitly when adding assets; never derive it from a current spreadsheet row or renumber existing IDs. `exerciseAnimations.js` handles the reviewed axis renames and maps the old combined dumbbell/kettlebell squat clip only to the dumbbell choice (or the original combined label). The three new kettlebell choices and six Hammer extension combinations need their own renders; the existing files are not substitutes. The catalog fixture in `tests/exercise-animations.mjs` verifies that all 812 original assets remain reachable by stable IDs.
+The renderer still uses the frozen source rows in `rebuilt-legs-from-sheet.json`; regenerating `exerciseAnimationManifest.js` describes these immutable file names. `src/lib/exerciseAnimationBindings.js` maps each permanent `exercises.catalog_number` and existing UUID to the corresponding render key. Maintain this mapping explicitly when adding assets; never derive it from a current spreadsheet row or renumber existing IDs. `exerciseAnimations.js` handles the reviewed axis renames and maps the old combined dumbbell/kettlebell squat clip only to the dumbbell choice (or the original combined label). The three new kettlebell choices and six Hammer extension combinations need their own renders; the existing files are not substitutes. The catalog fixture in `tests/exercise-animations.mjs` verifies that all 798 shipped leg assets remain reachable by stable IDs.

@@ -45,18 +45,28 @@ assert.deepEqual(exerciseEquipmentTags(live, ['шире плеч', 'пояс']),
 assert.deepEqual(exerciseEquipmentTags(live, ['шире плеч', 'тренажёр']), ['Пояс с отягощением', 'Тренажёр']);
 assert.match(exerciseTechniqueText(live, variationPresentation(live, ['шире плеч', 'тренажёр']), 1), /^1\. Встаньте на платформу тренажёра/);
 assert.match(exerciseTechniqueText(live, variationPresentation(live, ['шире плеч', 'пояс']), 1), /^1\. Встаньте на две устойчивые опоры/);
+for (const stance of card.variation_axes[0].options) {
+  const machine = variationPresentation(live, [stance.label, 'тренажёр']);
+  for (const axis of [null, 0]) { // Opening the workout selection, then switching stance.
+    const text = exerciseTechniqueText(live, machine, axis);
+    assert.ok(text.includes(stance.technique_change));
+    assert.equal(text.replace(' ' + stance.technique_change, ''), gear.options[1].technique_full);
+    assert.doesNotMatch(text, /свободно проходило между ногами/);
+  }
+  const belt = variationPresentation(live, [stance.label, 'пояс']);
+  assert.equal(exerciseTechniqueText(live, belt, 0), stance.technique_full);
+}
 
 // The clips of the belt keep their file names; the machine has its own render key.
 assert.deepEqual(EXERCISE_ANIMATIONS['12'], [['Постановка ног', STANCES]], 'the drawn belt clips keep their coordinates');
 assert.deepEqual(EXERCISE_ANIMATIONS['12-machine'], [['Постановка ног', STANCES]]);
-const MACHINE_DRAWN = EXERCISE_ANIMATION_AVAILABLE.has('12-machine-0');
-assert.equal(EXERCISE_ANIMATION_AVAILABLE.has('12-machine-1'), MACHINE_DRAWN, 'both stances of the machine or neither');
+for (const index of STANCES.keys()) assert.ok(EXERCISE_ANIMATION_AVAILABLE.has(`12-machine-${index}`));
 for (const theme of ['light', 'dark']) {
   STANCES.forEach((stance, index) => {
     assert.equal(exerciseAnimationFile(live, [stance, 'пояс'], theme), `12-${index}-${theme}.webp`);
     assert.equal(exerciseAnimationFile(live, [stance], theme), `12-${index}-${theme}.webp`, 'no choice of equipment yet: the belt');
     assert.equal(exerciseAnimationFile(live, [stance, 'тренажёр'], theme),
-      MACHINE_DRAWN ? `12-machine-${index}-${theme}.webp` : null, 'the machine never shows the clip of the belt');
+      `12-machine-${index}-${theme}.webp`, 'the machine shows its own clip for this stance');
   });
   assert.equal(exerciseAnimationFile(live, undefined, theme), `12-0-${theme}.webp`);
   // The server before the migration (one choice) shows no wrong clip either: it shows none.

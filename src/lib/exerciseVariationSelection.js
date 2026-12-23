@@ -127,6 +127,16 @@ export function exerciseTechniqueText(exercise, variation, activeAxisIndex = 0) 
     const axis = variation?.axes?.[activeAxisIndex] ?? variation?.axes?.[0];
     const selectedLabel = variation?.selection?.[activeAxisIndex] ?? axis?.options?.[0]?.label;
     const option = axis?.options?.find(item => item.label === selectedLabel);
+    // The original stance texts describe a free-hanging load. In the lever machine keep its
+    // setup and add only the authored stance cue, including when opening a saved workout.
+    if (exercise.canonical_key === 'rebuild_legs_12' && axis?.label === 'Постановка ног'
+        && variation.selection[1] === 'тренажёр') {
+      const machine = variation.axes[1]?.options.find(item => item.label === 'тренажёр');
+      if (machine?.technique_full) {
+        const [setup, ...steps] = machine.technique_full.trim().split('\n');
+        return [[setup, option?.technique_change].filter(Boolean).join(' '), ...steps].join('\n');
+      }
+    }
     // Each sheet variation holds its own complete text, not a delta to K.
     // Multiple variation axes are independent: show the full technique for
     // the most recently interacted-with axis, never concatenate instructions.

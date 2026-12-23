@@ -83,7 +83,7 @@ def belt_squat(s, t, o, **kw):
     return squat(s, t, o, load='belt', surface='blocks', **kw)
 
 
-def belt_squat_lever(s, t, o, depth=0.44, low_x=-0.15, low_lean=14.0):
+def belt_squat_lever(s, t, o, depth=0.44, low_x=-0.18, low_lean=24.0):
     """The athlete stands on the foot plates facing the tower and holds the upper crossbar of the frame, which does not
     move; the trunk stays more upright than under a bar. The lever follows the belt on its chain (kit.belt_squat_machine)."""
     half, toe = stance(o)
