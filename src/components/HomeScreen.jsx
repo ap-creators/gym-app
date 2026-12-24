@@ -422,7 +422,7 @@ async function loadCompletedSummary(scheduledWorkoutId) {
     const exerciseIds = (exercises ?? []).map((row) => row.id);
     let setRows = [];
     if (exerciseIds.length > 0) {
-      const response = await supabase.from('performed_sets').select('*').in('workout_session_exercise_id', exerciseIds).eq('completed', true);
+      const response = await supabase.from('performed_sets').select('workout_session_exercise_id, set_type, weight, reps, completed').in('workout_session_exercise_id', exerciseIds).eq('completed', true);
       if (response.error) throw response.error;
       setRows = response.data ?? [];
     }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import WorkoutSettingsSheet from '../WorkoutSettingsSheet.jsx';
 import { WorkoutFinishConfirmation } from '../WorkoutFinishConfirmation.jsx';
 import { readWorkoutCardLines, writeWorkoutCardLines } from '../../lib/workoutCardLines.js';
-import { assertResultsSaved, flushPendingSetEdits, onUnsavedSetsMessageChange } from '../../lib/resultDraftGuard.js';
+import { flushPendingSetEdits } from '../../lib/resultDraftGuard.js';
 import { completeWorkout, finishActiveWorkout, getWorkoutEntry, loadWorkoutSession } from '../../lib/workoutSessions.js';
 // Only for the order of the styles in the build: its sheet stands before the one of the start choice.
 import '../WorkoutExerciseAdder.jsx';
@@ -29,15 +29,11 @@ export function LoadedWorkout({ scheduledWorkoutId, initialEntry, canRecoverFini
   const mode = entry?.mode;
   useLayoutEffect(() => { if (phoneRef.current) phoneRef.current.scrollTop = 0; }, [mode]);
   useEffect(() => { if (skipFirstLoad.current) { skipFirstLoad.current = false; return undefined; } let active = true; setLoading(true); setError(''); getWorkoutEntry(scheduledWorkoutId).then((result) => { if (active) setEntry(result); }).catch((e) => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [scheduledWorkoutId, reloadKey]);
-  // Issue #147: «Не записан подход…» in the footer follows its rows: it names the ones still unsaved and
-  // leaves once the last of them is confirmed or cancelled.
-  useEffect(() => onUnsavedSetsMessageChange((shown, next) => setError((current) => current === shown ? next : current)), []);
   const workoutStart = useWorkoutStart(scheduledWorkoutId, { onStarted: setEntry });
   async function handleFinish() {
     if (finishPending.current || !entry?.session?.id) return;
     finishPending.current = true; setFinishing(true); setError('');
     try {
-      assertResultsSaved();
       try { await flushPendingSetEdits(); }
       catch (saveError) {
         // A value the server keeps rejecting must not make the workout impossible to finish.

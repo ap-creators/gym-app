@@ -54,7 +54,7 @@ assert.deepEqual(answers, [
 assert.match(ask, /<span>Куда добавить упражнение\?<\/span>\n        <h3>\{choice\.name\}<\/h3>/);
 assert.match(ask, /Завершённые тренировки не изменятся\./);
 
-// 4. Adding: unsaved results first, one request at a time, then the reloaded workout.
+// 4. Adding: what was just typed first, one request at a time, then the reloaded workout.
 const add = sessions.slice(sessions.indexOf('export async function addSessionExercise('), sessions.indexOf('const performedSetWriteQueues'));
 assert.match(add, /export async function addSessionExercise\(sessionId, exerciseId, scope = 'session'\) \{/);
 assert.match(add, /supabase\.rpc\('add_session_exercise', \{\n    p_session_id: sessionId, p_exercise_id: exerciseId, p_scope: scope,/);
@@ -62,7 +62,7 @@ assert.doesNotMatch(sessions, /addStandaloneExercise/, 'the standalone-only call
 // One exercise and a superset (#248) are saved through the same steps: `run` takes what to save.
 const flow = adder.slice(adder.indexOf('async function run('), adder.indexOf('return <section'));
 assert.match(flow, /const add = \(exercise, scope\) => run\(scope, \(\) => addSessionExercise\(sessionId, exercise\.id, scope\)\);/);
-const order = ['if (pending.current) return;', 'assertResultsSaved();', 'await flushPendingSetEdits();', 'addedId = await save();', "setPicker('');", 'onEntryChange(await loadWorkoutSession(sessionId));', 'revealAddedCard(addedId)'];
+const order = ['if (pending.current) return;', 'await flushPendingSetEdits();', 'addedId = await save();', "setPicker('');", 'onEntryChange(await loadWorkoutSession(sessionId));', 'revealAddedCard(addedId)'];
 let at = -1;
 for (const step of order) {
   const next = flow.indexOf(step, at + 1);

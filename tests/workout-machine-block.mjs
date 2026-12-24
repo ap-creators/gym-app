@@ -339,8 +339,7 @@ assert.match(workout, /chosenExecution\(exercise\) \|\| startingExecution\(exerc
 // the ones chosen in the earlier workouts of the program. The machine is last workout's in any workout.
 assert.match(workout, /const inherited = inheritedExecution\.get\(exercise\.id\);\s*const card = exercise\.plannedConfiguration;/);
 assert.match(workout, /const machineId = card && MACHINE_CHOICE_KEY in card \? card\[MACHINE_CHOICE_KEY\] : inherited\?\.equipmentInstanceId \?\? null;/);
-assert.match(workout, /const lastSet = previousSets\.get\(key\)\?\.find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
-// A set is recorded with the machine's own characteristics together with the exercise's own settings.
+// The card shows the machine's own characteristics together with the exercise's own settings.
 assert.match(workout, /return \[exercise\.id, \{ configuration: machine \? \{ \.\.\.pick\(machine\.settings, fields\.machine\), \.\.\.own \} : own, equipmentInstanceId: machine \? machine\.id : null, own \}\];/);
 assert.match(workout, /const own = catalogSettingValues\(pick\(chosen\.configuration, fields\.exercise\), fields\.definitions\);/);
 // An exercise without machine types never records a machine, and only its own fields are recorded.

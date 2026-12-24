@@ -5,7 +5,7 @@ import { workoutPart } from './workout-screen-source.mjs';
 const read=(p)=>fs.readFileSync(p,'utf8');
 const home=read('src/components/HomeScreen.jsx');
 const styles=read('src/styles.css');
-const workout=workoutPart('ExerciseActionsPopup.jsx', 'useSecondTick.js', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
+const workout=workoutPart('ExerciseActionsPopup.jsx', 'useSecondTick.js', 'SetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const lib=read('src/lib/workoutSessions.js');
 const editor=read('src/components/ExerciseConfigurationEditor.jsx');
 const picker=read('src/components/EquipmentInstancePicker.jsx');
@@ -22,7 +22,7 @@ assert.match(styles,/\.food-stat span[\s\S]*white-space:\s*nowrap/);
 assert.doesNotMatch(home,/CarouselArrowIcon|carousel-arrow/);
 assert.doesNotMatch(styles,/\.carousel-arrow/);
 
-assert.match(workout,/function LegacySetRow/);
+assert.match(workout,/function SetRow/);
 assert.match(workout,/setTimeout\(\(\)=>\{timerRef\.current=null;onPersist/);
 assert.match(workout,/const tempId=.*crypto\.randomUUID\(\)/);
 assert.match(workout,/sets:\[\.\.\.item\.sets,optimistic\]/);

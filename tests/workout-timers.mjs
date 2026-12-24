@@ -134,11 +134,11 @@ globalThis.localStorage = realStorage;
 
 // The screen wires these together.
 const between = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
-const workout = workoutPart('RestTimerDock.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
+const workout = workoutPart('RestTimerDock.jsx', 'SetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const opened = workoutPart('OpenedWorkout.jsx');
 const lib = fs.readFileSync('src/lib/workoutSessions.js', 'utf8');
 const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
-const dock = between(workout, 'function RestTimerDock(', 'function LegacySetRow(');
+const dock = between(workout, 'function RestTimerDock(', 'function SetRow(');
 // Up to the end of the scrolling content, which also holds «Добавить упражнение» (#61).
 const list = between(active, 'className="workout-execution-list"', '</main>');
 const footer = between(active, '<footer className="workout-session-footer', '</footer>');
@@ -172,9 +172,9 @@ assert.equal(active.match(/<RestTimerDock /g).length, 1, 'One timer on the scree
 assert.match(active, /if \(!restAutostart\) return;\s*const rest = createRestTimer\(/, 'A set starts the rest only while the timer is on.');
 assert.match(active, /setRestTimer\(\(current\) => startRestOfSet\(current, rest\)\);/);
 // #186: a save that fails on a slow connection (a VPN) leaves the countdown and its sounds alone.
-for (const [from, to] of [['async function saveV2(', 'function cancelRestOfSet('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
-  const save = between(workout, from, to);
-  assert.match(save, /applySetToRest\(exercise, ?(set|next)\);/);
+{
+  const save = between(workout, 'async function toggleComplete(', 'function noteSetNumbers(');
+  assert.match(save, /applySetToRest\(exercise,next\);/);
   assert.doesNotMatch(save, /cancelRestOfSet|setRestTimer/, 'A failed save does not stop the rest.');
 }
 assert.match(between(workout, 'function applySetToRest(', 'function changeRestAutostart('), /if \(!set\.completed\) \{ cancelRestOfSet\(set\.id\); return; \}/, 'Taking the mark off still stops the rest.');

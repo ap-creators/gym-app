@@ -1,13 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { fillEmptyFromHints, legacyRowHints } from '../../lib/previousWorkoutHints.js';
+import { fillEmptyFromHints, rowHints } from '../../lib/previousWorkoutHints.js';
 import { registerSetFlusher } from '../../lib/resultDraftGuard.js';
+import { amountFieldName, weightFieldName } from '../../lib/setCaptions.js';
 import { clearSetDraft, readSetDraft, writeSetDraft } from '../../lib/setDraftJournal.js';
 import { repeatsSave } from '../../lib/setSaveFailures.js';
-import { fromDisplayWeight, toDisplayWeight, weightUnitLabel, withUnitIfOther } from '../../lib/weightUnits.js';
+import { fromDisplayWeight, toDisplayWeight, withUnitIfOther } from '../../lib/weightUnits.js';
 import { CheckIcon, RepeatIcon, TrashIcon } from './WorkoutIcons.jsx';
 
-// A row of the first way of recording a set: weight × reps. The other way is `ResultSetV2`.
-export function LegacySetRow({ set, previous, unit, previousUnit = unit, saving, failure = null, dragging, handleProps, onPersist, onToggle, onDelete }) {
+// The one row of a set (#206): the weight and the amount, saved as they are typed; ✓ marks the set done.
+// What the two numbers are is told by the exercise (setCaptions.js).
+export function SetRow({ exercise, set, previous, unit, previousUnit = unit, saving, failure = null, dragging, handleProps, onPersist, onToggle, onDelete }) {
   const [restored]=useState(()=>readSetDraft(set.id));
   const [weight,setWeight]=useState(()=>toDisplayWeight(restored?restored.weight:set.weight,unit));
   const [reps,setReps]=useState(()=>(restored?restored.reps:set.reps)??'');
@@ -19,7 +21,7 @@ export function LegacySetRow({ set, previous, unit, previousUnit = unit, saving,
   // Issue #289: ✓ on a row with nothing to record marks the row itself, with no words in the footer.
   const [unfilled,setUnfilled]=useState(false);
   // Issue #100: last time's weight and reps, shown in grey; without them, the planned reps.
-  const hints=legacyRowHints(previous,set.plannedReps);
+  const hints=rowHints(previous,set.plannedReps);
   const setRef=useRef(set);
   setRef.current=set;
   const failureRef=useRef(failure);
@@ -136,9 +138,9 @@ export function LegacySetRow({ set, previous, unit, previousUnit = unit, saving,
   const repeats=repeatsSave(failure,set.completed);
   return <div className={`exercise-set-row${set.completed?' done':''}${set.warmup?' warmup':''}${dragging?' dragging':''}${failure?' unsaved':''}${unfilled?' unfilled':''}`} data-set-id={set.id}>
     <span className="exercise-set-number" {...handleProps}>{set.displayLabel}</span>
-    <input aria-label={`Вес, ${weightUnitLabel(unit)}`} inputMode="decimal" enterKeyHint="next" placeholder={weightHint} data-past-unit={hints.weight!==''&&previousUnit!==unit?previousUnit:undefined} value={weight} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeWeight(e.target.value)} onBlur={flush}/>
-    <input aria-label="Повторы" data-reps-set-id={set.id} aria-invalid={unfilled||undefined} inputMode="numeric" enterKeyHint="done" placeholder={repsHint} value={reps} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeReps(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={flush}/>
-    <button className="exercise-set-check" type="button" aria-label={repeats?'Подход не сохранён, повторить':unfilled?'Подход пуст: введите повторы':set.completed?'Снять отметку':'Подход выполнен'} onClick={repeats?retry:toggle} disabled={saving||creating||retrying}>{repeats?<RepeatIcon />:<CheckIcon />}</button>
+    <input aria-label={weightFieldName(exercise,unit)} inputMode="decimal" enterKeyHint="next" placeholder={weightHint} data-past-unit={hints.weight!==''&&previousUnit!==unit?previousUnit:undefined} value={weight} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeWeight(e.target.value)} onBlur={flush}/>
+    <input aria-label={amountFieldName(exercise)} data-reps-set-id={set.id} aria-invalid={unfilled||undefined} inputMode="numeric" enterKeyHint="done" placeholder={repsHint} value={reps} disabled={creating} onFocus={e=>e.currentTarget.select()} onChange={e=>changeReps(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={flush}/>
+    <button className="exercise-set-check" type="button" aria-label={repeats?'Подход не сохранён, повторить':unfilled?`Подход пуст: введите ${amountFieldName(exercise).toLowerCase()}`:set.completed?'Снять отметку':'Подход выполнен'} onClick={repeats?retry:toggle} disabled={saving||creating||retrying}>{repeats?<RepeatIcon />:<CheckIcon />}</button>
     <button className="exercise-set-delete" type="button" aria-label="Удалить подход" onClick={remove} disabled={saving||creating}><TrashIcon /></button>
   </div>;
 }

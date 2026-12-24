@@ -4,7 +4,7 @@ import { backSwipeDirection } from '../src/lib/swipeBackNavigation.js';
 import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
-const workout = workoutPart('ReorderExerciseScreen.jsx', 'RestTimerDock.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
+const workout = workoutPart('ReorderExerciseScreen.jsx', 'RestTimerDock.jsx', 'SetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const sessionCss = read('src/workout-session.css');
 const activeV2 = read('src/workout-session-active-v2.css');
 const activeV3 = read('src/workout-session-active-v3.css');
@@ -38,8 +38,8 @@ assert.equal(backSwipeDirection(-40, 0), 'scroll', 'A drag to the left is not a 
 const activeWorkout = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
 assert.doesNotMatch(activeWorkout, /setInterval|IntersectionObserver/);
 assert.match(activeWorkout, /<WorkoutElapsedTime key=\{session\.startedAt\} session=\{session\}/);
-assert.match(between(workout, 'function RestCountdown(', 'function LegacySetRow('), /useSecondTick\(timer\.endsAt\)/);
-assert.match(between(workout, 'function RestCountdown(', 'function LegacySetRow('), /navigator\.vibrate/);
+assert.match(between(workout, 'function RestCountdown(', 'function SetRow('), /useSecondTick\(timer\.endsAt\)/);
+assert.match(between(workout, 'function RestCountdown(', 'function SetRow('), /navigator\.vibrate/);
 
 // .phone stays the only scroll container of the workout.
 assert.match(rule(activeV3, '.workout-session-content.active.v3'), /overflow-x:\s*clip/);

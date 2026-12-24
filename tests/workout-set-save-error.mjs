@@ -72,18 +72,18 @@ await assert.rejects(flushPendingSetEdits(), (error) => {
 stops.forEach((stop) => stop());
 
 // --- The screen: both ways of saving a row report the set, the row is marked and offers ↻.
-const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx', 'LoadedWorkout.jsx');
+const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx', 'LoadedWorkout.jsx');
 const between = (from, to) => screen.slice(screen.indexOf(from), screen.indexOf(to));
-for (const [from, to] of [['async function saveSet(', 'async function saveV2('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
+for (const [from, to] of [['async function saveSet(', 'function cancelRestOfSet('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
   const body = between(from, to);
   assert.match(body, /setSaveFailures\(\(current\) => withSaveFailure\(current, set\.id,/);
   assert.match(body, /setSaveFailures\(\(current\) => withoutSaveFailure\(current, set\.id/);
   assert.doesNotMatch(body, /setLocalError\(e\.message\)/, 'no nameless message in the footer');
 }
 assert.match(screen, /error \|\| localError \|\| failedSetsMessage\(refusedSetRows\(workout\.exercises, saveFailures, buildDisplaySets\)\)/);
-assert.match(screen, /failure=\{saveFailures\[set\.id\]\}[^>]*onPersist=\{\(next,ticked\)=>saveSet\(exercise,next,ticked\)\}/);
+assert.match(screen, /failure=\{saveFailures\[set\.id\]\}[^>]*onPersist=\{\(next, ticked\) => saveSet\(exercise, next, ticked\)\}/);
 assert.match(screen, /catch \(e\) \{ if \(!e\.failedSets\) setError\(e\.message\); \}/, 'the question named these sets and their rows are marked');
-const row = between('function LegacySetRow(', 'function ActiveWorkout(');
+const row = between('function SetRow(', 'function ActiveWorkout(');
 assert.match(row, /\$\{failure\?' unsaved':''\}/);
 assert.match(row, /onClick=\{repeats\?retry:toggle\}[^>]*>\{repeats\?<RepeatIcon \/>:<CheckIcon \/>\}/);
 assert.match(row, /repeats\?'Подход не сохранён, повторить'/, 'a screen reader hears what the colour shows');

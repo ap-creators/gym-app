@@ -273,10 +273,10 @@ export const journeys = [
     await step('the workouts of the past weeks are put behind it', async () => {
       // Time that has passed: a person cannot train a week, a month and a year ago. Three workouts
       // are put into the database the way the app leaves them there. One of them is recorded on the
-      // cards of the exercise base of the autumn, whose sets keep the result in `result_v2`.
+      // cards of the exercise base of the autumn, told by their measurement contract.
       const cardOf = async (name, type, load) => (await server.rows(`insert into exercises (name, muscle_group, equipment, exercise_type, movement_type, status, source_sheet, measurement_type, load_mode, laterality)
         values ($1, 'Грудь', 'Тренажёр', 'Силовое', 'Силовое', 'retired', 'Старая база', $2, $3, 'bilateral') returning id`, [name, type, load]))[0].id;
-      const old = [[oldPress, 'weight_reps', 'machine_indicated', { weight: 40, reps: 8 }], [pushUps, 'bodyweight_reps', 'bodyweight', { reps: 12 }]];
+      const old = [[oldPress, 'weight_reps', 'machine_indicated', [40, 8]], [pushUps, 'bodyweight_reps', 'bodyweight', [null, 12]]];
       const [{ program, exercise }] = await server.rows(`select sw.user_program_id as program, e.exercise_id as exercise from workout_sessions ws join scheduled_workouts sw on sw.id = ws.scheduled_workout_id
         join workout_session_exercises e on e.workout_session_id = ws.id where ws.user_id = $1 and e.exercise_name_snapshot = $2`, [me, squat]);
       for (const [index, workout] of workouts.entries()) {
@@ -287,8 +287,7 @@ export const journeys = [
         await server.rows(`insert into performed_sets (workout_session_exercise_id, set_number, weight, reps, completed) values ($1, 1, $2, 10, true)`, [await performed(1, exercise, squat), workout.squat]);
         if (workout === weekAgo) for (const [at, [name, type, load, result]] of old.entries()) {
           const id = await cardOf(name, type, load);
-          const snapshot = { ...result, exercise_id: id, measurement_type: type, load_mode: load, laterality: 'bilateral', metric_version: 'v2', weight_unit: 'kg', set_type: 'working', completed: true, configuration_key: 'standard' };
-          await server.rows('insert into performed_sets (workout_session_exercise_id, set_number, completed, result_v2) values ($1, 1, true, $2)', [await performed(2 + at, id, name), JSON.stringify(snapshot)]);
+          await server.rows('insert into performed_sets (workout_session_exercise_id, set_number, completed, weight, reps) values ($1, 1, true, $2, $3)', [await performed(2 + at, id, name), ...result]);
         }
       }
     });

@@ -1,4 +1,4 @@
-// Issue #60: one order for both kinds of set rows in an exercise card (warm-ups on top),
+// Issue #60: one order for the set rows in an exercise card (warm-ups on top),
 // and sets that can be moved by holding and dragging their number.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,8 +7,7 @@ import { workoutPart } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF: the multi-line patterns below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
-const resultSet = read('src/components/ResultSetV2.jsx');
+const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
 const sessions = read('src/lib/workoutSessions.js');
 const css = read('src/workout-set-order.css');
 const cardCss = read('src/workout-exercise-card.css');
@@ -48,26 +47,20 @@ assert.deepEqual(applySetOrder([...sets, set('d', 9)], ['w1', 'c', 'a', 'b']).ma
 assert.deepEqual(renumberSets(sets, ['w1', 'c', 'a', 'b']).map((item) => `${item.id}${item.setNumber}`), ['w11', 'c2', 'a3', 'b4']);
 assert.ok(sameSetOrder(['a', 'b'], ['a', 'b']) && !sameSetOrder(['a', 'b'], ['b', 'a']) && !sameSetOrder(['a'], ['a', 'b']));
 
-// 3. Both kinds of rows (weight × reps and results v2) get the same order, labels and handle.
+// 3. Every row gets the order, the label and the handle.
 assert.match(screen, /function buildDisplaySets\(sets, draggedOrder\) \{\n  return labelSets\(draggedOrder \? applySetOrder\(sets, draggedOrder\) : orderSets\(sets\)\);/);
 assert.match(screen, /const drag = setDrag\?\.exerciseId === exercise\.id \? setDrag : null; const displaySets = buildDisplaySets\(exercise\.sets, drag\?\.order\);/);
 const card = between(screen, '<article className="workout-exercise-card v3"', '</article>');
 const list = between(card, '<div className={`exercise-set-list', '<div className="exercise-card-actions">');
 assert.match(list, /displaySets\.map\(/);
-assert.match(list, /displaySets\.map\(\(set, setIndex\) => renderSetRow\(exercise, exerciseIndex, set, setIndex, /);
+assert.match(list, /displaySets\.map\(\(set\) => renderSetRow\(exercise, set, /);
 // The rows themselves are drawn by renderSetRow, shared with the superset card (#168).
-assert.match(screen, /<ResultSetV2 key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
-assert.match(screen, /<LegacySetRow key=\{set\.id\} set=\{set\}[^>]*dragging=\{dragging\} handleProps=\{handleProps\}/);
+assert.match(screen, /<SetRow key=\{set\.id\} exercise=\{exercise\} set=\{set\}.*dragging=\{drag\?\.setId === set\.id\} handleProps=\{handleProps\}/);
 assert.match(screen, /onPointerDown: \(event\) => holdSetHandle\(event, exercise, set\)/);
-// Results v2 rows show the label of the shown order (Р1, 1, 2…) instead of the stored number.
-assert.match(resultSet, /const label=set\.displayLabel\?\?/);
-assert.match(resultSet, /<span className="result-set-v2-number" \{\.\.\.handleProps\}>\{label\}<\/span>/);
-assert.match(resultSet, /data-set-id=\{set\.id\}/);
-assert.match(resultSet, /\$\{set\.setType==='warmup'\?' warmup':''\}/);
-const legacyRow = between(screen, 'function LegacySetRow(', 'function ActiveWorkout(');
-assert.match(legacyRow, /data-set-id=\{set\.id\}/);
-assert.match(legacyRow, /<span className="exercise-set-number" \{\.\.\.handleProps\}>\{set\.displayLabel\}<\/span>/);
-// The order is in the markup now, so CSS no longer reorders warm-up rows of one kind only.
+const setRow = between(screen, 'function SetRow(', 'function ActiveWorkout(');
+assert.match(setRow, /data-set-id=\{set\.id\}/);
+assert.match(setRow, /<span className="exercise-set-number" \{\.\.\.handleProps\}>\{set\.displayLabel\}<\/span>/);
+// The order is in the markup now, so CSS does not reorder the rows.
 assert.doesNotMatch(cardCss, /order:\s*-1/);
 
 // 4. Holding the number picks the row up; a swipe that starts there moves nothing.
@@ -78,10 +71,10 @@ assert.match(hold, /window\.setTimeout\(\(\) => \{/);
 assert.match(hold, /> SET_HOLD_SLOP_PX\) release\(\)/);
 assert.match(hold, /startsWith\('temp:'\)/, 'a set still being created cannot be dragged');
 assert.match(hold, /orderSavesRef\.current\.has\(exercise\.id\)/, 'one save of the order at a time');
-for (const selector of ['.exercise-set-number,\n.result-set-v2-number']) {
+for (const selector of ['.exercise-set-number']) {
   assert.match(rule(css, selector), /touch-action: none;[\s\S]*user-select: none;[\s\S]*-webkit-touch-callout: none;/);
 }
-assert.match(rule(css, '.exercise-set-row.dragging,\n.result-set-v2.compact.dragging'), /box-shadow:/);
+assert.match(rule(css, '.exercise-set-row.dragging'), /box-shadow:/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(/i, 'theme tokens only, so the dark theme follows');
 
 // 5. Dropping saves the whole order in one call; a cancelled gesture or a failed save restores it.

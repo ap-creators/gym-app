@@ -57,7 +57,7 @@ How those findings were fixed, and how new code avoids them:
 | `react-hooks/set-state-in-effect` | 42 | State that follows a prop or a request is reset **while rendering**, on the render where the value changes: `const changed = useChanged(programId, reloadKey); if (changed) { setLoading(true); setError(''); }` (`src/lib/useChanged.js`). The effect only starts the request. The screen no longer shows the old state for one frame. The first render answers `false`, so the initial state must already be the reset one. |
 | `react-hooks/exhaustive-deps` | 20 | An effect that must not start over when a value changes reads that value through `useEffectEvent` (the autoplay of the banner and of the workout card, the row of a set, the sync of a running workout). A function a memo needs is a `useCallback`, and its name is in the list. |
 | `react-refresh/only-export-components` | 5 | A `.jsx` file exports components only. The hook `useWorkoutOrder` moved to `src/lib/useWorkoutOrder.js`; helpers used in one file lost their `export`; two that nobody called were removed. |
-| `react-hooks/refs` | 3 | A ref is written in a layout effect, not while rendering (`PullToRefresh`, `ResultSetV2`). |
+| `react-hooks/refs` | 3 | A ref is written in a layout effect, not while rendering (`PullToRefresh`). |
 | `react-hooks/purity` | 3 | `Date.now()` is read once in a `useState` initializer (the clock skew of a workout; a moved start mounts the timer anew by its `key`); the id of a progress photo is made outside the component. |
 
 Two places changed more than their lines:

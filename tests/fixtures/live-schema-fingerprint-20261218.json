@@ -121,7 +121,7 @@
   "touch_workout_session_on_set_change/0=a3a85a",
   "update_program_with_schedule/2=794bb3",
   "update_program_with_structure/2=2510e0",
-  "validate_result_snapshot_v2/0=7cdbb7",
+  "validate_result_snapshot_v2/0=eff424",
   "workout_resume_resets_inactivity_clock/0=6a7b7b"
  ],
  "triggers": [

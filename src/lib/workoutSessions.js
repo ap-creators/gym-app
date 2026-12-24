@@ -1,8 +1,7 @@
 import { supabase } from './supabase.js';
-import { validateResultV2 } from './exerciseResultsV2.js';
 import { EXERCISE_KIND_COLUMNS, bestByKind, exerciseFromRow, exerciseMeaning, readSet, resultKind } from './setResult.js';
 import { exerciseKeysServedBy, historyExerciseKeys } from './exercisePredecessors.js';
-import { describeRequestError, isNetworkError, withDeadline } from './requestResilience.js';
+import { describeRequestError, withDeadline } from './requestResilience.js';
 
 const LOAD_DEADLINE_MS = 30_000;
 const WRITE_DEADLINE_MS = 20_000;
@@ -35,6 +34,8 @@ async function markRecentExerciseForSet(setId) {
   }
 }
 
+// Everything the app reads of a set. `result_v2`, the archive of the former second format (#206), is not read.
+const SET_COLUMNS = 'id, workout_session_exercise_id, source_scheduled_set_id, set_number, set_type, planned_reps, weight, reps, completed, completed_at';
 function mapSet(row) {
   return {
     id: row.id,
@@ -46,7 +47,6 @@ function mapSet(row) {
     reps: row.reps === null ? '' : String(row.reps),
     completed: row.completed,
     completedAt: row.completed_at ?? null,
-    resultV2: row.result_v2 ?? null,
   };
 }
 
@@ -161,8 +161,7 @@ async function readWorkoutEntry(scheduledWorkoutId) {
           id: row.id,
           exerciseId: snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot),
           linkedExerciseId: row.exercise_id ?? null,
-          metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
-          // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
+          metricContract: exercise?.measurement_type ? { measurement_type: exercise.measurement_type, load_mode: exercise.load_mode } : null,
           canonicalKey: exercise?.canonical_key ?? null,
           // What the captions over the fields of a set are told by (setCaptions.js).
           equipment: exercise?.equipment ?? null,
@@ -243,7 +242,7 @@ async function readWorkoutSession(sessionId) {
   if (exerciseIds.length > 0) {
     const response = await supabase
       .from('performed_sets')
-      .select('*')
+      .select(SET_COLUMNS)
       .in('workout_session_exercise_id', exerciseIds)
       .order('set_number', { ascending: true });
     if (response.error) throw new Error(describeRequestError(response.error, 'Не удалось загрузить подходы тренировки.'));
@@ -285,8 +284,7 @@ async function readWorkoutSession(sessionId) {
           name,
           muscleGroup: exercise?.muscle_group ?? inferMuscleGroupFromName(name),
           prescription: row.prescription_snapshot ?? '',
-          metricContract: exercise?.measurement_type ? {exercise_id:row.exercise_id,measurement_type:exercise.measurement_type,load_mode:exercise.load_mode,laterality:exercise.laterality,measurement_note:exercise.measurement_note} : null,
-          // Kept beside the contract, not in it: the contract is copied into every recorded set (#149).
+          metricContract: exercise?.measurement_type ? { measurement_type: exercise.measurement_type, load_mode: exercise.load_mode } : null,
           canonicalKey: exercise?.canonical_key ?? null,
           // What the captions over the fields of a set are told by (setCaptions.js).
           equipment: exercise?.equipment ?? null,
@@ -350,57 +348,15 @@ export async function addSessionSuperset(sessionId, exerciseIds, { rounds, restS
 const performedSetWriteQueues = new Map();
 
 const SET_SAVE_NETWORK_MESSAGE = 'Не удалось сохранить подход. Проверьте интернет и повторите.';
-// The write (15 s, as the fetch limit for writes) and the check after it stay inside WRITE_DEADLINE_MS.
-const STORED_RESULT_CHECK_MS = 4_000;
-const RESULT_WRITE_MS = WRITE_DEADLINE_MS - STORED_RESULT_CHECK_MS - 1_000;
-const RESULT_V2_KEYS = ['completed','set_type','weight','reps','duration_seconds','distance_meters','assistance_weight','configuration_key','equipment_instance_id','side'];
-
-function holdsResultV2(row, result) {
-  const stored = row?.result_v2;
-  return Boolean(stored) && RESULT_V2_KEYS.every((key) => (stored[key] ?? null) === (result[key] ?? null));
-}
-
-// Issue #64: on a weak connection the server can save a set while its answer is lost on the way back.
-// Before reporting a failure, look whether the row already holds exactly this result.
-async function readStoredResultV2(setId, result) {
-  const { data, error } = await settled(
-    supabase.from('performed_sets').select('*').eq('id', setId).maybeSingle(),
-    STORED_RESULT_CHECK_MS,
-  );
-  return !error && holdsResultV2(data, result) ? data : null;
-}
-
-// Only a refusal from the server may speak of the set's settings; a lost connection says so instead.
-function describeResultV2Error(error) {
-  console.error('Unable to save a results v2 set:', error);
-  if (isNetworkError(error)) return SET_SAVE_NETWORK_MESSAGE;
-  if (/immutable/i.test(error?.message ?? '')) return 'Этот подход уже записан с другими настройками выполнения, их нельзя изменить.';
-  if (error?.code === '23514') return 'Не удалось сохранить подход. Проверьте введённые значения.';
-  return 'Не удалось сохранить подход.';
-}
 
 async function updatePerformedSetNow(setId, values) {
-  if (values.resultV2) {
-    const result = {...values.resultV2, set_type:values.setType, completed:Boolean(values.completed)};
-    if (validateResultV2(result).length) throw new Error('Проверьте поля результата.');
-    let {data,error} = await settled(supabase.from('performed_sets').update({result_v2:result,weight:null,reps:null,
-      set_type:values.setType,completed:result.completed,completed_at:result.completed?(values.completedAt||new Date().toISOString()):null,
-      updated_at:new Date().toISOString()}).eq('id',setId).select('*').single(), RESULT_WRITE_MS);
-    if (error && isNetworkError(error)) {
-      const stored = await readStoredResultV2(setId, result);
-      if (stored) ({ data, error } = { data: stored, error: null });
-    }
-    if (error) throw new Error(describeResultV2Error(error));
-    if (!data) throw new Error('Не удалось сохранить подход.');
-    if (result.completed) void markRecentExerciseForSet(setId);
-    return mapSet(data);
-  }
   const payload = {
     set_type: values.setType,
     weight: values.weight === '' ? null : Number(values.weight),
     reps: values.reps === '' ? null : Number(values.reps),
     completed: Boolean(values.completed),
-    completed_at: values.completed ? new Date().toISOString() : null,
+    // A set of a finished workout keeps the time it was done when its numbers are corrected.
+    completed_at: values.completed ? (values.completedAt || new Date().toISOString()) : null,
     updated_at: new Date().toISOString(),
   };
   const { error } = await supabase.from('performed_sets').update(payload).eq('id', setId);
@@ -424,11 +380,11 @@ export async function addPerformedSet(sessionExerciseId, setNumber, setType = 'w
   const { data, error } = await settled(supabase
     .from('performed_sets')
     .insert({ workout_session_exercise_id: sessionExerciseId, set_number: setNumber, set_type: setType })
-    .select('*')
+    .select(SET_COLUMNS)
     .single());
   if (error?.code === '23505') {
     // An earlier attempt reached the server but its response was lost: reuse that row.
-    const existing = await settled(supabase.from('performed_sets').select('*')
+    const existing = await settled(supabase.from('performed_sets').select(SET_COLUMNS)
       .eq('workout_session_exercise_id', sessionExerciseId).eq('set_number', setNumber).maybeSingle());
     if (existing.data) return mapSet(existing.data);
   }
@@ -466,8 +422,7 @@ export async function updateExerciseNote(sessionExerciseId, note) {
 }
 
 // Issue #173: how the exercise is done in this workout (grip, stance, bench), kept on the workout's own
-// exercise row. An exercise without a measurement contract has no results v2 sets to carry these
-// settings, so the row is their only record. Every field the sheet reports is kept, the ones set to
+// exercise row, their only record. Every field the sheet reports is kept, the ones set to
 // «Не выбрано» as null: the row is then the whole choice, and neither a reload nor the next workout
 // brings an older value back into a field that was cleared (startingExecution, getPreviousWorkout).
 // Issue #233: the same row keeps the chosen machine under MACHINE_CHOICE_KEY (exerciseConfiguration.js; null: «Без тренажёра»).
@@ -528,7 +483,7 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
 
   const { data: setRows, error: setsError } = await supabase
     .from('performed_sets')
-    .select('*')
+    .select(SET_COLUMNS)
     .in('workout_session_exercise_id', completedExerciseIds)
     .eq('completed', true)
     .order('set_number', { ascending: true });
@@ -564,7 +519,7 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
     const ownerSession = completedSessions.find((item) => item.id === ownerExercise?.workout_session_id);
     return ownerSession?.ended_at ?? ownerSession?.started_at ?? null;
   };
-  // The working sets of both storage formats, by the weight as it was recorded (#222).
+  // The working sets, by the weight as it was recorded (#222).
   const kinds = bestByKind(sets.map((row) => ({ row, set: readRow(row) })), (item) => item.set.result);
   const bests = [...kinds].map(([kind, { row, set }]) => ({ kind, set, result: set.result, date: dateOf(row) }));
   // Of several kinds: the one of the open card, else the latest recorded.
@@ -663,14 +618,14 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null, 
 
   const { data: setRows, error: setsError } = await withDeadline(Promise.resolve(supabase
     .from('performed_sets')
-    .select('*')
+    .select(SET_COLUMNS)
     .in('workout_session_exercise_id', [...new Set([...latestRowByKey.values()].map(({ row }) => row.id))])
     .eq('completed', true)
     .order('set_number', { ascending: true })), LOAD_DEADLINE_MS);
   if (setsError) throw new Error('Не удалось загрузить подходы прошлой тренировки.');
 
   for (const [key, { row, fromPredecessor }] of latestRowByKey) {
-    const marks = { ...(fromPredecessor ? { fromPredecessor } : {}), ...(sameProgram(row.workout_session_id) ? { sameProgram: true } : {}) };
+    const marks = fromPredecessor ? { fromPredecessor } : {};
     found.set(key, (setRows ?? []).filter((set) => set.workout_session_exercise_id === row.id).map((set) => ({ ...mapSet(set), ...marks })));
   }
   return result;

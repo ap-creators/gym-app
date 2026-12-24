@@ -13,7 +13,6 @@ import { launchBrowser } from './browser.mjs';
 import { stands } from './scenarios.mjs';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 process.env.VITE_EXERCISE_CATALOG_V2 ??= 'true';
-process.env.VITE_EXERCISE_RESULTS_V2 ??= 'true';
 import { readFileSync } from 'node:fs';
 const [stand, address, ...given] = process.argv.slice(2);
 // «@file» stands for the actions written in a file, one per line.

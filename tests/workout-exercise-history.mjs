@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyCell, historyPage, setGrew } from '../src/lib/exerciseHistoryTable.js';
+import { readSet } from '../src/lib/setResult.js';
 import { workoutPart } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -15,7 +16,7 @@ const card = (id, sessionId, exerciseId, name) => ({ id, workout_session_id: ses
 let setId = 0;
 const set = (cardId, number, type, weight, reps, completed = true) => ({
   id: `set-${++setId}`, workout_session_exercise_id: cardId, set_number: number, set_type: type, planned_reps: null,
-  weight, reps, completed, completed_at: null, result_v2: null, source_scheduled_set_id: null,
+  weight, reps, completed, completed_at: null, source_scheduled_set_id: null,
 });
 const tables = {
   workout_sessions: [
@@ -68,10 +69,9 @@ function query(table) {
   };
   return builder;
 }
-globalThis.__exerciseHistoryTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+globalThis.__exerciseHistoryTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js') };
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__exerciseHistoryTest.client;')
-  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__exerciseHistoryTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__exerciseHistoryTest.resilience;')
   .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -126,40 +126,40 @@ assert.deepEqual(buildHistoryRows(null), []);
 assert.deepEqual(buildHistoryRows([{ id: 'only-warmup', date: null, sets: [{ id: 'a', setType: 'warmup', weight: '20', reps: '15' }] }]), []);
 
 // «Grew»: more weight, or the same weight and more reps. The same result or a lower one is not marked.
-const legacy = (weight, reps) => ({ setType: 'working', weight: String(weight), reps: String(reps), resultV2: null });
-const v2 = (measurement_type, load_mode, values) => ({ setType: 'working', weight: '', reps: '', resultV2: { measurement_type, load_mode, ...values } });
-assert.equal(setGrew(legacy(62.5, 8), legacy(60, 10)), true, 'more weight, even with fewer reps');
-assert.equal(setGrew(legacy(60, 11), legacy(60, 10)), true, 'the same weight, more reps');
-assert.equal(setGrew(legacy(60, 10), legacy(60, 10)), false);
-assert.equal(setGrew(legacy(57.5, 15), legacy(60, 10)), false);
-assert.equal(setGrew(legacy(60, 10), undefined), false, 'nothing to compare with');
-// Results v2: only sets measured the same way are compared.
-assert.equal(setGrew(v2('weight_reps', 'stack', { weight: 45, reps: 10 }), v2('weight_reps', 'stack', { weight: 40, reps: 10 })), true);
-assert.equal(setGrew(v2('weight_reps', 'stack', { weight: 45, reps: 10 }), legacy(40, 10)), false, 'never against an old weight × reps set');
-assert.equal(setGrew(v2('weight_reps', 'barbell_total', { weight: 60, reps: 8 }), v2('weight_reps', 'dumbbell_each', { weight: 20, reps: 8 })), false, 'a whole load is not held against one dumbbell');
-assert.equal(setGrew(v2('bodyweight_reps', 'bodyweight', { reps: 12 }), v2('bodyweight_reps', 'bodyweight', { reps: 10 })), true);
-assert.equal(setGrew(v2('bodyweight_reps', 'bodyweight', { reps: 6, weight: 5 }), v2('bodyweight_reps', 'bodyweight', { reps: 12 })), true, 'added weight');
-assert.equal(setGrew(v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 15 }), v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 20 })), true, 'less help is more work');
-assert.equal(setGrew(v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 25 }), v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 20 })), false);
-assert.equal(setGrew(v2('duration', 'bodyweight', { duration_seconds: 60 }), v2('duration', 'bodyweight', { duration_seconds: 45 })), true);
-assert.equal(setGrew(v2('cardio', 'none', { duration_seconds: 900 }), v2('cardio', 'none', { duration_seconds: 600 })), false, 'cardio has no single «more»');
+const plain = (weight, reps) => ({ setType: 'working', weight: String(weight), reps: String(reps) });
+// A set of a card with a measurement contract, read by it as the loader does (#206).
+const of = (measurement_type, load_mode, weight, reps) => { const set = plain(weight, reps); return { ...set, result: readSet(set, { metricContract: { measurement_type, load_mode } }) }; };
+assert.equal(setGrew(plain(62.5, 8), plain(60, 10)), true, 'more weight, even with fewer reps');
+assert.equal(setGrew(plain(60, 11), plain(60, 10)), true, 'the same weight, more reps');
+assert.equal(setGrew(plain(60, 10), plain(60, 10)), false);
+assert.equal(setGrew(plain(57.5, 15), plain(60, 10)), false);
+assert.equal(setGrew(plain(60, 10), undefined), false, 'nothing to compare with');
+// Only sets measured the same way are compared.
+assert.equal(setGrew(of('weight_reps', 'stack', 45, 10), of('weight_reps', 'stack', 40, 10)), true);
+assert.equal(setGrew(of('weight_reps', 'stack', 45, 10), plain(40, 10)), true, 'the old card and the new one ask for the same number');
+assert.equal(setGrew(of('weight_reps', 'barbell_total', 60, 8), of('weight_reps', 'dumbbell_each', 20, 8)), false, 'a whole load is not held against one dumbbell');
+assert.equal(setGrew(of('bodyweight_reps', 'bodyweight', '', 12), of('bodyweight_reps', 'bodyweight', '', 10)), true);
+assert.equal(setGrew(of('bodyweight_reps', 'bodyweight', 5, 6), of('bodyweight_reps', 'bodyweight', '', 12)), true, 'added weight');
+assert.equal(setGrew(of('assisted_reps', 'assistance', 15, 8), of('assisted_reps', 'assistance', 20, 8)), true, 'less help is more work');
+assert.equal(setGrew(of('assisted_reps', 'assistance', 25, 8), of('assisted_reps', 'assistance', 20, 8)), false);
+assert.equal(setGrew(of('duration', 'bodyweight', '', 60), of('duration', 'bodyweight', '', 45)), true);
 
 // A cell: the weight over the reps, without a unit. Kilograms are stored; pounds are shown when kept for the workout.
-assert.deepEqual(historyCell(legacy(40, 10), 'kg'), { kind: 'weight', value: '40', detail: '× 10' });
-assert.deepEqual(historyCell(legacy(40, 10), 'lb'), { kind: 'weight', value: '88.18', detail: '× 10' });
-assert.deepEqual(historyCell({ setType: 'working', weight: '', reps: '12', resultV2: null }), { kind: 'weight', value: '—', detail: '× 12' });
-assert.deepEqual(historyCell(v2('weight_reps', 'dumbbell_each', { weight: 22.5, reps: 9 })), { kind: 'each', value: '22.5', detail: '× 9' });
-assert.deepEqual(historyCell(v2('weight_reps', 'stack', { weight: 10.206, reps: 9 }), 'lb'), { kind: 'weight', value: '22.5', detail: '× 9' });
-assert.deepEqual(historyCell(v2('bodyweight_reps', 'bodyweight', { reps: 12 })), { kind: 'other', value: '12', detail: 'повт.' });
-assert.deepEqual(historyCell(v2('bodyweight_reps', 'bodyweight', { reps: 4, weight: 5 })), { kind: 'added:reps', value: '+5', detail: '× 4' });
-assert.deepEqual(historyCell(v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 20 })), { kind: 'assistance:reps', value: '−20', detail: '× 8' });
-assert.deepEqual(historyCell(v2('duration', 'bodyweight', { duration_seconds: 45 })), { kind: 'other', value: '45', detail: 'сек' });
+assert.deepEqual(historyCell(plain(40, 10), 'kg'), { kind: 'weight', value: '40', detail: '× 10' });
+assert.deepEqual(historyCell(plain(40, 10), 'lb'), { kind: 'weight', value: '88.18', detail: '× 10' });
+assert.deepEqual(historyCell({ setType: 'working', weight: '', reps: '12' }), { kind: 'weight', value: '—', detail: '× 12' });
+assert.deepEqual(historyCell(of('weight_reps', 'dumbbell_each', 22.5, 9)), { kind: 'each', value: '22.5', detail: '× 9' });
+assert.deepEqual(historyCell(of('weight_reps', 'stack', 10.21, 9), 'lb'), { kind: 'weight', value: '22.51', detail: '× 9' });
+assert.deepEqual(historyCell(of('bodyweight_reps', 'bodyweight', '', 12)), { kind: 'other', value: '12', detail: 'повт.' });
+assert.deepEqual(historyCell(of('bodyweight_reps', 'bodyweight', 5, 4)), { kind: 'added:reps', value: '+5', detail: '× 4' });
+assert.deepEqual(historyCell(of('assisted_reps', 'assistance', 20, 8)), { kind: 'assistance:reps', value: '−20', detail: '× 8' });
+assert.deepEqual(historyCell(of('duration', 'bodyweight', '', 45)), { kind: 'other', value: '45', detail: 'сек' });
 
 // Issue #123: the unit of a row is the one kept for its workout (asked by the time of its first working set).
 const asked = [];
 const mixed = buildHistoryRows([
-  { id: 'new', date: '2026-11-22T11:00:00+00:00', sets: [{ ...legacy(45, 8), id: 'n1', completedAt: '2026-11-22T10:30:00+00:00' }] },
-  { id: 'old', date: '2026-11-08T11:00:00+00:00', sets: [{ ...legacy(40, 10), id: 'o1', completedAt: null }] },
+  { id: 'new', date: '2026-11-22T11:00:00+00:00', sets: [{ ...plain(45, 8), id: 'n1', completedAt: '2026-11-22T10:30:00+00:00' }] },
+  { id: 'old', date: '2026-11-08T11:00:00+00:00', sets: [{ ...plain(40, 10), id: 'o1', completedAt: null }] },
 ], (doneAt) => { asked.push(doneAt); return doneAt < '2026-11-15' ? 'kg' : 'lb'; });
 assert.deepEqual(asked, ['2026-11-22T10:30:00+00:00', '2026-11-08T11:00:00+00:00']);
 assert.deepEqual(mixed.map((row) => [row.unit, cells(row)]), [['lb', ['99.21 × 8 ↑']], ['kg', ['40 × 10']]], 'growth is judged in kilograms, whatever unit is shown');
@@ -167,8 +167,8 @@ assert.deepEqual(mixed.map((row) => [row.unit, cells(row)]), [['lb', ['99.21 × 
 // The caption names what the numbers are, once.
 assert.equal(historyCaption(rows, 'kg'), 'Рабочие подходы · вес, кг × повторы');
 assert.equal(historyCaption(rows, 'lb'), 'Рабочие подходы · вес, lbs × повторы');
-assert.equal(historyCaption(buildHistoryRows([{ id: 'd', date: null, sets: [{ id: 'd1', ...v2('weight_reps', 'dumbbell_each', { weight: 20, reps: 10 }) }] }])), 'Рабочие подходы · вес одного снаряда, кг × повторы');
-assert.equal(historyCaption(buildHistoryRows([{ id: 'b', date: null, sets: [{ id: 'b1', ...v2('bodyweight_reps', 'bodyweight', { reps: 10 }) }] }])), 'Рабочие подходы');
+assert.equal(historyCaption(buildHistoryRows([{ id: 'd', date: null, sets: [{ id: 'd1', ...of('weight_reps', 'dumbbell_each', 20, 10) }] }])), 'Рабочие подходы · вес одного снаряда, кг × повторы');
+assert.equal(historyCaption(buildHistoryRows([{ id: 'b', date: null, sets: [{ id: 'b1', ...of('bodyweight_reps', 'bodyweight', '', 10) }] }])), 'Рабочие подходы');
 
 // Turning the list over: `size` rows from `offset`; the oldest page is a full one, so the sheet keeps its height.
 const many = Array.from({ length: 13 }, (_, index) => ({ id: `w${index}`, cells: Array.from({ length: index === 8 ? 5 : 3 }, () => ({})) }));

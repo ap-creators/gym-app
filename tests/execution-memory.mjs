@@ -96,7 +96,7 @@ const tables = {
     { id: 'one-off-row', workout_session_id: 'one-off', exercise_id: 'row', position: 1, configuration: { grip_width_setting: 'свой', equipment_instance_id: 'm2' }, scheduled_workout_exercises: null },
   ],
   performed_sets: [
-    { id: 's1', workout_session_exercise_id: 'one-off-row', set_number: 1, set_type: 'working', completed: true, weight: 40, reps: 10, result_v2: null },
+    { id: 's1', workout_session_exercise_id: 'one-off-row', set_number: 1, set_type: 'working', completed: true, weight: 40, reps: 10 },
   ],
 };
 const requests = [];
@@ -121,11 +121,10 @@ function query(table) {
   };
   return builder;
 }
-globalThis.__memoryTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+globalThis.__memoryTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js') };
 const sessionsText = read('src/lib/workoutSessions.js');
 const sessionsSource = sessionsText
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__memoryTest.client;')
-  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__memoryTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__memoryTest.resilience;')
   .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -165,9 +164,8 @@ assert.equal(rememberedExecution(unknown.cards.get('row'), { standalone: false }
 const screen = workoutPart('ActiveWorkout.jsx');
 assert.match(screen, /import \{ rememberedExecution, startingSettings \} from '\.\.\/\.\.\/lib\/executionMemory\.js';/);
 assert.match(screen, /const programScheduledWorkoutId = workout\.standalone \? null : session\.scheduledWorkoutId;/);
-assert.match(screen, /const kept = rememberedExecution\(previousCards\.cards\.get\(key\), \{ standalone: workout\.standalone \}\);/);
-assert.match(screen, /const settings = kept\.settings \?\? \(lastSet\?\.sameProgram && !workout\.standalone \? \{ values: parseConfigurationKey\(lastSet\.resultV2\.configuration_key \|\| 'standard'\), plannedThen: \{\} \} : null\);/,
-  'results v2 sets tell the settings only of a workout of the same program');
+assert.match(screen, /const kept = rememberedExecution\(previousCards\.cards\.get\(String\(exercise\.exerciseId\)\), \{ standalone: workout\.standalone \}\);/);
+assert.doesNotMatch(screen, /lastSet/, 'the settings and the machine come from the cards only, a set does not carry them (#206)');
 assert.match(screen, /const plan = workout\.standalone \|\| exercise\.addedInWorkout \? null : previousCards\.plans\.get\(exercise\.id\);/);
 assert.match(screen, /startingSettings\(\{ card, plan, remembered: inherited\?\.settings \}\)/);
 assert.doesNotMatch(sessionsText, /from '\.\/executionMemory\.js'/, 'the loader only brings the cards; the rule lives in executionMemory.js');

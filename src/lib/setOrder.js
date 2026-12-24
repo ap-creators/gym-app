@@ -1,6 +1,6 @@
 // Order of the sets in an exercise card of an active workout (issue #60).
 // Warm-up sets always come before working sets; inside each group the stored set number decides.
-// Both kinds of set rows (weight × reps and results v2) are shown in this one order.
+// The set rows of a card are shown in this one order.
 
 export const isWarmupSet = (set) => set?.setType === 'warmup';
 

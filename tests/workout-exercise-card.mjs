@@ -3,13 +3,11 @@ import { readFileSync } from 'node:fs';
 import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line selectors below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
-const resultSet = read('src/components/ResultSetV2.jsx');
+const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
 const css = read('src/workout-exercise-card.css');
-const v3Css = read('src/workout-session-active-v3.css');
 const between = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(end, text.indexOf(start)));
 const card = between(screen, '<article className="workout-exercise-card v3"', '</article>');
-const setRow = between(screen, 'function LegacySetRow(', 'function ActiveWorkout(');
+const setRow = between(screen, 'function SetRow(', 'function ActiveWorkout(');
 const rule = (source, selector) => {
   const start = source.indexOf(`${selector} {`);
   assert.ok(start >= 0, `missing rule ${selector}`);
@@ -47,22 +45,18 @@ assert.match(rule(css, '.exercise-card-actions'), /grid-template-columns: repeat
 assert.doesNotMatch(css, /dashed/);
 assert.match(rule(css, '.exercise-card-actions button'), /border: 0;/);
 
-// One shared column head per exercise, legacy or V2. No repeated labels in set rows.
-assert.match(card, /displaySets\.length > 0 && \(hasV2Rows && headerContract \? <ResultSetV2Head exercise=\{exercise\} contract=\{headerContract\} unit=\{unit\} \/> : <div className="exercise-set-head"/);
-assert.match(screen, /const hasV2Rows = displaySets\.some\(/);
-assert.match(card, /<span>\{amountCaption\(exercise\)\}<\/span><\/div>/);
-assert.match(resultSet, /export function ResultSetV2Head\(\{ exercise, contract = exercise\?\.metricContract, unit = 'kg' \}\)/);
+// One shared column head per exercise, one row for every exercise (#206). No repeated labels in set rows.
+assert.match(card, /displaySets\.length > 0 && setHead\(exercise, unit\)/);
+assert.match(screen, /const setHead = \(exercise, unit\) => <div className="exercise-set-head" aria-hidden="true"><span \/><span>\{weightCaption\(exercise, unit\)\}<\/span><span>\{amountCaption\(exercise\)\}<\/span><\/div>;/);
 // Always two fields, so the head and the rows share one grid (December 2026).
-assert.match(resultSet, /const METRIC_COLUMNS = 'repeat\(2, minmax\(0, 1fr\)\)';/);
-assert.equal(resultSet.match(/gridTemplateColumns: METRIC_COLUMNS/g).length, 2);
-assert.doesNotMatch(resultSet, /<label key=\{field\}>\s*<span>/, 'The V2 set rows cannot repeat the header captions');
-assert.doesNotMatch(resultSet, /Сторона|<select/, 'one side is done, then the other: a set names no side');
-assert.match(resultSet, /aria-label=\{fieldLabel\(field,draft\.load_mode,unit\)\}/);
-assert.match(setRow, /aria-label=\{`Вес, \$\{weightUnitLabel\(unit\)\}`\} inputMode="decimal" enterKeyHint="next" placeholder=\{weightHint\}/);
+assert.match(rule(css, '.exercise-set-head,\n.exercise-set-row'), /grid-template-columns: 28px minmax\(0, 1fr\) minmax\(0, 1fr\) 32px 28px;/);
+assert.equal(setRow.match(/<input /g).length, 2);
+assert.doesNotMatch(setRow, /<label|Сторона|<select/, 'no caption in a row; one side is done, then the other: a set names no side');
+assert.match(setRow, /aria-label=\{weightFieldName\(exercise,unit\)\} inputMode="decimal" enterKeyHint="next" placeholder=\{weightHint\}/);
 // An empty weight shows a dash, or last time's weight in grey when there is one (#100),
 // in the unit kept for that workout (#123, tests/weight-unit-question.mjs).
 assert.match(setRow, /const weightHint=hints\.weight!==''\?withUnitIfOther\(toDisplayWeight\(hints\.weight,previousUnit\),previousUnit,unit\):'—';/);
-assert.match(setRow, /aria-label="Повторы" data-reps-set-id=\{set\.id\}/);
+assert.match(setRow, /aria-label=\{amountFieldName\(exercise\)\} data-reps-set-id=\{set\.id\}/);
 assert.match(setRow, /aria-label="Удалить подход"/);
 
 // Smaller controls: every field and button of a set row is 32px high.
@@ -71,24 +65,9 @@ assert.match(rule(css, '.exercise-set-check,\n.exercise-set-delete'), /height: 3
 assert.match(rule(css, '.exercise-card-actions button'), /height: 32px;/);
 assert.match(rule(css, '.exercise-card-more'), /width: 32px;\s*height: 32px;/);
 assert.match(rule(css, '.exercise-card-note'), /min-height: 36px;/);
-// Results v2 rows use the same sizes and icons as the other set rows.
-assert.match(rule(v3Css, '.result-set-v2.compact input,\n.result-set-v2.compact select'), /height: 32px;[\s\S]*border-radius: 10px !important;/);
-assert.match(rule(v3Css, '.result-set-v2-complete,\n.result-set-v2-delete'), /height: 32px;/);
-assert.match(resultSet, /<CheckIcon \/>/);
-assert.match(resultSet, /<TrashIcon \/>/);
-assert.doesNotMatch(resultSet, /'✓'|>×</);
-// #64: captions remain readable, but are now above the entire exercise.
-// Inputs of every set share aligned columns, including unilateral side.
-const caption = rule(v3Css, '.result-set-v2-head .result-set-v2-fields > span');
-assert.doesNotMatch(caption, /nowrap|ellipsis|overflow: hidden/);
-assert.match(caption, /white-space: normal;/);
-assert.match(caption, /text-wrap: balance;/);
-assert.match(rule(v3Css, '.result-set-v2.compact label'), /align-content: end;/);
-assert.match(rule(v3Css, '.exercise-set-head.result-set-v2-head'), /grid-template-columns: 28px minmax\(0, 1fr\) 32px 28px;/);
-// #101: the unit of the caption follows the exercise («кг» or «lbs»), see tests/weight-unit-labels.mjs.
-assert.match(resultSet, /'Вес одного снаряда'/);
-// The V2 head must not be hidden in exercises that have no legacy input rows.
-assert.doesNotMatch(css, /\.workout-exercise-card\.v3:not\(:has\(\.exercise-set-row\)\) \.exercise-set-head \{ display: none; \}/);
+assert.match(setRow, /<CheckIcon \/>/);
+assert.match(setRow, /<TrashIcon \/>/);
+assert.doesNotMatch(setRow, /'✓'|>×</);
 for (const [, selector] of css.matchAll(/([^{}]+)\{/g)) {
   assert.doesNotMatch(selector.replace(/\/\*[\s\S]*?\*\//g, ''), /:has\([^)]*:has\(/, `${selector.trim()}: a :has() inside :has() is dropped by the browser`);
 }
@@ -105,7 +84,7 @@ const colours = css.match(/#[0-9a-f]{3,8}\b/gi) ?? [];
 assert.deepEqual([...new Set(colours)], ['#2e9e57']);
 assert.match(rule(css, '.exercise-set-row.done'), /color-mix\(in srgb, #2e9e57 13%, var\(--surface\)\)/);
 
-// Warm-up sets still come before working sets: since #60 the markup is ordered for both kinds of rows
+// Warm-up sets still come before working sets: since #60 the markup is ordered
 // (tests/workout-set-order.mjs), and the warm-up class only mutes the number.
 assert.match(setRow, /\$\{set\.warmup\?' warmup':''\}/);
 assert.match(rule(css, '.exercise-set-row.warmup .exercise-set-number'), /color: var\(--muted\);/);

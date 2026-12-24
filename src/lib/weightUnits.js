@@ -20,14 +20,6 @@ export function fromDisplayWeight(value, unit) {
   return String(round(unit === 'lb' ? parsed * KG_PER_LB : parsed, 2));
 }
 
-// A results v2 weight typed in pounds, as kilograms. Three decimals, so that every pound value
-// with up to two decimals comes back unchanged (22.5 lbs → 10.206 kg → 22.5 lbs; two decimals give 22.51).
-// Text that is not a plain number is returned as it is: the row's own validation rejects it.
-export function poundsInputToKg(value) {
-  if (typeof value !== 'string' || !/^\d+(?:[.,]\d+)?$/.test(value.trim())) return value;
-  return round(Number(value.trim().replace(',', '.')) * KG_PER_LB, 3);
-}
-
 // Issue #123: switching the unit of an exercise never converts past workouts on its own. The switch
 // asks «Пересчитать прошлые тренировки?». «Нет» leaves every set done before that moment in the unit
 // that was in use then; `periods` keeps those moments, oldest first: [{ until: ISO time, unit }].

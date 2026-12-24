@@ -1,5 +1,5 @@
-// Issue #222: in statistics an old card of the base and its new card are one exercise, and the sets recorded as
-// results v2 count by their weight and reps like the older kind.
+// Issue #222: in statistics an old card of the base and its new card are one exercise,
+// and the sets of both count by their weight and reps.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EXERCISE_PREDECESSORS } from '../src/lib/exercisePredecessors.js';
@@ -10,8 +10,7 @@ const [oldBridge, otherOldBridge] = EXERCISE_PREDECESSORS[bridge];
 const press = 'b4cd7130-ca8a-4580-9f3c-a8be31f55194';
 const oldPress = 'd117af6f-af63-446f-a0d1-ff6a3e3ae75f';
 
-const v2 = (measurement_type, load_mode, values) => ({ measurement_type, load_mode, ...values });
-const set = (card, id, type, weight, reps, result_v2 = null) => ({ id, workout_session_exercise_id: card, set_number: 1, set_type: type, completed: true, weight, reps, result_v2 });
+const set = (card, id, type, weight, reps) => ({ id, workout_session_exercise_id: card, set_number: 1, set_type: type, completed: true, weight, reps });
 const tables = {
   workout_sessions: [
     { id: 'nov', scheduled_workout_id: 'w', status: 'completed', started_at: '2026-11-08T10:00:00Z', ended_at: '2026-11-08T11:00:00Z', completed_on: '2026-11-08' },
@@ -22,22 +21,22 @@ const tables = {
     { id: 'b-nov', workout_session_id: 'nov', exercise_id: oldBridge, position: 1 },
     { id: 'c-nov', workout_session_id: 'nov', exercise_id: otherOldBridge, position: 2 },
     { id: 'p-nov', workout_session_id: 'nov', exercise_id: oldPress, position: 3 },
-    { id: 'own-nov', workout_session_id: 'nov', exercise_id: null, exercise_name_snapshot: 'Моё', position: 4 },
+    { id: 'own-nov', workout_session_id: 'nov', exercise_id: 'plank', position: 4 },
     { id: 'b-dec', workout_session_id: 'dec', exercise_id: bridge, position: 1 },
     { id: 'g-dec', workout_session_id: 'dec', exercise_id: 'gravitron', position: 2 },
     { id: 'u-dec', workout_session_id: 'dec', exercise_id: 'pull-ups', position: 3 },
     { id: 'h-dec', workout_session_id: 'dec', exercise_id: 'hang', position: 4 },
     { id: 'w-dec', workout_session_id: 'dec', exercise_id: 'lunges', position: 5 },
   ],
-  exercises: [{ id: bridge, name: 'Новый мост' }, { id: oldBridge, name: 'Старый мост' }, { id: otherOldBridge, name: 'Старый мостик' }, { id: oldPress, name: 'Старый жим' }, { id: press, name: 'Новый жим' },
+  exercises: [{ id: 'plank', name: 'Планка', measurement_type: 'duration', load_mode: 'none' }, { id: bridge, name: 'Новый мост' }, { id: oldBridge, name: 'Старый мост' }, { id: otherOldBridge, name: 'Старый мостик' }, { id: oldPress, name: 'Старый жим' }, { id: press, name: 'Новый жим' },
     { id: 'gravitron', name: 'Гравитрон', equipment: 'Гравитрон' }, { id: 'pull-ups', name: 'Подтягивания', equipment: 'Турник' },
     { id: 'hang', name: 'Вис', equipment: 'Турник', movement_filter_type: 'Удержание' }, { id: 'lunges', name: 'Выпады в ходьбе', equipment: 'Свой вес', canonical_key: 'rebuild_legs_33' }],
   performed_sets: [
-    set('b-nov', 'b1', 'working', null, null, v2('weight_reps', 'machine_indicated', { weight: 30, reps: 10 })),
-    set('b-nov', 'bw', 'warmup', null, null, v2('weight_reps', 'machine_indicated', { weight: 20, reps: 12 })),
+    set('b-nov', 'b1', 'working', 30, 10),
+    set('b-nov', 'bw', 'warmup', 20, 12),
     set('c-nov', 'c1', 'working', 25, 10),
-    set('p-nov', 'p1', 'working', null, null, v2('weight_reps', 'dumbbell_each', { weight: 5, reps: 12 })),
-    set('own-nov', 'o1', 'working', null, null, v2('duration', 'bodyweight', { duration_seconds: 60 })),
+    set('p-nov', 'p1', 'working', 5, 12),
+    set('own-nov', 'o1', 'working', null, 60),
     set('b-dec', 'b2', 'working', 40, 12),
     set('g-dec', 'g1', 'working', 20, 8), set('u-dec', 'u1', 'working', 10, 8), set('u-dec', 'u2', 'working', null, 12),
     set('h-dec', 'h1', 'working', 5, 45), set('w-dec', 'w1', 'working', 10, 24),
@@ -68,8 +67,8 @@ for (const id of ['b1', 'c1', 'b2']) assert.deepEqual([of(id).exerciseKey, of(id
 assert.equal(exercises.filter((item) => item.exerciseKey === bridge).length, 3);
 // The new press has never been done, so the old one stays by itself under its own name.
 assert.deepEqual([of('p1').exerciseKey, of('p1').exerciseName], [oldPress, 'Старый жим']);
-assert.equal(of('o1').exerciseKey, 'snapshot:Моё');
-// Both kinds of sets count; the weight of one dumbbell is not doubled; a warm-up and a hold give nothing.
+assert.equal(of('o1').exerciseKey, 'plank');
+// Old and new cards count alike; the weight of one dumbbell is not doubled; a warm-up and a hold give nothing.
 assert.deepEqual(['b1', 'c1', 'p1', 'b2'].map((id) => of(id).volume), [300, 250, 60, 480]);
 assert.equal(of('b1').estimatedOneRepMax, 40);
 assert.deepEqual([of('b1').weight, of('b1').reps], [30, 10], 'the row names the weight of its best set');
@@ -85,7 +84,7 @@ assert.equal(joinedExerciseId(shared, new Set([shared])), shared);
 assert.equal(joinedExerciseId(null, new Set()), null);
 
 // The list by load types holds only what the totals leave out, and says so.
-const list = read('src/components/ResultStatisticsV2.jsx');
-assert.match(list, /set\.setType==='working' && !set\.volume && Boolean\(set\.result\) && \(Boolean\(set\.resultV2\) \|\| resultKind\(set\.result\)!=='lifted:reps'\)/);
+const list = read('src/components/ResultStatistics.jsx');
+assert.match(list, /set\.setType==='working' && !set\.volume && Boolean\(set\.result\) && resultKind\(set\.result\)!=='lifted:reps'/);
 assert.match(list, /не входят в тоннаж и силовые показатели/);
-console.log('Statistics join old and new cards and count both kinds of sets.');
+console.log('Statistics join old and new cards and count the sets of both.');

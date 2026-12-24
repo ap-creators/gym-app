@@ -9,15 +9,14 @@ const present = (value) => value !== null && value !== undefined && value !== ''
 const resultOf = (set) => set?.result ?? readSet(set);
 
 // Two sets are compared only when they were measured the same way. Weight × reps: more weight is growth, and so
-// are more reps with the same weight; a set of the old format is not held against a results v2 set, nor a weight
-// per dumbbell against a whole load. The other kinds grow by the rule of their record (setResult.js, #206).
-// Cardio has no single «more», so it is not compared.
+// are more reps with the same weight; a weight per dumbbell is not held against a whole load. The other kinds
+// grow by the rule of their record (setResult.js, #206).
 export function setGrew(set, olderSet) {
   if (!set || !olderSet) return false;
   const now = resultOf(set);
   const before = resultOf(olderSet);
   if (resultKind(now) !== 'lifted:reps') return compareResults(now, before) > 0;
-  if (resultKind(before) !== 'lifted:reps' || (now.stored?.load_mode ?? 'columns') !== (before.stored?.load_mode ?? 'columns')) return false;
+  if (resultKind(before) !== 'lifted:reps' || now.perImplement !== before.perImplement) return false;
   const load = (now.weight ?? 0) - (before.weight ?? 0);
   return load > 0 || (load === 0 && (now.amount ?? 0) > (before.amount ?? 0));
 }
@@ -29,12 +28,6 @@ export function historyCell(set, unit = 'kg') {
   const shown = (value) => (unit === 'lb' ? toDisplayWeight(value, unit) : String(value));
   const result = resultOf(set);
   const kind = resultKind(result);
-  if (!kind) {
-    const seconds = present(result.stored.duration_seconds) ? `${result.stored.duration_seconds} с` : '';
-    const metres = present(result.stored.distance_meters) ? `${result.stored.distance_meters} м` : '';
-    if (result.stored.measurement_type === 'carry') return { kind: 'other', value: present(result.stored.weight) ? shown(result.stored.weight) : '—', detail: metres || seconds };
-    return { kind: 'other', value: seconds || metres || '—', detail: seconds ? metres : '' };
-  }
   const { weightKind, amountKind, weight, amount } = result;
   const word = { reps: 'повт.', seconds: 'сек', steps: stepsWord(amount ?? 0) }[amountKind];
   // Nothing but the amount: own weight, a hold, a walk without a weight.

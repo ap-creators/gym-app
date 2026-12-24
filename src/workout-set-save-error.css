@@ -1,4 +1,4 @@
-/* Issue #179: a weight × reps set that did not reach the server shows it in its own row, without text:
+/* Issue #179: a set that did not reach the server shows it in its own row, without text:
    a pale red plate and ↻ in place of ✓. --workout-danger is mixed into --ink, so it reads on both themes. */
 .exercise-set-row.unsaved {
   background: color-mix(in srgb, var(--workout-danger) 10%, var(--surface));

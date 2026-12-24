@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amountCaption, fieldCaption, weightCaption } from '../src/lib/setCaptions.js';
-import { entryFieldsV2, formatResultV2 } from '../src/lib/exerciseResultsV2.js';
+import { amountCaption, amountFieldName, weightCaption, weightFieldName } from '../src/lib/setCaptions.js';
 import { workoutPart } from './workout-screen-source.mjs';
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -38,16 +37,17 @@ assert.deepEqual(pair(contract('weight_reps', 'dumbbell_each', { canonicalKey: '
 assert.deepEqual(pair(contract('weight_reps', 'dumbbell_each'), 'lb'), ['lbs/шт.', 'повт.']);
 assert.equal(weightCaption({ equipment: 'Гравитрон' }, 'lb'), 'помощь, lbs');
 
-// --- Two fields, the weight first, for every kind of strength set.
-for (const type of ['weight_reps', 'bodyweight_reps', 'assisted_reps', 'duration', 'carry']) {
-  const fields = entryFieldsV2(type);
-  assert.equal(fields.length, 2, type);
-  assert.match(fields[0], /weight$/, `${type}: the weight is on the left`);
-}
-assert.equal(fieldCaption('duration_seconds', {}), 'сек');
-assert.equal(fieldCaption('reps', contract('carry', 'dumbbell_each')), 'шаги');
-assert.equal(formatResultV2({ measurement_type: 'carry', load_mode: 'dumbbell_each', weight: 24, reps: 20 }), '24 кг / снаряд · шаги: 20');
-assert.equal(formatResultV2({ measurement_type: 'duration', load_mode: 'bodyweight', weight: 10, duration_seconds: 60 }), '10 кг · 60 с');
+// --- The full names, for a screen reader and for the editor of a finished workout.
+const names = (exercise, unit) => [weightFieldName(exercise, unit), amountFieldName(exercise)];
+assert.deepEqual(names({ equipment: 'Штанга' }), ['Вес, кг', 'Повторы']);
+assert.deepEqual(names({ equipment: 'Гравитрон' }, 'lb'), ['Помощь, lbs', 'Повторы']);
+assert.deepEqual(names(contract('weight_reps', 'dumbbell_each')), ['Вес, кг/шт.', 'Повторы']);
+assert.deepEqual(names(contract('duration', 'bodyweight')), ['Доп. вес, кг', 'Секунды']);
+assert.deepEqual(names(contract('carry', 'dumbbell_each')), ['Вес, кг/шт.', 'Шаги']);
+const row = workoutPart('SetRow.jsx');
+assert.match(row, /aria-label=\{weightFieldName\(exercise,unit\)\}/);
+assert.match(row, /aria-label=\{amountFieldName\(exercise\)\}/);
+assert.match(read('src/components/CompletedWorkoutEditor.jsx'), /\{field === 'weight' \? weightFieldName\(exercise\) : amountFieldName\(exercise\)\}/);
 
 // --- Short enough for half of a set row of a 320px phone, and never wrapped or cut.
 const captions = ['кг', 'lb'].flatMap((unit) => ['Штанга', 'Свой вес', 'Гравитрон'].map((equipment) => weightCaption({ equipment }, unit)));

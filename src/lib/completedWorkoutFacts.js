@@ -41,6 +41,6 @@ export function tonnageFromSetRows(rows, cards) {
   const cardById = new Map((cards ?? []).map((card) => [card.id, card]));
   return workingTonnage((rows ?? []).map((row) => ({
     ...exerciseFromRow(cardById.get(row.workout_session_exercise_id)?.exercises),
-    sets: [{ completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 ?? null }],
+    sets: [{ completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps }],
   })));
 }

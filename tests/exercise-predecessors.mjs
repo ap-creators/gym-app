@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EXERCISE_PREDECESSORS, exerciseKeysServedBy, historyExerciseKeys } from '../src/lib/exercisePredecessors.js';
 import { RETIRED_EXERCISE_SUCCESSORS } from '../src/lib/retiredExerciseSuccessors.js';
-import { previousLegacyValues } from '../src/lib/previousWorkoutHints.js';
+import { previousValues } from '../src/lib/previousWorkoutHints.js';
 import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -78,9 +78,9 @@ const tables = {
     { id: 'squat-nov', workout_session_id: 'nov', exercise_id: 'squat', position: 2, note: 'Чужая заметка', configuration: null },
   ],
   performed_sets: [
-    { id: 'n1', workout_session_exercise_id: 'bridge-nov', set_number: 1, set_type: 'working', completed: true, weight: null, reps: null, result_v2: { measurement_type: 'weight_reps', load_mode: 'machine_indicated', weight: 45, reps: 10 } },
-    { id: 'o1', workout_session_exercise_id: 'bridge-oct', set_number: 1, set_type: 'working', completed: true, weight: 40, reps: 12, result_v2: null },
-    { id: 's1', workout_session_exercise_id: 'squat-nov', set_number: 1, set_type: 'working', completed: true, weight: 90, reps: 5, result_v2: null },
+    { id: 'n1', workout_session_exercise_id: 'bridge-nov', set_number: 1, set_type: 'working', completed: true, weight: 45, reps: 10 },
+    { id: 'o1', workout_session_exercise_id: 'bridge-oct', set_number: 1, set_type: 'working', completed: true, weight: 40, reps: 12 },
+    { id: 's1', workout_session_exercise_id: 'squat-nov', set_number: 1, set_type: 'working', completed: true, weight: 90, reps: 5 },
   ],
 };
 const requests = [];
@@ -107,10 +107,9 @@ function query(table) {
   };
   return builder;
 }
-globalThis.__predecessorsTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+globalThis.__predecessorsTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js') };
 const source = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__predecessorsTest.client;')
-  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__predecessorsTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__predecessorsTest.resilience;')
   .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -120,30 +119,30 @@ const previous = await getPreviousWorkout([bridge], 'current');
 assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets'], 'no request more than before');
 assert.deepEqual(previous.sets.get(bridge).map((set) => [set.id, set.fromPredecessor]), [['n1', true]], 'the latest workout with any of the old cards');
 assert.equal(previous.cards.has(bridge), false, 'the machine and the settings of the old card are not taken over');
-assert.deepEqual(previousLegacyValues(previous.sets.get(bridge)[0]), { weight: '45', reps: '10' });
+assert.deepEqual(previousValues(previous.sets.get(bridge)[0]), { weight: '45', reps: '10' });
 assert.equal((await getPreviousWorkout([oldBridge], 'current')).sets.get(oldBridge)[0].fromPredecessor, undefined, 'the old card itself works as before');
 
 const history = await getExerciseHistorySummary(bridge, 'current');
 assert.deepEqual(history.workouts.map((workout) => [workout.id, workout.note, workout.sets.map((set) => set.id)]), [['nov', 'Валик 2', ['n1']], ['oct', '', ['o1']]]);
-assert.equal(`${history.best.result.weight}x${history.best.result.amount}`, '45x10', 'the best set is looked for among the results v2 sets too');
+assert.equal(`${history.best.result.weight}x${history.best.result.amount}`, '45x10', 'the best set of all the cards');
 assert.deepEqual((await getPastExerciseNotes([bridge], 'current')).get(bridge).map((note) => note.note), ['Валик 2']);
 
 // Once the new card has a completed workout of its own, that is the previous one, also beside an old card in the same workout.
 tables.workout_session_exercises.push({ id: 'own-nov', workout_session_id: 'nov', exercise_id: bridge, position: 5, note: null, configuration: { stance_width_setting: 'своя' } });
-tables.performed_sets.push({ id: 'own1', workout_session_exercise_id: 'own-nov', set_number: 1, set_type: 'working', completed: true, weight: 50, reps: 8, result_v2: null });
+tables.performed_sets.push({ id: 'own1', workout_session_exercise_id: 'own-nov', set_number: 1, set_type: 'working', completed: true, weight: 50, reps: 8 });
 const own = await getPreviousWorkout([bridge], 'current');
 assert.deepEqual(own.sets.get(bridge).map((set) => [set.id, set.fromPredecessor]), [['own1', undefined]]);
 assert.deepEqual(own.cards.get(bridge).map((card) => card.configuration), [{ stance_width_setting: 'своя' }]);
 assert.deepEqual((await getExerciseHistorySummary(bridge, 'current')).workouts.map((workout) => workout.sets.map((set) => set.id)), [['own1'], ['o1']]);
 
 // --- The one weight field of the new card gets the number as it was entered on the old one ---
-const past = (measurement_type, load_mode, values) => ({ fromPredecessor: true, resultV2: { measurement_type, load_mode, ...values } });
-assert.deepEqual(previousLegacyValues(past('weight_reps', 'dumbbell_each', { weight: 12, reps: 10 })), { weight: '12', reps: '10' });
-assert.deepEqual(previousLegacyValues(past('assisted_reps', 'assistance', { assistance_weight: 25, reps: 6 })), { weight: '25', reps: '6' });
-assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { weight: 0, reps: 15 })), { weight: '', reps: '15' });
-assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { weight: 10, reps: 5 })), { weight: '10', reps: '5' });
+const past = (weight, reps) => ({ fromPredecessor: true, weight: String(weight), reps: String(reps) });
+assert.deepEqual(previousValues(past(12, 10)), { weight: '12', reps: '10' });
+assert.deepEqual(previousValues(past(25, 6)), { weight: '25', reps: '6' });
+assert.deepEqual(previousValues(past(0, 15)), { weight: '', reps: '15' });
+assert.deepEqual(previousValues(past(10, 5)), { weight: '10', reps: '5' });
 
 // --- The screen opens the new card on its own machine and settings, never on those of the old one ---
-assert.match(workoutPart('ActiveWorkout.jsx'), /find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
+assert.match(workoutPart('ActiveWorkout.jsx'), /rememberedExecution\(previousCards\.cards\.get\(String\(exercise\.exerciseId\)\)/);
 
 console.log(`Exercise predecessors: ${linked.size} old cards give their results to ${Object.keys(EXERCISE_PREDECESSORS).length} cards of the base.`);
