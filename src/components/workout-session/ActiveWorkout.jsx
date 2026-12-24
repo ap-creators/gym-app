@@ -7,7 +7,7 @@ import { WORKOUT_CARD_LINES } from '../../lib/workoutCardLines.js';
 import { MACHINE_CHOICE_KEY, machineCharacteristics, parseConfigurationKey } from '../../lib/exerciseConfiguration.js';
 import { rememberedExecution, startingSettings } from '../../lib/executionMemory.js';
 import { loadExerciseEquipment } from '../../lib/exerciseEquipment.js';
-import { rebuiltExerciseMachines } from '../../lib/rebuiltExerciseMachines.js';
+import { rebuiltExerciseMachines, doneWithoutMachine } from '../../lib/rebuiltExerciseMachines.js';
 import { settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../../lib/executionSettingFields.js';
 import { flushPendingSetEdits } from '../../lib/resultDraftGuard.js';
 import { amountCaption, weightCaption } from '../../lib/setCaptions.js';
@@ -270,7 +270,8 @@ export function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, 
     };
   }, [session.id]);
 
-  const machinesOf = useCallback((exercise) => equipment.byExercise[String(exercise.linkedExerciseId)] || null, [equipment]);
+  // Issue #285: an exercise at a crossover has no machine to choose, whatever was linked to it before.
+  const machinesOf = useCallback((exercise) => (doneWithoutMachine(exercise) ? null : equipment.byExercise[String(exercise.linkedExerciseId)] || null), [equipment]);
   // What new sets of each exercise are recorded with: the chosen machine's own characteristics, as they
   // are now, together with the exercise's own settings (`own`: grip, stance), which are kept apart from
   // the machine and survive a change of machine. An exercise without machine types never carries a
@@ -334,7 +335,7 @@ export function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, 
   // wait for the machines; only an exercise with a contract has fields that depend on them.
   const settingsStatusOf = (exercise) => (exercise.metricContract ? equipment.status : 'ready');
   // While the machines are not loaded, only an exercise known to be done on one says so.
-  const hasMachineRow = (exercise) => Boolean(machinesOf(exercise) || exercise.metricContract || rebuiltExerciseMachines[exercise.canonicalKey]);
+  const hasMachineRow = (exercise) => !doneWithoutMachine(exercise) && Boolean(machinesOf(exercise) || exercise.metricContract || rebuiltExerciseMachines[exercise.canonicalKey]);
   // What is chosen in the sheet is also kept on the workout's exercise row: a set does not carry it, so
   // the row is what survives a reload.
   function changeExecutionConfiguration(exercise, configuration) {

@@ -18,6 +18,34 @@ export const configurationFields = [
 ];
 export const machineCharacteristics=['seat_setting','back_setting','foot_support_setting','handle_setting','handle_position_setting'];
 
+// Issue #184: a machine can have something the list above does not know (the pads of a hip machine, the
+// height of a roller). The person names such a characteristic and gives its value in the machine's
+// form; it is kept with the machine (`settings.custom`) and shown beside its name. It is a note about
+// the machine, not a condition of a set: it never enters a set's key, so results are still compared
+// across the days when it was not yet written down.
+export const CUSTOM_CHARACTERISTICS_LIMIT=10;
+const CUSTOM_LABEL_LENGTH=40,CUSTOM_VALUE_LENGTH=60;
+const customRows=input=>(Array.isArray(input)?input:[]).map(row=>({label:String(row?.label??'').trim(),value:String(row?.value??'').trim()}));
+// The rows as they are stored: trimmed, without empty ones. Throws what the form shows at the field.
+export function normalizeCustomCharacteristics(input) {
+  const rows=customRows(input).filter(row=>row.label||row.value);
+  if(rows.length>CUSTOM_CHARACTERISTICS_LIMIT)throw new Error(`Своих характеристик не больше ${CUSTOM_CHARACTERISTICS_LIMIT}.`);
+  const seen=new Set();
+  for(const row of rows){
+    if(!row.label)throw new Error('Укажите название характеристики.');
+    if(row.label.length>CUSTOM_LABEL_LENGTH)throw new Error(`Название характеристики: не более ${CUSTOM_LABEL_LENGTH} символов.`);
+    if(row.value.length>CUSTOM_VALUE_LENGTH)throw new Error(`${row.label}: не более ${CUSTOM_VALUE_LENGTH} символов.`);
+    const key=row.label.toLocaleLowerCase('ru');
+    if(seen.has(key)||configurationFields.some(([,label])=>label.toLocaleLowerCase('ru')===key))throw new Error(`Характеристика «${row.label}» уже есть.`);
+    seen.add(key);
+  }
+  return rows;
+}
+// What is read from the database or from an older copy of the app: never throws.
+export const readCustomCharacteristics=input=>customRows(input).filter(row=>row.label).slice(0,CUSTOM_CHARACTERISTICS_LIMIT);
+// «Валик 3»: the filled characteristics of the person's own, as they stand in the card's line.
+export const describeCustomCharacteristics=input=>readCustomCharacteristics(input).filter(row=>row.value).map(row=>`${row.label} ${row.value}`);
+
 // Issue #233: the machine chosen for an exercise, kept beside these settings on the workout's exercise
 // row. It is not a setting: it never enters a set's key or a program.
 export const MACHINE_CHOICE_KEY='equipment_instance_id';
@@ -91,6 +119,12 @@ function phrase(field,value) {
     const hands=value.toLocaleLowerCase('ru');
     if(hands==='две'||hands==='в две руки')return 'В две руки';
     if(hands==='одна'||hands==='в одну руку')return 'В одну руку';
+  }
+  // Issue #239: the rows of the back write the width of the grip into «Руки и хват».
+  if(field===variationField('Руки и хват')){
+    const width=/^двумя руками · (.+)$/.exec(value)?.[1];
+    if(width)return `${capital(width)} хват`;
+    if(value==='одной рукой')return 'В одну руку';
   }
   if(!listed(field,value))return `${labelOf(field)}: ${value}`;
   switch(field){

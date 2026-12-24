@@ -99,9 +99,10 @@ assert.doesNotMatch(active, /metricContract && <div className="exercise-executio
 // Issue #233: no exercise of the shared base has a contract, so a machine that waited for one was never
 // shown. The catalog's link decides; the machines are loaded and kept by the exercise itself.
 assert.doesNotMatch(active, /metricContract && <MachineRow|metricContract\?\.exercise_id/, 'a machine does not need a contract');
-assert.match(active, /const machinesOf = useCallback\(\(exercise\) => equipment\.byExercise\[String\(exercise\.linkedExerciseId\)\] \|\| null, \[equipment\]\);/);
+// Issue #285: an exercise done at a block or a crossover has no machine to choose, whatever is linked.
+assert.match(active, /const machinesOf = useCallback\(\(exercise\) => \(doneWithoutMachine\(exercise\) \? null : equipment\.byExercise\[String\(exercise\.linkedExerciseId\)\] \|\| null\), \[equipment\]\);/);
 assert.match(active, /workout\.exercises\.map\(\(exercise\) => exercise\.linkedExerciseId\)\.filter\(Boolean\)/);
-assert.match(active, /const hasMachineRow = \(exercise\) => Boolean\(machinesOf\(exercise\) \|\| exercise\.metricContract \|\| rebuiltExerciseMachines\[exercise\.canonicalKey\]\);/);
+assert.match(active, /const hasMachineRow = \(exercise\) => !doneWithoutMachine\(exercise\) && Boolean\(machinesOf\(exercise\) \|\| exercise\.metricContract \|\| rebuiltExerciseMachines\[exercise\.canonicalKey\]\);/);
 // Without a contract there are no machines to wait for: the line is there at once.
 assert.match(active, /const settingsStatusOf = \(exercise\) => \(exercise\.metricContract \? equipment\.status : 'ready'\);/);
 // The sheet opens for any exercise; «Тренажёр» for one with the machine's line.
@@ -158,7 +159,16 @@ for (const name of ['legs','chest','arms','shoulders','back']) {
   }
 }
 const hammerAxes=[{label:'Хват',options:['прямой','параллельный']},{label:'Количество рук',options:['две','одна']}];
-const hammer=settingFieldsFor({canonicalKey:'rebuild_back_31',muscleGroup:'Спина',variationAxes:hammerAxes});
+// Issue #239: how many arms work is not a setting. The card is the exercise of both arms and its pair
+// «… в одну руку» an exercise of its own; both ask the grip alone. A card the rule does not name keeps
+// the axis, and what was recorded with it before is still read in the history.
+for (const canonicalKey of ['rebuild_back_31','rebuild_back_31_one_arm']) {
+  const split=settingFieldsFor({canonicalKey,muscleGroup:'Спина',variationAxes:catalogVariationAxesOf({canonical_key:canonicalKey,variation_axes:hammerAxes})});
+  assert.deepEqual(split.exercise,['grip_type_setting'],canonicalKey);
+  assert.deepEqual(split.definitions.map(d=>d.options),[['прямой','параллельный']],canonicalKey);
+  assert.deepEqual(catalogSettingValues({grip_type_setting:'прямой','variation:Количество рук':'одна'},split.definitions),{grip_type_setting:'прямой'},canonicalKey);
+}
+const hammer=settingFieldsFor({canonicalKey:'rebuild_back_9999',muscleGroup:'Спина',variationAxes:hammerAxes});
 assert.deepEqual(hammer.exercise,['grip_type_setting','variation:Количество рук']);
 assert.deepEqual(hammer.definitions.map(d=>d.options),[['прямой','параллельный'],['две','одна']]);
 const hammerValue=catalogSettingValues({grip_width_setting:'широкий',grip_type_setting:'прямой','variation:Количество рук':'одна'},hammer.definitions);

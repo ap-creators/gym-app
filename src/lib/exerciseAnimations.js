@@ -5,6 +5,7 @@ import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAI
 import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
 import { axesAlwaysOf } from './catalogAxesNotAsked.js';
+import { LIMB_SPLITS } from './exerciseLimbSplit.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
 // Version the gallery independently of the app shell so cached paths refresh on a media release.
@@ -12,9 +13,14 @@ const ANIMATION_REVISION = '30aced623134';
 const bindingByUuid = new Map(Object.entries(EXERCISE_ANIMATION_BINDINGS).map(([id, binding]) => [binding.uuid, id]));
 const HEIGHT_ASSETS = new Set(['60', '61', '77']);
 
+// Issue #239: the pair «… в одну руку» / «… на одной ноге» of a card is shown with the clips drawn for
+// the card: the ones of its option of one arm or leg (`catalogAxesNotAsked.js` pins it).
+const pairBinding = new Map(LIMB_SPLITS.flatMap(split => [[split.pair.id, String(split.number)], [split.pair.key, String(split.number)]]));
 function bindingFor(exercise) {
   if (!exercise || exercise.owner_id) return null;
   const uuid = exercise.linkedExerciseId ?? exercise.exercise_id ?? exercise.exerciseId ?? exercise.id;
+  const paired = pairBinding.get(String(uuid ?? '')) ?? pairBinding.get(exercise.canonical_key ?? exercise.canonicalKey);
+  if (paired) return EXERCISE_ANIMATION_BINDINGS[paired] ?? null;
   const known = bindingByUuid.get(String(uuid ?? ""));
   const value = exercise.catalog_number ?? exercise.catalogNumber;
   const number = value == null ? known : String(value).trim();
@@ -50,7 +56,17 @@ export function exerciseAnimationFile(exercise, selection, theme) {
   // former medium grip coordinate, also used by the machine binding.
   if (['back-21','back-26','back-27','back-28'].includes(binding.assetKey)) {
     const axes = normalizedVariationAxes(exercise);
-    if (axes[0]?.label === 'Руки и хват') {
+    // Issue #239: the pair «… в одну руку» of such a row is always done with one arm, at the medium
+    // grip the clip was drawn with; its other axis stays a choice.
+    if (axesAlwaysOf(exercise)['Руки и хват'] === 'одной рукой' && (exercise.variation_axes ?? []).some(axis => axis?.label === 'Руки и хват')) {
+      if (axes.length !== 1 || selection?.length > 1) return null;
+      exercise = { ...exercise, variation_axes: [
+        { label:'Ширина хвата', options:['средний'] },
+        { label:'Количество рук', options:['одна'] },
+        axes[0],
+      ] };
+      selection = ['средний', 'одна', selection?.[0]];
+    } else if (axes[0]?.label === 'Руки и хват') {
       const vertical = binding.assetKey === 'back-21';
       if (axes.length !== 2 || axes[1].label !== (vertical ? 'Хват' : 'Тренажер') || selection?.length > 2) return null;
       const variant = selection?.[0] ?? axes[0].options[0].label;
@@ -91,13 +107,17 @@ function animationFileForBinding(exercise, selection, theme, binding) {
   // `fixed` names the one option of a later axis that the clip does depict: only that choice gets it.
   // `pinned` names the one drawn option the exercise still performs on a drawn axis the catalogue no longer offers
   // (its options were removed): the other options of that axis have no clip.
-  const fixed = Object.entries(binding.fixed ?? {});
   // Issue #283: a one-option axis the card is shown without has no switch; the clip drawn for that
   // option stays bound to the exercise, as if the option were pinned.
   const pinned = { ...(binding.pinned ?? {}) };
   const always = axesAlwaysOf(exercise);
+  // Issue #234: when the one option a clip depicts belongs to such an axis, there is nothing to choose:
+  // the clip is the card's own.
+  const fixed = Object.entries(binding.fixed ?? {}).filter(([label, depicted]) => always[label] !== depicted);
   for (const [label] of drawn) {
-    if (Object.prototype.hasOwnProperty.call(always, label) && !Object.prototype.hasOwnProperty.call(pinned, label)) pinned[label] = always[label];
+    // The clips of the chest name the axis «Работа руками»; the catalog calls it «Количество рук».
+    const current = Object.prototype.hasOwnProperty.call(always, label) ? label : label === 'Работа руками' ? 'Количество рук' : label;
+    if (Object.prototype.hasOwnProperty.call(always, current) && !Object.prototype.hasOwnProperty.call(pinned, label)) pinned[label] = always[current];
   }
   if (axes.length !== drawn.length - Object.keys(pinned).length + fixed.length) return null;
   const used = new Set();

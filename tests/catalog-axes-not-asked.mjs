@@ -8,10 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { AXES_NOT_ASKED, AXES_ALWAYS, AXES_NOT_ASKED_IDS, axisRulesOf, axesAlwaysOf } from '../src/lib/catalogAxesNotAsked.js';
 import { AXES_NOT_ASKED as settingsList, settingFieldsFor, catalogVariationFields, catalogVariationAxesOf } from '../src/lib/executionSettingFields.js';
-import { normalizedVariationAxes, defaultVariationSelection, variationPresentation, exerciseTechniqueText } from '../src/lib/exerciseVariationSelection.js';
+import { normalizedVariationAxes, defaultVariationSelection, variationPresentation, exerciseTechniqueText, exerciseEquipmentTags } from '../src/lib/exerciseVariationSelection.js';
 import { exerciseAnimationFile } from '../src/lib/exerciseAnimations.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_AVAILABLE } from '../src/lib/exerciseAnimationManifest.js';
+import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -44,23 +45,36 @@ const EXPECTED = {
     shown: [['Рукоять', ['прямая', 'одиночная']]],
     settings: [], opens: 'arms-45-0' },
   rebuild_arms_50: { name: 'Разгибания запястий с гантелью одной рукой',
-    sheet: [['Хват', ['прямой']]], shown: [], settings: [], opens: 'arms-49-0', always: ['Хват', 'прямой'] },
+    sheet: [['Хват', ['прямой']]], shown: [], settings: [], opens: 'arms-49-0', always: [['Хват', 'прямой']] },
   rebuild_arms_53: { name: 'Сжатие кисти',
     sheet: [['Количество рук', ['две', 'одна']], ['Оборудование', ['тренажёр для хвата (указано для двух рук)']]],
-    shown: [['Количество рук', ['две', 'одна']]],
-    settings: ['Количество рук'], opens: 'arms-52-0-0', always: ['Оборудование', 'тренажёр для хвата (указано для двух рук)'] },
+    // Issue #239: the card is done with both hands; one hand is its pair «Сжатие кисти одной рукой».
+    shown: [], settings: [], opens: 'arms-52-0-0', pair: 'rebuild_arms_53_one_arm',
+    always: [['Количество рук', 'две'], ['Оборудование', 'тренажёр для хвата (указано для двух рук)']] },
   rebuild_legs_13: { name: 'Приседания на BOSU',
     sheet: [['Постановка ног', ['на ширине плеч']], ['Отягощение', ['штанга', 'гиря', 'без отягощения']]],
     shown: [['Отягощение', ['штанга', 'гиря', 'без отягощения']]],
-    settings: ['Отягощение'], opens: '13-0-0', always: ['Постановка ног', 'на ширине плеч'] },
+    settings: ['Отягощение'], opens: '13-0-0', always: [['Постановка ног', 'на ширине плеч']] },
   rebuild_shoulders_13: { name: 'Жим лэндмайна стоя в одну руку',
     sheet: [['Положение тела', ['на обоих коленях', 'на одном колене', 'стоя']]],
     shown: [['Положение тела', ['стоя', 'на обоих коленях', 'на одном колене']]],
     settings: [], opens: 'shoulders-14-2' },
 };
-assert.deepEqual(Object.keys(AXES_NOT_ASKED).sort(), Object.keys(EXPECTED).sort());
+// Issue #234: the eight pull-ups with a belt or a band. The live base gave each a one-option axis the
+// sheet snapshot does not have («Отягощение: пояс с отягощением», «Поддержка: резиновая лента»); the
+// name of the exercise already says it, so it is no switch and no setting either.
+const PULL_UPS = {
+  rebuild_back_6: ['Отягощение', 'пояс с отягощением', 'Пояс с отягощением'], rebuild_back_7: ['Отягощение', 'пояс с отягощением', 'Пояс с отягощением'],
+  rebuild_back_8: ['Отягощение', 'пояс с отягощением', 'Пояс с отягощением'], rebuild_back_9: ['Отягощение', 'пояс с отягощением', 'Пояс с отягощением'],
+  rebuild_back_10: ['Поддержка', 'резиновая лента', 'Резиновая лента'], rebuild_back_11: ['Поддержка', 'резиновая лента', 'Резиновая лента'],
+  rebuild_back_12: ['Поддержка', 'резиновая лента', 'Резиновая лента'], rebuild_back_13: ['Поддержка', 'резиновая лента', 'Резиновая лента'],
+};
+// Issue #239: the cards that asked how many arms or legs work, and their pairs, have rules of their
+// own (tests/exercise-limb-split.mjs).
+const LIMBS = new Set(LIMB_SPLITS.flatMap((split) => [split.key, split.pair.key]));
+assert.deepEqual(Object.keys(AXES_NOT_ASKED).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), [...Object.keys(EXPECTED), ...Object.keys(PULL_UPS)].sort());
 assert.equal(settingsList, AXES_NOT_ASKED, 'the settings read the same list');
-assert.deepEqual(Object.keys(AXES_ALWAYS).sort(), ['rebuild_arms_50', 'rebuild_arms_53', 'rebuild_legs_13']);
+assert.deepEqual(Object.keys(AXES_ALWAYS).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), ['rebuild_arms_50', 'rebuild_arms_53', 'rebuild_legs_13', ...Object.keys(PULL_UPS)].sort());
 
 for (const [key, expected] of Object.entries(EXPECTED)) {
   const card = cards.get(key), id = AXES_NOT_ASKED_IDS[key], name = expected.name;
@@ -91,7 +105,7 @@ for (const [key, expected] of Object.entries(EXPECTED)) {
     assert.ok(!variation.summary.includes('Инвентарь по источнику') && !/штанга|гантели/.test(key.startsWith('rebuild_arms_4') ? variation.summary : ''), name);
   }
   // The switches follow the labels of the sheet underneath: a workout's settings and the clips match by them.
-  assert.deepEqual(normalizedVariationAxes(byKey).map((axis) => axis.label), expected.sheet.map(([label]) => label).filter((label) => label !== expected.always?.[0]), name);
+  assert.deepEqual(normalizedVariationAxes(byKey).map((axis) => axis.label), expected.sheet.map(([label]) => label).filter((label) => !(expected.always ?? []).some(([hidden]) => hidden === label)), name);
   assert.equal(catalogVariationFields(normalizedVariationAxes(byKey)).length, expected.shown.length, name);
 
   // --- Nothing is lost: every clip drawn for the card is shown by a choice of the screen, one clip a choice.
@@ -100,12 +114,17 @@ for (const [key, expected] of Object.entries(EXPECTED)) {
   for (const seen of views) {
     const reached = choices.map((choice) => exerciseAnimationFile(seen, choice, 'light'));
     assert.ok(reached.every(Boolean), `${name}: every choice shows a clip`);
+    // The clips of one hand are shown by the pair of the card, a row of its own with the same axes.
+    const pair = expected.pair ? LIMB_SPLITS.find((split) => split.pair.key === expected.pair).pair : null;
+    if (pair) reached.push(exerciseAnimationFile({ id: pair.id, canonical_key: pair.key, variation_axes: card.variation_axes }, [], 'light'));
     assert.deepEqual(reached.map((file) => file.replace(/-light\.webp$/, '')).sort(), [...drawn].sort(), `${name}: every drawn clip is shown`);
   }
   // And every option of the sheet is still a choice, but a one-option axis: that one is always on.
   const shownOptions = normalizedVariationAxes(byKey).flatMap((axis) => axis.options.map((option) => `${axis.label}/${option.label}`));
   const sheetOptions = expected.sheet.flatMap(([label, options]) => options.map((option) => `${label}/${option}`));
-  assert.deepEqual([...shownOptions].sort(), sheetOptions.filter((item) => item !== (expected.always ?? []).join('/')).sort(), name);
+  const done = new Set((expected.always ?? []).map(([label, option]) => `${label}/${option}`));
+  if (expected.pair) done.add('Количество рук/одна');
+  assert.deepEqual([...shownOptions].sort(), sheetOptions.filter((item) => !done.has(item)).sort(), name);
 
   // --- The technique. Every option that is shown has its own text of the sheet.
   normalizedVariationAxes(byKey).forEach((axis, axisIndex) => {
@@ -120,8 +139,8 @@ for (const [key, expected] of Object.entries(EXPECTED)) {
   for (const seen of views) {
     const opening = exerciseTechniqueText(seen, variationPresentation(seen, defaultVariationSelection(seen)), null);
     if (expected.always) {
-      const [label, option] = expected.always;
-      assert.deepEqual(axesAlwaysOf(seen), { [label]: option }, name);
+      const [label, option] = expected.always[0];
+      assert.deepEqual(axesAlwaysOf(seen), Object.fromEntries(expected.always), name);
       const raw = card.variation_axes.find((item) => item.label === label).options.find((item) => labelOf(item) === option);
       assert.ok(raw.technique_full.startsWith('1. '));
       assert.equal(opening, raw.technique_full, `${name}: opens with the technique of «${option}»`);
@@ -155,15 +174,54 @@ assert.match(handleText('гантели'), /одиночные рукояти/);
 
 // --- Every other card of the rebuilt base shows and asks every axis of its sheet, as before.
 let untouched = 0;
+const untouchedCards = [];
 for (const card of cards.values()) {
   if (card.canonical_key in AXES_NOT_ASKED) continue;
+  untouchedCards.push(card);
   const axes = sheetAxes(card).filter(([, options]) => options.length);
   assert.deepEqual(shownAxes(card), axes, card.name);
   assert.deepEqual(asked(card).definitions.map((definition) => definition.label), axes.map(([label]) => label), card.name);
-  assert.deepEqual(axisRulesOf(card), { always: {}, shownAs: {}, first: {} }, card.name);
+  assert.deepEqual(axisRulesOf(card), { always: {}, shownAs: {}, first: {}, without: {} }, card.name);
   untouched += 1;
 }
-assert.equal(untouched, cards.size - 6);
+const splitInSnapshot = LIMB_SPLITS.filter((split) => cards.has(split.key) && !(split.key in EXPECTED)).length;
+assert.equal(untouched, cards.size - 6 - 8 - splitInSnapshot);
+
+// --- The pull-ups (#234), with their axes as the live base has them and as the snapshot has them.
+for (const [key, [label, option, tag]] of Object.entries(PULL_UPS)) {
+  const card = cards.get(key), id = AXES_NOT_ASKED_IDS[key], name = card.name;
+  assert.equal(live[id]?.[1], name, `${key}: the id is the card's in the live base`);
+  const [number, binding] = bindingOf(id);
+  assert.equal(Number(number), live[id][0], name);
+  assert.deepEqual(binding.fixed, { [label]: option }, `${name}: its clips are drawn with it`);
+  const widths = sheetAxes(card);
+  assert.ok(widths.length <= 1 && widths.every(([axis]) => axis === 'Ширина хвата'), name);
+  const technique = `1. ${name}: как выполнять.`;
+  const liveAxes = [...card.variation_axes, { label, options: [{ label: option, equipment_tag: tag, technique_full: technique }] }];
+  const drawn = [...EXERCISE_ANIMATION_AVAILABLE].filter((stem) => stem === binding.assetKey || stem.startsWith(binding.assetKey + '-'));
+  for (const axes of [liveAxes, card.variation_axes]) {
+    const byKey = { ...card, id, catalog_number: Number(number), variation_axes: axes };
+    const inWorkout = { id: 'row-of-a-workout', linkedExerciseId: id, name, variation_axes: axes, source_sheet: card.source_sheet };
+    for (const seen of [byKey, inWorkout]) {
+      // No switch of one option, no setting of one option.
+      assert.deepEqual(shownAxes(seen), widths, name);
+      assert.equal(variationPresentation(seen, defaultVariationSelection(seen)).hasVariation, widths.length > 0, name);
+      assert.deepEqual(axesAlwaysOf(seen), { [label]: option }, name);
+      // Nothing is lost: every clip drawn for the card is shown, one clip a choice of the width.
+      const choices = widths.length ? widths[0][1].map((width) => [width]) : [[]];
+      const reached = choices.map((choice) => exerciseAnimationFile(seen, choice, 'dark'));
+      assert.ok(reached.every(Boolean), `${name}: every choice shows a clip`);
+      assert.deepEqual(reached.map((file) => file.replace(/-dark\.webp$/, '')).sort(), widths.length ? drawn.filter((stem) => stem !== binding.assetKey).sort() : [binding.assetKey], name);
+    }
+    const fields = settingFieldsFor({ canonicalKey: key, muscleGroup: 'Спина', variationAxes: axes, equipment: card.equipment, name });
+    assert.deepEqual(fields.definitions.map((definition) => definition.label), widths.map(([axis]) => axis), `${name}: «Настройки выполнения» ask the width only`);
+  }
+  // The belt or the band stays in the line of tags, and its technique is what the card opens with.
+  const withAxis = { ...card, id, variation_axes: liveAxes };
+  assert.ok(exerciseEquipmentTags(withAxis).includes(tag), `${name}: «${tag}» stays a tag`);
+  assert.equal(exerciseEquipmentTags(withAxis).filter((item) => item === tag).length, 1);
+  assert.equal(exerciseTechniqueText(withAxis, variationPresentation(withAxis, defaultVariationSelection(withAxis)), null), technique, name);
+}
 // A user's own exercise keeps its axes, whatever key or id a copy of a card carries.
 const own = [{ label: 'Хват', options: ['прямой'] }];
 assert.deepEqual(shownAxes({ owner_id: 'me', canonical_key: 'rebuild_arms_50', id: AXES_NOT_ASKED_IDS.rebuild_arms_50, variation_axes: own }), [['Хват', ['прямой']]]);

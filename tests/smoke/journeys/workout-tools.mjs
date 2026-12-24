@@ -106,13 +106,18 @@ export const journeys = [
       await page.fill('input[aria-label="Название в моём зале"]', 'Жим у окна');
       await page.choose('select[aria-label="Способ нагрузки"]', 'Рычажный тренажёр с дисками');
       await page.fill('input[aria-label="Положение спинки"]', '4');
+      // Issue #184: a characteristic of one's own, with a name and a value.
+      await page.click('text=+ Новая характеристика');
+      await page.fill('input[aria-label="Новая характеристика 1: название"]', 'Ролик');
+      await page.fill('input[aria-label="Новая характеристика 1: значение"]', '3');
       await look();
       await page.click('button=Сохранить');
       await page.seeText('Тренажёр сохранён и выбран');
       await page.click('.execution-settings-sheet .workout-modal-head button');
       await page.gone('.execution-settings-sheet');
-      await page.seeText('Спинка 4');
+      await page.seeText('Спинка 4 · Ролик 3');
       await eventually(page, async () => (await row('Ноги')).machine, 'Жим у окна', 'the machine to be kept with the exercise');
+      await eventually(page, async () => (await server.rows('select custom_settings from exercise_configurations where owner_user_id = $1', [me]))[0]?.custom_settings, [{ label: 'Ролик', value: '3' }], 'the characteristic of one’s own to be kept with the machine');
     });
 
     await step('Т16: the settings line → «Настройки выполнения»: the feet, «Готово»', async () => {
@@ -123,13 +128,13 @@ export const journeys = [
       await look();
       await page.click('button=Готово');
       await page.gone('.execution-settings-sheet');
-      await eventually(page, memo, ['Жим у окна Спинка 4', FEET], 'both lines of the memo');
+      await eventually(page, memo, ['Жим у окна Спинка 4 · Ролик 3', FEET], 'both lines of the memo');
       await page.until(async () => (await row('Ноги')).configuration?.['variation:Ширина постановки стоп'] === 'широкая', 'the settings to be saved');
     });
 
     await step('after the app is opened again the machine with its back and the feet are in the card', async () => {
       await comeBack(page);
-      await eventually(page, memo, ['Жим у окна Спинка 4', FEET], 'both lines to come back');
+      await eventually(page, memo, ['Жим у окна Спинка 4 · Ролик 3', FEET], 'both lines to come back');
       await look();
     });
 
@@ -153,7 +158,7 @@ export const journeys = [
       await page.click('.workout-settings-row', { nth: 0 });
       await page.click('.workout-settings-row', { nth: 1 });
       await page.click('.workout-settings-sheet .workout-modal-head button');
-      await eventually(page, memo, ['Жим у окна Спинка 4', FEET], 'the machine and the feet of the last workout');
+      await eventually(page, memo, ['Жим у окна Спинка 4 · Ролик 3', FEET], 'the machine and the feet of the last workout');
       // The sheet opens on the same values.
       await page.click('.execution-settings-row', { nth: 1 });
       same(await page.evaluate(`['Постановка стоп', 'Ширина постановки стоп'].map((label) => window.__smoke.find('select[aria-label="' + label + '"]')[0].value)`), ['носки развёрнуты наружу', 'широкая'], 'the chosen values in «Настройки выполнения»');
@@ -179,7 +184,7 @@ export const journeys = [
     await step('the machine is chosen again and the workout of the program is finished', async () => {
       await page.click('text=Жим у окна');
       await page.gone('.execution-settings-sheet');
-      await eventually(page, memo, ['Жим у окна Спинка 4', FEET], 'the machine in the card again');
+      await eventually(page, memo, ['Жим у окна Спинка 4 · Ролик 3', FEET], 'the machine in the card again');
       await recordSet(page, 0, '125');
       await finish(page);
     });
@@ -190,7 +195,7 @@ export const journeys = [
       await page.click('text=Добавить упражнение');
       await tickExercise(page, press);
       await page.gone('.workout-modal-shell');
-      await eventually(page, memo, ['Жим у окна Спинка 4', NO_FEET], 'the machine of the last workout and an empty settings line');
+      await eventually(page, memo, ['Жим у окна Спинка 4 · Ролик 3', NO_FEET], 'the machine of the last workout and an empty settings line');
       await page.click('.execution-settings-row', { nth: 1 });
       same(await page.evaluate(`['Постановка стоп', 'Ширина постановки стоп'].map((label) => window.__smoke.find('select[aria-label="' + label + '"]')[0].value)`), ['', ''], 'nothing chosen in «Настройки выполнения»');
       await look();

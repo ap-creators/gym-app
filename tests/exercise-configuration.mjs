@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {configurationFields,configurationKey,describeSettings,machineCharacteristics,parseConfigurationKey,normalizeConfiguration,settingOptions} from '../src/lib/exerciseConfiguration.js';
-import {machineSettingFields,settingFieldsFor} from '../src/lib/executionSettingFields.js';
+import {catalogVariationAxesOf,machineSettingFields,settingFieldsFor} from '../src/lib/executionSettingFields.js';
 import {catalogDrafts} from '../data/exercise-catalog/index.mjs';
 import {compatibleProfiles} from '../data/exercise-catalog/machine-profiles.mjs';
 
@@ -91,12 +91,26 @@ assert.deepEqual(settingFieldsFor({canonicalKey:'sled_leg_press_45',muscleGroup:
 assert.deepEqual(settingFieldsFor({canonicalKey:'seated_machine_calf_raise',muscleGroup:'Икры',onMachine:true}),{machine:['foot_support_setting'],exercise:[]});
 // A Smith machine has nothing of its own to set: only how the feet stand, which is the exercise's.
 assert.deepEqual(settingFieldsFor({canonicalKey:'smith_squat',muscleGroup:'Ноги',onMachine:true}),{machine:[],exercise:['stance_width_setting','toes_direction_setting','heels_setting']});
-// A handle belongs to cables, where it is changed, and to nothing else.
+// Issue #187: a handle is no characteristic of a machine: it said the grip a second time
+// («Рукоять Средняя параллельная» over «Средний параллельный хват»). No card asks it.
 const cables=catalogDrafts.filter(card=>(compatibleProfiles[card.equipment_code]??[]).includes('cable_stack')).map(card=>card.canonical_key);
 assert.equal(cables.length,8);
-assert.deepEqual(Object.keys(machineSettingFields).filter(exercise=>machineSettingFields[exercise].includes('handle_setting')).sort(),[...cables].sort());
-assert.deepEqual(settingFieldsFor({canonicalKey:'rope_pushdown',muscleGroup:'Трицепс',onMachine:true}),{machine:['handle_setting','handle_position_setting'],exercise:['grip_width_setting','grip_type_setting']});
-assert.deepEqual(settingFieldsFor({canonicalKey:'lat_pulldown',muscleGroup:'Спина',onMachine:true}),{machine:['seat_setting','foot_support_setting','handle_setting','handle_position_setting'],exercise:['grip_width_setting','grip_type_setting']});
+assert.deepEqual(Object.keys(machineSettingFields).filter(exercise=>machineSettingFields[exercise].some(field=>field.startsWith('handle'))),[]);
+// Issue #285: at a crossover there is no machine to choose, so nothing of a machine to set, chosen or not.
+for(const onMachine of [true,false])assert.deepEqual(settingFieldsFor({canonicalKey:'rope_pushdown',muscleGroup:'Трицепс',onMachine}),{machine:[],exercise:['grip_width_setting','grip_type_setting']});
+// The pulldown and the seated row keep the machine with its seat and foot support.
+assert.deepEqual(settingFieldsFor({canonicalKey:'lat_pulldown',muscleGroup:'Спина',onMachine:true}),{machine:['seat_setting','foot_support_setting'],exercise:['grip_width_setting','grip_type_setting']});
+// Issue #184: the pads for the feet of the seated hip machines.
+assert.deepEqual(settingFieldsFor({canonicalKey:'seated_hip_abduction',muscleGroup:'Ягодицы',onMachine:true}).machine,['seat_setting','back_setting','foot_support_setting']);
+// Issue #226: a person's own exercise asks nothing. «Кардио» of the group «Всё тело» had «Хват ·
+// Постановка ног» in its card: an exercise of one's own has no axes, and the lists of the muscle
+// groups are for the old shared cards only.
+for(const own of [{owner_id:'me',muscle_group:'Всё тело',variation_axes:[]},{owner_id:'me',muscle_group:'Спина',variationAxes:[]}]){
+  assert.deepEqual(catalogVariationAxesOf(own),[]);
+  assert.deepEqual(settingFieldsFor({muscleGroup:own.muscle_group,variationAxes:catalogVariationAxesOf(own),onMachine:false}),{machine:[],exercise:[],definitions:[]});
+}
+// Issue #180: a row with the chest free has no stance to set.
+assert.deepEqual(settingFieldsFor({canonicalKey:'unsupported_t_bar_row',muscleGroup:'Спина',onMachine:true}),{machine:[],exercise:['grip_width_setting','grip_type_setting']});
 // A machine exercise added to the catalog later is not left without conditions.
 assert.deepEqual(settingFieldsFor({canonicalKey:'new_leg_machine',muscleGroup:'Ноги',onMachine:true}),{machine:['seat_setting','back_setting','foot_support_setting'],exercise:['stance_width_setting','toes_direction_setting']});
 assert.deepEqual(settingFieldsFor({canonicalKey:'new_arm_machine',muscleGroup:'Бицепс',onMachine:true}),{machine:['seat_setting','back_setting'],exercise:['grip_width_setting','grip_type_setting']});

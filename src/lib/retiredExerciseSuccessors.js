@@ -6,6 +6,7 @@
 // Never rebind history to these cards: the map only borrows the clip for the old record's information page.
 // Old records without a counterpart (abs, burpees, farmer's walk) are listed in tests/retired-exercise-animations.mjs.
 import { normalizedVariationAxes } from './exerciseVariationSelection.js';
+import { LIMB_SPLITS } from './exerciseLimbSplit.js';
 
 export const RETIRED_EXERCISE_SUCCESSORS = {
   // Legs and glutes
@@ -108,9 +109,16 @@ export const RETIRED_EXERCISE_SUCCESSORS = {
   '3b7cd8b5-7908-4cea-b5ff-e22961f0075b': { old: 'Тяга горизонтального блока сидя', number: 310, options: { 'Ширина хвата': 'средний', 'Количество рук': 'две', 'Тренажер': 'блочный тренажер' } },
 };
 
+// Issue #239: how many arms or legs work is an exercise of its own now. An old card done with one arm
+// borrows the clip of the pair «… в одну руку» of its new card, not of the card itself.
+const splitByNumber = new Map(LIMB_SPLITS.map(split => [split.number, split]));
 export function retiredExerciseSuccessor(exercise) {
   if (!exercise || exercise.owner_id) return null;
-  return RETIRED_EXERCISE_SUCCESSORS[String(exercise.id ?? '')] ?? null;
+  const successor = RETIRED_EXERCISE_SUCCESSORS[String(exercise.id ?? '')] ?? null;
+  const split = successor && splitByNumber.get(successor.number);
+  if (!split) return successor;
+  const one = successor.options?.[split.axis] === split.one || (split.limb === 'arm' && successor.options?.['Количество рук'] === 'одна');
+  return one ? { ...successor, number: split.pair.number } : successor;
 }
 
 // The selection on the new card's own axes: what the old name describes, the card's first option elsewhere.

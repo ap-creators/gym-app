@@ -745,7 +745,7 @@
     {
       "source_row": 24,
       "source_number": 25,
-      "name": "Тяга в Hammer сверху",
+      "name": "Тяга сверху в рычажном тренажёре",
       "canonical_key": "rebuild_back_24",
       "variation_axes": [
         {
@@ -792,7 +792,7 @@
     {
       "source_row": 25,
       "source_number": 26,
-      "name": "Тяга в Hammer по диагонали спереди",
+      "name": "Тяга по диагонали спереди в рычажном тренажёре",
       "canonical_key": "rebuild_back_25",
       "variation_axes": [
         {
@@ -1003,7 +1003,7 @@
     {
       "source_row": 30,
       "source_number": 32,
-      "name": "Горизонтальная тяга в Hammer к груди",
+      "name": "Горизонтальная тяга к груди в рычажном тренажёре",
       "canonical_key": "rebuild_back_30",
       "variation_axes": [
         {
@@ -1046,7 +1046,7 @@
     {
       "source_row": 31,
       "source_number": 33,
-      "name": "Горизонтальная тяга в Hammer к поясу",
+      "name": "Горизонтальная тяга к поясу в рычажном тренажёре",
       "canonical_key": "rebuild_back_31",
       "variation_axes": [
         {
@@ -1499,7 +1499,7 @@
     {
       "source_row": 47,
       "source_number": 51,
-      "name": "Пуловер в Hammer",
+      "name": "Пуловер в рычажном тренажёре",
       "canonical_key": "rebuild_back_47",
       "variation_axes": [],
       "equipment": "Hammer",

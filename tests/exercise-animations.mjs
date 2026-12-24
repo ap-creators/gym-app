@@ -5,9 +5,25 @@ import path from 'node:path';
 import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAILABLE } from '../src/lib/exerciseAnimationManifest.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile, exerciseAnimationUrl } from '../src/lib/exerciseAnimations.js';
+import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
 import { axesAlwaysOf } from '../src/lib/catalogAxesNotAsked.js';
 // Issue #283: a card is shown without its one-option axes; its choices are those of the rest.
-const shownAxesOf = exercise => exercise.variation_axes.filter(axis => !Object.prototype.hasOwnProperty.call(axesAlwaysOf(exercise), axis.label));
+// Issue #239: a card that asked how many arms or legs work is two exercises now, the card and its pair
+// «… в одну руку» / «… на одной ноге», a row of its own with the same axes. The checks below still name
+// a clip by the full choice of the axes, as the catalogue snapshots have them; `clip` asks the exercise
+// that is done so: the pair for the option of one arm or leg, the card for the rest.
+const splitOf = exercise => LIMB_SPLITS.find(item => item.id === exercise?.id);
+function clip(exercise, selected, theme) {
+  const split = splitOf(exercise);
+  const at = split ? exercise.variation_axes.findIndex(axis => axis.label === split.axis) : -1;
+  if (at < 0 || !selected || selected.length <= at) return exerciseAnimationFile(exercise, selected, theme);
+  const rest = selected.filter((_, index) => index !== at);
+  if (selected[at] === split.one) return exerciseAnimationFile({ ...exercise, id:split.pair.id, catalog_number:exercise.catalog_number === undefined ? undefined : split.pair.number }, rest, theme);
+  // The rows of the back keep the widths of «Руки и хват» as a choice of the card.
+  return exerciseAnimationFile(exercise, split.both.length > 1 ? selected : rest, theme);
+}
+// The axes a full choice is made of: every axis but the one-option ones of #283 and #234.
+const shownAxesOf = exercise => exercise.variation_axes.filter(axis => axis.label === splitOf(exercise)?.axis || !Object.prototype.hasOwnProperty.call(axesAlwaysOf(exercise), axis.label));
 
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const catalog = JSON.parse(read('data/exercise-catalog/rebuilt-legs-from-sheet.json')).exercises;
@@ -20,9 +36,9 @@ const rollerDeck = updatedCard(147);
 for (const theme of ['light','dark']) {
   const exercise = { ...rollerDeck, catalog_number:147 };
   for (const [label, coordinate] of [['согнутые · друг к другу','0-0'],['прямые · друг к другу','1-0'],['прямые · вниз','1-1']]) {
-    assert.equal(exerciseAnimationFile(exercise, [label], theme), 'chest-39-' + coordinate + '-' + theme + '.webp');
+    assert.equal(clip(exercise, [label], theme), 'chest-39-' + coordinate + '-' + theme + '.webp');
   }
-  assert.equal(exerciseAnimationFile(exercise, ['согнутые · вниз'], theme), null);
+  assert.equal(clip(exercise, ['согнутые · вниз'], theme), null);
 }
 const asRow = exercise => {
   const [number, binding] = Object.entries(EXERCISE_ANIMATION_BINDINGS).find(([, b]) => b.assetKey === String(exercise.source_row));
@@ -120,21 +136,21 @@ assert.deepEqual(extra, [], 'no files of variations that no longer exist');
 
 // --- the file of a chosen variation ---
 const squat = asRow(catalog.find(exercise => exercise.source_row === 2));      // «Постановка ног» x «Пятки»
-assert.equal(exerciseAnimationFile(squat, ['шире плеч', 'на полу'], 'light'), '2-0-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(squat, ['на ширине плеч', 'на возвышении'], 'dark'), '2-1-1-dark.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(squat, undefined, 'dark'), '2-0-0-dark.' + EXERCISE_ANIMATION_FORMAT, 'no choice yet: the first options');
-assert.equal(exerciseAnimationFile(squat, ['на ширине плеч', 'на возвышении'], 'system'), '2-1-1-light.' + EXERCISE_ANIMATION_FORMAT,
+assert.equal(clip(squat, ['шире плеч', 'на полу'], 'light'), '2-0-0-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(squat, ['на ширине плеч', 'на возвышении'], 'dark'), '2-1-1-dark.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(squat, undefined, 'dark'), '2-0-0-dark.' + EXERCISE_ANIMATION_FORMAT, 'no choice yet: the first options');
+assert.equal(clip(squat, ['на ширине плеч', 'на возвышении'], 'system'), '2-1-1-light.' + EXERCISE_ANIMATION_FORMAT,
   'only the resolved theme of <html data-theme> names a file');
 const plain = asRow(catalog.find(exercise => exercise.source_row === 15));
-assert.equal(exerciseAnimationFile(plain, [], 'light'), plain.canonical_key.split('_').at(-1) + '-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(plain, [], 'light'), plain.canonical_key.split('_').at(-1) + '-light.' + EXERCISE_ANIMATION_FORMAT);
 // axes are matched by their labels: another order in the database row still finds the same file
 const swapped = { ...squat, variation_axes:[...squat.variation_axes].reverse() };
-assert.equal(exerciseAnimationFile(swapped, ['на возвышении', 'на ширине плеч'], 'light'), '2-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(swapped, ['на возвышении', 'на ширине плеч'], 'light'), '2-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
 // an option the animations do not know shows no animation rather than a wrong one
 const grown = { ...squat, variation_axes:[{ label:'Постановка ног', options:['очень широко', 'шире плеч'] }, squat.variation_axes[1]] };
-assert.equal(exerciseAnimationFile(grown, ['очень широко', 'на полу'], 'light'), null);
-assert.equal(exerciseAnimationFile({ canonical_key:'bench_press', variation_axes:[] }, [], 'light'), null, 'other exercises have none');
-assert.equal(exerciseAnimationFile({ variation_axes:[] }, [], 'light'), null);
+assert.equal(clip(grown, ['очень широко', 'на полу'], 'light'), null);
+assert.equal(clip({ canonical_key:'bench_press', variation_axes:[] }, [], 'light'), null, 'other exercises have none');
+assert.equal(clip({ variation_axes:[] }, [], 'light'), null);
 assert.match(exerciseAnimationUrl(squat, ['шире плеч', 'на полу'], 'dark', '/gym-app/'),
   /^\/gym-app\/assets\/exercise-animations\/2-0-0-dark\.webp\?v=[a-f0-9]+$/);
 assert.equal(exerciseAnimationUrl({ canonical_key:'bench_press' }, [], 'dark', '/gym-app/'), null);
@@ -151,16 +167,16 @@ for (const row of currentCatalog) {
   const choices = shownAxesOf(exercise).reduce((all, { options }) => all.flatMap(head => options.map(label => [...head, label])), [[]]);
   let covered = 0;
   for (const selected of choices) {
-    const light = exerciseAnimationFile(exercise, selected, 'light');
-    const dark = exerciseAnimationFile(exercise, selected, 'dark');
+    const light = clip(exercise, selected, 'light');
+    const dark = clip(exercise, selected, 'dark');
     assert.equal(Boolean(light), Boolean(dark), 'both themes or neither');
     if (!light) { missingCombinations++; continue; }
     covered++;
     for (const [theme, file] of [['light', light], ['dark', dark]]) {
       assert.ok(expected.has(file), 'file present: ' + file);
       reachable.add(file);
-      assert.equal(exerciseAnimationFile({...exercise, source_row:9999, canonical_key:'changed'}, selected, theme), file);
-      assert.equal(exerciseAnimationFile({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
+      assert.equal(clip({...exercise, source_row:9999, canonical_key:'changed'}, selected, theme), file);
+      assert.equal(clip({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
     }
   }
   if (covered === choices.length) fullyCovered++;
@@ -174,7 +190,7 @@ for (const removed of ['14','25','26-0','36','38','53-1-1','53-1-2','53-1-3','10
   assert.ok(!EXERCISE_ANIMATION_AVAILABLE.has(removed));
 }
 for (const theme of ['light','dark']) {
-  assert.equal(exerciseAnimationFile({ catalog_number:35, variation_axes:[] },[],theme),null);
+  assert.equal(clip({ catalog_number:35, variation_axes:[] },[],theme),null);
   assert(!fs.existsSync(path.join(dir,'36-'+theme+'.webp')));
 }
 
@@ -186,8 +202,8 @@ for (const row of chestCatalog) {
   const choices = row.axes.reduce((all, [, options]) => all.flatMap(head => options.map(label => [...head, label])), [[]]);
   let covered = 0;
   for (const selected of choices) {
-    const light = exerciseAnimationFile(exercise, selected, 'light');
-    const dark = exerciseAnimationFile(exercise, selected, 'dark');
+    const light = clip(exercise, selected, 'light');
+    const dark = clip(exercise, selected, 'dark');
     assert.equal(Boolean(light), Boolean(dark), 'both themes or neither');
     if (!light) { chestCover.missing++; continue; }
     covered++;
@@ -195,7 +211,7 @@ for (const row of chestCatalog) {
       assert.ok(file.startsWith('chest-') && expected.has(file), 'file present: ' + file);
       assert.ok(!reachable.has(file), 'one choice, one file: ' + file);
       reachable.add(file);
-      assert.equal(exerciseAnimationFile({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
+      assert.equal(clip({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
     }
   }
   chestCover[covered === choices.length ? 'full' : covered > 0 ? 'part' : 'none']++;
@@ -214,8 +230,8 @@ for (const row of backCatalog) {
   const choices = shown.reduce((all, [, options]) => all.flatMap(head => options.map(label => [...head, label])), [[]]);
   let covered = 0;
   for (const selected of choices) {
-    const light = exerciseAnimationFile(exercise, selected, 'light');
-    const dark = exerciseAnimationFile(exercise, selected, 'dark');
+    const light = clip(exercise, selected, 'light');
+    const dark = clip(exercise, selected, 'dark');
     assert.equal(Boolean(light), Boolean(dark), 'both themes or neither');
     if (!light) { backCover.missing++; continue; }
     covered++;
@@ -223,7 +239,7 @@ for (const row of backCatalog) {
       assert.ok(file.startsWith('back-') && expected.has(file), 'file present: ' + file);
       assert.ok(!reachable.has(file), 'one choice, one file: ' + file);
       reachable.add(file);
-      assert.equal(exerciseAnimationFile({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
+      assert.equal(clip({...exercise, catalog_number:undefined}, selected, theme), file, 'UUID compatibility');
     }
   }
   backCover[covered === choices.length ? 'full' : covered > 0 ? 'part' : 'none']++;
@@ -236,13 +252,13 @@ for (const {catalog_number:number} of limbRows) {
   const card = updatedCard(number);
   const combos = shownAxesOf(card).reduce((list, axis) => list.flatMap(c => axis.options.map(o => [...c, o.label])), [[]]);
   for (const selected of combos) {
-    const light = exerciseAnimationFile(card,selected,'light');
-    const dark = exerciseAnimationFile(card,selected,'dark');
+    const light = clip(card,selected,'light');
+    const dark = clip(card,selected,'dark');
     assert.equal(Boolean(light),Boolean(dark));
     for (const [theme,file] of [['light',light],['dark',dark]]) {
       if (!file) continue;
       assert.ok(expected.has(file) && !reachable.has(file), 'distinct approved clip for ' + number + ' ' + file);
-      assert.equal(exerciseAnimationFile({...card,catalog_number:undefined},selected,theme),file);
+      assert.equal(clip({...card,catalog_number:undefined},selected,theme),file);
       reachable.add(file);
     }
   }
@@ -256,7 +272,7 @@ for (const theme of ['light','dark']) {
     [247, ['прямой','с супинацией','одна'], null],
     [270, ['гантель'], 'shoulders-46-0'], [270, ['гиря'], 'shoulders-46-1'],
     [283, ['Гантели'], 'shoulders-59'], [283, ['Свой вес'], null],
-  ]) assert.equal(exerciseAnimationFile(updatedCard(number),choices,theme),stem && stem + '-' + theme + '.webp');
+  ]) assert.equal(clip(updatedCard(number),choices,theme),stem && stem + '-' + theme + '.webp');
 }
 // Issue #283: a one-option axis has no switch, and the clip drawn for it stays bound to the exercise;
 // an axis shown under another name is still matched by the label of the sheet. No clip is lost.
@@ -267,7 +283,7 @@ for (const theme of ['light','dark']) {
     [211, ['перед собой','штанга'], 'arms-39-0-0'], [211, ['за спиной','гантели'], 'arms-39-1-1'],
     [217, ['штанга'], 'arms-45-0'], [217, ['гантели'], 'arms-45-1'],
     [238, ['стоя'], 'shoulders-14-2'], [238, ['на одном колене'], 'shoulders-14-1'], [238, [], 'shoulders-14-2'],
-  ]) assert.equal(exerciseAnimationFile(updatedCard(number),choices,theme),stem + '-' + theme + '.webp', 'bound to the exercise: ' + stem);
+  ]) assert.equal(clip(updatedCard(number),choices,theme),stem + '-' + theme + '.webp', 'bound to the exercise: ' + stem);
 }
 assert.deepEqual([...reachable].sort(), [...expected].sort(), 'every shipped file is reachable by a stable ID');
 const chestRow = number => {
@@ -275,42 +291,43 @@ const chestRow = number => {
   return { catalog_number:number, id:row.id, variation_axes:row.axes.map(([label, options]) => ({label, options})) };
 };
 // the incline bar press: «Угол скамьи» x «Ширина хвата», drawn from sheet row 12
-assert.equal(exerciseAnimationFile(chestRow(125), ['45°', 'широкий'], 'light'), 'chest-12-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(chestRow(125), undefined, 'dark'), 'chest-12-0-0-dark.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(chestRow(125), ['45°', 'широкий'], 'light'), 'chest-12-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(chestRow(125), undefined, 'dark'), 'chest-12-0-0-dark.' + EXERCISE_ANIMATION_FORMAT);
 // drawn as «Работа руками», renamed in the catalogue to «Количество рук»
-assert.equal(exerciseAnimationFile(chestRow(137), ['одна'], 'light'), 'chest-29-1-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(chestRow(137), ['одна'], 'light'), 'chest-29-1-light.' + EXERCISE_ANIMATION_FORMAT);
 // push-ups from a bar: the clip shows the rack, so the Smith machine choice has no animation rather than a wrong one
-assert.equal(exerciseAnimationFile(chestRow(154), ['широкая', 'Силовая рама'], 'light'), 'chest-47-1-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(chestRow(154), ['широкая'], 'light'), 'chest-47-1-light.' + EXERCISE_ANIMATION_FORMAT, 'no choice yet: the first option');
-assert.equal(exerciseAnimationFile(chestRow(154), ['широкая', 'Тренажёр Смита'], 'light'), null);
-assert.equal(exerciseAnimationFile({...chestRow(154), variation_axes:chestRow(154).variation_axes.slice(0, 1)}, ['широкая'], 'light'), null,
+assert.equal(clip(chestRow(154), ['широкая', 'Силовая рама'], 'light'), 'chest-47-1-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(chestRow(154), ['широкая'], 'light'), 'chest-47-1-light.' + EXERCISE_ANIMATION_FORMAT, 'no choice yet: the first option');
+assert.equal(clip(chestRow(154), ['широкая', 'Тренажёр Смита'], 'light'), null);
+assert.equal(clip({...chestRow(154), variation_axes:chestRow(154).variation_axes.slice(0, 1)}, ['широкая'], 'light'), null,
   'the axis the clip is fixed on must be there');
-assert.equal(exerciseAnimationFile({...chestRow(125), catalog_number:126}, undefined, 'light'), null, 'ID mismatch is rejected');
+assert.equal(clip({...chestRow(125), catalog_number:126}, undefined, 'light'), null, 'ID mismatch is rejected');
 const backRow = number => {
   const row = backCatalog.find(r => r.catalog_number === number) ?? (number === 340 ? archivedCableRow : null);
   return { catalog_number:number, id:row.id, variation_axes:row.axes.map(([label, options]) => ({label, options})) };
 };
 // weighted pull-ups: the catalogue added «Отягощение» with its one option, the belt the clip shows
-assert.equal(exerciseAnimationFile(backRow(289), ['широкий', 'пояс с отягощением'], 'light'), 'back-6-2-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile({...backRow(289), variation_axes:backRow(289).variation_axes.slice(0, 1)}, ['широкий'], 'light'), null,
-  'the axis the clip is fixed on must be there');
+assert.equal(clip(backRow(289), ['широкий', 'пояс с отягощением'], 'light'), 'back-6-2-light.' + EXERCISE_ANIMATION_FORMAT);
+// Issue #234: an axis of one option is no choice. The card is always done with the belt, so the clip is
+// its own whether the base lists that axis or not.
+assert.equal(clip({...backRow(289), variation_axes:backRow(289).variation_axes.slice(0, 1)}, ['широкий'], 'light'), 'back-6-2-light.' + EXERCISE_ANIMATION_FORMAT);
 // Restored options do not request missing files or show the wrong grip/number of hands.
-assert.equal(exerciseAnimationFile(backRow(304), ['широкий','прямой','две'], 'dark'), 'back-21-2-1-0-dark.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(304), ['средний','прямой','две'], 'light'), 'back-21-1-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(304), ['узкий','прямой','две'], 'light'), 'back-21-0-1-0-light.webp');
-assert.equal(exerciseAnimationFile(backRow(309), ['средний','две','кроссовер'], 'light'), 'back-26-0-0-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(304), ['широкий','прямой','две'], 'dark'), 'back-21-2-1-0-dark.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(304), ['средний','прямой','две'], 'light'), 'back-21-1-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(304), ['узкий','прямой','две'], 'light'), 'back-21-0-1-0-light.webp');
+assert.equal(clip(backRow(309), ['средний','две','кроссовер'], 'light'), 'back-26-0-0-light.' + EXERCISE_ANIMATION_FORMAT);
 for (const [number, grip] of [[309, 0], [310, 1]]) {
   for (const [hands, index] of [['две', 0], ['одна', 1]]) {
     for (const theme of ['light', 'dark']) {
       const expected = 'back-29-' + grip + '-' + index + '-' + theme + '.' + EXERCISE_ANIMATION_FORMAT;
-      assert.equal(exerciseAnimationFile(backRow(number), ['средний',hands,'блочный тренажер'], theme), expected);
-      assert.equal(exerciseAnimationFile(backRow(340), [grip === 0 ? 'прямой' : 'параллельный',hands], theme), expected,
+      assert.equal(clip(backRow(number), ['средний',hands,'блочный тренажер'], theme), expected);
+      assert.equal(clip(backRow(340), [grip === 0 ? 'прямой' : 'параллельный',hands], theme), expected,
         'Retired card still resolves the same clip in past workouts');
-      assert.equal(exerciseAnimationFile(backRow(number), ['широкий',hands,'блочный тренажер'], theme), null);
+      assert.equal(clip(backRow(number), ['широкий',hands,'блочный тренажер'], theme), null);
     }
   }
 }
-assert.equal(exerciseAnimationFile(backRow(310), ['узкий','две','блочный тренажер'], 'light'), null);
+assert.equal(clip(backRow(310), ['узкий','две','блочный тренажер'], 'light'), null);
 for (const [row,number,grip,widths] of [[26,309,0,['средний','широкий']], [27,310,1,['узкий','средний','широкий']]]) {
   const exercise = updatedCard(number);
   assert.deepEqual(exercise.variation_axes.map(a=>a.label), ['Руки и хват','Тренажер']);
@@ -319,16 +336,16 @@ for (const [row,number,grip,widths] of [[26,309,0,['средний','широк�
   for (const theme of ['light','dark']) {
     for (const [i,width] of widths.entries()) {
       const cable = ['двумя руками · '+width,'кроссовер'];
-      assert.equal(exerciseAnimationFile(exercise,cable,theme), 'back-'+row+'-'+i+'-0-'+theme+'.webp');
-      assert.equal(exerciseAnimationFile(exercise,['одной рукой · '+width,'кроссовер'],theme), null);
+      assert.equal(clip(exercise,cable,theme), 'back-'+row+'-'+i+'-0-'+theme+'.webp');
+      assert.equal(clip(exercise,['одной рукой · '+width,'кроссовер'],theme), null);
     }
-    assert.equal(exerciseAnimationFile(exercise,['одной рукой','блочный тренажер'],theme),'back-29-'+grip+'-1-'+theme+'.webp');
-    assert.equal(exerciseAnimationFile(exercise,['двумя руками · средний','блочный тренажер'],theme),'back-29-'+grip+'-0-'+theme+'.webp');
-    assert.equal(exerciseAnimationFile(exercise,['одной рукой','кроссовер'],theme),
+    assert.equal(clip(exercise,['одной рукой','блочный тренажер'],theme),'back-29-'+grip+'-1-'+theme+'.webp');
+    assert.equal(clip(exercise,['двумя руками · средний','блочный тренажер'],theme),'back-29-'+grip+'-0-'+theme+'.webp');
+    assert.equal(clip(exercise,['одной рукой','кроссовер'],theme),
       'back-'+row+'-'+widths.indexOf('средний')+'-1-'+theme+'.webp');
   }
 }
-assert.equal(exerciseAnimationFile(backRow(311), ['средний','две','блочный тренажер'], 'light'), null);
+assert.equal(clip(backRow(311), ['средний','две','блочный тренажер'], 'light'), null);
 for (const [row,number,second,widths] of [[21,304,'Хват',['узкий','средний','широкий']],[28,311,'Тренажер',['средний','широкий']]]) {
   const exercise = updatedCard(number);
   const [variant,other]=exercise.variation_axes;
@@ -337,33 +354,33 @@ for (const [row,number,second,widths] of [[21,304,'Хват',['узкий','ср
   for (const {label} of other.options) for (const theme of ['light','dark']) {
     for (const width of widths) {
       const historical = row===21 ? [width,label,'две'] : [width,'две',label];
-      assert.equal(exerciseAnimationFile(exercise,['двумя руками · '+width,label],theme),
-        exerciseAnimationFile(backRow(number),historical,theme));
-      assert.equal(exerciseAnimationFile(exercise,['одной рукой · '+width,label],theme),null);
+      assert.equal(clip(exercise,['двумя руками · '+width,label],theme),
+        clip(backRow(number),historical,theme));
+      assert.equal(clip(exercise,['одной рукой · '+width,label],theme),null);
     }
     const stem = row === 21 ? 'back-21-1-' + other.options.findIndex(o=>o.label===label) + '-1'
       : label === 'кроссовер' ? 'back-28-0-1' : null;
-    assert.equal(exerciseAnimationFile(exercise,['одной рукой',label],theme),stem && stem+'-'+theme+'.webp');
+    assert.equal(clip(exercise,['одной рукой',label],theme),stem && stem+'-'+theme+'.webp');
   }
 }
-assert.equal(exerciseAnimationFile(backRow(312), ['параллельный','две'], 'light'), 'back-30-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(312), ['прямой','одна'], 'light'), 'back-30-0-1-light.webp');
-assert.equal(exerciseAnimationFile(backRow(313), ['прямой','две'], 'light'), 'back-31-0-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(313), ['параллельный','две'], 'light'), null);
-assert.equal(exerciseAnimationFile(backRow(313), ['прямой','одна'], 'light'), 'back-31-1-light.webp');
+assert.equal(clip(backRow(312), ['параллельный','две'], 'light'), 'back-30-1-0-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(312), ['прямой','одна'], 'light'), 'back-30-0-1-light.webp');
+assert.equal(clip(backRow(313), ['прямой','две'], 'light'), 'back-31-0-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(313), ['параллельный','две'], 'light'), null);
+assert.equal(clip(backRow(313), ['прямой','одна'], 'light'), 'back-31-1-light.webp');
 // The retired duplicate remains readable by its original stable ID for historical workouts.
-assert.equal(exerciseAnimationFile(backRow(340), ['параллельный', 'одна'], 'light'), 'back-29-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
-assert.equal(exerciseAnimationFile(backRow(313), [], 'dark'), 'back-31-0-dark.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(340), ['параллельный', 'одна'], 'light'), 'back-29-1-1-light.' + EXERCISE_ANIMATION_FORMAT);
+assert.equal(clip(backRow(313), [], 'dark'), 'back-31-0-dark.' + EXERCISE_ANIMATION_FORMAT);
 for (const number of [17, 18, 19]) {
   const row = currentCatalog.find(r => r.catalog_number === number);
   const exercise = {catalog_number:number, id:row.id, variation_axes:row.axes.map(([label, options]) => ({label, options}))};
-  assert.ok(exerciseAnimationFile(exercise, ['гантели'], 'light'));
-  assert.equal(exerciseAnimationFile(exercise, ['гиря'], 'light'), null, 'do not depict the dumbbell as a kettlebell');
+  assert.ok(clip(exercise, ['гантели'], 'light'));
+  assert.equal(clip(exercise, ['гиря'], 'light'), null, 'do not depict the dumbbell as a kettlebell');
 }
-assert.equal(exerciseAnimationFile({...squat, catalog_number:114}, undefined, 'light'), null, 'ID mismatch is rejected');
-assert.equal(exerciseAnimationFile({...squat, owner_id:'custom'}, undefined, 'light'), null);
-assert.equal(exerciseAnimationFile({...squat, variation_axes:[...squat.variation_axes, {label:'New axis', options:['new']}]}, undefined, 'light'), null);
-assert.equal(exerciseAnimationFile({canonical_key:squat.canonical_key, variation_axes:squat.variation_axes}, undefined, 'light'), null, 'a row-based key alone cannot resolve an animation');
+assert.equal(clip({...squat, catalog_number:114}, undefined, 'light'), null, 'ID mismatch is rejected');
+assert.equal(clip({...squat, owner_id:'custom'}, undefined, 'light'), null);
+assert.equal(clip({...squat, variation_axes:[...squat.variation_axes, {label:'New axis', options:['new']}]}, undefined, 'light'), null);
+assert.equal(clip({canonical_key:squat.canonical_key, variation_axes:squat.variation_axes}, undefined, 'light'), null, 'a row-based key alone cannot resolve an animation');
 
 // --- the exercise screen: an uploaded video first, then the animation of the chosen variation and theme ---
 const screen = read('src/components/ExerciseDetailsContent.jsx');

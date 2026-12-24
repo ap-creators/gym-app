@@ -209,6 +209,42 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Issue #184: a characteristic of the person's own is a row of its name, its value and a cross, each
+   field under its caption like the rest of the form; the cross stands level with the fields. */
+.machine-custom-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control-small);
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.machine-custom-remove {
+  position: relative;
+  width: var(--control-small);
+  height: var(--control-small);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* A lone 32px icon gets a 44px area for the finger. */
+.machine-custom-remove::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.machine-custom-remove svg {
+  width: 18px;
+  height: 18px;
+}
+
 /* Characteristics stand two in a row; a single field takes the whole row. A caption that does not fit
    half a narrow sheet wraps, and the fields of a row still line up, because each pair of caption and
    field is pressed to the bottom. */
@@ -367,6 +403,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.machine-form > .machine-custom-add {
+  height: var(--control-button);
+  border-radius: 12px;
 }
 
 .execution-settings-sheet button.primary {

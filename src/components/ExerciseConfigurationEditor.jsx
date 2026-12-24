@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {describeSettings} from '../lib/exerciseConfiguration.js';
+import {describeCustomCharacteristics,describeSettings} from '../lib/exerciseConfiguration.js';
 import EquipmentInstancePicker from './EquipmentInstancePicker.jsx';
 import ExecutionSettingFields from './ExecutionSettingFields.jsx';
 
@@ -25,7 +25,8 @@ export function MachineRow({equipmentStatus='ready',machines=null,machineFields=
   if(equipmentStatus==='error')return <Line main="" empty="Тренажёры не загрузились" onOpen={onOpen}/>;
   if(equipmentStatus!=='ready'||!machines)return null;
   const selected=machines.instances.find(instance=>instance.id===equipmentInstanceId)||null;
-  return <Line main={selected?selected.custom_name:''} sub={selected?describeSettings(selected.settings,machineFields).join(' · '):''} empty="Тренажёр не выбран" onOpen={onOpen}/>;
+  // Issue #184: the person's own characteristics follow the listed ones: «Упор 5 · Валик 3».
+  return <Line main={selected?selected.custom_name:''} sub={selected?[...describeSettings(selected.settings,machineFields),...describeCustomCharacteristics(selected.settings?.custom)].join(' · '):''} empty="Тренажёр не выбран" onOpen={onOpen}/>;
 }
 
 const GRIP=['grip_width_setting','grip_type_setting'];
