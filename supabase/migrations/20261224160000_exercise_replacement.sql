@@ -1,12 +1,13 @@
 -- Issues #202, #279, #281: replacing an exercise during a workout.
 --
--- 1. «Вернуть исходное упражнение» (#279). A replacement overwrote the exercise of the row with
---    its plan, note and settings, and nothing remembered what stood there. The first replacement
---    now keeps it in replaced_from as
---    { exercise_id, exercise_name_snapshot, prescription_snapshot, note, configuration },
---    and bringing the exercise back writes those values to the row again and clears the column.
---    A row that was never replaced has null. The column is written by the person's own client
---    through the update the table already allows them.
+-- 1. «Вернуть» (#279). A replacement overwrote the exercise of the row with its plan, note and
+--    settings, and nothing remembered what stood there. A replacement now keeps the exercise that
+--    leaves in replaced_from as
+--    { exercise_id, exercise_name_snapshot, prescription_snapshot, note, configuration, replaced_from },
+--    the inner replaced_from being what the row kept before. «Вернуть» goes one step back (the
+--    owner's choice): it writes those values to the row again, the inner record included, so the
+--    step before it is offered next. A row that was never replaced has null. The column is written
+--    by the person's own client through the update the table already allows them.
 alter table public.workout_session_exercises
   add column if not exists replaced_from jsonb;
 alter table public.workout_session_exercises
