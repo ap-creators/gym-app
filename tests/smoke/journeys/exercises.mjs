@@ -2,7 +2,9 @@
 import { root, tab, journey, expect, same, iso, daysFromToday, register, tickExercise, createProgram, chooseDay, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
-const BASE = 344;
+// The base of the tester's server: 344 cards of the five sheets and the 42 exercises of one arm or one
+// leg made of them (#239; two more pairs belong to cards that exist only in the live base).
+const BASE = 386;
 const GROUP = 0, EQUIPMENT = 1, MOVEMENT = 2;
 const FILTER = '.training-exercise-filter-field select';
 
@@ -70,15 +72,15 @@ export const journeys = [
       await register(page, open, person);
       await page.click(tab('Тренировки'));
       await page.click('button=Упражнения');
-      await list(344, 64, 'the base of 344 exercises with 64 stars');
-      await page.seeText('Показано 344 из 344 упражнений');
+      await list(BASE, 64, `the base of ${BASE} exercises with 64 stars`);
+      await page.seeText(`Показано ${BASE} из ${BASE} упражнений`);
       same(await pressed(), 'false', '«Классика» before the tap');
     });
 
     await step('«Классика» leaves only the exercises with a star', async () => {
       await page.click('.classic-exercise-toggle');
       await list(64, 64, '64 classic exercises, each with a star');
-      await page.seeText('Показано 64 из 344 упражнений');
+      await page.seeText(`Показано 64 из ${BASE} упражнений`);
       same(await pressed(), 'true', '«Классика» after the tap');
       await look();
     });
@@ -90,14 +92,14 @@ export const journeys = [
       await list(2, 2, 'the two classic barbell presses');
       await page.seeText(bench);
       await page.seeText(incline);
-      await page.seeText('Показано 2 из 344 упражнений');
+      await page.seeText(`Показано 2 из ${BASE} упражнений`);
       await look();
       await page.click('button[aria-label="Фильтры"]');
     });
 
     await step('«Сбросить фильтры» brings the whole base back and turns «Классика» off', async () => {
       await page.click('.training-exercise-count button');
-      await list(344, 64, 'the whole base again');
+      await list(BASE, 64, 'the whole base again');
       same(await pressed(), 'false', '«Классика» after the reset');
     });
 
@@ -225,8 +227,8 @@ export const journeys = [
     await step('the exercise is found and opens on its own screen', async () => {
       await register(page, open, person);
       // The clips are bound to the permanent numbers the live base gave its exercises; the sheets the
-      // tester's base is built from do not hold them. The numbers of the two exercises of this walk.
-      for (const [key, number] of [['rebuild_legs_2', 1], ['rebuild_legs_26', 25]]) await server.rows('update exercises set catalog_number = $2 where canonical_key = $1', [key, number]);
+      // tester's base is built from do not hold them. The numbers of the three exercises of this walk.
+      for (const [key, number] of [['rebuild_legs_2', 1], ['rebuild_legs_26', 25], ['rebuild_back_31', 313]]) await server.rows('update exercises set catalog_number = $2 where canonical_key = $1', [key, number]);
       await openExercises(page);
       await listed(page, BASE, BASE);
       await find(SQUAT);
@@ -280,6 +282,28 @@ export const journeys = [
       await page.seeText('Видео выбранной вариации пока не добавлено');
       same(await clip(), null, 'the clip after going back');
       await look();
+    });
+
+    // #239: how many arms work is not a switch. The row with both arms and the row with one arm are two
+    // exercises, each with the clip and the technique of its own.
+    await step('an exercise of one arm is a card of its own: its clip, its technique, no «Количество рук»', async () => {
+      const row = 'Горизонтальная тяга к поясу в рычажном тренажёре';
+      const oneArm = `${row} в одну руку`;
+      const seen = {};
+      for (const name of [row, oneArm]) {
+        await page.click('text=Назад к упражнениям');
+        await page.gone('.training-exercise-page');
+        await find(name);
+        await page.click(`button[aria-label="Информация об упражнении ${name}"]`);
+        await page.see(`h1=${name}`);
+        same(await active(), ['прямой'], `the switches of «${name}»: the grip alone`);
+        const shown = await page.evaluate(`document.querySelector('.training-exercise-page').innerText`);
+        expect(!shown.includes('Количество рук'), `«${name}» still asks how many arms work`);
+        seen[name] = { clip: await showsClip(), text: await text() };
+        await look();
+      }
+      expect(seen[row].clip !== seen[oneArm].clip, `one clip for both exercises: ${seen[row].clip}`);
+      expect(seen[row].text !== seen[oneArm].text, 'one technique for both exercises');
     });
   }),
 

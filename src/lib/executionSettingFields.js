@@ -7,13 +7,14 @@
 // with the owner on 2026-11-29; the handle is for cables, where it is changed.
 import {machineCharacteristics,variationField} from './exerciseConfiguration.js';
 import {normalizedVariationAxes} from './exerciseVariationSelection.js';
-import {rebuiltExerciseMachines} from './rebuiltExerciseMachines.js';
+import {rebuiltExerciseMachines,cableStationExercises} from './rebuiltExerciseMachines.js';
 import {droppedSettingsOf} from './retiredSettingExclusions.js';
-import {AXES_NOT_ASKED} from './catalogAxesNotAsked.js';
+import {AXES_NOT_ASKED,axisRulesOf} from './catalogAxesNotAsked.js';
 
 const SEAT='seat_setting',BACK='back_setting',FOOT='foot_support_setting';
-// A handle is its kind and where it hangs; a grip is its width and its kind. They go together.
-const HANDLE=['handle_setting','handle_position_setting'];
+// A grip is its width and its kind. Issue #187: the handle said the same a second time, so no card
+// asks for it; `handle_setting` and `handle_position_setting` stay in the list of fields only for the
+// sets recorded with them.
 const GRIP=['grip_width_setting','grip_type_setting'];
 const WIDTH='stance_width_setting',TOES='toes_direction_setting',PITCH='toes_pitch_setting',PLATFORM='platform_height_setting',HEELS='heels_setting',BENCH='bench_angle_setting';
 
@@ -26,8 +27,8 @@ export const machineSettingFields = {
   sled_leg_press_45:[BACK,WIDTH,TOES,PLATFORM],
   hack_machine_squat:[BACK,WIDTH,TOES,PLATFORM],
   smith_squat:[WIDTH,TOES,HEELS],
-  seated_hip_adduction:[SEAT,BACK],
-  seated_hip_abduction:[SEAT,BACK],
+  seated_hip_adduction:[SEAT,BACK,FOOT],
+  seated_hip_abduction:[SEAT,BACK,FOOT],
   seated_machine_calf_raise:[FOOT],
   standing_machine_calf_raise:[FOOT],
   machine_hip_thrust:[BACK,WIDTH,TOES],
@@ -41,17 +42,19 @@ export const machineSettingFields = {
   // Rows and pulls
   lever_machine_row:[SEAT,FOOT,...GRIP],
   chest_supported_t_bar_row:[SEAT,FOOT,...GRIP],
-  lat_pulldown:[SEAT,FOOT,...HANDLE,...GRIP],
-  seated_cable_row:[SEAT,FOOT,...HANDLE,...GRIP],
-  unsupported_t_bar_row:[...GRIP,WIDTH],
+  lat_pulldown:[SEAT,FOOT,...GRIP],
+  seated_cable_row:[SEAT,FOOT,...GRIP],
+  // Issue #180: a row for the back does not ask how the feet stand.
+  unsupported_t_bar_row:[...GRIP],
   assisted_pull_up:[...GRIP],
-  // Cables for arms, chest and abs
-  low_cable_curl:[...HANDLE,...GRIP],
-  rope_pushdown:[...HANDLE,...GRIP],
-  straight_bar_pushdown:[...HANDLE,...GRIP],
-  single_arm_pushdown:[...HANDLE,...GRIP],
-  standing_cable_fly:[...HANDLE,...GRIP],
-  kneeling_cable_crunch:[...HANDLE,...GRIP],
+  // Cables for arms, chest and abs. Issue #285: done at a crossover, so without a machine
+  // (`cableStationExercises`): only how the handle is held is asked, with or without the old links.
+  low_cable_curl:[...GRIP],
+  rope_pushdown:[...GRIP],
+  straight_bar_pushdown:[...GRIP],
+  single_arm_pushdown:[...GRIP],
+  standing_cable_fly:[...GRIP],
+  kneeling_cable_crunch:[...GRIP],
   // The rest
   machine_preacher_curl:[SEAT,...GRIP],
   machine_crunch:[SEAT,BACK],
@@ -113,7 +116,9 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
   const withoutMachine=()=>split(held(WITHOUT_MACHINE[muscleGroup]??(muscleGroup?[...GRIP]:WITHOUT_MACHINE['Всё тело'])));
   // Issue #233: a rebuilt card has its machine's characteristics listed; how it is done comes from its axes.
   const rebuilt=rebuiltExerciseMachines[canonicalKey];
-  const fallback=onMachine&&rebuilt ? {machine:rebuilt.fields,exercise:withoutMachine().exercise} : onMachine
+  // Issue #285: a card at a crossover keeps its own list of settings, though it has no machine.
+  const station=cableStationExercises.has(canonicalKey)&&machineSettingFields[canonicalKey];
+  const fallback=onMachine&&rebuilt ? {machine:rebuilt.fields,exercise:withoutMachine().exercise} : station ? split(held(station)) : onMachine
     ? split(held(machineSettingFields[canonicalKey]??(LOWER_BODY.has(muscleGroup)?[SEAT,BACK,FOOT,WIDTH,TOES]:[SEAT,BACK,...GRIP])))
     : withoutMachine();
   if(!Array.isArray(variationAxes)){
@@ -122,7 +127,16 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
     return gone.length ? {...fallback,exercise:fallback.exercise.filter(field=>!gone.includes(field))} : fallback;
   }
   const notAsked=AXES_NOT_ASKED[canonicalKey]??[];
-  const definitions=catalogVariationFields(variationAxes).filter(d=>!notAsked.includes(d.label));
+  // Issue #239: an axis that keeps a part of its options is asked under the name it is shown by
+  // («Ширина хвата»), without the option that became an exercise of its own. The stored field and
+  // values stay the catalog's: `titles` only says how an option reads.
+  const rule=axisRulesOf({canonical_key:canonicalKey,id:exerciseId});
+  const definitions=catalogVariationFields(variationAxes).filter(d=>!notAsked.includes(d.label)).map(d=>{
+    const hidden=rule.without[d.label], names=rule.shownAs[d.label];
+    if(!hidden&&!names)return d;
+    const options=hidden?d.options.filter(option=>!hidden.includes(option)):d.options;
+    return names?{...d,label:names.title,options,titles:names.options}:{...d,options};
+  });
   return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};
 }
 // Do not present an invalid historical selection as a current catalog option. Preserve

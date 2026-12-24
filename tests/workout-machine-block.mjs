@@ -102,7 +102,10 @@ const useWorld = () => (globalThis.__machineBlockTest = createWorld());
   assert.equal(stored.handle_setting, null);
   // Grip and stance are the exercise's, not the machine's: they are neither stored with it nor returned.
   assert.ok(!('grip_width_setting' in stored) && !('stance_width_setting' in stored));
-  assert.deepEqual(Object.keys(created.settings), ['seat_setting', 'back_setting', 'foot_support_setting', 'handle_setting', 'handle_position_setting']);
+  // Issue #184: the characteristics the person added come with the listed ones.
+  assert.deepEqual(Object.keys(created.settings), ['seat_setting', 'back_setting', 'foot_support_setting', 'handle_setting', 'handle_position_setting', 'custom']);
+  assert.deepEqual(created.settings.custom, []);
+  assert.deepEqual(stored.custom_settings, []);
 
   // One load for the whole workout, however many exercises it has.
   world.requests.length = 0;
@@ -250,7 +253,8 @@ assert.match(mock, /machine_profile_id: profileId, exercise_id: exerciseId,/);
 // how the exercise is done, in the words it is said in. No captions, no fills, everything at the left.
 assert.match(editor, /export function MachineRow\(/);
 assert.match(editor, /export function ExecutionSettingsRow\(/);
-assert.match(editor, /return <Line main=\{selected\?selected\.custom_name:''\} sub=\{selected\?describeSettings\(selected\.settings,machineFields\)\.join\(' · '\):''\} empty="Тренажёр не выбран" onOpen=\{onOpen\}\/>;/);
+// Issue #184: the characteristics the person added follow the listed ones in the same grey line.
+assert.match(editor, /return <Line main=\{selected\?selected\.custom_name:''\} sub=\{selected\?\[\.\.\.describeSettings\(selected\.settings,machineFields\),\.\.\.describeCustomCharacteristics\(selected\.settings\?\.custom\)\]\.join\(' · '\):''\} empty="Тренажёр не выбран" onOpen=\{onOpen\}\/>;/);
 assert.match(workout, /<MachineRow equipmentStatus=\{equipment\.status\} machines=\{machinesOf\(exercise\)\} machineFields=\{settingFieldsOf\(exercise\)\.machine\}/);
 assert.match(editor, /if\(equipmentStatus!=='ready'\|\|!machines\)return null;/, 'only a machine exercise has the machine line');
 assert.match(editor, /if\(equipmentStatus==='loading'\|\|!fields\.length\)return null;/, 'no line for an exercise without settings of its own');
@@ -284,7 +288,7 @@ assert.match(editor, /Не удалось загрузить тренажёры\
 // A listed condition is chosen, so the same grip is always written the same way; «Другое…» opens a line
 // for a value of the user's own. A seat position is typed, as numbered on the machine.
 assert.match(fields, /const options=catalogOptions \?\? settingOptions\[field\];/);
-assert.match(fields, /<option value="">Не выбрано<\/option>\s*\{options\.map\(option=><option key=\{option\} value=\{option\}>\{capital\(option\)\}<\/option>\)\}\s*\{!catalogOptions&&<option value=\{OTHER\}>Другое…<\/option>\}/);
+assert.match(fields, /<option value="">Не выбрано<\/option>\s*\{options\.map\(option=><option key=\{option\} value=\{option\}>\{capital\(titles\?\.\[option\]\?\?option\)\}<\/option>\)\}\s*\{!catalogOptions&&<option value=\{OTHER\}>Другое…<\/option>\}/);
 assert.match(fields, /\{other&&!catalogOptions&&<input aria-label=\{`\$\{label\}: своё значение`\} value=\{current\}/);
 assert.match(fields, /setOther\(next===OTHER\);onChange\(next===OTHER\?'':next\);/);
 // An exercise without a machine: its fields, kept however the sheet is closed.
@@ -306,10 +310,10 @@ assert.match(picker, /aria-pressed=\{!selected\} onClick=\{\(\)=>choose\(null\)\
 assert.match(picker, /<button type="button" className="machine-add" onClick=\{\(\)=>openForm\(null\)\}>\+ Добавить тренажёр<\/button>/);
 
 // The form: the machine and its characteristics together, one «Сохранить» beside «Отмена».
-assert.match(picker, /\{settingFields\.length>0&&<><p className="machine-form-subtitle">Характеристики<\/p>\s*<ExecutionSettingFields fields=\{settingFields\} value=\{form\.settings\}/);
+assert.match(picker, /\{\(settingFields\.length>0\|\|custom\.length>0\)&&<p className="machine-form-subtitle">Характеристики<\/p>\}\s*\{settingFields\.length>0&&<ExecutionSettingFields fields=\{settingFields\} value=\{form\.settings\}/);
 // The form has the machine's own characteristics only; grip and stance are not asked for here.
 assert.match(editor, /<EquipmentInstancePicker [^>]*settingFields=\{machineFields\}/);
-assert.match(service, /const normalized=Object\.fromEntries\(machineCharacteristics\.map\(key=>\[key,checked\[key\]\]\)\);/);
+assert.match(service, /const normalized=\{\.\.\.Object\.fromEntries\(machineCharacteristics\.map\(key=>\[key,checked\[key\]\]\)\),custom:normalizeCustomCharacteristics\(settings\.custom\)\};/);
 assert.match(picker, /<div className="execution-settings-actions">\s*<button type="button" disabled=\{saving\} onClick=\{\(\)=>\{setForm\(null\);setErrors\(\{\}\);\}\}>Отмена<\/button>\s*<button type="button" className="primary" disabled=\{saving\} onClick=\{save\}>\{saving\?'Сохраняем…':'Сохранить'\}<\/button>/);
 // A refusal stands at its field; a save is confirmed in words; the new machine is chosen at once.
 assert.match(picker, /aria-invalid=\{Boolean\(errors\.name\)\}[\s\S]*?\{errors\.name&&<em role="alert">\{errors\.name\}<\/em>\}/);

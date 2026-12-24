@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RETIRED_EXERCISE_SUCCESSORS, retiredExerciseSuccessor, successorSelection } from '../src/lib/retiredExerciseSuccessors.js';
+import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
+import { normalizedVariationAxes } from '../src/lib/exerciseVariationSelection.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile } from '../src/lib/exerciseAnimations.js';
 import { workoutPart } from './workout-screen-source.mjs';
@@ -46,16 +48,31 @@ for (const [id, successor] of matched) {
 
 // --- the options the map names exist on the new card (labels of the live catalogue, see the fixture) ---
 const axesOf = JSON.parse(read('tests/fixtures/retired-successor-axes.json')).axes;
-const card = number => ({
-  catalog_number:number,
-  id:EXERCISE_ANIMATION_BINDINGS[number]?.uuid,
-  variation_axes:(axesOf[number] ?? []).map(([label, options]) => ({ label, options:(options ?? []).map(option => ({ label:option })) })),
-});
-for (const [, successor] of matched) {
-  assert.ok(axesOf[successor.number], successor.old + ': card ' + successor.number + ' is in the snapshot');
-  const axes = card(successor.number).variation_axes.filter(axis => axis.options.length);
+// Issue #239: how many arms or legs work is an exercise of its own. A new card that asked it has a pair
+// «… в одну руку» / «… на одной ноге», a row with the same axes; an old card done with one arm borrows
+// the clip of the pair, an old card done with both the clip of the card.
+const pairOf = number => LIMB_SPLITS.find(split => split.pair.number === number);
+const card = number => {
+  const pair = pairOf(number);
+  return {
+    catalog_number:number,
+    id:pair ? pair.pair.id : EXERCISE_ANIMATION_BINDINGS[number]?.uuid,
+    variation_axes:(axesOf[pair ? pair.number : number] ?? []).map(([label, options]) => ({ label, options:(options ?? []).map(option => ({ label:option })) })),
+  };
+};
+let borrowedFromPairs = 0;
+for (const [id, listed] of matched) {
+  assert.ok(axesOf[listed.number], listed.old + ': card ' + listed.number + ' is in the snapshot');
+  const successor = retiredExerciseSuccessor({ id });
+  const split = LIMB_SPLITS.find(item => item.number === listed.number);
+  const axes = normalizedVariationAxes(card(successor.number));
   const selection = successorSelection(card(successor.number), successor.options);
   for (const [label, option] of Object.entries(successor.options)) {
+    if (split && label === split.axis) {
+      assert.equal(successor.number, option === split.one ? split.pair.number : split.number, listed.old + ': «' + option + '» is the ' + (option === split.one ? 'pair' : 'card itself'));
+      if (option === split.one) borrowedFromPairs += 1;
+      continue;
+    }
     const index = axes.findIndex(axis => axis.label === label);
     assert.ok(index >= 0, successor.old + ': card ' + successor.number + ' has the axis «' + label + '»');
     assert.equal(selection[index], option, successor.old + ': «' + label + '» is «' + option + '»');
@@ -66,11 +83,14 @@ for (const [, successor] of matched) {
   });
 }
 
+assert.equal(borrowedFromPairs, 3, 'three old cards are done with one arm');
+
 // --- a card that has animations gives a shipped file, in both themes ---
 const dir = path.join('public', EXERCISE_ANIMATION_DIR);
 let drawn = 0;
-for (const [, successor] of matched) {
-  if (!EXERCISE_ANIMATION_BINDINGS[successor.number]) continue;
+for (const [id, listed] of matched) {
+  if (!EXERCISE_ANIMATION_BINDINGS[listed.number]) continue;
+  const successor = retiredExerciseSuccessor({ id });
   drawn += 1;
   const source = card(successor.number);
   const selection = successorSelection(source, successor.options);
@@ -93,12 +113,18 @@ for (const [number, stem] of [[304, 'back-21-1-1-0'], [310, 'back-29-1-0']]) {
   assert.equal(exerciseAnimationFile(target, selection, 'light'), stem + '-light.webp');
 }
 
-// The example of the issue: both legs, feet parallel.
+// The example of the issue: both legs, feet parallel. Since #239 the card is the exercise of both legs,
+// so the choice is the feet alone; the clip is the same.
 const legExtension = RETIRED_EXERCISE_SUCCESSORS['57454a7c-cb67-4531-be51-3c03d303b601'];
 assert.equal(legExtension.old, 'Разгибание ног сидя в тренажёре');
-assert.deepEqual(successorSelection(card(45), legExtension.options), ['две', 'параллельно']);
-assert.equal(exerciseAnimationFile(card(45), ['две', 'параллельно'], 'light'), '46-0-1-light.webp');
-assert.equal(exerciseAnimationFile(card(45), ['две', 'параллельно'], 'dark'), '46-0-1-dark.webp');
+assert.equal(retiredExerciseSuccessor({ id:'57454a7c-cb67-4531-be51-3c03d303b601' }).number, 45);
+assert.deepEqual(successorSelection(card(45), legExtension.options), ['параллельно']);
+assert.equal(exerciseAnimationFile(card(45), ['параллельно'], 'light'), '46-0-1-light.webp');
+assert.equal(exerciseAnimationFile(card(45), ['параллельно'], 'dark'), '46-0-1-dark.webp');
+// An old card done with one arm borrows the clip of the pair «… в одну руку».
+const oneArm = retiredExerciseSuccessor({ id:'f1145880-1e90-4b4d-b85f-6aed4fa1710d' });
+assert.equal(oneArm.old, 'Разгибание руки с гантелью в наклоне');
+assert.equal(oneArm.number, LIMB_SPLITS.find(split => split.number === 196).pair.number);
 
 // --- only records of the shared old catalogue borrow a clip ---
 assert.ok(retiredExerciseSuccessor({ id:'57454a7c-cb67-4531-be51-3c03d303b601', owner_id:null, status:'retired' }));

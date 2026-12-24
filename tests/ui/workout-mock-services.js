@@ -23,7 +23,8 @@ const withPrevious = params.get('previous') === '1';
 // machine fails; `machine=half`: the machine is saved but its characteristics fail once.
 const machinesParam = params.get('machines');
 const onMachine = withContract && !bodyweightContract && Boolean(machinesParam);
-// `cable=1`, with `machines`: the machine exercise is a lat pulldown, whose machine also has «Рукоять».
+// `cable=1`, with `machines`: the machine exercise is a lat pulldown; its machine has a seat and a foot
+// support, and no handle (#187).
 const onCable = onMachine && params.get('cable') === '1';
 // Issue #183, `abduction=1`, with `machines`: the third exercise is a hip abduction, loaded the same way
 // as the second. Every machine stays in the exercise it was created in; with `machines=2&previous=1` the
@@ -444,10 +445,11 @@ export async function reorderSessionExercises() { await pause(); }
 // Machines (#149). They live until the reload; every save is pushed to `window.__machineSaves`,
 // every removal to `window.__machineRemovals`.
 const SETTING_KEYS = ['seat_setting', 'back_setting', 'foot_support_setting', 'handle_setting', 'handle_position_setting'];
-export const emptyMachineSettings = () => Object.fromEntries(SETTING_KEYS.map((key) => [key, null]));
+// Issue #184: `custom` holds the characteristics the person added, as the real service returns them.
+export const emptyMachineSettings = () => ({ ...Object.fromEntries(SETTING_KEYS.map((key) => [key, null])), custom: [] });
 const MACHINE_PROFILES = [{ id: 'profile-stack', name_ru: 'Блочный тренажёр со стеком' }, { id: 'profile-lever', name_ru: 'Рычажный тренажёр с дисками' }];
 const machineStore = machinesParam === '2' ? [
-  { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', exercise_id: 'catalog-1', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3', ...(onCable ? { handle_setting: 'широкая прямая', handle_position_setting: 'сверху' } : {}) } },
+  { id: 'machine-1', custom_name: 'Hammer в Меркурии', machine_profile_id: 'profile-stack', exercise_id: 'catalog-1', settings: { ...emptyMachineSettings(), seat_setting: '4', back_setting: '2', foot_support_setting: '3' } },
   { id: 'machine-2', custom_name: 'Рычажный у окна, красный, с длинным названием', machine_profile_id: 'profile-lever', exercise_id: 'catalog-1', settings: emptyMachineSettings() },
   ...(onBase ? [{ id: 'machine-gravitron', custom_name: 'Гравитрон у окна', machine_profile_id: 'profile-assisted', exercise_id: 'catalog-0', settings: emptyMachineSettings() }] : []),
 ] : [];
@@ -480,7 +482,8 @@ export async function saveEquipmentInstance({ id = null, exerciseId, profileId, 
     failure.instance = { id: machine.id, custom_name: machine.custom_name, machine_profile_id: machine.machine_profile_id, exercise_id: machine.exercise_id };
     throw failure;
   }
-  machine.settings = Object.fromEntries(SETTING_KEYS.map((key) => [key, String(settings[key] ?? '').trim() || null]));
+  machine.settings = { ...Object.fromEntries(SETTING_KEYS.map((key) => [key, String(settings[key] ?? '').trim() || null])),
+    custom: (settings.custom ?? []).map((row) => ({ label: String(row.label ?? '').trim(), value: String(row.value ?? '').trim() })).filter((row) => row.label) };
   (window.__machineSaves ??= []).push({ id, ...machine });
   return { ...machine };
 }

@@ -20,6 +20,8 @@ export function normalizedVariationAxes(exercise) {
     .map(axis => {
       const names = has(rule.shownAs, axis.label) ? rule.shownAs[axis.label] : null;
       let options = axis.options.map(toOption).filter(o => o.label);
+      // Issue #239: an option that is an exercise of its own now (one arm) is no choice of this card.
+      if (has(rule.without, axis.label)) options = options.filter(o => !rule.without[axis.label].includes(o.label));
       if (names) options = options.map(o => has(names.options, o.label) ? { ...o, title:names.options[o.label] } : o);
       const first = has(rule.first, axis.label) ? options.find(o => o.label === rule.first[axis.label]) : null;
       if (first) options = [first, ...options.filter(o => o !== first)];
@@ -27,16 +29,16 @@ export function normalizedVariationAxes(exercise) {
     })
     .filter(axis => axis.options.length > 0);
 }
-// The option of a one-option axis the card is shown without: the way the exercise is always done.
-function alwaysOption(exercise) {
+// The options of the one-option axes the card is shown without: the way the exercise is always done.
+function alwaysOptions(exercise) {
   const rule = axisRulesOf(exercise);
-  for (const axis of Array.isArray(exercise?.variation_axes) ? exercise.variation_axes : []) {
-    if (!axis || !has(rule.always, axis.label) || !Array.isArray(axis.options)) continue;
+  return (Array.isArray(exercise?.variation_axes) ? exercise.variation_axes : []).flatMap(axis => {
+    if (!axis || !has(rule.always, axis.label) || !Array.isArray(axis.options)) return [];
     const option = axis.options.map(toOption).find(o => o.label === rule.always[axis.label]);
-    if (option) return option;
-  }
-  return null;
+    return option ? [option] : [];
+  });
 }
+const alwaysOption = exercise => alwaysOptions(exercise)[0] ?? null;
 
 // Keep the equipment type from the source sheet; show a further tag when the
 // selected resistance or apparatus variation specifies a different implement.
@@ -44,13 +46,15 @@ export function exerciseEquipmentTags(exercise, selection) {
   const main = String(exercise?.equipment_tag || exercise?.equipment || '').trim();
   const axes = normalizedVariationAxes(exercise);
   const tags = main ? [main] : [];
-  axes.forEach((axis, i) => {
-    const selected = axis.options.find(option => option.label === selection?.[i]) || axis.options[0];
-    const specific = String(selected?.equipment_tag || '').trim();
+  const add = option => {
+    const specific = String(option?.equipment_tag || '').trim();
     if (specific && !tags.some(tag => tag.toLocaleLowerCase('ru') === specific.toLocaleLowerCase('ru'))) {
       tags.push(specific);
     }
-  });
+  };
+  // Issue #234: an axis without a switch still names what the card is always done with (a belt, a band).
+  alwaysOptions(exercise).forEach(add);
+  axes.forEach((axis, i) => add(axis.options.find(option => option.label === selection?.[i]) || axis.options[0]));
   return tags;
 }
 

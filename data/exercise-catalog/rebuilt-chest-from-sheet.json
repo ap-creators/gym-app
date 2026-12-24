@@ -235,7 +235,7 @@
     {
       "source_row": 5,
       "source_number": 4,
-      "name": "Жим лёжа в рычажном тренажёре Hammer на горизонтальной скамье",
+      "name": "Жим лёжа в рычажном тренажёре на горизонтальной скамье",
       "canonical_key": "rebuild_chest_4",
       "variation_axes": [
         {
@@ -474,7 +474,7 @@
     {
       "source_row": 10,
       "source_number": 9,
-      "name": "Жим лёжа в рычажном тренажёре Hammer (вариант Ларсена)",
+      "name": "Жим лёжа в рычажном тренажёре (вариант Ларсена)",
       "canonical_key": "rebuild_chest_9",
       "variation_axes": [
         {
@@ -746,7 +746,7 @@
     {
       "source_row": 15,
       "source_number": 14,
-      "name": "Жим лёжа в рычажном тренажёре Hammer на наклонной скамье",
+      "name": "Жим лёжа в рычажном тренажёре на наклонной скамье",
       "canonical_key": "rebuild_chest_14",
       "variation_axes": [
         {
@@ -992,7 +992,7 @@
     {
       "source_row": 20,
       "source_number": 19,
-      "name": "Жим лёжа в рычажном тренажёре Hammer на скамье с отрицательным наклоном",
+      "name": "Жим лёжа в рычажном тренажёре на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_19",
       "variation_axes": [
         {
@@ -1132,7 +1132,7 @@
     {
       "source_row": 25,
       "source_number": 24,
-      "name": "Жим сидя в тренажёре Hammer вперёд",
+      "name": "Жим сидя в рычажном тренажёре вперёд",
       "canonical_key": "rebuild_chest_24",
       "variation_axes": [
         {

@@ -91,6 +91,14 @@ above 700. Loaded last: `src/type-scale.css`.
 - **«Классика»** is a 38px button with a word (12px), beside the «Фильтры» icon in Training → Exercises and on its own line under the two filters of the picker; not a switch inside the filter panel. It stands above the linked filters (#254): with it on they offer only what the classics have, and the filters never end in an empty list. A list without classics («Мои упражнения») has no button.
 - Code: `src/components/ClassicExerciseMark.jsx`, `src/classic-exercises.css`. Regression test: `tests/classic-exercises.mjs`; the tester walks it as path «У8».
 
+### Exercise parameters (#180, #184, #187, #226, #234, #239, #285)
+
+- A machine's characteristics are the seat, the back and the foot support; **a handle is never one**. An exercise at a crossover or a free cable has **no «Тренажёр» line** (`cableStationExercises`). The machine form ends with **«+ Новая характеристика»**: rows of «Название» / «Значение» under captions (no placeholders), kept with the machine, never part of a set's key.
+- **How many arms or legs work is in the exercise's name, never a setting or a switch.** A card that asked it has a pair «… в одну руку» / «… на одной ноге» as its own row (`src/lib/exerciseLimbSplit.js`); the card plays the clips of both, the pair of one. Do not add such an axis to a card; add a pair.
+- **An axis with one option is no choice**: it is neither shown nor asked (`always` in `src/lib/catalogAxesNotAsked.js`), and its clip, text and equipment tag stay with the card. A person's own exercise asks no settings.
+- **An exercise is not named after a make of machines**: «… в рычажном тренажёре», never «… в Hammer». The equipment tag «Рычажный тренажёр (Hammer)», the technique texts and the machines people name themselves keep the word (the owner's decision). Regression test: `tests/exercise-names-without-hammer-db.mjs`.
+- Nothing may be lost when a switch goes: every clip and every option stays reachable. Details: `docs/design-system.md`, «Exercise parameters, checked over the whole base». Regression tests: `tests/exercise-limb-split.mjs`, `tests/machine-custom-characteristics.mjs`.
+
 ### Workout settings (#255)
 
 - A running workout has a **gear** in the right place of its header (same 32px look as «Назад»), opening the bottom sheet **«Настройки тренировки»** with two switches: **«Тренажёр»** and **«Как выполняю»**. They hide these memo lines in every exercise card, alone or in a superset; both are on by default and the choice stays on the device (`gym-workout-card-lines-v1`). Caption and hints **12px**, row titles **14px**.

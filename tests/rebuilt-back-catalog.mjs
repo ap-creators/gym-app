@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { AXES_ALWAYS, axisRulesOf } from '../src/lib/catalogAxesNotAsked.js';
+import { limbSplitPairKeys } from '../src/lib/exerciseLimbSplit.js';
 
 const read = file => readFileSync(file, 'utf8');
 const back = JSON.parse(read('data/exercise-catalog/rebuilt-back-from-sheet.json'));
@@ -65,16 +67,26 @@ for (const exercise of back.exercises) {
   if (!exercise.variation_axes.length) {
     assert.equal(exerciseTechniqueText(entry, variationPresentation(entry, initial)), exercise.description);
   }
-  for (let i = 0; i < exercise.variation_axes.length; i++) {
-    for (const option of exercise.variation_axes[i].options) {
+  // Issue #239: a card is shown without the axis of arms; the option of both arms is what the card
+  // opens with, the option of one arm what its pair «… в одну руку» opens with.
+  const hidden = AXES_ALWAYS[exercise.canonical_key] ?? [];
+  const pairKey = Object.keys(limbSplitPairKeys).find(key => limbSplitPairKeys[key] === exercise.canonical_key);
+  const shownAxes = exercise.variation_axes.filter(axis => !hidden.includes(axis.label));
+  assert.equal(initial.length, shownAxes.length);
+  for (const axis of exercise.variation_axes) {
+    const i = shownAxes.indexOf(axis);
+    for (const option of axis.options) {
       const selected = [...initial];
-      selected[i] = option.label;
-      const actual = exerciseTechniqueText(entry, variationPresentation(entry, selected), i);
+      if (i >= 0) selected[i] = option.label;
+      const own = axisRulesOf(entry).always[axis.label] === option.label;
+      const seen = i >= 0 || own ? entry : { ...entry, canonical_key: pairKey };
+      if (i < 0) assert(own || axisRulesOf(seen).always[axis.label] === option.label, `${exercise.name}: ${option.label} is done by the card or its pair`);
+      const actual = exerciseTechniqueText(seen, variationPresentation(seen, i >= 0 ? selected : defaultVariationSelection(seen)), i >= 0 ? i : null);
       if (option.technique_full) {
         fullCount++;
         assert(option.technique_full.startsWith('1. '));
         assert.equal(actual, option.technique_full,
-          `${exercise.name}: ${exercise.variation_axes[i].label} — ${option.label}`);
+          `${exercise.name}: ${axis.label} — ${option.label}`);
       } else {
         missingCount++;
         assert.equal(actual, exercise.description,

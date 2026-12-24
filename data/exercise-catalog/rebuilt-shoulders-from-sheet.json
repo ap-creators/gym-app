@@ -710,7 +710,7 @@
     {
       "source_row": 22,
       "source_number": 21,
-      "name": "Жим сидя в Hammer",
+      "name": "Жим сидя в рычажном тренажёре",
       "canonical_key": "rebuild_shoulders_21",
       "variation_axes": [
         {
@@ -1011,7 +1011,7 @@
     {
       "source_row": 29,
       "source_number": 28,
-      "name": "Жим сидя в Hammer в одну руку",
+      "name": "Жим сидя в рычажном тренажёре в одну руку",
       "canonical_key": "rebuild_shoulders_28",
       "variation_axes": [
         {

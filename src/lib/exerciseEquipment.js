@@ -1,18 +1,19 @@
 import {supabase} from './supabase.js';
-import {machineCharacteristics,normalizeConfiguration} from './exerciseConfiguration.js';
+import {machineCharacteristics,normalizeConfiguration,normalizeCustomCharacteristics,readCustomCharacteristics} from './exerciseConfiguration.js';
 
 // Issue #149: the user knows one thing, «Тренажёр», and sets its characteristics (seat, back, foot
 // support, handle) in its own form. Grip and stance are not a machine's: they belong to the exercise.
 // Issue #183: a machine belongs to the exercise it was created in (`exercise_id`) and is listed only
 // there, never in another exercise with the same way of loading. Its characteristics are a row of
 // `exercise_configurations` tied to the machine and that exercise, named after it.
+// Issue #184: `settings.custom` holds the characteristics the person added (`custom_settings` of that row).
 const INSTANCE_COLUMNS='id,custom_name,machine_profile_id,exercise_id';
 const LOAD_MESSAGE='Не удалось загрузить тренажёры. Проверьте интернет и повторите.';
 const SAVE_MESSAGE='Не удалось сохранить тренажёр. Проверьте интернет и повторите.';
 const SETTINGS_MESSAGE='Тренажёр сохранён, но его характеристики записать не удалось. Нажмите «Сохранить» ещё раз.';
 
-export const emptyMachineSettings=()=>Object.fromEntries(machineCharacteristics.map(key=>[key,null]));
-const settingsOf=row=>Object.fromEntries(machineCharacteristics.map(key=>[key,row?.[key]??null]));
+export const emptyMachineSettings=()=>({...Object.fromEntries(machineCharacteristics.map(key=>[key,null])),custom:[]});
+const settingsOf=row=>({...Object.fromEntries(machineCharacteristics.map(key=>[key,row?.[key]??null])),custom:readCustomCharacteristics(row?.custom_settings)});
 
 // One load for the whole workout, however many exercises it has. Resolves to
 // `{ [exerciseId]: { profiles, instances } }`; an exercise without machine types is absent.
@@ -47,8 +48,9 @@ async function saveMachineSettings({userId,exerciseId,instance,settings}) {
     .eq('equipment_instance_id',instance.id).is('archived_at',null).order('updated_at',{ascending:false}).limit(1);
   if(error)throw error;
   const existing=rows?.[0];
-  if(!existing&&Object.values(settings).every(value=>value==null))return;
-  const values={...settings,name:instance.custom_name};
+  const {custom,...listed}=settings;
+  if(!existing&&!custom.length&&Object.values(listed).every(value=>value==null))return;
+  const values={...listed,custom_settings:custom,name:instance.custom_name};
   const result=existing
     ? await supabase.from('exercise_configurations').update(values).eq('id',existing.id)
     : await supabase.from('exercise_configurations').insert({...values,owner_user_id:userId,exercise_id:exerciseId,equipment_instance_id:instance.id});
@@ -71,7 +73,7 @@ export async function saveEquipmentInstance({id=null,exerciseId,profileId,name,s
   if(!id&&!profileId)throw new Error('Выберите способ нагрузки.');
   if(!id&&!exerciseId)throw new Error(SAVE_MESSAGE);
   const checked=normalizeConfiguration(settings);
-  const normalized=Object.fromEntries(machineCharacteristics.map(key=>[key,checked[key]]));
+  const normalized={...Object.fromEntries(machineCharacteristics.map(key=>[key,checked[key]])),custom:normalizeCustomCharacteristics(settings.custom)};
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user)throw new Error('Войдите в аккаунт ещё раз.');
   // The name is all the user gives a machine; its exercise and way of loading are set once, on creation.

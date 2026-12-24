@@ -1,14 +1,17 @@
 import {useState} from 'react';
-import {configurationFields,normalizeConfiguration} from '../lib/exerciseConfiguration.js';
+import {configurationFields,normalizeConfiguration,normalizeCustomCharacteristics,readCustomCharacteristics,CUSTOM_CHARACTERISTICS_LIMIT} from '../lib/exerciseConfiguration.js';
 import {archiveEquipmentInstance,emptyMachineSettings,saveEquipmentInstance} from '../lib/exerciseEquipment.js';
 import ExecutionSettingFields from './ExecutionSettingFields.jsx';
 
+function CloseIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>; }
 function PencilIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>; }
 
-// The characteristics a machine has filled in, as [caption, value], in the order of the form.
-const filledSettings=(settings,fields)=>configurationFields
+// The characteristics a machine has filled in, as [caption, value], in the order of the form: those of
+// the list first, then the person's own (issue #184).
+const filledSettings=(settings,fields)=>[...configurationFields
   .filter(([key])=>fields.includes(key)&&settings?.[key]!=null&&String(settings[key]).trim()!=='')
-  .map(([key,label])=>[label,String(settings[key])]);
+  .map(([key,label])=>[label,String(settings[key])]),
+  ...readCustomCharacteristics(settings?.custom).filter(row=>row.value).map(row=>[row.label,row.value])];
 
 // Issue #149: «Тренажёр» is the one thing the user creates here. Its characteristics are set in the same
 // form as its name, there are no separately saved settings. The parent owns the lists and the choice.
@@ -28,7 +31,7 @@ export default function EquipmentInstancePicker({exerciseId,profiles,instances,s
   function openForm(instance){
     setErrors({});setNotice('');
     setForm(instance
-      ? {id:instance.id,name:instance.custom_name,profileId:instance.machine_profile_id,settings:instance.settings}
+      ? {id:instance.id,name:instance.custom_name,profileId:instance.machine_profile_id,settings:{...instance.settings,custom:readCustomCharacteristics(instance.settings?.custom)}}
       // The only way to load this exercise needs no choosing.
       : {id:null,name:'',profileId:profiles.length===1?profiles[0].id:'',settings:emptyMachineSettings()});
   }
@@ -42,7 +45,7 @@ export default function EquipmentInstancePicker({exerciseId,profiles,instances,s
     const found={};
     if(!form.name.trim())found.name='Укажите название тренажёра.';
     if(!form.profileId)found.profileId='Выберите способ нагрузки.';
-    try{normalizeConfiguration(form.settings);}catch(e){found.settings=e.message;}
+    try{normalizeConfiguration(form.settings);normalizeCustomCharacteristics(form.settings.custom);}catch(e){found.settings=e.message;}
     if(Object.keys(found).length){setErrors(found);return;}
     setSaving(true);setErrors({});
     try{
@@ -71,6 +74,9 @@ export default function EquipmentInstancePicker({exerciseId,profiles,instances,s
     }catch(e){setErrors({form:e.message});}finally{setSaving(false);}
   }
 
+  // Issue #184: the person's own characteristics are rows of a name and a value under the listed ones.
+  const custom=form?.settings.custom??[];
+  const patchCustom=next=>patch({settings:{...form.settings,custom:next}});
   if(form)return <>{renderHead(form.id?'Изменить тренажёр':'Новый тренажёр')}<div className="machine-form">
     <label className="execution-settings-field">
       <span>Название в моём зале</span>
@@ -87,8 +93,16 @@ export default function EquipmentInstancePicker({exerciseId,profiles,instances,s
       {errors.profileId&&<em role="alert">{errors.profileId}</em>}
     </label>
     {/* A machine without characteristics of its own (a Smith machine: only the stance matters) has just a name. */}
-    {settingFields.length>0&&<><p className="machine-form-subtitle">Характеристики</p>
-    <ExecutionSettingFields fields={settingFields} value={form.settings} disabled={saving} onChange={settings=>patch({settings})}/></>}
+    {(settingFields.length>0||custom.length>0)&&<p className="machine-form-subtitle">Характеристики</p>}
+    {settingFields.length>0&&<ExecutionSettingFields fields={settingFields} value={form.settings} disabled={saving} onChange={settings=>patch({settings})}/>}
+    {custom.map((row,index)=><div className="machine-custom-row" key={index}>
+      <label className="execution-settings-field"><span>Название</span>
+        <input aria-label={`Новая характеристика ${index+1}: название`} maxLength={40} value={row.label} disabled={saving} onChange={e=>patchCustom(custom.map((item,at)=>at===index?{...item,label:e.target.value}:item))}/></label>
+      <label className="execution-settings-field"><span>Значение</span>
+        <input aria-label={`Новая характеристика ${index+1}: значение`} maxLength={60} value={row.value} disabled={saving} onChange={e=>patchCustom(custom.map((item,at)=>at===index?{...item,value:e.target.value}:item))}/></label>
+      <button type="button" className="machine-custom-remove" aria-label={`Убрать характеристику ${row.label||index+1}`} disabled={saving} onClick={()=>patchCustom(custom.filter((_,at)=>at!==index))}><CloseIcon /></button>
+    </div>)}
+    {custom.length<CUSTOM_CHARACTERISTICS_LIMIT&&<button type="button" className="machine-custom-add" disabled={saving} onClick={()=>patchCustom([...custom,{label:'',value:''}])}>+ Новая характеристика</button>}
     {errors.settings&&<p className="execution-settings-error" role="alert">{errors.settings}</p>}
     {errors.form&&<p className="execution-settings-error" role="alert">{errors.form}</p>}
     <div className="execution-settings-actions">

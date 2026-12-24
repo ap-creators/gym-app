@@ -117,6 +117,11 @@ export async function buildDatabase({ log = () => {}, before = null } = {}) {
   await attempt('machine profiles', Object.entries(machineProfiles).map(([code, columns]) => `insert into public.machine_profiles(code, name_ru, machine_category, loading_mechanism)
     values (${[code, ...columns].map((value) => `'${value.replaceAll("'", "''")}'`).join(', ')}) on conflict do nothing;`).join('\n'));
   await attempt('machines of the exercises', read('supabase/migrations/20261216120000_rebuilt_exercise_machines.sql'));
+  // Two more that ran above before there was a base, both repeatable: an exercise at a crossover has no
+  // machine (#285), and a card that asked the number of arms or legs has its pair (#239).
+  for (const name of ['20261225090000_cable_station_without_machine.sql', '20261225110000_exercises_by_arm_and_leg.sql']) {
+    if (!before || name < before) await attempt(`again: ${name}`, read(`supabase/migrations/${name}`));
+  }
   return { db, problems };
 }
 
