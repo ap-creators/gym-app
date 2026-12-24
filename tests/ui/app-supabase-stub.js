@@ -31,7 +31,7 @@ export const supabase = {
     calls.push({ name, args });
     return answer({ data: [], error: null });
   },
-  storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) },
+  storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: null }), getPublicUrl: () => ({ data: { publicUrl: '' } }), upload: async () => ({ data: null, error: null }), download: async () => ({ data: null, error: { message: 'Object not found' } }), list: async () => ({ data: [], error: null }), remove: async () => ({ data: [], error: null }) }) },
   functions: { invoke: async () => ({ data: null, error: null }) },
   channel: () => answer({}),
   removeChannel: () => {},

@@ -14,7 +14,7 @@
     "test:program-sharing": "node tests/program-sharing.mjs",
     "test:smoke": "node tests/smoke/run.mjs",
     "test:catalog-release": "node scripts/verify-catalog-release.mjs",
-    "test:core": "node tests/mvp-core-contracts.mjs && node tests/nutrition-calculator-excel.mjs && node tests/statistics-average-outliers.mjs && node tests/set-result.mjs && node tests/statistics-joined-exercises.mjs && node tests/statistics-period-chart-photos.mjs && node tests/statistics-cloud-sync.mjs && node tests/repository-owner.mjs && node tests/delete-account-cors.mjs && node tests/delete-account-data.mjs && node tests/client-error-reports-db.mjs && node tests/error-reports-digest.mjs && node tests/journeys-server-copy.mjs && node tests/eslint-setup.mjs",
+    "test:core": "node tests/mvp-core-contracts.mjs && node tests/nutrition-calculator-excel.mjs && node tests/statistics-average-outliers.mjs && node tests/set-result.mjs && node tests/statistics-joined-exercises.mjs && node tests/statistics-period-chart-photos.mjs && node tests/statistics-cloud-sync.mjs && node tests/progress-photos-storage.mjs && node tests/repository-owner.mjs && node tests/delete-account-cors.mjs && node tests/delete-account-data.mjs && node tests/client-error-reports-db.mjs && node tests/error-reports-digest.mjs && node tests/journeys-server-copy.mjs && node tests/eslint-setup.mjs",
     "test:qa": "node tests/mvp-product-qa-contracts.mjs",
     "test:mobile": "node tests/mobile-pwa-contracts.mjs && node tests/on-demand-sections.mjs && node tests/mobile-network-resilience.mjs && node tests/portrait-lock.mjs && node tests/supabase-route-fallback.mjs",
     "test:interface": "node tests/interface-refinement-contracts.mjs",

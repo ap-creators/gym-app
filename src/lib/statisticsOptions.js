@@ -26,7 +26,8 @@ export const PHOTO_ANGLES = [
   { key: 'side', label: 'Сбоку' },
 ];
 
-// The photos are kept on the phone too, and its memory for them is small: ten days of three angles.
+// Ten days of three angles. The number comes from the time the photos lay in the memory of the
+// phone; they are files of the storage now (#204), and the number stays until the owner changes it.
 export const PHOTO_LIMIT = 30;
 
 // The photo a new one may take the place of when no more fit (#327): the earliest day that is not

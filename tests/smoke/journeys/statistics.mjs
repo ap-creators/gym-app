@@ -1,5 +1,6 @@
 // The paths of the section «Статистика» (С) of docs/user-journeys.md.
 // The numbers a journey waits for are counted here from what the person entered, never read from the screen.
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { root, APP, tab, journey, expect, same, iso, daysFromToday, dayLabel, register, tickExercise, createProgram, finishWorkout } from './common.mjs';
 
@@ -110,6 +111,18 @@ const comparison = (page) => page.evaluate(`window.__smoke.find('.statistics-pho
   ...[...group.querySelectorAll('.statistics-photo-triptych > div')].map((place) => { const img = place.querySelector('img'); return place.querySelector('small').innerText.trim() + ': ' + (img ? (img.complete && img.naturalWidth > 0 ? 'фото' : 'не нарисовано') : place.querySelector('span').innerText.trim()); }),
 ])`);
 const group = (date, angles) => [`${shortDay(date)} ${angles.length}/3 фото`, ...ANGLES.map((angle) => `${angle}: ${angles.includes(angle) ? 'фото' : 'Нет фото'}`)];
+/** The files of the person in the storage of the server (#204). */
+const storedFiles = async (server, me) => (await server.rows(`select name from storage.objects where bucket_id = 'progress-photos' and name like $1 || '/%'`, [me])).length;
+/** The photos of the person whose picture still lies in the row as text, as before #204. */
+const notMoved = async (server, me) => (await server.rows('select count(*)::int as rows from user_statistics_photos where user_id = $1 and (image_data is not null or image_path is null)', [me]))[0].rows;
+/** What a drawn photo looks like: the same picture gives the same mark wherever it came from. */
+const drawn = (page, selector) => page.evaluate(`(() => { const img = document.querySelector(${JSON.stringify(selector)}); const canvas = document.createElement('canvas'); canvas.width = 24; canvas.height = 30; canvas.getContext('2d').drawImage(img, 0, 0, 24, 30); return canvas.toDataURL(); })()`);
+/** The browser cleared the pictures the phone kept, as it does when the memory runs out. */
+const clearPicturesOfPhone = (page) => page.evaluate(`new Promise((resolve, reject) => {
+  const open = indexedDB.open('gym-app-progress-photos');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => { const work = open.result.transaction('files', 'readwrite'); work.objectStore('files').clear(); work.oncomplete = () => { open.result.close(); resolve(true); }; work.onerror = () => reject(work.error); };
+})`);
 const keptPhotos = async (server, me) => (await server.rows('select taken_on::text as day, angle from user_statistics_photos where user_id = $1 order by taken_on, angle', [me])).map((row) => `${row.day} ${row.angle}`);
 
 /**
@@ -495,12 +508,17 @@ export const journeys = [
       await page.gone('.statistics-photo-angle-preview img');
       for (const [index, angle] of ANGLES.entries()) await addPhoto(page, before, angle, PHOTOS[(index + 1) % 3]);
       await look();
-      // The photos are kept in the database, an angle a row, and on the phone (#204).
+      // A photo is a file in the storage of the server, in the folder of the person, and a row that
+      // says where the file lies (#204); the row and the localStorage of the phone keep no picture.
       await until(page, () => keptPhotos(server, me), [before, today].flatMap((date) => ['back', 'front', 'side'].map((angle) => `${iso(date)} ${angle}`)), 'the photos in the database');
-      const pictures = await server.rows('select left(image_data, 23) as kind, md5(image_data) as mark from user_statistics_photos where user_id = $1', [me]);
-      same([...new Set(pictures.map((row) => row.kind))], ['data:image/jpeg;base64,'], 'what is kept');
-      same(new Set(pictures.map((row) => row.mark)).size, 3, 'different pictures among the six');
+      const pictures = await server.rows(`select photo.image_data, photo.image_path, file.metadata->>'mimetype' as kind, (file.metadata->>'size')::int as size
+        from user_statistics_photos photo left join storage.objects file on file.bucket_id = 'progress-photos' and file.name = photo.image_path where photo.user_id = $1`, [me]);
+      same([...new Set(pictures.map((row) => row.kind))], ['image/jpeg'], 'what is kept');
+      expect(pictures.every((row) => row.image_data === null && row.image_path.startsWith(`${me}/`)), 'a photo is not a file in the folder of its person');
+      same(new Set(pictures.map((row) => row.size)).size, 3, 'different pictures among the six');
+      same(await storedFiles(server, me), 6, 'the files in the storage');
       same(await page.evaluate(`JSON.parse(localStorage.getItem('gym-statistics-photos-v1')).length`), 6, 'the photos on the phone');
+      expect(!(await page.evaluate(`Object.values({ ...localStorage }).join('').includes('data:image')`)), 'a picture is kept in localStorage');
     });
 
     await step('С11: the app is opened again: «Сравнение» has both dates, the new one above, three angles in each', async () => {
@@ -511,9 +529,19 @@ export const journeys = [
       // A person scrolls down to the older ones: nothing lies over them.
       for (const date of [today, before]) await page.locate(`.statistics-photo-triptych img[alt="Сбоку ${shortDay(date)}"]`, 0);
       await look();
-      const picture = (date, angle) => page.evaluate(`document.querySelector('.statistics-photo-triptych img[alt="${angle} ${shortDay(date)}"]').src`);
+      const picture = (date, angle) => drawn(page, `.statistics-photo-triptych img[alt="${angle} ${shortDay(date)}"]`);
       // «Сзади» of today and «Анфас» of the last month were made from one file, «Анфас» of today from another.
       expect(await picture(today, 'Сзади') === await picture(before, 'Анфас') && await picture(today, 'Анфас') !== await picture(before, 'Анфас'), 'the photos stand under other angles than they were added to');
+      const seen = await Promise.all([today, before].flatMap((date) => ANGLES.map((angle) => picture(date, angle))));
+
+      // The browser cleared what the phone kept (or it is another phone): the photos come from the
+      // storage of the server, the same pictures under the same dates and angles.
+      await clearPicturesOfPhone(page);
+      await page.reload();
+      await page.see('.app-bottom-nav');
+      await openStatistics(page, 'Фото');
+      await until(page, () => comparison(page), [group(today, ANGLES), group(before, ANGLES)], '«Сравнение» from the storage');
+      same(await Promise.all([today, before].flatMap((date) => ANGLES.map((angle) => picture(date, angle)))), seen, 'the pictures from the storage');
     });
 
     await step('С12: «Дата фото» on the day of the photo → «Удалить» under «Сзади»: only this one goes away', async () => {
@@ -523,6 +551,7 @@ export const journeys = [
       await until(page, () => comparison(page), [group(today, ANGLES), group(before, ['Анфас', 'Сбоку'])], '«Сравнение» without the photo');
       const left = [`${iso(before)} front`, `${iso(before)} side`, ...['back', 'front', 'side'].map((angle) => `${iso(today)} ${angle}`)];
       await until(page, () => keptPhotos(server, me), left, 'the photos in the database');
+      await until(page, () => storedFiles(server, me), 5, 'the files in the storage: the file of the deleted photo is removed');
       await page.reload();
       await page.see('.app-bottom-nav');
       await openStatistics(page, 'Фото');
@@ -535,15 +564,30 @@ export const journeys = [
       const kept = async () => (await keptPhotos(server, me)).length;
       const first = '.statistics-photo-angle-entry article:nth-child(1)';
       // Photos of the past months: a person cannot take them today. They are put into the database the
-      // way the app leaves them there, and the phone reads them when the app is opened. 5 + 25 = 30.
+      // way the app left them there before #204, the picture as text in the row, and the phone reads
+      // them when the app is opened. 5 + 25 = 30.
       const older = Array.from({ length: 25 }, (_, index) => [daysFromToday(-60 - 7 * Math.floor(index / 3)), ['front', 'back', 'side'][index % 3]]);
-      for (const [day, angle] of older) await server.rows(`insert into user_statistics_photos (user_id, taken_on, angle, image_data) select $1, $2::date, $3, image_data from user_statistics_photos where user_id = $1 and taken_on = $4::date and angle = 'front'`, [me, iso(day), angle, iso(today)]);
-      same(await kept(), 30, 'the photos in the database');
+      const asText = PHOTOS.map((file) => `data:image/webp;base64,${readFileSync(file).toString('base64')}`);
+      for (const [index, [day, angle]] of older.entries()) await server.rows('insert into user_statistics_photos (user_id, taken_on, angle, image_data) values ($1, $2::date, $3, $4)', [me, iso(day), angle, asText[index % 3]]);
+      same([await kept(), await notMoved(server, me)], [30, 25], 'the photos in the database and those saved before #204 among them');
       await page.reload();
       await page.see('.app-bottom-nav');
       await openStatistics(page, 'Фото');
       await until(page, onPhone, 30, 'the photos on the phone');
       await until(page, () => texts(page, '.statistics-section-head small'), ['11 дат'], 'the dates of «Сравнение»');
+      // #204: the photos saved before open as they did, and the app moves them to the storage by
+      // itself: each becomes a file, its row lets the text go.
+      const earlierDay = async () => (await comparison(page)).find(([head]) => head.startsWith(shortDay(older[0][0])));
+      await until(page, earlierDay, group(older[0][0], ANGLES), 'a day of photos saved before #204');
+      await until(page, () => notMoved(server, me), 0, 'the photos saved before #204 that are not moved yet');
+      same([await kept(), await storedFiles(server, me)], [30, 30], 'the photos in the database and their files in the storage');
+      expect(!(await page.evaluate(`Object.values({ ...localStorage }).join('').includes('data:image')`)), 'a picture is kept in localStorage');
+      // Opened again after the move, on a phone that kept nothing: the same photos, from the storage.
+      await clearPicturesOfPhone(page);
+      await page.reload();
+      await page.see('.app-bottom-nav');
+      await openStatistics(page, 'Фото');
+      await until(page, earlierDay, group(older[0][0], ANGLES), 'a day of photos saved before #204, from the storage');
 
       // A day earlier than every kept one: this is the photo that used to vanish without a word.
       const earliest = daysFromToday(-200);
@@ -595,6 +639,8 @@ export const journeys = [
       same(await page.count('.statistics-photo-offer'), 0, 'an offer after a place was freed');
       await page.until(async () => (await keptPhotos(server, me)).includes(`${iso(earliest)} back`), 'the photo in the database');
       same([await kept(), await onPhone()], [30, 30], 'the photos in the database and on the phone');
+      // A replaced and a deleted photo left no file behind.
+      await until(page, () => storedFiles(server, me), 30, 'the files in the storage');
     });
   }),
 

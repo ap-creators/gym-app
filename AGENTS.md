@@ -134,6 +134,14 @@ above 700. Loaded last: `src/type-scale.css`.
 - «Статистика» is **one component** (`src/components/StatisticsScreen.jsx`) with parts by meaning in `src/components/statistics/`. Do not bring back a wrapper screen or a numbered version.
 - Measurements, photos and hearts are exchanged by `src/lib/statisticsCloudSync.js` **without timers**: sent at once, read when the screen opens, on a return to the app, when the network returns and on a pull down. Changes go record by record and wait in `gym-statistics-unsent-v1` until the server confirms them; never send a whole list as «the truth» and never delete on the server what this phone has not read. Regression test: `tests/statistics-cloud-sync.mjs`.
 
+### Progress photos (#204)
+
+- A progress photo is a **file** of the private bucket `progress-photos` (`<user_id>/<file>`); its row in `user_statistics_photos` keeps `image_path`. Never write a picture into `image_data` or into `localStorage`, and never read the pictures of all photos in one request: the list is read without them.
+- The phone keeps pictures in IndexedDB through `src/lib/progressPhotoFiles.js`; the screen shows a photo through `ProgressPhoto` only. A file is sent before its row, so a row never names a file that is not there.
+- `image_data` holds the photos saved before #204 until the app of their owner moves them; do not drop the column or clear it by a migration without the owner's word.
+- A new bucket for a person's files goes into `USER_STORAGE_BUCKETS` of `supabase/functions/delete-account` and into the tester's server (`tests/smoke/backend.mjs`).
+- Regression tests: `tests/progress-photos-storage.mjs`, `tests/statistics-cloud-sync.mjs`.
+
 ### Home typography and drawer
 
 - Calendar month/year **20px**; weekdays **12px**. Summary labels **12px without caps**; workout name **16px** (down to 14px only when the word is too long); calorie number and empty-state headings **16px**; macro labels **12px** and values alongside on the **same line** (including narrow screens). No exercise count under the workout name. The planned workout button says **«Начать»**, active workout **«Продолжить»**; skipped, completed and recovery workflows retain their original semantics.

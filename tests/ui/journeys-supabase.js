@@ -105,6 +105,19 @@ const toBase64 = async (body) => {
 const bucket = (name) => ({
   upload: async (path, body, options = {}) => send({ kind: 'storage', action: 'upload', bucket: name, path, base64: await toBase64(body), contentType: options.contentType || body?.type || 'application/octet-stream', upsert: Boolean(options.upsert) }),
   createSignedUrl: (path) => send({ kind: 'storage', action: 'sign', bucket: name, path }),
+  // The file itself: the server answers whether the person may read it, then gives the bytes.
+  download: async (path) => {
+    const signed = await send({ kind: 'storage', action: 'sign', bucket: name, path });
+    if (signed.error) return { data: null, error: signed.error };
+    try {
+      const response = await fetch(signed.data.signedUrl);
+      if (!response.ok) return { data: null, error: { name: 'StorageApiError', statusCode: String(response.status), message: 'Object not found' } };
+      return { data: await response.blob(), error: null };
+    } catch (error) {
+      return { data: null, error: { name: 'StorageUnknownError', message: `TypeError: Failed to fetch (${error.message})` } };
+    }
+  },
+  list: (prefix, options = {}) => send({ kind: 'storage', action: 'list', bucket: name, prefix, limit: options.limit }),
   copy: (path, to) => send({ kind: 'storage', action: 'copy', bucket: name, path, to }),
   remove: (paths) => send({ kind: 'storage', action: 'remove', bucket: name, paths }),
   getPublicUrl: (path) => ({ data: { publicUrl: `/__backend/file/${name}/${path}` } }),

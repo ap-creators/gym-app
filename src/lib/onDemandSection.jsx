@@ -44,8 +44,8 @@ export function onDemand(load) {
     // 'ready' at once when the file is already here: no flash of the loading state.
     const [status, setStatus] = useState(() => (section.Screen ? 'ready' : 'loading'));
     const [attempt, setAttempt] = useState(0);
+    // Each attempt asks once. A file that is already here answers at once and changes nothing.
     useEffect(() => {
-      if (status === 'ready') return undefined;
       let shown = true;
       request().then(
         () => { if (shown) setStatus('ready'); },
@@ -57,9 +57,6 @@ export function onDemand(load) {
         },
       );
       return () => { shown = false; };
-      // `status` is left out on purpose: the request belongs to the attempt, and its own answer
-      // changes the status.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attempt]);
 
     if (status === 'ready') {

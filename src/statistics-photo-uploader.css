@@ -100,3 +100,44 @@ html[data-theme='dark'] .statistics-phone .statistics-photo-uploader .statistics
 .statistics-photo-offer button:disabled {
   opacity: .5;
 }
+
+/* #204: a photo is a file. Until it arrives its place pulses softly; a file that did not arrive
+   says so in the place of the picture. Both fill the place the picture takes. */
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-loading,
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-failed,
+.statistics-phone .statistics-photo-triptych .statistics-photo-loading,
+.statistics-phone .statistics-photo-triptych .statistics-photo-failed {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+  text-align: center;
+}
+
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-loading,
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-failed {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+
+.statistics-phone .statistics-photo-loading {
+  animation: statistics-photo-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes statistics-photo-wait {
+  from { opacity: 1; }
+  to { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statistics-phone .statistics-photo-loading { animation: none; }
+}

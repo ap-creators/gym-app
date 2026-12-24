@@ -2,6 +2,12 @@
 // phone and on the server. Nothing here runs on a timer. A change made on this phone is sent at
 // once, one record at a time; what other devices did is read when the screen opens, when the
 // person comes back to the app, when the network returns and on a pull down.
+//
+// A progress photo is a file (#204): the server keeps it in Supabase Storage, the phone in
+// IndexedDB (progressPhotoFiles.js), and the lists here hold only its day, its angle and the place
+// of its file. A photo saved before that lies in its row as text; this module moves such photos
+// to the bucket, a row at a time, after the screen has opened.
+import { devicePhotoFiles, forgetPhotoUrls, newPhotoFileId, photoBlobFromDataUrl, photoFileId, photoPath, PHOTO_BUCKET } from './progressPhotoFiles.js';
 
 const MEASUREMENTS_KEY = 'gym-statistics-measurements-v1';
 const PHOTOS_KEY = 'gym-statistics-photos-v1';
@@ -14,6 +20,10 @@ const CACHE_KEYS = [MEASUREMENTS_KEY, PHOTOS_KEY, FAVORITES_KEY];
 
 // Coming back to the app fires several events at once: one read of the server serves them all.
 const REFRESH_QUIET_MS = 2000;
+// A file of the bucket no row points to is removed when it is older than this: a file younger
+// than that may be a photo another phone is saving right now.
+const STRAY_FILE_AGE_MS = 24 * 60 * 60 * 1000;
+const SWEEP_KEY = 'gym-statistics-photo-sweep-v1';
 
 const KINDS = ['measurements', 'photos', 'favorites'];
 
@@ -70,16 +80,16 @@ const recordKey = {
   favorites: (item) => item,
 };
 
-// What makes a record another record: a photo taken anew for the same day and angle is a change,
-// the id the server gave it is not.
+// What makes a record another record: a photo taken anew for the same day and angle is another
+// picture, and a picture has its own id.
 const recordContent = {
   measurements: (item) => stable(item),
-  photos: (item) => item.dataUrl,
+  photos: (item) => String(item.id),
   favorites: () => '',
 };
 
 function photoSignature(items) {
-  return stable(normalizePhotos(items).map((item) => ({ date: item.date, angle: item.angle, dataUrl: item.dataUrl })));
+  return stable(normalizePhotos(items).map((item) => ({ date: item.date, angle: item.angle, id: item.id, path: item.path || null, rowId: item.rowId || null })));
 }
 
 const signature = { measurements: stable, photos: photoSignature, favorites: stable };
@@ -121,9 +131,11 @@ function hasUnsent(unsent) {
   return KINDS.some((kind) => Object.keys(unsent[kind]).length > 0);
 }
 
+// Answers whether the phone kept the statistics of another person: their pictures go as well.
 function prepareAccountScopedCache(storage, userId) {
   const owner = storage.getItem(CACHE_OWNER_KEY);
-  if (owner && owner !== userId) {
+  const another = Boolean(owner && owner !== userId);
+  if (another) {
     storage.removeItem(MEASUREMENTS_KEY);
     storage.removeItem(PHOTOS_KEY);
     storage.removeItem(FAVORITES_KEY);
@@ -131,6 +143,32 @@ function prepareAccountScopedCache(storage, userId) {
     writeUnsent(storage, emptyUnsent(true));
   }
   storage.setItem(CACHE_OWNER_KEY, userId);
+  return another;
+}
+
+// The app from before #204 kept every picture in localStorage as text. The pictures move to the
+// store of files, the list keeps what is left of a photo. A photo that still waits to be sent
+// keeps its picture in the list only on a phone that has nowhere else to keep it.
+async function movePicturesOutOfTheList(storage, files) {
+  const kept = readArray(storage, PHOTOS_KEY);
+  if (!kept.some((item) => item?.dataUrl)) return;
+  const unsent = readUnsent(storage);
+  const next = [];
+  for (const item of normalizePhotos(kept)) {
+    if (!item.dataUrl) { next.push(item); continue; }
+    const blob = photoBlobFromDataUrl(item.dataUrl);
+    let moved = false;
+    if (blob) {
+      try { await files.put(item.id, blob); moved = files.persistent !== false; } catch { moved = false; }
+    }
+    const waits = unsent.photos[recordKey.photos(item)]?.op === 'put' || !unsent.merged;
+    if (moved || !waits) {
+      const rest = { ...item };
+      delete rest.dataUrl;
+      next.push(rest);
+    } else next.push(item);
+  }
+  writeArray(storage, PHOTOS_KEY, next);
 }
 
 // Keeps the new list of one kind on the phone and notes what became different, record by record:
@@ -189,25 +227,29 @@ function measurementRow(userId, item) {
   };
 }
 
-function photoFromRow(row) {
-  return {
-    id: row.id,
-    date: row.taken_on,
-    angle: row.angle,
-    dataUrl: row.image_data,
-  };
+// A photo whose file is in the bucket is known by that file. A photo saved before #204 has its
+// picture in the row (`earlier` holds the ids of such rows): it is known by the row until moved.
+function photoFromRow(row, earlier) {
+  const photo = { date: row.taken_on, angle: row.angle };
+  if (row.image_path && !earlier.has(row.id)) return { ...photo, id: photoFileId(row.image_path), path: row.image_path };
+  return { ...photo, id: row.id, rowId: row.id };
 }
 
 async function loadCloud(client, userId) {
-  const [measurementsResult, photosResult, preferencesResult] = await Promise.all([
+  const [measurementsResult, photosResult, earlierResult, preferencesResult] = await Promise.all([
     client.from('user_statistics_measurements')
       .select('id, client_id, measured_on, weight, waist, chest, glutes, thighs, arm, shoulders, neck, calf, forearm')
       .eq('user_id', userId)
       .order('measured_on', { ascending: true }),
+    // The pictures are not read here: they are files, asked for one by one when shown.
     client.from('user_statistics_photos')
-      .select('id, taken_on, angle, image_data')
+      .select('id, taken_on, angle, image_path')
       .eq('user_id', userId)
       .order('taken_on', { ascending: false }),
+    client.from('user_statistics_photos')
+      .select('id')
+      .eq('user_id', userId)
+      .not('image_data', 'is', null),
     client.from('user_statistics_preferences')
       .select('favorites')
       .eq('user_id', userId)
@@ -216,11 +258,14 @@ async function loadCloud(client, userId) {
 
   if (measurementsResult.error) throw measurementsResult.error;
   if (photosResult.error) throw photosResult.error;
+  if (earlierResult.error) throw earlierResult.error;
   if (preferencesResult.error) throw preferencesResult.error;
 
+  const earlier = new Set((earlierResult.data || []).map((row) => row.id));
   return {
     measurements: normalizeMeasurements((measurementsResult.data || []).map(measurementFromRow)),
-    photos: normalizePhotos((photosResult.data || []).map(photoFromRow)),
+    photos: normalizePhotos((photosResult.data || []).map((row) => photoFromRow(row, earlier))),
+    earlierPhotos: [...earlier],
     favorites: normalizeFavorites(preferencesResult.data?.favorites || []),
     hasPreferences: Boolean(preferencesResult.data),
   };
@@ -259,18 +304,116 @@ async function sendMeasurements(client, storage, userId) {
   settle(storage, 'measurements', entries);
 }
 
-async function sendPhotos(client, storage, userId) {
+// Removing a file is never what a photo waits for: one that stays is swept later (sweepStrayFiles).
+async function removeFiles(client, paths) {
+  if (!paths.length) return;
+  try { await client.storage.from(PHOTO_BUCKET).remove(paths); } catch { /* swept later */ }
+}
+
+// A photo is sent as its file first and its row after it, so a row never points to nothing. Each
+// photo is confirmed by itself: one that failed waits, the ones before it are not sent again.
+async function sendPhotos(client, storage, files, userId) {
   const { entries, puts, deletes } = waiting(storage, 'photos');
   if (!entries.length) return;
-  for (const key of deletes) {
-    const [date, angle] = key.split('|');
-    check(await client.from('user_statistics_photos').delete().eq('user_id', userId).eq('taken_on', date).eq('angle', angle));
+  const rows = check(await client.from('user_statistics_photos').select('taken_on, angle, image_path').eq('user_id', userId)).data || [];
+  const stored = new Map(rows.map((row) => [`${row.taken_on}|${row.angle}`, row.image_path]));
+  const entryOf = new Map(entries);
+  const done = [];
+  const left = [];
+  try {
+    for (const key of deletes) {
+      const [date, angle] = key.split('|');
+      check(await client.from('user_statistics_photos').delete().eq('user_id', userId).eq('taken_on', date).eq('angle', angle));
+      if (stored.get(key)) left.push(stored.get(key));
+      done.push([key, entryOf.get(key)]);
+    }
+    for (const item of puts) {
+      const key = recordKey.photos(item);
+      // A store that cannot be read now is not an empty one: the photo waits for the next round.
+      const blob = await files.get(item.id) ?? photoBlobFromDataUrl(item.dataUrl);
+      // The picture is not on this phone any more (the browser cleared its memory): there is
+      // nothing to send, and the next read shows what the server keeps.
+      if (blob) {
+        const filePath = item.path || photoPath(userId, item.id, blob.type);
+        check(await client.storage.from(PHOTO_BUCKET).upload(filePath, blob, { contentType: blob.type || 'image/jpeg', upsert: true }));
+        check(await client.from('user_statistics_photos').upsert({ user_id: userId, taken_on: item.date, angle: item.angle, image_path: filePath, image_data: null }, { onConflict: 'user_id,taken_on,angle' }));
+        if (stored.get(key) && stored.get(key) !== filePath) left.push(stored.get(key));
+      }
+      done.push([key, entryOf.get(key)]);
+    }
+    // A photo that was added and deleted before it was sent waits for nothing.
+    entries.forEach(([key, entry]) => { if (entry.op === 'put' && !puts.some((item) => recordKey.photos(item) === key)) done.push([key, entry]); });
+  } finally {
+    settle(storage, 'photos', done);
+    await removeFiles(client, left);
   }
-  if (puts.length) {
-    const payload = puts.map((item) => ({ user_id: userId, taken_on: item.date, angle: item.angle, image_data: item.dataUrl }));
-    check(await client.from('user_statistics_photos').upsert(payload, { onConflict: 'user_id,taken_on,angle' }));
+}
+
+// The photos saved before #204 lie in their rows as text. Each is put to the bucket as a file,
+// then its row gets the place of the file and lets the text go. A row is asked for by itself, so
+// no request carries more than one picture. It stops when the screen is closed (`live`).
+// A photo the storage refuses (not a kind of picture it takes, too big) is left in its row and
+// does not hold the photos after it; without a network nothing is moved and the round says so.
+const refusedByStorage = (error) => ['400', '413', '415'].includes(String(error?.statusCode ?? error?.status ?? ''));
+
+async function moveEarlierPhotos(client, files, userId, ids, unreadable, live) {
+  for (const id of ids) {
+    if (!live()) return;
+    if (unreadable.has(id)) continue;
+    try {
+      await moveEarlierPhoto(client, files, userId, id, unreadable);
+    } catch (error) {
+      if (!refusedByStorage(error)) throw error;
+      unreadable.add(id);
+      console.error('Unable to move a progress photo to the storage:', error);
+    }
   }
-  settle(storage, 'photos', entries);
+}
+
+async function moveEarlierPhoto(client, files, userId, id, unreadable) {
+  const row = check(await client.from('user_statistics_photos').select('id, image_path, image_data').eq('user_id', userId).eq('id', id).maybeSingle()).data;
+  if (!row?.image_data) return;
+  const blob = photoBlobFromDataUrl(row.image_data);
+  // Not a picture the app can read: the row is left as it is.
+  if (!blob) { unreadable.add(id); return; }
+  const fileId = newPhotoFileId();
+  const filePath = photoPath(userId, fileId, blob.type);
+  check(await client.storage.from(PHOTO_BUCKET).upload(filePath, blob, { contentType: blob.type, upsert: false }));
+  // The row takes the file only while it still holds the text: another phone, or this screen
+  // opened twice, may have moved the photo meanwhile. Then that file stays and this one goes.
+  const taken = check(await client.from('user_statistics_photos').update({ image_path: filePath, image_data: null }).eq('user_id', userId).eq('id', id).not('image_data', 'is', null).select('id')).data || [];
+  if (!taken.length) { await removeFiles(client, [filePath]); return; }
+  await files.put(fileId, blob).catch(() => {});
+  // A version of the app from before #204 wrote a new picture over a moved photo: the file of
+  // the old picture is of no use.
+  if (row.image_path && row.image_path !== filePath) await removeFiles(client, [row.image_path]);
+}
+
+// A file no row points to: a removal that did not pass, a photo whose row could not be written.
+// Only an old one is removed, so a photo another phone is saving right now is never touched; a
+// photo that waits longer than that is sent with its file again.
+async function sweepStrayFiles(client, userId, cloud, now) {
+  try {
+    const listed = await client.storage.from(PHOTO_BUCKET).list(userId, { limit: 1000 });
+    if (listed.error) return;
+    const used = new Set(cloud.photos.map((photo) => String(photo.id)));
+    const stray = (listed.data || []).filter((file) => file.id && !used.has(photoFileId(file.name)) && now() - Date.parse(file.created_at) > STRAY_FILE_AGE_MS);
+    await removeFiles(client, stray.map((file) => `${userId}/${file.name}`));
+  } catch {
+    // The next opening of the screen sweeps.
+  }
+}
+
+// The pictures the phone keeps and no photo of the lists needs any more.
+async function forgetUnusedPictures(storage, files) {
+  try {
+    for (const key of await files.keys()) {
+      // The list is read at the moment of the check: a photo added meanwhile is in it.
+      if (!readStatisticsCache(storage).photos.some((photo) => String(photo.id) === key)) await files.delete(key);
+    }
+  } catch {
+    // Nothing depends on it.
+  }
 }
 
 // Hearts are one list on the server: the taps of this phone are applied to the list as it is
@@ -327,7 +470,7 @@ function withUnsent(storage, cloud) {
 // Starts the exchange for the signed-in person and waits for its first round. Answers null when
 // there is nobody to keep the statistics for; then they stay on the phone.
 // `onChange` gets the three lists whenever a read of the server or another tab changed them.
-export async function startStatisticsSync({ client, storage = browserStorage(), page = window, doc = document, now = Date.now, onChange } = {}) {
+export async function startStatisticsSync({ client, storage = browserStorage(), files = devicePhotoFiles(), page = window, doc = document, now = Date.now, onChange } = {}) {
   if (!client) return null;
 
   const { data: { session }, error: sessionError } = await client.auth.getSession();
@@ -335,12 +478,21 @@ export async function startStatisticsSync({ client, storage = browserStorage(), 
   const userId = session?.user?.id;
   if (!userId) return null;
 
-  prepareAccountScopedCache(storage, userId);
+  if (prepareAccountScopedCache(storage, userId)) {
+    forgetPhotoUrls();
+    await files.clear().catch(() => {});
+  }
+  await movePicturesOutOfTheList(storage, files);
 
   let stopped = false;
   let running = null;
   let again = false;
   let lastRead = 0;
+  // The photos saved before #204, as the last read of the server named them: the round after
+  // that read moves them, so the round the screen waits for only sends and reads.
+  let swept = false;
+  let earlierPhotos = [];
+  const unreadable = new Set();
 
   async function round() {
     if (!readUnsent(storage).merged) adoptEarlierCache(storage, await loadCloud(client, userId));
@@ -348,20 +500,37 @@ export async function startStatisticsSync({ client, storage = browserStorage(), 
     let sendError = null;
     try {
       await sendMeasurements(client, storage, userId);
-      await sendPhotos(client, storage, userId);
+      await sendPhotos(client, storage, files, userId);
       await sendFavorites(client, storage, userId);
+      if (earlierPhotos.length) await moveEarlierPhotos(client, files, userId, earlierPhotos, unreadable, () => !stopped);
     } catch (error) {
       // What could not be sent waits for the next round; the server is still read.
       sendError = error;
     }
 
     const cloud = await loadCloud(client, userId);
+    // A closed screen changes nothing on the phone any more: the screen that is open now reads
+    // the server itself, and tells its own person what changed.
+    if (stopped) return;
     lastRead = now();
+    earlierPhotos = cloud.earlierPhotos.filter((id) => !unreadable.has(id));
     const { kept, next } = withUnsent(storage, cloud);
     const changed = KINDS.filter((kind) => signature[kind](next[kind]) !== signature[kind](kept[kind]));
     changed.forEach((kind) => writeArray(storage, STORAGE_KEY[kind], next[kind]));
-    if (changed.length && !stopped) onChange?.(readStatisticsCache(storage));
+    if (changed.length) onChange?.(readStatisticsCache(storage));
     if (sendError) throw sendError;
+    await forgetUnusedPictures(storage, files);
+    // Nothing waits for the sweep: it goes on by itself once every photo is a file.
+    if (!earlierPhotos.length) void sweepOnce(cloud);
+  }
+
+  // Once for an opening of the screen and not more often than once a day for a phone.
+  async function sweepOnce(cloud) {
+    if (swept) return;
+    swept = true;
+    if (now() - Number(storage.getItem(SWEEP_KEY) || 0) < STRAY_FILE_AGE_MS) return;
+    storage.setItem(SWEEP_KEY, String(now()));
+    await sweepStrayFiles(client, userId, cloud, now);
   }
 
   // One round at a time. A change made while a round runs gets its own round right after it.
@@ -403,6 +572,8 @@ export async function startStatisticsSync({ client, storage = browserStorage(), 
   page.addEventListener('storage', otherTab);
 
   await exchange();
+  // The earlier photos get a round of their own: it does not hold the screen.
+  if (earlierPhotos.length) void exchange();
 
   return {
     // Keeps the new list on the phone and sends what changed in it.
