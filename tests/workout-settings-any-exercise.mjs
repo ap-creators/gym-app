@@ -121,7 +121,8 @@ assert.match(active, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachi
 // A machine is not a setting: it never gets into the key of the settings.
 assert.equal(configurationKey({ [MACHINE_CHOICE_KEY]: 'machine' }), 'standard');
 // A replaced exercise keeps its row but not the machine and the grip of the one that left.
-assert.match(sessionsSource, /note: null, configuration: null \}\)/);
+// The exercise that left is kept aside with them for «Вернуть» (#279).
+assert.match(sessionsSource, /note: null, configuration: null, replaced_from: previous \}\)/);
 assert.match(active, /!chosen\.exerciseId \|\| chosen\.exerciseId === exercise\.exerciseId/);
 assert.match(active, /\.\.\.patch, exerciseId: exercise\.exerciseId \}/);
 assert.match(active, /onChange=\{\(configuration\) => changeExecutionConfiguration\(settingsExercise, configuration\)\}/);

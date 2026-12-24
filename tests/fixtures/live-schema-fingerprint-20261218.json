@@ -56,7 +56,7 @@
   "user_statistics_photos=5477d1",
   "user_statistics_preferences=b82f85",
   "user_subscriptions=d08275",
-  "workout_session_exercises=f729f8",
+  "workout_session_exercises=a52642",
   "workout_sessions=fb8a48"
  ],
  "functions": [
@@ -98,6 +98,7 @@
   "move_scheduled_workout/3=2d4eb1",
   "pause_program/1=d2741b",
   "pause_workout/1=19c11b",
+  "performed_exercise_ids/0=4402f4",
   "preview_program_share/1=ec438b",
   "protect_result_exercise_v2/0=ec0ad9",
   "reorder_performed_sets/2=9c7374",
