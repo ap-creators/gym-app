@@ -8,7 +8,7 @@ const nav=read('src/components/BottomNavigation.jsx');
 const navCss=read('src/bottom-navigation.css');
 const home=read('src/components/HomeScreen.jsx');
 const training=read('src/components/ExercisesScreen.jsx');
-const statistics=read('src/components/StatisticsScreenV3.jsx');
+const statistics=['StatisticsScreen.jsx','statistics/FavoritesView.jsx','statistics/WorkoutsView.jsx','statistics/MeasurementsView.jsx','statistics/PhotosView.jsx','statistics/PeriodControls.jsx','statistics/StatisticsCards.jsx'].map(file=>read(`src/components/${file}`)).join('\n');
 const nutrition=read('src/components/NutritionScreen.jsx');
 const sportpit=read('src/components/SportPitScreen.jsx');
 const workout=read('src/components/WorkoutSessionScreenV3.jsx');

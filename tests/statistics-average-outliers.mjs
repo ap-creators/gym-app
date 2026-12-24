@@ -53,7 +53,9 @@ assert.deepEqual(workoutAverages([], []), { counted: 0, excluded: 0, duration: 0
 assert.deepEqual(ids([session('a', 0), session('b', null), session('c', 'x')]), [], 'missing durations are not outliers');
 
 // The screen takes every per-workout average from this module, in both places that show them.
-const screen = fs.readFileSync(new URL('../src/components/StatisticsScreenV3.jsx', import.meta.url), 'utf8');
+// The screen and its two views that show averages (#211: one screen component, parts by meaning).
+const screen = ['StatisticsScreen.jsx', 'statistics/FavoritesView.jsx', 'statistics/WorkoutsView.jsx']
+  .map((file) => fs.readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8')).join('\n');
 assert.match(screen, /import \{ workoutAverages \} from '\.\.\/lib\/statisticsAverages\.js'/);
 assert.match(screen, /averages: workoutAverages\(filtered\.sessions, filtered\.sets\)/);
 assert.doesNotMatch(screen, /metrics\.duration \/ |metrics\.volume \/ |metrics\.workingSets \/ /, 'no average is computed as total / count');

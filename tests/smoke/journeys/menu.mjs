@@ -486,7 +486,7 @@ export const journeys = [
       await page.see('.app-bottom-nav');
     });
 
-    await step('«Тренировки» and «Статистика»: a program that got another name, a workout finished on another phone (after the screen is opened anew)', async () => {
+    await step('«Тренировки» and «Статистика»: a program that got another name, a workout finished on another phone', async () => {
       await page.click(tab('Тренировки'));
       await page.click('text=Мои программы');
       await page.seeText('Моя программа');
@@ -502,11 +502,7 @@ export const journeys = [
       await server.rows("update workout_sessions set status = 'completed', ended_at = now() where user_id = $1", [me]);
       await pull();
       await quiet();
-      // Defect (reported): the screen moves and shows «Обновление», but nothing is read again
-      // (StatisticsScreenCloud drops refreshKey). The workout comes when the screen is opened anew.
-      await page.click(tab('Питание'));
-      await page.click(tab('Статистика'));
-      await page.click('.statistics-tabs button', { nth: 1 });
+      // The pull reads the workouts again (#323): the workout is here without leaving the section.
       await page.seeText('Ноги дома');
     });
 
@@ -607,6 +603,8 @@ export const journeys = [
       await page.seeText('61,5 кг');
       same(await weights(), [], 'measurements on the server without the internet');
       await network(page);
+      // The phone says that the network is back; that is when the waiting measurement is sent (#205: no timer asks).
+      await page.evaluate(`window.dispatchEvent(new Event('online'))`);
       await page.until(async () => (await weights()).length === 1, 'the measurement to reach the server', 20000);
       same(await weights(), [{ weight: 61.5 }], 'the measurements');
     });

@@ -4,7 +4,7 @@ import { nutritionImageSrc, MIRRORED_NUTRITION_PHOTOS } from '../src/lib/nutriti
 const read=path=>readFileSync(path,'utf8');
 const ui=read('src/components/NutritionScreen.jsx');
 const app=read('src/App.jsx');
-const stats=read('src/components/StatisticsScreenV3.jsx');
+const stats=read('src/components/StatisticsScreen.jsx');
 const exercises=read('src/components/ExercisesScreen.jsx');
 assert.equal(MIRRORED_NUTRITION_PHOTOS.size,16);
 for(const id of MIRRORED_NUTRITION_PHOTOS){

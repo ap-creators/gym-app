@@ -60,7 +60,7 @@ assert.match(statsCloud, /owner && owner !== userId/);
 assert.match(statsCloud, /removeItem\(MEASUREMENTS_KEY\)/);
 assert.match(statsCloud, /removeItem\(PHOTOS_KEY\)/);
 assert.match(statsCloud, /removeItem\(FAVORITES_KEY\)/);
-assert.match(statsCloud, /prepareAccountScopedCache\(userId\)/);
+assert.match(statsCloud, /prepareAccountScopedCache\(storage, userId\)/);
 assert.match(statsSql, /user_statistics_measurements/);
 assert.match(statsSql, /user_statistics_photos/);
 

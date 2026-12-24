@@ -425,7 +425,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - An outlier is left out of all three averages («Время», «Тоннаж», «Подходов»), in the block and in the favourite cards, because its sets belong to an unfinished workout. The averages divide by the workouts that are left.
 - Totals («Время», «Тоннаж», «Подходов», «Тренировок»), the chart, the calendar and «Тренировки периода» still include every workout.
 - When something is left out, the block counter reads «3 из 4 шт.» instead of «4 шт.».
-- Code: `src/lib/statisticsAverages.js`, used by `StatisticsScreenV3.jsx`. Check: `tests/statistics-average-outliers.mjs` (`test:core`), which replays the month from the issue.
+- Code: `src/lib/statisticsAverages.js`, used by `StatisticsScreen.jsx`. Check: `tests/statistics-average-outliers.mjs` (`test:core`), which replays the month from the issue.
 
 ## Home advertising banner: full-width slide, swipe, no arrows — November 2026 (#92)
 - This replaces the #78 layout, where the arrows stood in 36px gutters beside a narrower slide: the gutters showed as dark fields around the artwork.
@@ -933,3 +933,12 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Code: the rule is `src/lib/executionMemory.js` (`rememberedExecution`, `startingSettings`), pure and without requests. `getPreviousWorkout` brings the cards of each exercise, oldest first, each `{ configuration, plan, sameProgram, sameWorkout }`, and the plans of the cards of the open workout. A workout of a program asks for its program beside the first request and reads the plans and the programs inside the same three requests; a one-off workout asks exactly as before. If the program cannot be read, the cards open as planned and the machine is still found.
 - Results v2 sets (old cards with a measurement contract) tell the machine as before, and the settings only when their workout is of the same program.
 - Checks: `tests/execution-memory.mjs` (`test:ui-audit`), the path Т15–Т16 and the one-off path of `tests/smoke/journeys/workout-tools.mjs`. Stand: `&lastsettings=1`, with and without `&standalone=1` (`tests/ui/README.md`).
+
+## Statistics: one screen, an exchange without polling — December 2026 (#205, #211, #323, #324)
+- «Статистика» is one component, `src/components/StatisticsScreen.jsx`; its four views, the period filter and the cards are parts in `src/components/statistics/`, the formats, periods and option lists are in `src/lib/statisticsFormat.js`, `statisticsPeriods.js`, `statisticsOptions.js`. The wrapper `StatisticsScreenCloud` and the numbered `StatisticsScreenV3` are gone. The stylesheets load in the same order as before.
+- Measurements, progress photos and hearts are exchanged with the server by `src/lib/statisticsCloudSync.js` **without any timer**. A change made on this phone is sent at once. What other devices saved is read when the screen opens, when the person comes back to the app (`visibilitychange`, `focus`, `pageshow`), when the network returns (`online`) and on a pull down; several of these events at once make one read. A change in another tab of the same browser arrives by the `storage` event. A second phone that lies open and untouched shows the new data after its person returns to it or pulls the screen down.
+- Only what changed is sent, record by record: a measurement by its id, a photo by its day and angle, a heart by its figure. So a phone never deletes on the server what it merely has not read yet, and two phones do not overwrite each other's lists.
+- What the server has not confirmed is noted on the phone (`gym-statistics-unsent-v1`). It survives a closed app and a lost network and is sent on the next exchange; a read of the server is laid under these changes, never over them. Another person signing in on the phone clears the lists and the note.
+- A phone that only ran the earlier version sends once what only it keeps (as that version did on every opening); after that a record missing on the server is a deleted record.
+- A remote change no longer rebuilds the screen: the open tab, the period and a half-typed measurement stay. A pull down reads the workouts again and runs the exchange (`refreshKey`).
+- Checks: `tests/statistics-cloud-sync.mjs` (`test:core`; two phones against an in-memory server), the paths С13, С14 + С9 and М20 of the tester.
