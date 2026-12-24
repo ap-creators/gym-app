@@ -67,6 +67,15 @@ const LEG_EXTENSION_CARD = { id: EXERCISE_ANIMATION_BINDINGS[45].uuid, catalog_n
 ] };
 let stage = params.get('planned') === '1' ? 'planned' : 'active';
 let markedEntry = null;
+// `busy=1` with `planned=1`: another workout is running, so «Начать» is refused until it is interrupted.
+// `busy=fail`: the first attempt to interrupt it fails. `busy=ended`: it ends by itself right after the refusal.
+const RUNNING = { sessionId: 'fixture-running-session', scheduledWorkoutId: 'fixture-running-workout' };
+const busy = params.get('busy');
+let otherRunning = stage === 'planned' && ['1', 'fail', 'ended'].includes(busy);
+let interruptFailsLeft = busy === 'fail' ? 1 : 0;
+// `ahead=1` with `planned=1`: the workout is planned for tomorrow, so it opens on «Перенести на сегодня».
+const ahead = params.get('ahead') === '1';
+const localDay = (days = 0) => { const date = new Date(); date.setDate(date.getDate() + days); return date.toLocaleDateString('sv'); };
 const pause = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function buildSet(exerciseIndex, setIndex, empty) {
@@ -142,7 +151,7 @@ function readClock() {
 function writeClock(patch) { sessionStorage.setItem(CLOCK_KEY, JSON.stringify({ ...readClock(), ...patch })); }
 const segmentSeconds = (clock) => Math.max(0, Math.floor((Date.now() - new Date(clock.startedAt).getTime()) / 1000));
 
-const workout = { id: 'fixture-workout', name: 'Проверка прокрутки', standalone, programWorkoutId: standalone ? null : 'fixture-template', scheduledDate: new Date().toLocaleDateString('sv'), exercises: Array.from({ length: exerciseCount }, buildExercise) };
+const workout = { id: 'fixture-workout', name: 'Проверка прокрутки', standalone, programWorkoutId: standalone ? null : 'fixture-template', scheduledDate: localDay(ahead ? 1 : 0), exercises: Array.from({ length: exerciseCount }, buildExercise) };
 function buildEntry() {
   const { startedAt, activeDurationSeconds } = readClock();
   return { mode: 'active', session: { id: 'fixture-session', status: 'active', activeDurationSeconds, startedAt }, workout: structuredClone(workout) };
@@ -170,7 +179,17 @@ function currentEntry() {
   return stage === 'marked' || stage === 'completed' ? structuredClone(markedEntry) : buildEntry();
 }
 
-export async function getWorkoutEntry() { await pause(); return currentEntry(); }
+export async function rescheduleScheduledWorkoutScoped(_, newDate) { await pause(300); workout.scheduledDate = newDate; }
+export async function getWorkoutEntry(scheduledWorkoutId) {
+  await pause();
+  // «Перейти к текущей тренировке» opens the other workout of `busy=1`.
+  if (scheduledWorkoutId === RUNNING.scheduledWorkoutId) {
+    const entry = buildEntry();
+    stage = 'active';
+    return { ...entry, workout: { ...entry.workout, id: scheduledWorkoutId, name: 'Другая тренировка' } };
+  }
+  return currentEntry();
+}
 export async function loadWorkoutSession() { await pause(); return currentEntry(); }
 export async function markScheduledWorkoutCompleted(scheduledWorkoutId, date) {
   await pause(400);
@@ -184,8 +203,19 @@ export async function getWorkoutSessionState() {
   const clock = readClock();
   return { status: 'active', paused: Boolean(clock.pausedAt), startedAt: clock.startedAt, activeDurationSeconds: clock.activeDurationSeconds };
 }
-export async function findActiveWorkoutId() { return null; }
+export async function findActiveSession() {
+  await pause();
+  if (busy === 'ended') otherRunning = false;
+  return otherRunning ? { ...RUNNING } : null;
+}
+export async function abandonWorkout(sessionId) {
+  await pause(400);
+  if (interruptFailsLeft > 0) { interruptFailsLeft -= 1; throw new Error('Не удалось прервать тренировку.'); }
+  (window.__interrupted ??= []).push(sessionId);
+  otherRunning = false;
+}
 export async function startWorkout() {
+  if (otherRunning) { await pause(); throw Object.assign(new Error('У вас уже есть другая активная тренировка. Сначала завершите её.'), { code: 'another-active' }); }
   if (stage === 'planned') { await pause(400); sessionStorage.removeItem(CLOCK_KEY); stage = 'active'; }
   return buildEntry();
 }
@@ -426,8 +456,8 @@ export async function saveEquipmentInstance({ id = null, exerciseId, profileId, 
 export async function updateCustomExercise() { throw new Error('Не используется на этом стенде'); }
 
 const tableResults = {
-  scheduled_workouts: () => ({ id: 'fixture-workout', scheduled_date: workout.scheduledDate, status: 'in_progress', sequence_number: 1, user_program_id: standalone ? null : 'fixture-program' }),
-  workout_sessions: () => [{ id: 'fixture-session', status: 'active', paused_at: readClock().pausedAt }],
+  scheduled_workouts: () => ({ id: 'fixture-workout', scheduled_date: workout.scheduledDate, status: stage === 'planned' ? 'scheduled' : 'in_progress', sequence_number: 1, user_program_id: standalone ? null : 'fixture-program' }),
+  workout_sessions: () => stage === 'planned' ? [] : [{ id: 'fixture-session', status: 'active', paused_at: readClock().pausedAt }],
 };
 
 function queryBuilder(table) {

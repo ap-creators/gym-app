@@ -1,11 +1,13 @@
 import '../workout-session-completed-reference.css';
 import { useEffect, useState } from 'react';
 import { useChanged } from '../lib/useChanged.js';
-import { findActiveWorkoutId, getWorkoutEntry, startWorkout } from '../lib/workoutSessions.js';
+import { getWorkoutEntry } from '../lib/workoutSessions.js';
 import { localDateKey, plannedWorkoutIsInFuture } from '../lib/workoutLifecycle.js';
 import { OpenedWorkout } from './workout-session/OpenedWorkout.jsx';
 import { PlannedWorkout } from './workout-session/PlannedWorkout.jsx';
+import { AnotherWorkoutChoice } from './workout-session/AnotherWorkoutChoice.jsx';
 import { BackIcon } from './workout-session/WorkoutIcons.jsx';
+import { useWorkoutStart } from './workout-session/useWorkoutStart.js';
 import '../workout-session-report-fixes.css';
 
 // The workout screen. It reads the workout and shows the plan with «Начать»; a workout already started, and one
@@ -15,10 +17,8 @@ export function WorkoutSessionScreen({ scheduledWorkoutId, onBack, onCompleted, 
   const [entry, setEntry] = useState(null);
   const [loadedEntry, setLoadedEntry] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(false);
-  const [activeWorkoutId, setActiveWorkoutId] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   // Another workout or «Повторить»: the screen starts over while it loads.
@@ -29,7 +29,6 @@ export function WorkoutSessionScreen({ scheduledWorkoutId, onBack, onCompleted, 
     setOpened(false);
     setEntry(null);
     setLoadedEntry(null);
-    setActiveWorkoutId(null);
   }
 
   useEffect(() => {
@@ -46,32 +45,19 @@ export function WorkoutSessionScreen({ scheduledWorkoutId, onBack, onCompleted, 
     return () => { active = false; };
   }, [scheduledWorkoutId, reloadKey]);
 
-  async function handleStart() {
-    if (starting) return;
-    setStarting(true);
-    setError('');
-    setActiveWorkoutId(null);
-    try {
-      setLoadedEntry(await startWorkout(scheduledWorkoutId));
-      setOpened(true);
-    } catch (requestError) {
-      setError(requestError?.message || 'Не удалось начать тренировку.');
-      if (requestError?.code === 'another-active') {
-        // Otherwise the only way forward would be finding that other workout unaided.
-        findActiveWorkoutId().then((id) => { if (id && id !== scheduledWorkoutId) setActiveWorkoutId(id); }).catch(() => {});
-      } else {
-        // The server may have started the session even though its response was lost.
-        getWorkoutEntry(scheduledWorkoutId).then((latest) => {
-          if (latest?.mode && latest.mode !== 'planned') { setLoadedEntry(latest); setOpened(true); }
-        }).catch(() => {});
-      }
-    } finally {
-      setStarting(false);
-    }
-  }
+  function openLoaded(loaded) { setLoadedEntry(loaded); setOpened(true); }
+  const workoutStart = useWorkoutStart(scheduledWorkoutId, {
+    onStarted: openLoaded,
+    // The server may have started the session even though its response was lost.
+    onFailed: () => { getWorkoutEntry(scheduledWorkoutId).then((latest) => { if (latest?.mode && latest.mode !== 'planned') openLoaded(latest); }).catch(() => {}); },
+  });
+  const openRunning = workoutStart.runningWorkoutId && onOpenWorkout ? () => onOpenWorkout(workoutStart.runningWorkoutId) : null;
 
-  if (opened) return <OpenedWorkout scheduledWorkoutId={scheduledWorkoutId} initialEntry={loadedEntry} onBack={onBack} onCompleted={onCompleted} />;
+  if (opened) return <OpenedWorkout scheduledWorkoutId={scheduledWorkoutId} initialEntry={loadedEntry} onBack={onBack} onCompleted={onCompleted} onOpenWorkout={onOpenWorkout} />;
   if (loading) return <div className="phone workout-session-phone"><header className="workout-session-header"><button type="button" aria-label="Назад" onClick={onBack}><BackIcon aria-hidden="true" /></button><strong>Тренировка</strong><span /></header><div className="workout-session-loading">Загружаем тренировку…</div></div>;
   if (!entry) return <div className="phone workout-session-phone"><header className="workout-session-header"><button type="button" aria-label="Назад" onClick={onBack}><BackIcon aria-hidden="true" /></button><strong>Тренировка</strong><span /></header><div className="workout-session-error standalone" role="alert">{error || 'Тренировка не найдена.'}<div className="workout-session-recovery"><button type="button" onClick={() => setReloadKey((value) => value + 1)}>Повторить</button></div></div></div>;
-  return <PlannedWorkout workout={entry.workout} onBack={onBack} onStart={handleStart} onMarkedCompleted={(completed) => { setLoadedEntry(completed); setOpened(true); }} onOpenActive={activeWorkoutId && onOpenWorkout ? () => onOpenWorkout(activeWorkoutId) : null} starting={starting} error={error} />;
+  return <>
+    <PlannedWorkout workout={entry.workout} onBack={onBack} onStart={workoutStart.start} onMarkedCompleted={openLoaded} onOpenActive={openRunning} starting={workoutStart.starting} error={workoutStart.error} />
+    {workoutStart.choice && <AnotherWorkoutChoice choice={workoutStart.choice} onOpenRunning={openRunning} />}
+  </>;
 }

@@ -1,6 +1,6 @@
 // The second half of the section «Тренировка» (Т) of docs/user-journeys.md: what a person uses
 // around the sets of a workout (the machine, the settings, the history, the notes, the pause) and
-// what becomes of a workout afterwards (forgotten, corrected, aborted, not wanted any more).
+// what becomes of a workout afterwards (forgotten, corrected, aborted, left for another one, not wanted any more).
 import { tab, journey, expect, same, iso, daysFromToday, dayLabel, MONTHS, register, createProgram, chooseDay, tickExercise, finishWorkout } from './common.mjs';
 
 const SQUAT = 'Приседания со штангой на плечах';
@@ -672,9 +672,9 @@ export const journeys = [
     });
 
     await step('the server aborts it: the phone taken out again shows «Тренировка прервана» with what was done', async () => {
-      // Another party: what the server function abandon_workout does. No screen of the app calls it.
+      // Another party: what the server function abandon_workout does, here as if from another phone (Т29 calls it from the app).
       const { id } = await ask.session('Присед');
-      await server.rows(`update workout_sessions set status = 'abandoned', ended_at = now(), active_duration_seconds = greatest(active_duration_seconds, floor(extract(epoch from now() - started_at))::int), updated_at = now() where id = $1`, [id]);
+      await server.rows(`update workout_sessions set status = 'abandoned', ended_at = now(), active_duration_seconds = active_duration_seconds + greatest(0, floor(extract(epoch from now() - started_at))::int), updated_at = now() where id = $1`, [id]);
       await server.rows(`update scheduled_workouts set status = 'skipped' where id = (select scheduled_workout_id from workout_sessions where id = $1)`, [id]);
       await page.evaluate(`document.dispatchEvent(new Event('visibilitychange'))`);
       for (const text of ['Тренировка прервана', 'Присед', 'Пропущена', 'Выполнено подходов 1']) await page.seeText(text);
@@ -696,6 +696,78 @@ export const journeys = [
       await look();
       expect((await ask.day('Жим')).status === 'scheduled', 'the next workout left the plan');
       same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the aborted workout');
+    });
+  }),
+
+  // «Начать» of a second workout of the day while the first one runs: not a dead end, but a choice.
+  journey('Т29', 'начать вторую тренировку, пока идёт первая: перейти к ней, потом прервать её и начать вторую', async ({ page, step, look, open, server, person }) => {
+    let ask;
+    const second = async () => {
+      await page.click('text=Тренировка 2 из 2');
+      await page.click('.workout-carousel-slide:not([aria-hidden]) .summary-col.workout .workout-btn', { timeout: 15000 });
+      await page.seeText('Жим');
+      server.expectRefusal(/Another workout is already active/);
+      await page.click('text=К тренировке');
+      await page.click('text=Начать');
+      await page.seeText('Уже идёт другая тренировка');
+      await page.seeText('Если её прервать, она будет отмечена как пропущенная. Выполненные подходы сохранятся.');
+    };
+    const statuses = async () => [(await ask.session('Присед'))?.status ?? null, (await ask.session('Жим'))?.status ?? null, (await ask.day('Присед')).status, (await ask.day('Жим')).status];
+
+    await step('«Присед» goes with one set recorded, and the person leaves it running', async () => {
+      await register(page, open, person);
+      ask = asked(server, await idOf(server, person));
+      await createProgram(page, 'Ноги и грудь', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }, { name: 'Жим', exercise: BENCH, reps: 8 }]);
+      await startToday(page);
+      await recordSet(page, 0, '60');
+      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
+      await leave(page, 'Выйти без паузы');
+      await page.seeText('Активная тренировка');
+    });
+
+    await step('«Жим» is moved to today with the pencil: two workouts on one day', async () => {
+      await chooseDay(page, new Date(`${(await ask.day('Жим')).day}T12:00:00`));
+      await page.seeText('Жим');
+      await page.click('.home-edit-day');
+      await page.click('button=Сегодня');
+      await page.click('.home-schedule-primary');
+      await page.click('.home-schedule-option:not(.primary)');
+      await page.gone('.home-schedule-card');
+      await page.until(async () => (await ask.day('Жим')).day === iso(new Date()), '«Жим» to move to today');
+    });
+
+    await step('«Начать» of «Жим» asks; «Перейти к текущей тренировке» opens «Присед» with its set', async () => {
+      await second();
+      await look();
+      await page.click('.workout-interrupt-confirm .primary');
+      await page.see('.workout-pause-button');
+      await page.seeText(SQUAT);
+      same(await statuses(), ['active', null, 'scheduled', 'scheduled'], 'nothing has changed');
+      await leave(page, 'Выйти без паузы');
+      await page.seeText('Активная тренировка');
+    });
+
+    await step('«Прервать её и начать эту»: «Жим» runs, «Присед» is skipped and keeps its set', async () => {
+      await second();
+      await page.click('text=Прервать её и начать эту');
+      await page.see('.workout-pause-button');
+      await page.gone('.workout-interrupt-confirm');
+      await page.seeText(BENCH);
+      same(await statuses(), ['abandoned', 'active', 'skipped', 'scheduled'], 'the sessions and the plan');
+      same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the interrupted workout');
+    });
+
+    await step('after a reload «Главная» goes on with «Жим», and «График» shows «Присед» as skipped', async () => {
+      await page.reload();
+      await page.seeText('Активная тренировка');
+      await page.seeText('Жим');
+      await page.click(tab('Тренировки'));
+      await page.click('text=Мои программы');
+      await page.click('.program-list-card-heading strong');
+      await page.click('text=График');
+      await page.click('text=Выполненные и пропущенные: 1');
+      await page.seeText('Пропущена');
+      await look();
     });
   }),
 

@@ -109,6 +109,47 @@ export const scenarios = [
     await step('finish', async () => { await page.click('text=Завершить'); await page.click('.workout-finish-confirm .primary'); await page.seeText('Вы сделали это!'); });
     await step('the result has the workout', async () => { await page.see('text=Поделиться'); await page.see('text=Изменить дату и веса'); });
   }),
+  // «Начать» while another workout runs: a choice instead of a refusal, on both looks at the plan.
+  workout('идёт другая тренировка: перейти к ней или прервать её', async ({ page, step, open }) => {
+    const refusedStart = async () => { await page.click('text=К тренировке'); await page.click('text=Начать'); await page.seeText('Уже идёт другая тренировка'); await page.gone('.workout-start-choice'); };
+    await step('a refused start opens the sheet, «×» leaves the refusal and its button', async () => {
+      await open(`${WORKOUT}?exercises=2&sets=2&planned=1&busy=1`);
+      await refusedStart();
+      await page.click('text=×'); await page.gone('.workout-modal-shell');
+      await page.seeText('Сначала завершите её'); await page.see('text=Перейти к текущей тренировке');
+    });
+    await step('«Начать» asks again, «Перейти к текущей тренировке» opens the running one', async () => {
+      await refusedStart();
+      await page.click('.workout-interrupt-confirm .primary');
+      await page.see('.workout-pause-button'); await page.seeText('Другая тренировка');
+    });
+    await step('a failed interruption stays in the sheet, the next one starts this workout', async () => {
+      await open(`${WORKOUT}?exercises=2&sets=2&planned=1&busy=fail`);
+      await refusedStart();
+      await page.click('text=Прервать её и начать эту'); await page.seeText('Не удалось прервать тренировку.');
+      await page.click('text=Прервать её и начать эту');
+      await page.see('.workout-pause-button'); await page.gone('.workout-modal-shell'); await page.seeText('Проверка прокрутки');
+    });
+    await step('the other workout has just ended: this one starts without a question', async () => {
+      await open(`${WORKOUT}?exercises=2&sets=2&planned=1&busy=ended`);
+      await page.click('text=К тренировке'); await page.click('text=Начать'); await page.see('.workout-pause-button'); await page.gone('.workout-modal-shell');
+    });
+    const moveToToday = async () => {
+      await open(`${WORKOUT}?exercises=2&sets=2&planned=1&ahead=1&busy=1`);
+      await page.click('text=Перенести на сегодня'); await page.click('.workout-date-move-options button');
+      await refusedStart();
+    };
+    await step('after «Перенести на сегодня»: the same sheet, to the running workout', async () => {
+      await moveToToday();
+      await page.click('text=×'); await page.gone('.workout-modal-shell'); await page.seeText('Сначала завершите её');
+      await refusedStart();
+      await page.click('text=Перейти к текущей тренировке'); await page.see('.workout-pause-button'); await page.seeText('Другая тренировка');
+    });
+    await step('after «Перенести на сегодня»: interrupted, this one starts', async () => {
+      await moveToToday();
+      await page.click('text=Прервать её и начать эту'); await page.see('.workout-pause-button'); await page.gone('.workout-modal-shell'); await page.seeText('Проверка прокрутки');
+    });
+  }),
   workout('отметить выполненной без таймера', async ({ page, step, open }) => {
     await step('open a planned workout', async () => { await open(`${WORKOUT}?exercises=2&sets=2&planned=1`); await page.click('text=К тренировке'); });
     await step('mark as done', async () => { await page.click('text=Отметить выполненной'); await page.seeText('Отметить выполненной?'); });

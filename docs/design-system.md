@@ -965,3 +965,12 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A phone that only ran the earlier version sends once what only it keeps (as that version did on every opening); after that a record missing on the server is a deleted record.
 - A remote change no longer rebuilds the screen: the open tab, the period and a half-typed measurement stay. A pull down reads the workouts again and runs the exchange (`refreshKey`).
 - Checks: `tests/statistics-cloud-sync.mjs` (`test:core`; two phones against an in-memory server), the paths С13, С14 + С9 and М20 of the tester.
+
+## Starting a workout while another one runs — December 2026 (#211)
+- A person has one running workout at most (on pause counts too), so the server refuses «Начать» of a second one. The refusal is a choice, the owner's rule: go to the running workout, or interrupt it and start this one.
+- The bottom sheet «Уже идёт другая тренировка» is that of «Поставить тренировку на паузу?» (`workout-interrupt-confirm`): one line, «Если её прервать, она будет отмечена как пропущенная. Выполненные подходы сохранятся.», then «Перейти к текущей тренировке» (primary) and «Прервать её и начать эту». No captions under the buttons.
+- It opens on both looks at a plan: the first one and the one after «Перенести на сегодня». «×» leaves the text of the refusal under the plan; the next «Начать» asks again.
+- While it works the buttons are off and the pressed one says «Прерываем…». A failed interruption is told in the sheet, which stays. If the interruption went through and the start did not, the sheet closes and the start's own error stands in its usual place. If the other workout ended meanwhile, this one simply starts.
+- An interrupted workout is `abandoned`, its day «Пропущена»; its sets stay in the session and count in no result. Its time counts pauses as finishing does: `supabase/migrations/20261224120000_abandon_workout_counts_pauses.sql`.
+- Refused without this sheet, as before: «Отметить выполненной», a one-off workout from «Главная», resuming a finished workout.
+- Code: `useWorkoutStart.js` and `AnotherWorkoutChoice.jsx` in `src/components/workout-session/`. Checks: `tests/another-workout-choice.mjs` (`test:workout-ui`), `tests/abandon-workout-time-db.mjs` (`test:lifecycle`), the tester's scenario «идёт другая тренировка» and path Т29. Stand: `&planned=1&busy=1`, with `&ahead=1` for the plan after a move (`tests/ui/README.md`).

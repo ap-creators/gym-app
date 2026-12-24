@@ -82,10 +82,11 @@ begin
   update public.workout_sessions ws
   set status = 'abandoned',
       ended_at = now(),
-      active_duration_seconds = greatest(
-        ws.active_duration_seconds,
-        floor(extract(epoch from (now() - ws.started_at)))::integer
-      ),
+      -- A pause has already added the time before it and a resume moved started_at: only a session
+      -- that is running still has a stretch to add.
+      active_duration_seconds = ws.active_duration_seconds
+        + case when ws.paused_at is null then greatest(0, floor(extract(epoch from (now() - ws.started_at)))::integer) else 0 end,
+      paused_at = null,
       updated_at = now()
   where ws.id = p_workout_session_id
     and ws.user_id = v_user_id

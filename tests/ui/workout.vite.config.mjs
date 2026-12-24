@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   base: '/',
   resolve: { alias: [
-    { find: /^.*\/lib\/(workoutSessions|workoutSessionExperience|exerciseEquipment|exerciseLibrary|supabase)\.js$/, replacement: mock },
+    { find: /^.*\/lib\/(workoutSessions|workoutSessionExperience|exerciseEquipment|exerciseLibrary|scheduledWorkoutControls|supabase)\.js$/, replacement: mock },
     // Silent unless the address has &sound=1. Only the app's own import is replaced:
     // the stand module reaches the real player through src/, which this pattern does not match.
     { find: /^(?:\.\.?\/)+lib\/restTimerSounds\.js$/, replacement: restSounds },

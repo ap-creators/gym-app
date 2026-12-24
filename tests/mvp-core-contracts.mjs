@@ -26,7 +26,8 @@ assert.doesNotMatch(app, /completion:\s*0/);
 
 assert.doesNotMatch(workout, /Прервать тренировку/);
 assert.doesNotMatch(workout, /onAbandon=/);
-assert.doesNotMatch(workout, /abandonWorkout/);
+// The running workout itself offers no way to interrupt it; only the start of another one does (tests/another-workout-choice.mjs).
+assert.doesNotMatch(workoutPart('ActiveWorkout.jsx', 'OpenedWorkout.jsx', 'LeaveOrPauseDialog.jsx', 'LoadedWorkout.jsx'), /abandonWorkout/);
 assert.match(activeWorkout, /workout-pause-button/);
 assert.match(activeWorkout, /onPauseRequest/);
 assert.doesNotMatch(workout, /MutationObserver/);

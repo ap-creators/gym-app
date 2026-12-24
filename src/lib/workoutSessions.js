@@ -193,10 +193,12 @@ export async function getWorkoutSessionState(sessionId) {
   return { status: data.status, paused: Boolean(data.paused_at), startedAt: data.started_at, activeDurationSeconds: data.active_duration_seconds ?? 0 };
 }
 
-export async function findActiveWorkoutId() {
-  const { data, error } = await settled(supabase.from('workout_sessions').select('scheduled_workout_id').eq('status', 'active').limit(1));
+// The workout that is running or paused now, or null. A person has one at most.
+export async function findActiveSession() {
+  const { data, error } = await settled(supabase.from('workout_sessions').select('id, scheduled_workout_id').eq('status', 'active').limit(1));
   if (error) throw new Error(describeRequestError(error, 'Не удалось найти текущую тренировку.'));
-  return data?.[0]?.scheduled_workout_id ?? null;
+  const session = data?.[0];
+  return session ? { sessionId: session.id, scheduledWorkoutId: session.scheduled_workout_id } : null;
 }
 
 async function readWorkoutSession(sessionId) {
@@ -766,10 +768,13 @@ export async function discardUnrecordedWorkout(scheduledWorkoutId) {
   return true;
 }
 
+// Interrupts a running workout: it becomes «Пропущена» and keeps its sets.
 export async function abandonWorkout(sessionId) {
-  const { data, error } = await supabase.rpc('abandon_workout', { p_workout_session_id: sessionId });
-  if (error || !data) throw new Error('Не удалось прервать тренировку.');
-  return loadWorkoutSession(data);
+  // A set ticked a moment ago is still on its way.
+  await Promise.allSettled([...performedSetWriteQueues.values()]);
+  const { error } = await settled(supabase.rpc('abandon_workout', { p_workout_session_id: sessionId }));
+  // P0002: it is not running any more, on another phone or after an answer that was lost.
+  if (error && error.code !== 'P0002') throw new Error(describeRequestError(error, 'Не удалось прервать тренировку.'));
 }
 
 // The server starts and completes the workout in one transaction, so its refusals are start_workout's.

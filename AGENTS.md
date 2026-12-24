@@ -97,6 +97,11 @@ above 700. Loaded last: `src/type-scale.css`.
 - In a superset **one** line parts the members from «Круг 1» (2px, `--ink` at 30%); the last member's memo has no bottom line, so there is never a double stripe.
 - Hiding is display only: the machine and grip of the last workout are still carried in and recorded with the sets. Regression test: `tests/workout-card-lines.mjs`.
 
+### Starting a workout while another one runs
+
+- «Начать» that the server refuses because another workout runs opens the sheet **«Уже идёт другая тренировка»**, on the first look at the plan and after «Перенести на сегодня» alike: «Перейти к текущей тренировке» or «Прервать её и начать эту». The interrupted workout becomes «Пропущена» and keeps its sets; «×» changes nothing. No captions under the buttons, and no way to interrupt from the running workout itself.
+- Logic: `useWorkoutStart.js`, sheet: `AnotherWorkoutChoice.jsx`, both in `src/components/workout-session/`. Regression tests: `tests/another-workout-choice.mjs`, `tests/abandon-workout-time-db.mjs`, journey Т29.
+
 ### ✓ on an empty set (#289)
 
 - ✓ on a set with empty cells **records what they show in grey**: last time's weight and reps, or the planned reps when there is no last time. A typed value is never replaced. Both kinds of set rows do it.

@@ -255,6 +255,27 @@ function serverWith({status,rpc,tables={}}) {
   }));
   await assert.rejects(startWorkout('workout'),(error)=>error.code==='another-active');
 }
+{
+  // The workout that stands in the way: found in one read, then interrupted without reading it again.
+  const calls=[];
+  const active=[{id:'other-session',scheduled_workout_id:'other-workout'}];
+  let answer={data:'other-session',error:null};
+  const module=await loadSessionsModule({
+    read:(table,filters)=>{calls.push(table);assert.deepEqual(filters,{status:'active'});return {data:active,error:null};},
+    rpc:(name,args)=>{calls.push(`${name} ${args.p_workout_session_id}`);return answer;},
+  });
+  assert.deepEqual(await module.findActiveSession(),{sessionId:'other-session',scheduledWorkoutId:'other-workout'});
+  await module.abandonWorkout('other-session');
+  assert.deepEqual(calls,['workout_sessions','abandon_workout other-session']);
+  answer={data:null,error:{code:'P0002',message:'Active workout session not found or access denied'}};
+  await module.abandonWorkout('other-session'); // It is over already: nothing is left to interrupt.
+  answer={data:null,error:{code:'XX000',message:'x'}};
+  await assert.rejects(module.abandonWorkout('other-session'),/^Error: Не удалось прервать тренировку\.$/);
+  answer={data:null,error:{message:'TypeError: Failed to fetch'}};
+  await assert.rejects(module.abandonWorkout('other-session'),/Не удалось прервать тренировку\. Нет связи/);
+  active.length=0;
+  assert.equal(await module.findActiveSession(),null);
+}
 
 // --- The screens are wired to all of the above ---
 const setRow=workoutPart('LegacySetRow.jsx');
