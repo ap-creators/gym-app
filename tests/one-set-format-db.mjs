@@ -86,6 +86,12 @@ const expected = new Map([
   [await record(run, { duration_seconds: 90, distance_meters: 400 }), [null, null]],
   [await record(current, { weight: 60, reps: 5 }), ['60.00', 5]],
 ]);
+// A machine and a grip are often chosen after the first set: the card takes them from the last set that names one.
+const late = await card(done, 'weight_reps', 'stack', { machine: true });
+const beforeTheChoice = { ...late, instance: null };
+expected.set(await record(beforeTheChoice, { weight: 30, reps: 10 }), ['30.00', 10]);
+late.count = beforeTheChoice.count;
+expected.set(await record(late, { weight: 35, reps: 8 }, { key: configurationKey({ grip_width_setting: 'узкий' }) }), ['35.00', 8]);
 const oldWay = randomUUID();
 await db.query("insert into performed_sets(id, workout_session_exercise_id, set_number, weight, reps, completed, completed_at) values ($1, $2, 9, 30, 11, true, '2026-12-01T09:30:00Z')", [oldWay, dumbbells.id]);
 
@@ -113,6 +119,7 @@ assert.deepEqual(await configurationOf(press), { ...own({ grip_width_setting: '�
 assert.equal(await configurationOf(dumbbells), null, 'nothing was chosen');
 assert.deepEqual(await configurationOf(pullUps), own({ grip_width_setting: 'широкий' }), 'what was done replaces the copy of the plan');
 assert.deepEqual(await configurationOf(gravitron), { equipment_instance_id: null, grip_type_setting: 'обратный' }, 'a card that says its own keeps it');
+assert.deepEqual(await configurationOf(late), { ...own({ grip_width_setting: 'узкий' }), equipment_instance_id: late.instance }, 'a machine and a grip chosen after the first set are carried');
 const remembered = rememberedExecution([{ configuration: await configurationOf(press), plan: null, sameProgram: true, sameWorkout: true }], { standalone: false });
 assert.equal(remembered.equipmentInstanceId, press.instance, 'the next workout opens on the same machine');
 assert.equal(remembered.settings.values.grip_width_setting, 'широкий');

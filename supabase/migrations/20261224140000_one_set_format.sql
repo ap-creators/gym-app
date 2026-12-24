@@ -17,7 +17,9 @@ declare
   card record;
   recorded jsonb;
   settings jsonb;
+  candidate jsonb;
   kept jsonb;
+  key text;
   -- The order of a «settings-v2» key (configurationFields in src/lib/exerciseConfiguration.js). The first
   -- five are the machine's own characteristics: they are kept with the machine, not on the exercise.
   fields constant text[] := array['seat_setting','back_setting','foot_support_setting','handle_setting','handle_position_setting',
@@ -70,27 +72,33 @@ begin
   alter table public.performed_sets enable trigger gym_workout_activity_sets;
 
   -- 3. The machine and «как выполняю» of those sets go where every other exercise keeps them, on the
-  -- exercise of the workout (#173, #233), from its first completed set. What a card already says stays; settings that
-  -- are only the copy of the program's plan give way to what was really done.
+  -- exercise of the workout (#173, #233). A machine or a setting is often chosen after the first set, so they
+  -- are taken from the last set that names one, a completed set before an unmarked one. What a card already
+  -- says stays; settings that are only the copy of the program's plan give way to what was really done.
   for card in
-    select distinct on (e.id) e.id, coalesce(e.configuration, '{}'::jsonb) as configuration, s.result_v2 as r,
+    select e.id, coalesce(e.configuration, '{}'::jsonb) as configuration,
       coalesce(p.configuration, '{}'::jsonb) - 'equipment_instance_id' as plan,
-      exists (select 1 from public.exercise_machine_profiles m where m.exercise_id = e.exercise_id) as on_machine
-    from public.performed_sets s
-    join public.workout_session_exercises e on e.id = s.workout_session_exercise_id
+      exists (select 1 from public.exercise_machine_profiles m where m.exercise_id = e.exercise_id) as on_machine,
+      (select s.result_v2->'equipment_instance_id' from public.performed_sets s
+        where s.workout_session_exercise_id = e.id and s.result_v2->>'equipment_instance_id' is not null
+        order by s.completed desc, s.set_number desc limit 1) as machine,
+      (select array_agg(s.result_v2->>'configuration_key' order by s.completed desc, s.set_number desc) from public.performed_sets s
+        where s.workout_session_exercise_id = e.id and s.result_v2->>'configuration_key' like 'settings-v2:%') as keys
+    from public.workout_session_exercises e
     left join public.scheduled_workout_exercises p on p.id = e.source_scheduled_workout_exercise_id
-    where s.result_v2 is not null
-    order by e.id, s.completed desc, s.set_number
+    where exists (select 1 from public.performed_sets s where s.workout_session_exercise_id = e.id and s.result_v2 is not null)
+    order by e.id
   loop
     settings := null;
-    if card.r->>'configuration_key' like 'settings-v2:%' then
+    foreach key in array coalesce(card.keys, array[]::text[]) loop
       begin
-        recorded := substr(card.r->>'configuration_key', length('settings-v2:') + 1)::jsonb;
-        select jsonb_object_agg(fields[i], recorded->(i - 1)) into settings from generate_series(6, 13) i;
-        if jsonb_typeof(recorded->13) = 'object' then settings := settings || (recorded->13); end if;
-      exception when others then settings := null; -- a key the app cannot read either
+        recorded := substr(key, length('settings-v2:') + 1)::jsonb;
+        select jsonb_object_agg(fields[i], recorded->(i - 1)) into candidate from generate_series(6, 13) i;
+        if jsonb_typeof(recorded->13) = 'object' then candidate := candidate || (recorded->13); end if;
+      exception when others then candidate := null; -- a key the app cannot read either
       end;
-    end if;
+      if jsonb_strip_nulls(coalesce(candidate, '{}'::jsonb)) <> '{}'::jsonb then settings := candidate; exit; end if;
+    end loop;
     kept := card.configuration - 'equipment_instance_id';
     if jsonb_strip_nulls(coalesce(settings, '{}'::jsonb)) = '{}'::jsonb or kept not in ('{}'::jsonb, card.plan)
       or jsonb_strip_nulls(settings) = jsonb_strip_nulls(kept) then
@@ -99,7 +107,7 @@ begin
     if card.configuration ? 'equipment_instance_id' then
       settings := settings || jsonb_build_object('equipment_instance_id', card.configuration->'equipment_instance_id');
     elsif card.on_machine then
-      settings := settings || jsonb_build_object('equipment_instance_id', card.r->'equipment_instance_id');
+      settings := settings || jsonb_build_object('equipment_instance_id', card.machine);
     end if;
     if settings <> card.configuration then
       update public.workout_session_exercises set configuration = settings where id = card.id;
