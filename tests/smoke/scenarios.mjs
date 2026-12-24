@@ -170,6 +170,17 @@ export const scenarios = [
     await step('exercise information and back', async () => { await page.click('.exercise-card-title'); await page.seeText('Техника выполнения'); await page.click('text=Подробнее'); await page.click('text=Назад'); await page.see('.workout-pause-button'); });
     await step('history: earlier and close', async () => { await page.click('.exercise-card-history'); await page.seeText('История упражнения'); await page.click('text=‹ Раньше'); await page.click('text=×'); await page.gone('.workout-modal-shell'); });
     await step('actions menu', async () => { await page.click('.exercise-card-more'); await page.see('text=Заменить упражнение'); await page.click('text=2 мин'); await page.click('text=×'); await page.gone('.exercise-actions-shell'); });
+    // #202, #279, #281: the sheet opens on the stand-ins of the same muscle; after a replacement it offers the way back.
+    await step('replace: the stand-ins first, the whole base on its own tab', async () => {
+      await page.click('.exercise-card-more'); await page.click('text=Заменить упражнение');
+      await page.see('.exercise-library-tabs'); await page.gone('.replace-modal input[type=search]'); await page.seeText('Тестовый жим');
+      await page.click('text=Все упражнения'); await page.see('.replace-modal input[type=search]'); await page.seeText('Приседания со штангой');
+      await page.click('text=Подходящие'); await page.click('.replace-modal .exercise-library-row'); await page.gone('.workout-modal-shell'); await page.seeText('Отжимания от пола');
+    });
+    await step('replace: «Вернуть» brings the previous exercise back', async () => {
+      await page.click('.exercise-card-more'); await page.click('text=Заменить упражнение');
+      await page.seeText('Предыдущее упражнение'); await page.click('.replace-previous button'); await page.gone('.workout-modal-shell'); await page.gone('text=Отжимания от пола');
+    });
     await step('execution settings', async () => { await page.click('.execution-settings-row'); await page.choose('text=Ширина хвата', 'Широкий'); await page.click('text=Готово'); await page.gone('.workout-modal-shell'); await page.seeText('Широкий'); });
     // #255: the gear of the header hides the «как выполняю» line in every card and brings it back.
     await step('workout settings', async () => {

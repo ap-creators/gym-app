@@ -97,6 +97,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - In a superset **one** line parts the members from «Круг 1» (2px, `--ink` at 30%); the last member's memo has no bottom line, so there is never a double stripe.
 - Hiding is display only: the machine and grip of the last workout are still carried in and recorded on the exercise card of the workout. Regression test: `tests/workout-card-lines.mjs`.
 
+### Replacing an exercise (#202, #279, #281)
+
+- «Заменить упражнение» exists **only in a running workout**. Its sheet opens on the tab **«Подходящие»** (a plain list: no search, filters or «Создать своё упражнение»); the whole base is the second tab **«Все упражнения»**. No tabs when nothing suits. Tabs **14px**, 32px high; the name of the replaced exercise stands under the heading.
+- Stand-ins are exercises of the same **main** muscle, never of another part of the body. Order: same type of movement → already done by the person → classic → shared additional muscles → the alphabet. Nothing is hidden or marked by equipment: the app has no list of a gym's equipment (owner's decision, December 2026).
+- After a replacement the sheet shows **«Предыдущее упражнение»** with the button **«Вернуть»** (38px). It goes **one step back** (owner's decision, December 2026): the exercise that stood there just before returns with its plan, note and settings, and the one before it is offered next (`workout_session_exercises.replaced_from`, nested). Entered sets are never touched by a replacement or a return.
+- Logic: `src/lib/exerciseReplacement.js`. Regression tests: `tests/exercise-replacement.mjs`, `tests/exercise-replacement-db.mjs`.
+
 ### Starting a workout while another one runs
 
 - «Начать» that the server refuses because another workout runs opens the sheet **«Уже идёт другая тренировка»**, on the first look at the plan and after «Перенести на сегодня» alike: «Перейти к текущей тренировке» or «Завершить её и начать эту». The running workout is **never «Пропущена»**: with a set marked ✓ it is finished as by «Завершить», without one it goes back to the plan (#293); an empty one-off workout has no plan and is finished. The one line of the sheet says which. «×» changes nothing. No captions under the buttons.

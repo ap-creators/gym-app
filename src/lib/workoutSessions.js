@@ -5,6 +5,7 @@ import { describeRequestError, withDeadline } from './requestResilience.js';
 
 const LOAD_DEADLINE_MS = 30_000;
 const WRITE_DEADLINE_MS = 20_000;
+const PERFORMED_HINT_DEADLINE_MS = 4_000;
 
 // Resolves to { data, error } even if the request never finishes or rejects.
 function settled(request, milliseconds = WRITE_DEADLINE_MS) {
@@ -100,6 +101,14 @@ export function getWorkoutEntry(scheduledWorkoutId) {
 
 // Issue #168: what the program planned for the exercise besides its sets: the superset it is a
 // member of, the rest after a round of it, and the execution settings (grip, stance, bench).
+// The exercise this one was put in place of during the workout, the last one if there were several, or null (#279).
+function replacedFrom(row, exerciseNames) {
+  const original = row.replaced_from;
+  if (!original || typeof original !== 'object') return null;
+  const exerciseId = original.exercise_id ?? null;
+  return { exerciseId, name: exerciseNames.get(exerciseId)?.name ?? original.exercise_name_snapshot ?? 'Упражнение' };
+}
+
 function plannedExecution(row) {
   return {
     supersetGroup: row.superset_group ?? null,
@@ -231,12 +240,13 @@ async function readWorkoutSession(sessionId) {
 
   const { data: exerciseRows, error: exerciseError } = await supabase
     .from('workout_session_exercises')
-    .select('id, exercise_id, source_scheduled_workout_exercise_id, exercise_name_snapshot, prescription_snapshot, position, note, superset_group, superset_rest_seconds, configuration')
+    .select('id, exercise_id, source_scheduled_workout_exercise_id, exercise_name_snapshot, prescription_snapshot, position, note, superset_group, superset_rest_seconds, configuration, replaced_from')
     .eq('workout_session_id', sessionId)
     .order('position', { ascending: true });
   if (exerciseError) throw new Error(describeRequestError(exerciseError, 'Не удалось загрузить упражнения тренировки.'));
 
-  const exerciseNames = await loadExerciseNames((exerciseRows ?? []).map((row) => row.exercise_id));
+  // The exercise a replaced one stood in for is named too: «Вернуть» says what comes back (#279).
+  const exerciseNames = await loadExerciseNames((exerciseRows ?? []).flatMap((row) => [row.exercise_id, row.replaced_from?.exercise_id]));
   const exerciseIds = (exerciseRows ?? []).map((row) => row.id);
   let setRows = [];
   if (exerciseIds.length > 0) {
@@ -295,6 +305,7 @@ async function readWorkoutSession(sessionId) {
           ...plannedExecution(row),
           // Added during the workout: there is no program exercise behind it.
           addedInWorkout: !row.source_scheduled_workout_exercise_id,
+          replacedFrom: replacedFrom(row, exerciseNames),
           sets: setRows.filter((set) => set.workout_session_exercise_id === row.id).map(mapSet),
         };
       }),
@@ -680,12 +691,72 @@ export async function listWorkoutExerciseCatalog() {
 
 // Issue #233: the machine and the settings on the row were chosen for the exercise that leaves; the new
 // one opens on its own machine of last time.
+// Issue #279: a replacement keeps what stood there in `replaced_from`, so the exercise can come back with
+// its plan, note and settings. «Вернуть» goes one step back (the owner's choice): the kept record carries
+// the `replaced_from` the row had before, so after жим → присед → выпады the first «Вернуть» gives the
+// squat and the next one the press.
+const REPLACEABLE_COLUMNS = 'exercise_id, exercise_name_snapshot, prescription_snapshot, note, configuration, replaced_from';
+// More steps back than anyone needs in one workout; older ones are dropped so the row cannot grow without end.
+const REPLACEMENT_STEPS_KEPT = 10;
+async function readReplaceableExercise(sessionExerciseId, message) {
+  const { data, error } = await settled(supabase.from('workout_session_exercises')
+    .select(REPLACEABLE_COLUMNS).eq('id', sessionExerciseId).single());
+  if (error || !data) throw new Error(describeRequestError(error, message));
+  return data;
+}
+function keptSteps(step, left = REPLACEMENT_STEPS_KEPT) {
+  if (!step || typeof step !== 'object' || left <= 0) return null;
+  return { ...step, replaced_from: keptSteps(step.replaced_from, left - 1) };
+}
+async function writeEarlierExercise(sessionExerciseId, earlier, message) {
+  const { error } = await settled(supabase.from('workout_session_exercises').update({
+    exercise_id: earlier.exercise_id ?? null,
+    exercise_name_snapshot: earlier.exercise_name_snapshot ?? null,
+    prescription_snapshot: earlier.prescription_snapshot ?? null,
+    note: earlier.note ?? null,
+    configuration: earlier.configuration ?? null,
+    replaced_from: earlier.replaced_from ?? null,
+  }).eq('id', sessionExerciseId));
+  if (!error) return;
+  // The person deleted their own exercise after replacing it: there is nothing to bring back.
+  if (['23503', '23502'].includes(error.code)) throw new Error('Этого упражнения больше нет в базе.');
+  throw new Error(describeRequestError(error, message));
+}
+
 export async function replaceSessionExercise(sessionExerciseId, exerciseId) {
+  const message = 'Не удалось заменить упражнение.';
+  const row = await readReplaceableExercise(sessionExerciseId, message);
+  // Picking an exercise the card already had is the way back to it, as it was then.
+  for (let earlier = row.replaced_from; earlier && typeof earlier === 'object'; earlier = earlier.replaced_from) {
+    if (earlier.exercise_id && earlier.exercise_id === exerciseId) return writeEarlierExercise(sessionExerciseId, earlier, message);
+  }
+  const previous = keptSteps({
+    exercise_id: row.exercise_id, exercise_name_snapshot: row.exercise_name_snapshot,
+    prescription_snapshot: row.prescription_snapshot, note: row.note, configuration: row.configuration,
+    replaced_from: row.replaced_from ?? null,
+  });
   const { error } = await settled(supabase
     .from('workout_session_exercises')
-    .update({ exercise_id: exerciseId, exercise_name_snapshot: null, prescription_snapshot: null, note: null, configuration: null })
+    .update({ exercise_id: exerciseId, exercise_name_snapshot: null, prescription_snapshot: null, note: null, configuration: null, replaced_from: previous })
     .eq('id', sessionExerciseId));
-  if (error) throw new Error(describeRequestError(error, 'Не удалось заменить упражнение.'));
+  if (error) throw new Error(describeRequestError(error, message));
+}
+
+// «Вернуть» in «Заменить упражнение» (#279): the exercise that stood there just before comes back as it was.
+export async function restoreSessionExercise(sessionExerciseId) {
+  const message = 'Не удалось вернуть упражнение.';
+  const row = await readReplaceableExercise(sessionExerciseId, message);
+  if (!row.replaced_from) return;
+  await writeEarlierExercise(sessionExerciseId, row.replaced_from, message);
+}
+
+// The exercises the person has a completed set of, for the order of the stand-ins (#202): what was
+// done before stands higher, because the equipment for it is surely there.
+export async function listPerformedExerciseIds() {
+  // It only orders the list, so on a bad connection the sheet waits for it a few seconds, not the full deadline.
+  const { data, error } = await settled(supabase.rpc('performed_exercise_ids'), PERFORMED_HINT_DEADLINE_MS);
+  if (error) throw new Error(describeRequestError(error, 'Не удалось загрузить выполненные упражнения.'));
+  return (data ?? []).map((row) => String(row?.exercise_id ?? row));
 }
 
 export async function completeWorkout(sessionId) {

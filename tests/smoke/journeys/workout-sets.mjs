@@ -555,7 +555,7 @@ export const journeys = [
     });
   }),
 
-  journey(['Т13', 'Т12', 'Т11', 'Т14'], 'переделать список упражнений: порядок, добавить, заменить, убрать — в этой тренировке и во всей программе', async ({ page, step, look, open, server, person }) => {
+  journey(['Т13', 'Т12', 'Т11', 'Т30', 'Т14'], 'переделать список упражнений: порядок, добавить, заменить, вернуть, убрать — в этой тренировке и во всей программе', async ({ page, step, look, open, server, person }) => {
     const lunges = 'Выпады в ходьбе';
     const oneLeg = 'Приседания на одной ноге на полу';
     let me;
@@ -617,13 +617,78 @@ export const journeys = [
       same(await program(), [lunges, DEADLIFT, SQUAT, INCLINE], 'the program');
     });
 
-    await step('Т11: «Заменить упражнение»: the new one stands in the same place with the same plan', async () => {
+    // #202, #281: the sheet opens on the exercises of the same main muscle, the same movement first and the
+    // classic one of them on top; search, filters and the whole base wait on «Все упражнения».
+    const dumbbells = 'Румынская тяга с гантелями';
+    const offered = () => page.evaluate(`window.__smoke.find('.replace-modal .exercise-library-row strong').map((name) => name.innerText.replace(/\\s+/g, ' ').trim())`);
+    const replacedFrom = async () => (await server.rows(`select x.name from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id
+      left join exercises x on x.id = (e.replaced_from->>'exercise_id')::uuid where ws.user_id = $1 and ws.status = 'active' order by e.position`, [me])).map((row) => row.name);
+    await step('Т11: «Заменить упражнение» offers the exercises of the same muscle, the same movement first', async () => {
       await openMenu(page, DEADLIFT);
       await page.click('text=Заменить упражнение');
+      await page.see('.exercise-library-tabs');
+      await page.gone('.replace-modal input[type=search]');
+      await page.gone('.replace-previous');
+      const list = await page.until(async () => { const names = await offered(); return names.length ? names : null; }, 'the stand-ins');
+      same(list[0], dumbbells, 'the classic exercise of the same movement stands first');
+      const pulls = list.filter((name) => name.startsWith('Румынская тяга'));
+      same(list.slice(0, pulls.length), pulls, 'the same movement before any other');
+      expect(pulls.length >= 5 && list.length > pulls.length, 'other movements of the same muscle follow');
+      expect(!list.includes(DEADLIFT) && !list.includes(BENCH) && !list.includes(SQUAT), 'neither the exercise itself nor another muscle');
+      await look();
+      await page.click('.replace-modal .exercise-library-row');
+      await page.gone('.workout-modal-shell');
+      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [dumbbells, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      same((await replacedFrom())[1], DEADLIFT, 'the workout remembers what stood there');
+    });
+
+    await step('Т30: «Вернуть» in the same sheet brings the previous exercise back', async () => {
+      await openMenu(page, dumbbells);
+      await page.click('text=Заменить упражнение');
+      await page.seeText('Предыдущее упражнение');
+      same(await page.evaluate(`window.__smoke.find('.replace-previous strong')[0].innerText.trim()`), DEADLIFT, 'the name of the exercise that comes back');
+      await look();
+      await page.click('.replace-previous button');
+      await page.gone('.workout-modal-shell');
+      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [DEADLIFT, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the previous exercise in its place again');
+      same(await replacedFrom(), [null, null, null, null, null], 'nothing is remembered as replaced any more');
+    });
+
+    await step('Т11, Т30: any exercise through «Все упражнения»; after two replacements «Вернуть» goes one step back', async () => {
+      const previousName = () => page.evaluate(`window.__smoke.find('.replace-previous strong')[0].innerText.trim()`);
+      const second = async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]);
+      await openMenu(page, DEADLIFT);
+      await page.click('text=Заменить упражнение');
+      await page.gone('.replace-previous');
+      await page.click('text=Все упражнения');
+      await tickExercise(page, dumbbells);
+      await page.gone('.workout-modal-shell');
+      await until(page, () => names(page), [lunges, dumbbells, SQUAT, BENCH, INCLINE], 'the card of the first replacement');
+      await openMenu(page, dumbbells);
+      await page.click('text=Заменить упражнение');
+      await page.click('text=Все упражнения');
       await tickExercise(page, oneLeg);
       await page.gone('.workout-modal-shell');
-      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      await until(page, second, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      same((await replacedFrom())[1], dumbbells, 'the exercise that stood there just before, not the first one');
+      // One step back: the exercise in between, and «Вернуть» still leads to the first one.
+      await openMenu(page, oneLeg);
+      await page.click('text=Заменить упражнение');
+      await page.seeText('Предыдущее упражнение');
+      same(await previousName(), dumbbells, 'the sheet names the previous exercise');
+      await page.click('.replace-previous button');
+      await page.gone('.workout-modal-shell');
+      await until(page, second, [[lunges, ['1 ×12']], [dumbbells, ['1 ×10']], [SQUAT, ['1 ×8']]], 'one step back');
+      same((await replacedFrom())[1], DEADLIFT, 'the step before it is still remembered');
+      await openMenu(page, dumbbells);
+      await page.click('text=Заменить упражнение');
+      same(await previousName(), DEADLIFT, 'the next «Вернуть» would bring the first exercise');
       await look();
+      await page.click('text=Все упражнения');
+      await tickExercise(page, oneLeg);
+      await page.gone('.workout-modal-shell');
+      await until(page, second, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'replaced once more');
+      same((await replacedFrom())[1], dumbbells, 'and remembered again');
     });
 
     await step('Т14: an exercise without results goes at once; one with a recorded set only after «ОК»', async () => {

@@ -6,6 +6,7 @@ import {
   listExerciseLibrary,
   muscleGroupDraft,
 } from '../lib/exerciseLibrary.js';
+import { replacementSuggestions } from '../lib/exerciseReplacement.js';
 import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
@@ -42,7 +43,11 @@ function LibrarySection({ title, items, selectedIds, multi, onPick, onInfo, hide
   </section>;
 }
 
-export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseOnly = false, hideTitle = false, excludeId = null, onChange, onSelect, searchPlaceholder = 'Название упражнения' }) {
+// `replacing` (#202, #281): `{ exercise, performedIds }`, the exercise being replaced and what the person has
+// already done. The picker then opens on «Подходящие», the closest stand-ins as a plain list; search,
+// filters and the whole base wait on «Все упражнения».
+export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseOnly = false, hideTitle = false, excludeId = null, replacing = null, onChange, onSelect, searchPlaceholder = 'Название упражнения' }) {
+  const [listTab, setListTab] = useState('suggested');
   const [library, setLibrary] = useState({ all: [], mine: [], recent: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -84,6 +89,14 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
     const filter = (items) => filterExerciseList(items, filterConfig).filter((exercise) => exercise.id !== excludeId);
     return { recent: filter(library.recent).slice(0, 5), mine: filter(library.mine), all: filter(library.all) };
   }, [library, filterConfig, excludeId]);
+  // Search and filters belong to «Все упражнения»: the stand-ins are offered whole.
+  const suggested = useMemo(() => (replacing
+    ? replacementSuggestions(replacing.exercise, library.all, { performedIds: replacing.performedIds }).filter((exercise) => exercise.id !== excludeId)
+    : []), [replacing, library.all, excludeId]);
+  // Nothing to suggest (an exercise of an unknown muscle): the picker is the ordinary one, without tabs.
+  const hasSuggestions = suggested.length > 0;
+  // While the base loads a replacement shows the spinner alone, not a search that would vanish a moment later.
+  const onlySuggested = replacing && loading ? true : hasSuggestions && listTab === 'suggested';
 
   function pick(exercise) {
     if (browseOnly) { setInfoExercise(exercise); return; }
@@ -112,7 +125,11 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
   }
 
   return <div className="exercise-library-shell">
-    <section className="exercise-library-top">
+    {!loading && !error && hasSuggestions && <div className="exercise-library-tabs" role="tablist" aria-label="Какие упражнения показать">
+      <button type="button" role="tab" aria-selected={listTab === 'suggested'} className={listTab === 'suggested' ? 'active' : ''} onClick={() => setListTab('suggested')}>Подходящие</button>
+      <button type="button" role="tab" aria-selected={listTab === 'all'} className={listTab === 'all' ? 'active' : ''} onClick={() => setListTab('all')}>Все упражнения</button>
+    </div>}
+    {!onlySuggested && <section className="exercise-library-top">
       {!browseOnly && !hideTitle && <div className="exercise-library-heading"><span>База упражнений</span><h2>Выберите упражнение</h2></div>}
       <label className={`exercise-library-search${browseOnly ? ' exercise-search training-search' : ''}`}><SearchIcon /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchPlaceholder} />{query && <button type="button" aria-label="Очистить поиск" onClick={() => setQuery('')}>×</button>}</label>
       <div className="exercise-library-filter-row">
@@ -120,19 +137,22 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
         <label className="exercise-library-filter"><span>Оборудование</span><select value={equipment} onChange={(event) => chooseFilter({ equipment: event.target.value })}>{equipmentOptions.map((value) => <option key={value}>{value}</option>)}</select></label>
       </div>
       {hasClassics && <ClassicExerciseToggle active={classicOnly} onChange={(value) => chooseFilter({ classicOnly: value })} />}
-    </section>
+    </section>}
 
-    <button className={`exercise-library-create${formOpen ? ' active' : ''}`} type="button" onClick={() => {setEditingExercise(null);setFormOpen((value) => !value);}}>
+    {!onlySuggested && <button className={`exercise-library-create${formOpen ? ' active' : ''}`} type="button" onClick={() => {setEditingExercise(null);setFormOpen((value) => !value);}}>
       <span className="exercise-library-create-icon"><PlusIcon /></span>
       <span className="exercise-library-create-copy"><strong>Создать своё упражнение</strong><small>Добавьте упражнение, которого нет в общей базе</small></span>
       <span className="exercise-library-create-arrow">›</span>
-    </button>
+    </button>}
 
-    {formOpen && <CustomExerciseForm key={editingExercise?.id ?? 'new'} exercise={editingExercise} initialChoice={lastChoice} onCancel={closeForm} onSaved={handleSaved} />}
+    {!onlySuggested && formOpen && <CustomExerciseForm key={editingExercise?.id ?? 'new'} exercise={editingExercise} initialChoice={lastChoice} onCancel={closeForm} onSaved={handleSaved} />}
 
     {loading && <div className="exercise-library-state"><div className="exercise-list-spinner" aria-hidden="true" /><span>Загружаем упражнения…</span></div>}
     {!loading && error && <div className="exercise-library-state error"><span>{error}</span><button type="button" onClick={reload}>Повторить</button></div>}
-    {!loading && !error && <div className="exercise-library-sections">
+    {!loading && !error && onlySuggested && <div className="exercise-library-sections">
+      <LibrarySection title="Подходящие замены" hideHeading items={suggested} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />
+    </div>}
+    {!loading && !error && !onlySuggested && <div className="exercise-library-sections">
       {!browseOnly && <LibrarySection title="Недавние упражнения" startOpen={false} items={visible.recent} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
       {!browseOnly && <LibrarySection title="Мои упражнения" startOpen={false} items={visible.mine} selectedIds={selectedIds} multi={multi} onPick={pick} onInfo={setInfoExercise} />}
       <LibrarySection title="Все упражнения" items={visible.all} selectedIds={selectedIds} multi={multi} hideHeading={browseOnly} onPick={pick} onInfo={setInfoExercise} />

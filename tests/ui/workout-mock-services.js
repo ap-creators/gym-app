@@ -379,7 +379,35 @@ export async function getPastExerciseNotes(exerciseKeys) {
   if (!withPrevious) return new Map();
   return new Map(exerciseKeys.map((key) => [key, pastNotesOf(Number(String(key).replace('catalog-', '')))]).filter(([, notes]) => notes.length));
 }
-export async function replaceSessionExercise() { await pause(); }
+// «Заменить упражнение» (#202, #279): the card takes the picked exercise of the stand's library and
+// remembers the one it stood for, so the sheet offers «Вернуть» the next time it is opened: one step back at a time.
+// What was sent is kept in `window.__replacements` as `{ sessionExerciseId, exerciseId }`, a return with `exerciseId: null`.
+const replacedSteps = new Map();
+export async function replaceSessionExercise(sessionExerciseId, exerciseId) {
+  await pause();
+  const row = workout.exercises.find((exercise) => exercise.id === sessionExerciseId);
+  const next = LIBRARY.find((exercise) => exercise.id === exerciseId);
+  if (!row || !next) return;
+  const steps = replacedSteps.get(row.id) ?? [];
+  steps.push(structuredClone(row));
+  replacedSteps.set(row.id, steps);
+  const previous = steps.at(-1);
+  Object.assign(row, { exerciseId, linkedExerciseId: exerciseId, name: next.name, muscleGroup: next.muscle_group, equipment: next.equipment,
+    canonicalKey: null, metricContract: null, note: '', replacedFrom: { exerciseId: previous.exerciseId, name: previous.name } });
+  (window.__replacements ??= []).push({ sessionExerciseId, exerciseId });
+}
+// One step back, as in the app: the exercise that stood there just before, and «Вернуть» stays while there is an earlier one.
+export async function restoreSessionExercise(sessionExerciseId) {
+  await pause();
+  const row = workout.exercises.find((exercise) => exercise.id === sessionExerciseId);
+  const previous = replacedSteps.get(sessionExerciseId)?.pop();
+  if (!row || !previous) return;
+  // The sets stay as they are now: only the exercise comes back.
+  Object.assign(row, { ...previous, sets: row.sets });
+  (window.__replacements ??= []).push({ sessionExerciseId, exerciseId: null });
+}
+// `performed=fixture-pushup` (ids through a comma): the exercises done before, which stand higher among the stand-ins.
+export async function listPerformedExerciseIds() { await pause(); return (params.get('performed') ?? '').split(',').filter(Boolean); }
 function buildCompletedEntry() {
   const clock = readClock();
   const completed = buildEntry();
