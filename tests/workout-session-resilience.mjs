@@ -256,25 +256,36 @@ function serverWith({status,rpc,tables={}}) {
   await assert.rejects(startWorkout('workout'),(error)=>error.code==='another-active');
 }
 {
-  // The workout that stands in the way: found in one read, then interrupted without reading it again.
-  const calls=[];
-  const active=[{id:'other-session',scheduled_workout_id:'other-workout'}];
-  let answer={data:'other-session',error:null};
-  const module=await loadSessionsModule({
-    read:(table,filters)=>{calls.push(table);assert.deepEqual(filters,{status:'active'});return {data:active,error:null};},
-    rpc:(name,args)=>{calls.push(`${name} ${args.p_workout_session_id}`);return answer;},
-  });
-  assert.deepEqual(await module.findActiveSession(),{sessionId:'other-session',scheduledWorkoutId:'other-workout'});
-  await module.abandonWorkout('other-session');
-  assert.deepEqual(calls,['workout_sessions','abandon_workout other-session']);
-  answer={data:null,error:{code:'P0002',message:'Active workout session not found or access denied'}};
-  await module.abandonWorkout('other-session'); // It is over already: nothing is left to interrupt.
-  answer={data:null,error:{code:'XX000',message:'x'}};
-  await assert.rejects(module.abandonWorkout('other-session'),/^Error: Не удалось прервать тренировку\.$/);
-  answer={data:null,error:{message:'TypeError: Failed to fetch'}};
-  await assert.rejects(module.abandonWorkout('other-session'),/Не удалось прервать тренировку\. Нет связи/);
-  active.length=0;
+  // The workout that stands in the way: with a ✓ set it is finished, without one it goes back to the plan (#293).
+  let calls=[];
+  const session={id:'other',scheduled_workout_id:'other-workout',scheduled_workouts:{standalone_owner_id:null},paused_at:null};
+  let count={count:2,error:null};
+  let status='active';
+  const server=serverWith({status:()=>status,rpc:(name)=>{calls.push(name);status='completed';return {data:'other',error:null};}});
+  const baseRead=server.read;
+  server.read=(table,filters)=>{
+    if(table==='workout_sessions'&&filters.status==='active')return {data:status==='active'?[session]:[],error:null};
+    if(table==='performed_sets'&&'completed' in filters)return count;
+    return baseRead(table,filters);
+  };
+  const module=await loadSessionsModule(server);
+  const found=(recordedSets,standalone=false)=>({scheduledWorkoutId:'other-workout',standalone,recordedSets});
+  assert.deepEqual(await module.findActiveSession(),found(2));
+  count={count:0,error:null};
+  assert.deepEqual(await module.findActiveSession(),found(0));
+  count={count:null,error:{message:'TypeError: Failed to fetch'}};
+  assert.deepEqual(await module.findActiveSession(),found(null),'the sheet opens without the count too');
+  await assert.rejects(module.finishOrReturnToPlan('other-workout'),/Не удалось завершить тренировку\. Нет связи/);
+  assert.deepEqual(calls,[],'nothing is decided while the sets are unknown');
+  count={count:2,error:null};
+  assert.equal(await module.finishOrReturnToPlan('other-workout'),false);
+  assert.deepEqual(calls,['complete_workout'],'finished as by «Завершить»');
   assert.equal(await module.findActiveSession(),null);
+  // An empty one-off workout has no plan to go back to: it is finished too.
+  calls=[];status='active';session.scheduled_workouts={standalone_owner_id:'me'};count={count:0,error:null};
+  assert.deepEqual(await module.findActiveSession(),found(0,true));
+  assert.equal(await module.finishOrReturnToPlan('other-workout'),false);
+  assert.deepEqual(calls,['complete_workout']);
 }
 
 // --- The screens are wired to all of the above ---

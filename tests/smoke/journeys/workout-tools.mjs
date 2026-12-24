@@ -5,6 +5,7 @@ import { tab, journey, expect, same, iso, daysFromToday, dayLabel, MONTHS, regis
 
 const SQUAT = 'Приседания со штангой на плечах';
 const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
+const DEADLIFT = 'Румынская тяга со штангой';
 const WEIGHT = 'input[aria-label="Вес, кг"]';
 const REPS = 'input[aria-label="Повторы"]';
 
@@ -672,9 +673,9 @@ export const journeys = [
     });
 
     await step('the server aborts it: the phone taken out again shows «Тренировка прервана» with what was done', async () => {
-      // Another party: what the server function abandon_workout does, here as if from another phone (Т29 calls it from the app).
+      // Another party: what the server function abandon_workout does. No screen of the app calls it.
       const { id } = await ask.session('Присед');
-      await server.rows(`update workout_sessions set status = 'abandoned', ended_at = now(), active_duration_seconds = active_duration_seconds + greatest(0, floor(extract(epoch from now() - started_at))::int), updated_at = now() where id = $1`, [id]);
+      await server.rows(`update workout_sessions set status = 'abandoned', ended_at = now(), active_duration_seconds = greatest(active_duration_seconds, floor(extract(epoch from now() - started_at))::int), updated_at = now() where id = $1`, [id]);
       await server.rows(`update scheduled_workouts set status = 'skipped' where id = (select scheduled_workout_id from workout_sessions where id = $1)`, [id]);
       await page.evaluate(`document.dispatchEvent(new Event('visibilitychange'))`);
       for (const text of ['Тренировка прервана', 'Присед', 'Пропущена', 'Выполнено подходов 1']) await page.seeText(text);
@@ -699,75 +700,117 @@ export const journeys = [
     });
   }),
 
-  // «Начать» of a second workout of the day while the first one runs: not a dead end, but a choice.
-  journey('Т29', 'начать вторую тренировку, пока идёт первая: перейти к ней, потом прервать её и начать вторую', async ({ page, step, look, open, server, person }) => {
+  // «Начать» while another workout runs: not a dead end, but a choice. The other one is never «Пропущена»: with a
+  // set marked ✓ it is finished, without one it goes back to the plan (#293), an empty one-off workout is finished.
+  journey('Т29', 'начать тренировку, пока идёт другая: завершить ту с подходами, вернуть пустую в план, закрыть пустую разовую', async ({ page, step, look, open, server, person }) => {
     let ask;
-    const second = async () => {
-      await page.click('text=Тренировка 2 из 2');
-      await page.click('.workout-carousel-slide:not([aria-hidden]) .summary-col.workout .workout-btn', { timeout: 15000 });
-      await page.seeText('Жим');
+    let me;
+    const FINISHED = 'Она завершится с тем, что уже записано.';
+    const RETURNED = 'В ней нет отмеченных подходов, она вернётся в план.';
+    const ONE_OFF = 'В ней нет отмеченных подходов, она сохранится как выполненная.';
+    /** Главная: the page of this workout on the card of today, whose button is not «Результат». */
+    const openToday = async (name) => {
+      await page.click(tab('Главная'));
+      const shown = `(document.querySelector('.workout-carousel-slide:not([aria-hidden])') ?? document.querySelector('.date-card'))?.querySelector('.summary-col.workout h3')?.innerText`;
+      await page.until(async () => {
+        if ((await page.evaluate(shown)) === name) return true;
+        await page.evaluate(`(() => { const dots = [...document.querySelectorAll('.workout-carousel-dot')]; const at = dots.findIndex((dot) => dot.classList.contains('active') || dot.getAttribute('aria-current')); dots[(at + 1) % dots.length]?.click(); })()`);
+        await new Promise((resolve) => { setTimeout(resolve, 500); });
+        return false;
+      }, `«${name}» on the card of today`, 20000);
+      await page.click(`${(await page.count('.workout-carousel')) ? '.workout-carousel-slide:not([aria-hidden]) ' : ''}.summary-col.workout .workout-btn`, { timeout: 15000 });
+      await page.see('text=К тренировке');
+      await page.seeText(name);
+    };
+    const refused = async (name, line) => {
+      await openToday(name);
       server.expectRefusal(/Another workout is already active/);
       await page.click('text=К тренировке');
       await page.click('text=Начать');
       await page.seeText('Уже идёт другая тренировка');
-      await page.seeText('Если её прервать, она будет отмечена как пропущенная. Выполненные подходы сохранятся.');
+      await page.seeText(line);
     };
-    const statuses = async () => [(await ask.session('Присед'))?.status ?? null, (await ask.session('Жим'))?.status ?? null, (await ask.day('Присед')).status, (await ask.day('Жим')).status];
-
-    await step('«Присед» goes with one set recorded, and the person leaves it running', async () => {
-      await register(page, open, person);
-      ask = asked(server, await idOf(server, person));
-      await createProgram(page, 'Ноги и грудь', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }, { name: 'Жим', exercise: BENCH, reps: 8 }]);
-      await startToday(page);
-      await recordSet(page, 0, '60');
-      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
-      await leave(page, 'Выйти без паузы');
-      await page.seeText('Активная тренировка');
-    });
-
-    await step('«Жим» is moved to today with the pencil: two workouts on one day', async () => {
-      await chooseDay(page, new Date(`${(await ask.day('Жим')).day}T12:00:00`));
-      await page.seeText('Жим');
+    const finishAndStart = async (exercise) => {
+      await page.click('text=Завершить её и начать эту');
+      await page.see('.workout-pause-button');
+      await page.gone('.workout-interrupt-confirm');
+      await page.seeText(exercise);
+    };
+    const toToday = async (name) => {
+      await page.click(tab('Главная'));
+      await chooseDay(page, new Date(`${(await ask.day(name)).day}T12:00:00`));
+      await page.seeText(name);
       await page.click('.home-edit-day');
       await page.click('button=Сегодня');
       await page.click('.home-schedule-primary');
       await page.click('.home-schedule-option:not(.primary)');
       await page.gone('.home-schedule-card');
-      await page.until(async () => (await ask.day('Жим')).day === iso(new Date()), '«Жим» to move to today');
+      await page.until(async () => (await ask.day(name)).day === iso(new Date()), `«${name}» to move to today`);
+    };
+    /** «name: session, plan» of the three workouts. */
+    const state = async () => Promise.all(['Присед', 'Жим', 'Тяга'].map(async (name) => `${name}: ${(await ask.session(name))?.status ?? 'no session'}, ${(await ask.day(name)).status}`));
+
+    await step('«Присед» goes with one set recorded, and the person leaves it on pause', async () => {
+      await register(page, open, person);
+      me = await idOf(server, person);
+      ask = asked(server, me);
+      await createProgram(page, 'Три тренировки', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }, { name: 'Жим', exercise: BENCH, reps: 8 }, { name: 'Тяга', exercise: DEADLIFT, reps: 10 }]);
+      await startToday(page);
+      await recordSet(page, 0, '60');
+      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
+      await leave(page, 'Поставить на паузу');
+      await page.seeText('На паузе');
+      await toToday('Жим');
     });
 
-    await step('«Начать» of «Жим» asks; «Перейти к текущей тренировке» opens «Присед» with its set', async () => {
-      await second();
+    await step('«Начать» of «Жим» asks; «Перейти к текущей тренировке» opens «Присед», nothing has changed', async () => {
+      await refused('Жим', FINISHED);
       await look();
       await page.click('.workout-interrupt-confirm .primary');
-      await page.see('.workout-pause-button');
-      await page.seeText(SQUAT);
-      same(await statuses(), ['active', null, 'scheduled', 'scheduled'], 'nothing has changed');
+      await page.seeText('Тренировка на паузе');
+      same(await state(), ['Присед: active, scheduled', 'Жим: no session, scheduled', 'Тяга: no session, scheduled'], 'the workouts');
+      await page.click('text=Вернуться на главную');
+    });
+
+    await step('«Завершить её и начать эту»: «Жим» runs, «Присед» is finished with its set', async () => {
+      await refused('Жим', FINISHED);
+      await finishAndStart(BENCH);
+      same(await state(), ['Присед: completed, completed', 'Жим: active, scheduled', 'Тяга: no session, scheduled'], 'the workouts');
+      same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the finished workout');
       await leave(page, 'Выйти без паузы');
-      await page.seeText('Активная тренировка');
     });
 
-    await step('«Прервать её и начать эту»: «Жим» runs, «Присед» is skipped and keeps its set', async () => {
-      await second();
-      await page.click('text=Прервать её и начать эту');
-      await page.see('.workout-pause-button');
-      await page.gone('.workout-interrupt-confirm');
-      await page.seeText(BENCH);
-      same(await statuses(), ['abandoned', 'active', 'skipped', 'scheduled'], 'the sessions and the plan');
-      same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the interrupted workout');
-    });
-
-    await step('after a reload «Главная» goes on with «Жим», and «График» shows «Присед» as skipped', async () => {
+    await step('«Главная»: «Присед» is «Выполнена», and its result has the 480 kg, also after a reload', async () => {
       await page.reload();
-      await page.seeText('Активная тренировка');
-      await page.seeText('Жим');
-      await page.click(tab('Тренировки'));
-      await page.click('text=Мои программы');
-      await page.click('.program-list-card-heading strong');
-      await page.click('text=График');
-      await page.click('text=Выполненные и пропущенные: 1');
-      await page.seeText('Пропущена');
+      await page.click(tab('Главная'));
+      await page.until(async () => (await page.count('.workout-done')) > 0, 'the done workout on the card');
+      await page.click('text=Тренировка 1 из 2');
+      await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-done .workout-btn', { timeout: 15000 });
+      await page.seeText('Присед');
+      await page.seeText('480 кг');
       await look();
+      await page.click('.completed-reference-done');
+      await page.see('.app-bottom-nav');
+    });
+
+    await step('«Жим» has no set marked: «Начать» of «Тяга» puts it back in the plan', async () => {
+      await toToday('Тяга');
+      await refused('Тяга', RETURNED);
+      await look();
+      await finishAndStart(DEADLIFT);
+      same(await state(), ['Присед: completed, completed', 'Жим: no session, scheduled', 'Тяга: active, scheduled'], 'the workouts');
+      await finish(page);
+    });
+
+    await step('an empty «Разовая тренировка» runs; «Жим» is started later and finishes it', async () => {
+      await page.click(tab('Главная'));
+      await page.click('text=Разовая тренировка');
+      await page.seeText('Пока нет упражнений.');
+      await leave(page, 'Выйти без паузы');
+      await refused('Жим', ONE_OFF);
+      await finishAndStart(BENCH);
+      same(await state(), ['Присед: completed, completed', 'Жим: active, scheduled', 'Тяга: completed, completed'], 'the workouts');
+      same(await server.rows('select ws.status, sw.status as plan from workout_sessions ws join scheduled_workouts sw on sw.id = ws.scheduled_workout_id where sw.standalone_owner_id = $1', [me]), [{ status: 'completed', plan: 'completed' }], 'the one-off workout');
     });
   }),
 

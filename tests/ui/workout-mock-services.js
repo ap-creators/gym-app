@@ -67,12 +67,13 @@ const LEG_EXTENSION_CARD = { id: EXERCISE_ANIMATION_BINDINGS[45].uuid, catalog_n
 ] };
 let stage = params.get('planned') === '1' ? 'planned' : 'active';
 let markedEntry = null;
-// `busy=1` with `planned=1`: another workout is running, so «Начать» is refused until it is interrupted.
-// `busy=fail`: the first attempt to interrupt it fails. `busy=ended`: it ends by itself right after the refusal.
-const RUNNING = { sessionId: 'fixture-running-session', scheduledWorkoutId: 'fixture-running-workout' };
+// `busy=1` with `planned=1`: another workout with sets marked ✓ is running, so «Начать» is refused until it is finished.
+// `busy=empty`: it has no set marked ✓. `busy=oneoff`: an empty one-off workout. `busy=unknown`: its sets cannot be counted.
+// `busy=fail`: the first attempt to finish it fails. `busy=ended`: it ends by itself right after the refusal.
 const busy = params.get('busy');
-let otherRunning = stage === 'planned' && ['1', 'fail', 'ended'].includes(busy);
-let interruptFailsLeft = busy === 'fail' ? 1 : 0;
+const RUNNING = { scheduledWorkoutId: 'fixture-running-workout', standalone: busy === 'oneoff', recordedSets: busy === 'unknown' ? null : ['empty', 'oneoff'].includes(busy) ? 0 : 3 };
+let otherRunning = stage === 'planned' && ['1', 'empty', 'oneoff', 'unknown', 'fail', 'ended'].includes(busy);
+let finishFailsLeft = busy === 'fail' ? 1 : 0;
 // `ahead=1` with `planned=1`: the workout is planned for tomorrow, so it opens on «Перенести на сегодня».
 const ahead = params.get('ahead') === '1';
 const localDay = (days = 0) => { const date = new Date(); date.setDate(date.getDate() + days); return date.toLocaleDateString('sv'); };
@@ -208,11 +209,13 @@ export async function findActiveSession() {
   if (busy === 'ended') otherRunning = false;
   return otherRunning ? { ...RUNNING } : null;
 }
-export async function abandonWorkout(sessionId) {
+export async function finishOrReturnToPlan(scheduledWorkoutId) {
   await pause(400);
-  if (interruptFailsLeft > 0) { interruptFailsLeft -= 1; throw new Error('Не удалось прервать тренировку.'); }
-  (window.__interrupted ??= []).push(sessionId);
+  if (finishFailsLeft > 0) { finishFailsLeft -= 1; throw new Error('Не удалось завершить тренировку.'); }
+  const returned = RUNNING.recordedSets === 0 && !RUNNING.standalone;
+  (window.__otherFinished ??= []).push({ scheduledWorkoutId, returned });
   otherRunning = false;
+  return returned;
 }
 export async function startWorkout() {
   if (otherRunning) { await pause(); throw Object.assign(new Error('У вас уже есть другая активная тренировка. Сначала завершите её.'), { code: 'another-active' }); }

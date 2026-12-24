@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import { useChanged } from '../../lib/useChanged.js';
-import { abandonWorkout, findActiveSession, startWorkout } from '../../lib/workoutSessions.js';
+import { findActiveSession, finishOrReturnToPlan, startWorkout } from '../../lib/workoutSessions.js';
 
 // «Начать» of a planned workout, for both looks at its plan. The server refuses it while another workout runs;
-// `choice` is then what `AnotherWorkoutChoice` asks: go to that workout, or interrupt it and start this one.
+// `choice` is then what `AnotherWorkoutChoice` asks: go to that workout, or finish it and start this one.
 // `onStarted` gets the running workout, `onFailed` every refusal that another workout did not cause.
 export function useWorkoutStart(scheduledWorkoutId, { onStarted, onFailed }) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [running, setRunning] = useState(null);
   const [choiceOpen, setChoiceOpen] = useState(false);
-  const [interrupting, setInterrupting] = useState(false);
-  const [interruptError, setInterruptError] = useState('');
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState('');
 
   function forget() {
     setError('');
     setRunning(null);
     setChoiceOpen(false);
-    setInterruptError('');
+    setFinishError('');
   }
   const workoutChanged = useChanged(scheduledWorkoutId);
   if (workoutChanged) forget();
@@ -41,7 +41,7 @@ export function useWorkoutStart(scheduledWorkoutId, { onStarted, onFailed }) {
   }
 
   async function start() {
-    if (starting || interrupting) return;
+    if (starting || finishing) return;
     setStarting(true);
     forget();
     try { onStarted(await startOrAsk()); }
@@ -49,15 +49,15 @@ export function useWorkoutStart(scheduledWorkoutId, { onStarted, onFailed }) {
     finally { setStarting(false); }
   }
 
-  async function interruptAndStart() {
-    if (interrupting || !running) return;
-    setInterrupting(true);
-    setInterruptError('');
+  async function finishAndStart() {
+    if (finishing || !running) return;
+    setFinishing(true);
+    setFinishError('');
     try {
-      await abandonWorkout(running.sessionId);
+      await finishOrReturnToPlan(running.scheduledWorkoutId);
     } catch (requestError) {
-      setInterruptError(requestError?.message || 'Не удалось прервать тренировку.');
-      setInterrupting(false);
+      setFinishError(requestError?.message || 'Не удалось завершить тренировку.');
+      setFinishing(false);
       return;
     }
     try {
@@ -68,14 +68,14 @@ export function useWorkoutStart(scheduledWorkoutId, { onStarted, onFailed }) {
       forget();
       showFailure(requestError);
     } finally {
-      setInterrupting(false);
+      setFinishing(false);
     }
   }
 
   function closeChoice() {
-    if (interrupting) return;
+    if (finishing) return;
     setChoiceOpen(false);
-    setInterruptError('');
+    setFinishError('');
   }
 
   return {
@@ -83,6 +83,6 @@ export function useWorkoutStart(scheduledWorkoutId, { onStarted, onFailed }) {
     error,
     start,
     runningWorkoutId: running?.scheduledWorkoutId ?? null,
-    choice: choiceOpen ? { interrupting, error: interruptError, onInterrupt: interruptAndStart, onClose: closeChoice } : null,
+    choice: choiceOpen ? { running, finishing, error: finishError, onFinish: finishAndStart, onClose: closeChoice } : null,
   };
 }

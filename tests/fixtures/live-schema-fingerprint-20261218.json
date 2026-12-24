@@ -60,7 +60,7 @@
   "workout_sessions=fb8a48"
  ],
  "functions": [
-  "abandon_workout/1=8e1c6c",
+  "abandon_workout/1=ba4f41",
   "accept_program_share/1=e1f630",
   "add_completed_workout_exercises/2=60e31b",
   "add_session_exercise/3=80f7d7",

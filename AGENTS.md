@@ -99,8 +99,8 @@ above 700. Loaded last: `src/type-scale.css`.
 
 ### Starting a workout while another one runs
 
-- «Начать» that the server refuses because another workout runs opens the sheet **«Уже идёт другая тренировка»**, on the first look at the plan and after «Перенести на сегодня» alike: «Перейти к текущей тренировке» or «Прервать её и начать эту». The interrupted workout becomes «Пропущена» and keeps its sets; «×» changes nothing. No captions under the buttons, and no way to interrupt from the running workout itself.
-- Logic: `useWorkoutStart.js`, sheet: `AnotherWorkoutChoice.jsx`, both in `src/components/workout-session/`. Regression tests: `tests/another-workout-choice.mjs`, `tests/abandon-workout-time-db.mjs`, journey Т29.
+- «Начать» that the server refuses because another workout runs opens the sheet **«Уже идёт другая тренировка»**, on the first look at the plan and after «Перенести на сегодня» alike: «Перейти к текущей тренировке» or «Завершить её и начать эту». The running workout is **never «Пропущена»**: with a set marked ✓ it is finished as by «Завершить», without one it goes back to the plan (#293); an empty one-off workout has no plan and is finished. The one line of the sheet says which. «×» changes nothing. No captions under the buttons.
+- Logic: `finishOrReturnToPlan` in `src/lib/workoutSessions.js` (shared with «Сделать сегодня») and `useWorkoutStart.js`, sheet: `AnotherWorkoutChoice.jsx`, both in `src/components/workout-session/`. Regression tests: `tests/another-workout-choice.mjs`, journey Т29.
 
 ### ✓ on an empty set (#289)
 
