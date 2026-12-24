@@ -206,8 +206,11 @@ export const journeys = [
     await step('«Завершить»: the result names every exercise', async () => {
       await finish(page);
       for (const text of ['Разовая тренировка', fullDate(today), ...kinds.map(([name]) => name), '60 кг × 8']) await page.seeText(text);
-      // Defect (reported): the help of the machine is shown and summed up as a lifted weight, the
-      // seconds and the steps as «повт.». The tonnage and those rows are not checked here.
+      // Every result in its own words, each the first of its kind; the tonnage is 60 × 8 + 10 × 24: the help
+      // of the machine and the seconds give nothing (#317).
+      const results = () => page.evaluate(`[...document.querySelectorAll('.completed-result-row')].map((row) => [Boolean(row.querySelector('.completed-result-trophy')), row.querySelector('.completed-result-best > span:last-child').innerText])`);
+      await until(page, results, ['60 кг × 8', 'помощь 20 кг × 8', '45 сек', '10 кг × 24 шага', '6 повт.'].map((text) => [true, text]), 'the results and their cups');
+      await page.seeText('720 кг');
       await look();
       await page.click('.completed-reference-done');
     });
@@ -237,9 +240,9 @@ export const journeys = [
     // Name, the unit contract of the card, the captions, what is typed, what is recorded, what the result says.
     const kinds = [
       ['Отжимания от пола (2025)', 'bodyweight_reps', 'bodyweight', 'bilateral', ['доп. кг', 'повт.'], ['', '15'], { reps: 15 }, '15 повт.'],
-      ['Подтягивания с помощью (2025)', 'assisted_reps', 'assistance', 'bilateral', ['помощь, кг', 'повт.'], ['25', '8'], { assistance_weight: 25, reps: 8 }, 'помощь 25 кг · 8 повт.'],
-      ['Боковая планка (2025)', 'duration', 'bodyweight', 'unilateral', ['доп. кг', 'сек'], ['', '45'], { duration_seconds: 45 }, '45 с'],
-      ['Прогулка фермера (2025)', 'carry', 'dumbbell_each', 'bilateral', ['кг/шт.', 'шаги'], ['24', '30'], { weight: 24, reps: 30 }, '24 кг / снаряд · шаги: 30'],
+      ['Подтягивания с помощью (2025)', 'assisted_reps', 'assistance', 'bilateral', ['помощь, кг', 'повт.'], ['25', '8'], { assistance_weight: 25, reps: 8 }, 'помощь 25 кг × 8'],
+      ['Боковая планка (2025)', 'duration', 'bodyweight', 'unilateral', ['доп. кг', 'сек'], ['', '45'], { duration_seconds: 45 }, '45 сек'],
+      ['Прогулка фермера (2025)', 'carry', 'dumbbell_each', 'bilateral', ['кг/шт.', 'шаги'], ['24', '30'], { weight: 24, reps: 30 }, '24 кг / снаряд × 30 шагов'],
       ['Гребля (2025)', 'cardio', 'none', 'bilateral', ['сек', 'м'], ['240', '1000'], { duration_seconds: 240, distance_meters: 1000 }, '240 с · 1000 м'],
     ];
     const base = [SQUAT, DEADLIFT, BENCH, INCLINE, 'Выпады в ходьбе'];
@@ -292,11 +295,11 @@ export const journeys = [
       await until(page, async () => (await cards(page)).map((card) => card.sets), kinds.map(([, , , , , [first, second]]) => [`1 ${first}×${second} ✓`]), 'the sets after the app is opened again');
     });
 
-    await step('«Завершить»: every result in its own units, nothing of it is tonnage; «Главная» shows the day done', async () => {
+    await step('«Завершить»: every result in its own words, only the walk with a weight is tonnage; «Главная» shows the day done', async () => {
       await finish(page);
       for (const [name, , , , , , , result] of kinds) { await page.seeText(name); await page.seeText(result); }
-      await page.seeText(' 0 кг');
-      expect(await page.count('.completed-result-trophy') === 0, 'a cup for a result that has no record');
+      await page.seeText('720 кг');
+      same(await page.count('.completed-result-trophy'), 4, 'the cups of the first results: every kind but the rowing');
       await look();
       await page.click('.completed-reference-done');
       await page.see('.workout-done');

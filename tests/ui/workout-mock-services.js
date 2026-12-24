@@ -1,5 +1,6 @@
 // Test-only services for the active workout stand: no production requests or account writes.
 export * from './mock-services.js';
+import { readSet, resultKind } from '../../src/lib/setResult.js';
 import { configurationKey } from '../../src/lib/exerciseConfiguration.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../../src/lib/exerciseAnimationBindings.js';
 import { retiredExerciseSuccessor, successorSelection } from '../../src/lib/retiredExerciseSuccessors.js';
@@ -264,9 +265,9 @@ export async function updateExerciseConfiguration(sessionExerciseId, configurati
 // leaves one row), `historysets=N` the number of working sets in each (three by default).
 const earlierCount = params.has('earlier') ? Math.max(0, Number(params.get('earlier')) || 0) : 11;
 const historySets = Math.max(1, Number(params.get('historysets')) || 3);
-export async function getExerciseHistorySummary(exerciseKey) {
+export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
   await pause();
-  if (!withPrevious) return { best: null, workouts: [] };
+  if (!withPrevious) return { best: null, bests: [], workouts: [] };
   const lastTime = previousSetsOf(Number(String(exerciseKey).replace('catalog-', '')));
   // Longer workouts repeat the last working set a little lighter each time.
   const sets = Array.from({ length: historySets + 1 }, (_, index) => {
@@ -293,7 +294,10 @@ export async function getExerciseHistorySummary(exerciseKey) {
   const notes = pastNotesOf(Number(String(exerciseKey).replace('catalog-', ''))).map((item) => item.note);
   const workouts = [{ id: 'previous', date, sets }, ...earlier];
   [0, 2, workouts.length - 1].forEach((place, index) => { if (notes[index] && workouts[place]) workouts[place] = { ...workouts[place], note: notes[index] }; });
-  return { best: top ? { set: top, date } : null, workouts };
+  const result = top && readSet(top, exercise);
+  for (const past of workouts) past.sets = past.sets.map((set) => ({ ...set, result: readSet(set, exercise) }));
+  const best = top ? { kind: resultKind(result), set: top, result, date } : null;
+  return { best, bests: best ? [best] : [], workouts };
 }
 // Last time: a warm-up and three working sets of every exercise, so the 4th working set and later get no hint.
 function previousSetsOf(index) {

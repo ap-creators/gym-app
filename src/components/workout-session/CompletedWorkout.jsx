@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { completedWorkoutExerciseRows, workingTonnage } from '../../lib/completedWorkoutTonnage.js';
+import { completedWorkoutExerciseRows, isPersonalRecord, workingTonnage } from '../../lib/completedWorkoutTonnage.js';
 import { getExerciseHistorySummary, resumeCompletedWorkout } from '../../lib/workoutSessions.js';
 import { supersetLabels } from '../../lib/workoutSupersets.js';
 import { CompletedWorkoutEditor } from '../CompletedWorkoutEditor.jsx';
@@ -8,14 +8,7 @@ import { formatTime } from './shared.js';
 export function CompletedWorkout({ entry, onDone, onReload, onResume }) {
   const [recordExerciseIds, setRecordExerciseIds] = useState(() => new Set());
   const [shareState, setShareState] = useState('idle');
-  const tonnage = workingTonnage(entry.workout.exercises.flatMap((exercise) => exercise.sets));
-
-  function e1rm(set) {
-    const weight = Number(set?.weight || 0);
-    const reps = Number(set?.reps || 0);
-    if (weight <= 0 || reps <= 0) return 0;
-    return weight * (1 + reps / 30);
-  }
+  const tonnage = workingTonnage(entry.workout.exercises);
 
   const rows = useMemo(() => completedWorkoutExerciseRows(entry.workout.exercises), [entry.workout.exercises]);
   const supersetMarks = useMemo(() => supersetLabels(entry.workout.exercises), [entry.workout.exercises]);
@@ -23,14 +16,11 @@ export function CompletedWorkout({ entry, onDone, onReload, onResume }) {
   useEffect(() => {
     let active = true;
     Promise.all(rows.map(async (row) => {
-      // A results v2 set is not awarded a record: its machine or load may differ from last time's.
-      // A weight × reps set is, and has to beat the results v2 sets of the exercise as well (#222).
-      if (!row.best || !row.exercise.exerciseId || row.best.fromV2) return null;
+      // Every kind of result has its own rule and is compared only with its own kind (#206, setResult.js).
+      if (!row.best || !row.exercise.exerciseId) return null;
       try {
-        const history = await getExerciseHistorySummary(row.exercise.exerciseId, entry.session.id);
-        const previousBest = history?.best?.set;
-        const previousScore = previousBest ? e1rm(previousBest) : 0;
-        return row.score > previousScore + 0.0001 ? row.exercise.id : null;
+        const history = await getExerciseHistorySummary(row.exercise.exerciseId, entry.session.id, row.exercise);
+        return isPersonalRecord(row.best, history?.bests) ? row.exercise.id : null;
       } catch {
         return null;
       }

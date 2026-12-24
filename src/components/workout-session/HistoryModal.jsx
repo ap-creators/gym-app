@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage } from '../../lib/exerciseHistoryTable.js';
-import { pastWeightUnit, toDisplayWeight, weightUnitLabel } from '../../lib/weightUnits.js';
+import { resultText } from '../../lib/setResult.js';
+import { pastWeightUnit, weightUnitLabel } from '../../lib/weightUnits.js';
 import '../../workout-exercise-history.css';
 
 // Issue #160: «История» is one table that never scrolls. It starts with this many workouts and gives up
@@ -10,10 +11,8 @@ const HISTORY_ROWS_MIN = 3;
 // Up to four sets a workout the cells are roomy; a longer one gets smaller type, then loses the arrows.
 const historyDensity = (columns) => (columns <= 4 ? undefined : columns === 5 ? 'dense' : columns <= 7 ? 'tight' : 'packed');
 
-function formatWeight(weightKg, unit = 'kg') {
-  const display = toDisplayWeight(weightKg, unit);
-  return display === '' ? '—' : `${display} ${weightUnitLabel(unit)}`;
-}
+// «Лучший подход» breaks only between the result and its date.
+const unbroken = (text) => text.replace(/ /g, '\u00a0');
 
 export function HistoryModal({ data, exerciseName, unit, pastUnits, onClose }) {
   const cardRef = useRef(null);
@@ -42,7 +41,7 @@ export function HistoryModal({ data, exerciseName, unit, pastUnits, onClose }) {
     <button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick={onClose} />
     <section ref={cardRef} className="workout-modal-card history-modal">
       <div className="workout-modal-head"><div><span>История упражнения</span><h3>{exerciseName}</h3></div><button type="button" onClick={onClose}>×</button></div>
-      {data?.best && <div className="history-best-card"><span>Лучший подход</span><strong>{formatWeight(data.best.set.weight, unitAt(data.best.set.completedAt ?? data.best.date))} × {data.best.set.reps} · {formatHistoryDay(data.best.date)}</strong></div>}
+      {data?.best && <div className="history-best-card"><span>Лучший подход</span><strong>{unbroken(resultText({ ...data.best.result, perImplement: false }, unitAt(data.best.set.completedAt ?? data.best.date)))} · {unbroken(formatHistoryDay(data.best.date))}</strong></div>}
       {rows.length === 0 ? <p className="history-empty">Это упражнение ещё не выполнялось в завершённой тренировке.</p> : <>
         <div className="history-caption">{historyCaption(page.rows, unit)}</div>
         <div className="history-log" data-density={historyDensity(page.columns)} style={{ '--history-sets': page.columns }}>

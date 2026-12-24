@@ -32,12 +32,19 @@ export function formatResultV2(row, unit = 'kg') {
   if (row.reps != null) parts.push(row.measurement_type === 'carry' ? `шаги: ${row.reps}` : `${row.reps} повт.`);
   if (row.duration_seconds != null) parts.push(`${row.duration_seconds} с`);
   if (row.distance_meters != null) parts.push(`${row.distance_meters} м`);
+  parts.push(...describeConditionsV2(row));
+  return parts.join(' · ') || 'Результат не заполнен';
+}
+
+// The side and the settings a results v2 set was done with.
+export function describeConditionsV2(row) {
+  const parts = [];
   if (row.side) parts.push(row.side === 'left' ? 'левая сторона' : 'правая сторона');
   if(row.configuration_key && row.configuration_key!=='standard') {
     // In the words of the card: «Сиденье 4», «Широкий обратный хват» (#149).
     parts.push(...describeSettings(parseConfigurationKey(row.configuration_key)));
   }
-  return parts.join(' · ') || 'Результат не заполнен';
+  return parts;
 }
 
 export function parseMetricInput(input) {

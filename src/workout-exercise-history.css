@@ -34,13 +34,12 @@
   font-size: var(--text-micro);
   line-height: var(--lh-micro);
 }
+/* «помощь 45 кг × 8 · 17 декабря» is longer than a small phone has room for: it takes a second line, uncut. */
 .history-modal .history-best-card strong {
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-body);
   line-height: var(--lh-body);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: right;
 }
 
 /* What the numbers are, once: the cells carry no unit. */

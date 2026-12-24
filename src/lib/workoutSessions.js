@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js';
 import { validateResultV2 } from './exerciseResultsV2.js';
-import { readWorkingLoad } from './completedWorkoutTonnage.js';
+import { EXERCISE_KIND_COLUMNS, bestByKind, exerciseFromRow, exerciseMeaning, readSet, resultKind } from './setResult.js';
 import { exerciseKeysServedBy, historyExerciseKeys } from './exercisePredecessors.js';
 import { describeRequestError, isNetworkError, withDeadline } from './requestResilience.js';
 
@@ -467,13 +467,16 @@ export async function updateExerciseConfiguration(sessionExerciseId, configurati
 // workouts themselves, newest first, each with its completed sets. The sets of every completed workout
 // are loaded anyway, to find the best one, so the table of past workouts costs no extra request.
 // Issue #222: the workouts done on the old cards of the same exercise are in it too (exercisePredecessors.js).
-const noExerciseHistory = () => ({ workouts: [], best: null });
-export async function getExerciseHistorySummary(exerciseKey, currentSessionId = null) {
+// Issue #206: `exercise` is the open card. It tells the kind of its results (setResult.js), and with it which best
+// set is «Лучший подход»; `bests` holds the best set of every kind recorded, for the cup of a finished workout.
+// Every set has its `result`, read by the card it was recorded on.
+const noExerciseHistory = () => ({ workouts: [], best: null, bests: [] });
+export async function getExerciseHistorySummary(exerciseKey, currentSessionId = null, exercise = null) {
   if (!exerciseKey) return noExerciseHistory();
 
   let exerciseQuery = supabase
     .from('workout_session_exercises')
-    .select('id, exercise_id, workout_session_id, note, position');
+    .select(`id, exercise_id, workout_session_id, note, position, exercises(${EXERCISE_KIND_COLUMNS})`);
 
   if (String(exerciseKey).startsWith('snapshot:')) {
     const snapshotName = String(exerciseKey).slice('snapshot:'.length);
@@ -515,7 +518,9 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
     .order('set_number', { ascending: true });
   if (setsError) throw new Error('Не удалось загрузить подходы из истории.');
 
+  const meaningByCard = new Map(completedExerciseRows.map((row) => [row.id, exerciseMeaning(exerciseFromRow(row.exercises), exercise)]));
   const sets = setRows ?? [];
+  const readRow = (row) => { const set = mapSet(row); return { ...set, result: readSet(set, meaningByCard.get(row.workout_session_exercise_id)) }; };
   // Two cards of one workout: the one with recorded sets, of those the exercise's own rather than its old
   // one, and then the first in the workout, as getPreviousWorkout takes it.
   const recorded = new Set(sets.map((set) => set.workout_session_exercise_id));
@@ -534,30 +539,23 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
       note: notesOf(session.id),
       id: session.id,
       date: session.ended_at ?? session.started_at,
-      sets: sets.filter((set) => set.workout_session_exercise_id === sessionExerciseId).map(mapSet),
+      sets: sets.filter((set) => set.workout_session_exercise_id === sessionExerciseId).map(readRow),
     };
   });
 
-  let best = null;
-  for (const row of sets) {
-    // Both kinds of weight × reps sets, by the weight as it was recorded (#222).
-    const set = mapSet(row);
-    const load = readWorkingLoad(set);
-    if (!load) continue;
-    const { weight, reps } = load;
-    const estimatedOneRepMax = weight * (1 + reps / 30);
-    if (!best || estimatedOneRepMax > best.estimatedOneRepMax) {
-      const ownerExercise = completedExerciseRows.find((item) => item.id === row.workout_session_exercise_id);
-      const ownerSession = completedSessions.find((item) => item.id === ownerExercise?.workout_session_id);
-      best = {
-        set: { ...set, weight: String(weight), reps: String(reps) },
-        date: ownerSession?.ended_at ?? ownerSession?.started_at ?? null,
-        estimatedOneRepMax,
-      };
-    }
-  }
+  const dateOf = (row) => {
+    const ownerExercise = completedExerciseRows.find((item) => item.id === row.workout_session_exercise_id);
+    const ownerSession = completedSessions.find((item) => item.id === ownerExercise?.workout_session_id);
+    return ownerSession?.ended_at ?? ownerSession?.started_at ?? null;
+  };
+  // The working sets of both storage formats, by the weight as it was recorded (#222).
+  const kinds = bestByKind(sets.map((row) => ({ row, set: readRow(row) })), (item) => item.set.result);
+  const bests = [...kinds].map(([kind, { row, set }]) => ({ kind, set, result: set.result, date: dateOf(row) }));
+  // Of several kinds: the one of the open card, else the latest recorded.
+  const ownKind = exercise && resultKind(readSet(null, exercise));
+  const best = bests.find((item) => item.kind === ownKind) ?? bests.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0] ?? null;
 
-  return { workouts, best };
+  return { workouts, best, bests };
 }
 
 // Issue #100: for every exercise of the open workout at once, the completed sets of its latest

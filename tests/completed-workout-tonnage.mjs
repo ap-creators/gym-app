@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readWorkingLoad, workingTonnage, completedWorkoutExerciseRows } from '../src/lib/completedWorkoutTonnage.js';
+import { completedWorkoutExerciseRows, isPersonalRecord, workingTonnage } from '../src/lib/completedWorkoutTonnage.js';
 import { workoutPart } from './workout-screen-source.mjs';
 
 const legacy = { setType: 'working', completed: true, weight: '50', reps: '10', resultV2: null };
@@ -16,25 +16,30 @@ const withoutWeight = { ...legacy, weight: '' };
 const cardio = { ...v2, resultV2: { completed: true, measurement_type: 'cardio', duration_seconds: 900, distance_meters: 2000 } };
 const assistance = { ...v2, resultV2: { completed: true, measurement_type: 'assisted_reps', assistance_weight: 20, reps: 10 } };
 const bodyweight = { ...v2, resultV2: { completed: true, measurement_type: 'bodyweight_reps', reps: 10 } };
-assert.deepEqual(readWorkingLoad(legacy), { weight: 50, reps: 10, fromV2: false, loadMode: null });
-assert.deepEqual(readWorkingLoad(v2), { weight: 12.5, reps: 8, fromV2: true, loadMode: 'dumbbell_each' });
-assert.equal(workingTonnage([legacy, v2, barbell]), 840);
-assert.equal(workingTonnage([warmup, incomplete, withoutReps, withoutWeight, cardio, assistance, bodyweight]), 0);
+// What the numbers of a set are is checked in tests/set-result.mjs; here, the sum over a workout.
+const tonnageOf = (sets, exercise = {}) => workingTonnage([{ id: 'one', ...exercise, sets }]);
+assert.equal(tonnageOf([legacy, v2, barbell]), 840);
+assert.equal(tonnageOf([warmup, incomplete, withoutReps, withoutWeight, cardio, assistance, bodyweight]), 0);
 assert.equal(workingTonnage([]), 0);
-assert.equal(workingTonnage([{ ...v2, resultV2: { ...v2.resultV2, weight: Number.NaN } }]), 0);
-assert.equal(workingTonnage([{ ...v2, completed: false }]), 0);
-assert.equal(workingTonnage([{ ...v2, resultV2: { ...v2.resultV2, completed: false } }]), 0);
-assert.equal(workingTonnage([{ ...legacy, weight: '0' }]), 0);
+assert.equal(tonnageOf([{ ...v2, resultV2: { ...v2.resultV2, weight: Number.NaN } }]), 0);
+assert.equal(tonnageOf([{ ...v2, completed: false }]), 0);
+assert.equal(tonnageOf([{ ...v2, resultV2: { ...v2.resultV2, completed: false } }]), 0);
+assert.equal(tonnageOf([{ ...legacy, weight: '0' }]), 0);
+// Issue #317: the same two columns under other exercises. Help and seconds are no tonnage; an added weight and steps are.
+assert.equal(tonnageOf([legacy], { equipment: 'Гравитрон' }), 0);
+assert.equal(tonnageOf([legacy], { equipment: 'Турник', movementType: 'Удержание' }), 0);
+assert.equal(tonnageOf([legacy], { equipment: 'Турник' }), 500);
+assert.equal(tonnageOf([legacy], { equipment: 'Свой вес', canonicalKey: 'rebuild_legs_33' }), 500);
 
 const screen = workoutPart('CompletedWorkout.jsx', 'AbandonedWorkout.jsx');
 const completed = screen.slice(screen.indexOf('function CompletedWorkout('), screen.indexOf('function AbandonedWorkout('));
-assert.match(screen, /import \{ completedWorkoutExerciseRows, workingTonnage \} from '\.\.\/\.\.\/lib\/completedWorkoutTonnage\.js'/);
-assert.match(completed, /const tonnage = workingTonnage\(entry\.workout\.exercises\.flatMap\(\(exercise\) => exercise\.sets\)\)/);
+assert.match(screen, /import \{ completedWorkoutExerciseRows, isPersonalRecord, workingTonnage \} from '\.\.\/\.\.\/lib\/completedWorkoutTonnage\.js'/);
+assert.match(completed, /const tonnage = workingTonnage\(entry\.workout\.exercises\)/);
 assert.match(completed, /completedWorkoutExerciseRows\(entry\.workout\.exercises\)/);
 assert.match(completed, /<div className="completed-result-table">/);
 assert.doesNotMatch(completed, /Результаты по типам нагрузки/, 'Completed workout no longer contains the extra load-type section');
 assert.match(completed, /<CompletedWorkoutEditor/, 'Editing completed sets remains possible');
-assert.match(completed, /row\.best\.fromV2/, 'Do not compare V2 exercise personal records with legacy e1RM');
+assert.match(completed, /return isPersonalRecord\(row\.best, history\?\.bests\) \? row\.exercise\.id : null;/, 'Every kind of result can be a record, against its own kind (#206)');
 // Regression: all session exercises must show in the completed workout,
 // including a manually added one even if its metric is not weight/reps.
 const planned = { id: 'planned', name: 'Жим', exerciseId: 'a', sets: [legacy] };
@@ -51,11 +56,11 @@ assert.deepEqual(rows.map(row => row.exercise.id), exercises.map(exercise => exe
   'All session exercises remain in order, including session-only and program-scope additions');
 assert.equal(rows[1].summary, '12.5 кг / снаряд × 8');
 assert.equal(rows[2].summary, '10 повт.');
-assert.equal(rows[3].summary, '50 с');
+assert.equal(rows[3].summary, '50 сек');
 assert.equal(rows[4].summary, '—');
 assert.equal(rows[5].summary, '40 кг × 6');
-assert.equal(workingTonnage(exercises.flatMap(exercise => exercise.sets)), 840);
-assert.equal(rows[2].best, null, 'Bodyweight repetitions are shown without inventing external-weight records');
+assert.equal(workingTonnage(exercises), 840);
+assert.deepEqual([rows[2].best.weightKind, rows[2].best.weight, rows[2].best.amount], ['added', null, 10], 'Bodyweight repetitions are ranked as such, no weight is invented');
 
 // The regression seen in a real completed workout: values were autosaved on
 // an exercise added in-session, but the checkmark was never pressed. The set
@@ -68,13 +73,14 @@ const uncheckedCardio = { id: 'saved-cardio', name: 'Велотренажёр', 
   sets: [{ ...cardio, completed: false, resultV2: { ...cardio.resultV2, completed: false } }] };
 const fakePlanned = { id: 'planned-reps', name: 'Без результата', addedInWorkout: false,
   sets: [{ ...legacy, completed: false, weight: '', reps: '10' }] };
+assert.equal(isPersonalRecord(completedWorkoutExerciseRows([uncheckedAdded])[0].best, []), false);
 const summaries = completedWorkoutExerciseRows([uncheckedAdded, uncheckedV2, uncheckedCardio, fakePlanned]);
 assert.equal(summaries[0].summary, '65 кг × 12 (не отмечен)');
 assert.equal(summaries[1].summary, '12.5 кг / снаряд × 8 (не отмечен)');
 assert.equal(summaries[2].summary, '900 с · 2000 м (не отмечен)');
 assert.equal(summaries[3].summary, '—', 'Scheduled repetitions alone are not a saved workout result');
 assert.equal(summaries[0].best, null, 'Unmarked results must not be treated as personal records');
-assert.equal(workingTonnage(uncheckedAdded.sets.concat(uncheckedV2.sets)), 0,
+assert.equal(workingTonnage([uncheckedAdded, uncheckedV2]), 0,
   'Showing a saved value must not silently mark it completed or add it to tonnage');
 
 assert.match(completed, /row\.summary/, 'The same inclusive summary appears in result cards and sharing');

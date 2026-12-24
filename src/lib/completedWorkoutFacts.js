@@ -1,4 +1,5 @@
 import { workingTonnage } from './completedWorkoutTonnage.js';
+import { exerciseFromRow } from './setResult.js';
 
 // #107: the rows of the home «Тренировка» card once the workout is done.
 // Pure helpers: no Supabase here, so tests can run them.
@@ -34,13 +35,12 @@ export function completedWorkoutFacts(summary) {
   ].filter((fact) => fact.value);
 }
 
-// Tonnage of `performed_sets` rows as they are stored, by the rules of the result screen.
-export function tonnageFromSetRows(rows) {
+// Tonnage of `performed_sets` rows as they are stored, by the rules of the result screen. `cards` are the
+// `workout_session_exercises` rows with their `exercises`, which tell what the numbers of a set are.
+export function tonnageFromSetRows(rows, cards) {
+  const cardById = new Map((cards ?? []).map((card) => [card.id, card]));
   return workingTonnage((rows ?? []).map((row) => ({
-    completed: row.completed,
-    setType: row.set_type,
-    weight: row.weight ?? '',
-    reps: row.reps ?? '',
-    resultV2: row.result_v2 ?? null,
+    ...exerciseFromRow(cardById.get(row.workout_session_exercise_id)?.exercises),
+    sets: [{ completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 ?? null }],
   })));
 }

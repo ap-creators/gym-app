@@ -595,11 +595,11 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 
 ## «История» of an exercise: one table of past workouts — December 2026 (#160)
 - «История» used to show the best set and the previous workout only. It is now one table of the completed workouts with the exercise: a row is a workout, newest first; a column is a working set; a cell is the weight (14/20 700) over the reps (12/16, `--muted`). Warm-ups are not listed. The «Предыдущий результат» block is gone: the previous workout is the top row, its date in `--ink` 700.
-- Progress is read down a column: a value that grew since the workout before (the row under it) is green with «↑». «Grew» means more weight, or the same weight and more reps; for results v2 rows also more seconds or metres, and less help. Only sets measured the same way are compared: never an old weight × reps set with a results v2 one, never a per-dumbbell weight with a whole load; cardio is not compared. The green is `--workout-progress` (`#2e9e57` mixed into `--ink`), so it reads on both themes.
-- The sheet never scrolls. The table starts with eight workouts and gives up its oldest row while the sheet (78dvh) would have to scroll: six rows on a 375 × 667 phone, eight from 812px of height, four at 600px; a change of the screen height fits it anew. A long exercise name takes two lines at most. «Лучший подход» is one 40px line («70 кг × 10 · 22 ноября») instead of the tall card.
+- Progress is read down a column: a value that grew since the workout before (the row under it) is green with «↑». «Grew» means more weight, or the same weight and more reps; the other kinds grow by the rule of their record (#206, below): less help, more seconds, more steps. Only sets measured the same way are compared: never an old weight × reps set with a results v2 one, never a per-dumbbell weight with a whole load; cardio is not compared. The green is `--workout-progress` (`#2e9e57` mixed into `--ink`), so it reads on both themes.
+- The sheet never scrolls. The table starts with eight workouts and gives up its oldest row while the sheet (78dvh) would have to scroll: six rows on a 375 × 667 phone, eight from 812px of height, four at 600px; a change of the screen height fits it anew. A long exercise name takes two lines at most. «Лучший подход» is one 40px line («70 кг × 10 · 22 ноября») instead of the tall card; a longer result («помощь 45 кг × 8 · 17 декабря») takes a second line on a narrow phone.
 - Older workouts are reached with «‹ Раньше» under the table, «Позже ›» goes back; between them, the dates on screen («21 окт – 25 нояб»). The oldest page is a full one too, so the sheet keeps its height. The pager is absent while every workout fits. The sheet is anchored to the bottom, so the buttons stay in place.
 - Dates: «22 нояб» in the table and «28.10.25» for another year; «22 ноября» beside the best set.
-- The unit is named once, in the caption over the table («Рабочие подходы · вес, кг × повторы»; «вес одного снаряда» for dumbbells and kettlebells); the cells carry bare numbers. A workout kept in another unit (#123) has that unit under its date. Machine and execution settings of a set are not shown here.
+- The unit is named once, in the caption over the table («Рабочие подходы · вес, кг × повторы»; «вес одного снаряда» for dumbbells and kettlebells; «доп. вес», «помощь» and «× шаги» for those kinds); the cells carry bare numbers. A workout kept in another unit (#123) has that unit under its date. Machine and execution settings of a set are not shown here.
 - Up to four sets a workout the cells are roomy. Five: 12px type. Six and seven: also a 54px date column and no arrows, green alone. Eight and more: 11px.
 - A workout without a completed working set has no row. An exercise never done in a completed workout shows «Это упражнение ещё не выполнялось в завершённой тренировке.»
 - No extra request: `getExerciseHistorySummary` in `src/lib/workoutSessions.js` already loads the completed sets of every completed workout to find the best one, and now returns them as `workouts` beside `best`.
@@ -811,10 +811,32 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The old cards kept the weight of one dumbbell («кг/шт.»), the added weight and the help of a machine as separate measures. The new card has one weight field, and its hint gives the number as it was entered then. The table of «История» still tells the measures apart and does not mark growth between them.
 - An old card opened from an old program still shows only its own results, as before.
 - Statistics (`src/lib/statistics.js`): an old card and its new one are one line of «Силовые показатели», under the new name, once the new card has been done. An old card that stands under two new ones joins the first of them that was done.
-- The sets recorded as `result_v2` are counted by their weight and reps in «Тоннаж», the averages, «Силовые показатели» and «Лучший подход», together with the older kind. Before, they gave zero there, so past totals grow. The weight is taken as it was recorded: one dumbbell is not doubled. A weight × reps set now has to beat them to be a record; a `result_v2` set still gets no record.
+- The sets recorded as `result_v2` are counted by their weight and reps in «Тоннаж», the averages, «Силовые показатели» and «Лучший подход», together with the older kind. Before, they gave zero there, so past totals grow. The weight is taken as it was recorded: one dumbbell is not doubled. A weight × reps set now has to beat them to be a record. Since #206 every kind of result can be a record (next section).
 - «Результаты по типам нагрузки» at the bottom of Statistics → «Тренировки» lists only what is not counted above it: own weight, assistance, time, distance.
 - Check for the statistics: `tests/statistics-joined-exercises.mjs` (`test:core`).
 - Check: `tests/exercise-predecessors.mjs` (`test:ui-audit`), with the names of the live catalogue in `tests/fixtures/exercise-predecessors-catalog.json`.
+
+## One meaning of a set result — December 2026 (#206, #317)
+- A set is stored in two formats: the columns `weight` and `reps`, or `result_v2` of the old cards with a contract. The readers took every pair of columns for kilograms and repetitions, so the help of a gravitron went into the tonnage and the seconds of a hang were «повт.».
+- Now every reader goes through `src/lib/setResult.js`. `readSet(set, exercise)` gives two numbers and what they are: the weight is `lifted`, `added` to the body (may be empty) or `assistance`; the amount is `reps`, `seconds` or `steps`. The rules are those of the captions over the fields (`setCaptions.js` asks the same module), so a number means what the field was called. How sets are written has not changed.
+
+| Recorded | Shown | Tonnage | The cup |
+| --- | --- | --- | --- |
+| weight × reps | «60 кг × 10» | yes | bigger weight × (1 + reps / 30), as before |
+| added weight × reps | «+10 кг × 8» | yes, the added kilograms | bigger addition, then more reps |
+| own weight | «12 повт.» | no | more reps |
+| help × reps | «помощь 20 кг × 8» | no | less help, then more reps |
+| seconds | «45 сек», «+10 кг × 45 сек» | no | longer, then the heavier weight |
+| weight × steps | «10 кг × 24 шага» | yes | heavier, then more steps |
+
+- The same words stand in the result of a workout, the shared text, «Лучший подход» and «Результаты по типам нагрузки»; «/ снаряд» stays where the record says so. The table of «История» has short cells («−20» over «× 8», «45» over «сек») and names the numbers in its caption.
+- Every kind gets the cup, compared only with its own kind; before, a `result_v2` set never did. The first result of a kind is a record. The result list shows the best set by that rule; before, it was the last one for everything but weight × reps. Help that was not written down is not ranked: it is not known to be none.
+- Only completed working sets count anywhere. «Силовые показатели» are of weight × reps alone.
+- Past workouts are counted anew by themselves: no total is stored.
+- An old card without a contract and equipment does not say what it measures. In «История», the cup and «Силовые показатели» it is read as its new card (they were matched by the same kind of load); the tonnage of its own workouts still takes it for weight × reps, the same on every screen.
+- Cardio and a carry by distance or time are outside the two numbers and are told as before («240 с · 1000 м»).
+- «Результаты по типам нагрузки» lists what the totals leave out, of both formats. A result of the old format has no recorded settings, so it is compared by its kind within the exercise.
+- Check: `tests/set-result.mjs` (`test:core`).
 
 ## Adding a superset to an active workout — December 2026 (#248)
 - Under the last exercise card of every active workout **«Добавить суперсет»** stands under «Добавить упражнение»: the same button (`.workout-add-exercise`, 38px, plus icon), 8px below it. Adding an exercise is unchanged.

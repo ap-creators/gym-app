@@ -35,7 +35,7 @@ assert.doesNotMatch(home, /workout\.completed \? 'Посмотреть резу�
 const loader = home.slice(home.indexOf('async function loadCompletedSummary('), home.indexOf('async function loadWorkoutCard('));
 assert.match(loader, /from\('workout_sessions'\)\.select\('id, active_duration_seconds'\)\.eq\('scheduled_workout_id', scheduledWorkoutId\)\.eq\('status', 'completed'\)/);
 assert.match(loader, /from\('performed_sets'\)[\s\S]*\.eq\('completed', true\)/);
-assert.match(loader, /tonnage: tonnageFromSetRows\(setRows\)/);
+assert.match(loader, /tonnage: tonnageFromSetRows\(setRows, exercises\)/);
 assert.match(loader, /catch \(error\) \{[\s\S]*return null;/, 'A failed summary gives a card without rows, not an error card.');
 const card = home.slice(home.indexOf('async function loadWorkoutCard('), home.indexOf('export function HomeScreen('));
 assert.match(card, /const completed = !active && workoutRow\.status === 'completed';/);

@@ -10,6 +10,7 @@ import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
 import { appPoint } from '../lib/portraitLock.js';
 import { completedWorkoutFacts, tonnageFromSetRows } from '../lib/completedWorkoutFacts.js';
+import { EXERCISE_KIND_COLUMNS } from '../lib/setResult.js';
 import { todayChoices } from '../lib/workoutOrder.js';
 import { OtherWorkoutIcon, WorkoutOrderLayer } from './WorkoutOrder.jsx';
 import { useWorkoutOrder } from '../lib/useWorkoutOrder.js';
@@ -416,7 +417,7 @@ async function loadCompletedSummary(scheduledWorkoutId) {
     if (sessionError) throw sessionError;
     const session = sessions?.[0];
     if (!session) return null;
-    const { data: exercises, error: exerciseError } = await supabase.from('workout_session_exercises').select('id').eq('workout_session_id', session.id);
+    const { data: exercises, error: exerciseError } = await supabase.from('workout_session_exercises').select(`id, exercises(${EXERCISE_KIND_COLUMNS})`).eq('workout_session_id', session.id);
     if (exerciseError) throw exerciseError;
     const exerciseIds = (exercises ?? []).map((row) => row.id);
     let setRows = [];
@@ -425,7 +426,7 @@ async function loadCompletedSummary(scheduledWorkoutId) {
       if (response.error) throw response.error;
       setRows = response.data ?? [];
     }
-    return { durationSeconds: Number(session.active_duration_seconds || 0), tonnage: tonnageFromSetRows(setRows) };
+    return { durationSeconds: Number(session.active_duration_seconds || 0), tonnage: tonnageFromSetRows(setRows, exercises) };
   } catch (error) {
     console.error(`Unable to load the summary of completed workout ${scheduledWorkoutId}:`, error);
     return null;
