@@ -181,10 +181,10 @@ async function attempt(browser, scenario, origin, shot, shotsOf = null, record =
   // Each step is named, so a failure says where the walk stopped.
   // With --shots every step leaves a picture: where the scenario says «look», or at its end.
   let pictured = false;
-  const look = async () => {
+  const look = async (on = page) => {
     if (!shotsOf || pictured) return;
     pictured = true;
-    await page.screenshot(path.join(shotsOf, `${String(steps.length).padStart(2, '0')}.png`)).catch(() => {});
+    await on.screenshot(path.join(shotsOf, `${String(steps.length).padStart(2, '0')}.png`)).catch(() => {});
   };
   const step = async (name, action) => {
     steps.push(name);
