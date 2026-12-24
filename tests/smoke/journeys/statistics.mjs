@@ -112,6 +112,16 @@ const comparison = (page) => page.evaluate(`window.__smoke.find('.statistics-pho
 const group = (date, angles) => [`${shortDay(date)} ${angles.length}/3 фото`, ...ANGLES.map((angle) => `${angle}: ${angles.includes(angle) ? 'фото' : 'Нет фото'}`)];
 const keptPhotos = async (server, me) => (await server.rows('select taken_on::text as day, angle from user_statistics_photos where user_id = $1 order by taken_on, angle', [me])).map((row) => `${row.day} ${row.angle}`);
 
+/**
+ * The person comes back to the app on this phone; that is when it reads what other devices saved
+ * (#205: nothing is asked on a timer). A return a moment after the last read asks nothing, so the
+ * return is repeated until the wanted thing has arrived.
+ */
+const backToApp = (somePhone, arrived, what) => somePhone.until(async () => {
+  await somePhone.evaluate(`window.dispatchEvent(new Event('focus'))`);
+  return arrived();
+}, what, 20000);
+
 /** A finger that goes down the screen by `distance` and lets go. */
 async function pull(page, from, distance) {
   const touch = (type, y) => page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 190, y }] });
@@ -509,8 +519,8 @@ export const journeys = [
       await page.gone('.pull-refresh-indicator.refreshing');
       await page.gone('.pull-refresh-indicator');
       same(await texts(page, '.statistics-tabs button.active'), ['Тренировки'], 'the tab after the pull');
-      // Defect (reported): the new numbers must be here now. «Статистика» does not take the pull:
-      // StatisticsScreenCloud drops `refreshKey`, nothing is loaded again and the old 600 кг stays.
+      // The pull reads the workouts again (#323): the corrected numbers are here without leaving the section.
+      await seeSummary(page, [corrected], 'this month');
     });
 
     await step('another section and back: «Статистика» has the corrected numbers', async () => {
@@ -521,11 +531,13 @@ export const journeys = [
     });
   }),
 
-  journey(['С14', 'С9'], 'пользоваться статистикой на двух телефонах: замеры, фото, избранное и удаление доходят сами', async ({ page, step, look, open, server, person, phone }) => {
+  journey(['С14', 'С9'], 'пользоваться статистикой на двух телефонах: замеры, фото, избранное и удаление доходят, когда человек возвращается в приложение', async ({ page, step, look, open, server, person, phone }) => {
     const today = new Date();
     let me;
     let other;
     const seenOn = (somePhone) => texts(somePhone, '.statistics-measurement-history article strong');
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    const bothDays = [shortDay(today), shortDay(yesterday)];
 
     await step('the same person is signed in on two phones, «Статистика» is open on both', async () => {
       await register(page, open, person);
@@ -537,11 +549,10 @@ export const journeys = [
       await openStatistics(page, 'Замеры');
     });
 
-    await step('С14: a measurement and a heart on the first phone appear on the second one by themselves', async () => {
+    await step('С14: a measurement and a heart on the first phone are on the second one when its person comes back to the app', async () => {
       await saveMeasurement(page, today, { Вес: '61,3', Талия: '70' });
       await page.click('button[aria-label="Добавить Вес в избранное"]');
-      // Nobody touches the second phone: it asks the server every five seconds.
-      await until(other, () => texts(other, '.statistics-favorites-toolbar strong'), ['1 в избранном'], 'the counter of the second phone', 20000);
+      await backToApp(other, async () => (await texts(other, '.statistics-favorites-toolbar strong')).join() === '1 в избранном', 'the counter of the second phone: 1 в избранном');
       await until(other, () => texts(other, '.statistics-trend-value'), [`Вес 61,3 кг ${fullDay(today)}`], 'the weight on the second phone');
       await openSection(other, 'Замеры');
       await until(other, () => seenOn(other), [shortDay(today)], 'the measurement on the second phone');
@@ -551,7 +562,7 @@ export const journeys = [
       await openSection(other, 'Фото');
       await addPhoto(other, today, 'Анфас', PHOTOS[0]);
       await until(page, () => keptPhotos(server, me), [`${iso(today)} front`], 'the photo in the database');
-      await page.until(() => page.evaluate(`JSON.parse(localStorage.getItem('gym-statistics-photos-v1')).length === 1`), 'the photo to reach the first phone', 20000);
+      await backToApp(page, () => page.evaluate(`JSON.parse(localStorage.getItem('gym-statistics-photos-v1') || '[]').length === 1`), 'the photo to reach the first phone');
       await openSection(page, 'Фото');
       await until(page, () => comparison(page), [group(today, ['Анфас'])], '«Сравнение» on the first phone');
       await look();
@@ -562,9 +573,17 @@ export const journeys = [
       await page.click('.statistics-measurement-history button');
       await page.seeText('Замеров пока нет.');
       await until(page, () => measured(server, me), [], 'the measurements in the database');
-      await other.until(() => other.evaluate(`localStorage.getItem('gym-statistics-measurements-v1') === '[]'`), 'the second phone to forget the measurement', 20000);
+      await backToApp(other, () => other.evaluate(`localStorage.getItem('gym-statistics-measurements-v1') === '[]'`), 'the second phone to forget the measurement');
       await openSection(other, 'Замеры');
       await other.seeText('Замеров пока нет.');
+    });
+
+    await step('С14: each phone saves a measurement without having read the other one: both stay (#324)', async () => {
+      await saveMeasurement(page, yesterday, { Вес: '71' });
+      await saveMeasurement(other, today, { Вес: '72' });
+      await until(page, async () => (await measured(server, me)).map(([day, weight]) => `${day} ${weight}`), [`${iso(yesterday)} 71`, `${iso(today)} 72`], 'both measurements in the database');
+      for (const somePhone of [page, other]) await backToApp(somePhone, async () => (await seenOn(somePhone)).join() === bothDays.join(), 'both measurements on the phone');
+      await look();
     });
 
     await step('both apps are opened again: the same on both', async () => {
@@ -574,11 +593,11 @@ export const journeys = [
         await openStatistics(somePhone);
         await until(somePhone, () => texts(somePhone, '.statistics-favorites-toolbar strong'), ['1 в избранном'], 'the counter');
         await openSection(somePhone, 'Замеры');
-        await somePhone.seeText('Замеров пока нет.');
+        await until(somePhone, () => seenOn(somePhone), bothDays, 'the measurements');
         await openSection(somePhone, 'Фото');
         await until(somePhone, () => comparison(somePhone), [group(today, ['Анфас'])], '«Сравнение»');
       }
-      same([await measured(server, me), await keptPhotos(server, me)], [[], [`${iso(today)} front`]], 'the statistics in the database');
+      same([(await measured(server, me)).map(([day, weight]) => `${day} ${weight}`), await keptPhotos(server, me)], [[`${iso(yesterday)} 71`, `${iso(today)} 72`], [`${iso(today)} front`]], 'the statistics in the database');
     });
   }),
 

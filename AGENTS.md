@@ -114,6 +114,11 @@ above 700. Loaded last: `src/type-scale.css`.
 - «Тоннаж», the averages, «Силовые показатели» (e1RM) and «Лучший подход» of the exercise history count completed **working** weight/reps sets of both legacy columns and V2 `resultV2` (`readWorkingLoad`), by the weight as recorded, never doubled per implement. «Результаты по типам нагрузки» on the Statistics screen lists only the V2 results these do not count.
 - A retired card and the rebuilt card it is mapped to (`src/lib/exercisePredecessors.js`) are **one exercise** in statistics, under the rebuilt card's name, once the rebuilt one has been performed. Stored records keep their `exercise_id`. Regression test: `tests/statistics-joined-exercises.mjs`.
 
+### Statistics screen and its exchange with the server (#205, #211)
+
+- «Статистика» is **one component** (`src/components/StatisticsScreen.jsx`) with parts by meaning in `src/components/statistics/`. Do not bring back a wrapper screen or a numbered version.
+- Measurements, photos and hearts are exchanged by `src/lib/statisticsCloudSync.js` **without timers**: sent at once, read when the screen opens, on a return to the app, when the network returns and on a pull down. Changes go record by record and wait in `gym-statistics-unsent-v1` until the server confirms them; never send a whole list as «the truth» and never delete on the server what this phone has not read. Regression test: `tests/statistics-cloud-sync.mjs`.
+
 ### Home typography and drawer
 
 - Calendar month/year **20px**; weekdays **12px**. Summary labels **12px without caps**; workout name **16px** (down to 14px only when the word is too long); calorie number and empty-state headings **16px**; macro labels **12px** and values alongside on the **same line** (including narrow screens). No exercise count under the workout name. The planned workout button says **«Начать»**, active workout **«Продолжить»**; skipped, completed and recovery workflows retain their original semantics.

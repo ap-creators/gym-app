@@ -1,34 +1,37 @@
-import { supabase } from './supabase.js';
+// Statistics on several devices (#205): measurements, progress photos and hearts live on the
+// phone and on the server. Nothing here runs on a timer. A change made on this phone is sent at
+// once, one record at a time; what other devices did is read when the screen opens, when the
+// person comes back to the app, when the network returns and on a pull down.
 
 const MEASUREMENTS_KEY = 'gym-statistics-measurements-v1';
 const PHOTOS_KEY = 'gym-statistics-photos-v1';
 const FAVORITES_KEY = 'gym-statistics-favorites-v1';
 const CACHE_OWNER_KEY = 'gym-statistics-cache-owner-v1';
+// What this phone changed and the server has not confirmed yet. It survives a closed app and a
+// lost network, so a change is sent later instead of being lost or undone by another device.
+const UNSENT_KEY = 'gym-statistics-unsent-v1';
+const CACHE_KEYS = [MEASUREMENTS_KEY, PHOTOS_KEY, FAVORITES_KEY];
 
-const LOCAL_POLL_MS = 400;
-const REMOTE_POLL_MS = 5000;
+// Coming back to the app fires several events at once: one read of the server serves them all.
+const REFRESH_QUIET_MS = 2000;
 
-function readArray(key) {
+const KINDS = ['measurements', 'photos', 'favorites'];
+
+function browserStorage() {
+  return window.localStorage;
+}
+
+function readArray(storage, key) {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
+    const parsed = JSON.parse(storage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-function writeArray(key, value) {
-  window.localStorage.setItem(key, JSON.stringify(value));
-}
-
-function prepareAccountScopedCache(userId) {
-  const owner = window.localStorage.getItem(CACHE_OWNER_KEY);
-  if (owner && owner !== userId) {
-    window.localStorage.removeItem(MEASUREMENTS_KEY);
-    window.localStorage.removeItem(PHOTOS_KEY);
-    window.localStorage.removeItem(FAVORITES_KEY);
-  }
-  window.localStorage.setItem(CACHE_OWNER_KEY, userId);
+function writeArray(storage, key, value) {
+  storage.setItem(key, JSON.stringify(value));
 }
 
 function stable(value) {
@@ -56,8 +59,99 @@ function normalizeFavorites(items) {
   return [...new Set((items || []).filter(Boolean).map(String))].sort();
 }
 
+const NORMALIZE = { measurements: normalizeMeasurements, photos: normalizePhotos, favorites: normalizeFavorites };
+const STORAGE_KEY = { measurements: MEASUREMENTS_KEY, photos: PHOTOS_KEY, favorites: FAVORITES_KEY };
+
+// One record of a kind is known by this: a measurement by its id, a photo by its day and angle
+// (a day holds one photo an angle), a heart by the id of the figure it marks.
+const recordKey = {
+  measurements: (item) => item.id,
+  photos: (item) => `${item.date}|${item.angle}`,
+  favorites: (item) => item,
+};
+
+// What makes a record another record: a photo taken anew for the same day and angle is a change,
+// the id the server gave it is not.
+const recordContent = {
+  measurements: (item) => stable(item),
+  photos: (item) => item.dataUrl,
+  favorites: () => '',
+};
+
 function photoSignature(items) {
   return stable(normalizePhotos(items).map((item) => ({ date: item.date, angle: item.angle, dataUrl: item.dataUrl })));
+}
+
+const signature = { measurements: stable, photos: photoSignature, favorites: stable };
+
+export function readStatisticsCache(storage = browserStorage()) {
+  return {
+    measurements: normalizeMeasurements(readArray(storage, MEASUREMENTS_KEY)),
+    photos: normalizePhotos(readArray(storage, PHOTOS_KEY)),
+    favorites: normalizeFavorites(readArray(storage, FAVORITES_KEY)),
+  };
+}
+
+function emptyUnsent(merged) {
+  return { merged, seq: 0, measurements: {}, photos: {}, favorites: {} };
+}
+
+// `merged` is false on a phone that has only run the app from before #205: what it keeps and the
+// server does not is sent once, as that version did on every opening.
+function readUnsent(storage) {
+  try {
+    const parsed = JSON.parse(storage.getItem(UNSENT_KEY) || 'null');
+    if (parsed && typeof parsed === 'object') return { ...emptyUnsent(Boolean(parsed.merged)), ...parsed };
+  } catch {
+    // An unreadable note is started anew.
+  }
+  return emptyUnsent(false);
+}
+
+function writeUnsent(storage, unsent) {
+  storage.setItem(UNSENT_KEY, stable(unsent));
+}
+
+function mark(unsent, kind, key, op) {
+  unsent.seq += 1;
+  unsent[kind][key] = { op, n: unsent.seq };
+}
+
+function hasUnsent(unsent) {
+  return KINDS.some((kind) => Object.keys(unsent[kind]).length > 0);
+}
+
+function prepareAccountScopedCache(storage, userId) {
+  const owner = storage.getItem(CACHE_OWNER_KEY);
+  if (owner && owner !== userId) {
+    storage.removeItem(MEASUREMENTS_KEY);
+    storage.removeItem(PHOTOS_KEY);
+    storage.removeItem(FAVORITES_KEY);
+    // Another person's unsent changes must never reach this account.
+    writeUnsent(storage, emptyUnsent(true));
+  }
+  storage.setItem(CACHE_OWNER_KEY, userId);
+}
+
+// Keeps the new list of one kind on the phone and notes what became different, record by record:
+// only those records go to the server, so two phones no longer overwrite each other's lists.
+export function saveStatisticsChange(kind, next, storage = browserStorage()) {
+  const keyOf = recordKey[kind];
+  const contentOf = recordContent[kind];
+  const before = new Map(readStatisticsCache(storage)[kind].map((item) => [keyOf(item), item]));
+  const after = NORMALIZE[kind](next);
+  const afterKeys = new Set(after.map(keyOf));
+  const unsent = readUnsent(storage);
+  after.forEach((item) => {
+    const key = keyOf(item);
+    if (!before.has(key) || contentOf(before.get(key)) !== contentOf(item)) mark(unsent, kind, key, 'put');
+  });
+  before.forEach((item, key) => {
+    if (!afterKeys.has(key)) mark(unsent, kind, key, 'delete');
+  });
+  writeArray(storage, STORAGE_KEY[kind], after);
+  writeUnsent(storage, unsent);
+  return after;
 }
 
 function measurementFromRow(row) {
@@ -77,6 +171,24 @@ function measurementFromRow(row) {
   };
 }
 
+function measurementRow(userId, item) {
+  return {
+    user_id: userId,
+    client_id: item.id,
+    measured_on: item.date,
+    weight: item.weight ?? null,
+    waist: item.waist ?? null,
+    chest: item.chest ?? null,
+    glutes: item.glutes ?? null,
+    thighs: item.thighs ?? item.hips ?? null,
+    arm: item.arm ?? item.biceps ?? null,
+    shoulders: item.shoulders ?? null,
+    neck: item.neck ?? null,
+    calf: item.calf ?? null,
+    forearm: item.forearm ?? null,
+  };
+}
+
 function photoFromRow(row) {
   return {
     id: row.id,
@@ -86,17 +198,17 @@ function photoFromRow(row) {
   };
 }
 
-async function loadCloud(userId) {
+async function loadCloud(client, userId) {
   const [measurementsResult, photosResult, preferencesResult] = await Promise.all([
-    supabase.from('user_statistics_measurements')
+    client.from('user_statistics_measurements')
       .select('id, client_id, measured_on, weight, waist, chest, glutes, thighs, arm, shoulders, neck, calf, forearm')
       .eq('user_id', userId)
       .order('measured_on', { ascending: true }),
-    supabase.from('user_statistics_photos')
+    client.from('user_statistics_photos')
       .select('id, taken_on, angle, image_data')
       .eq('user_id', userId)
       .order('taken_on', { ascending: false }),
-    supabase.from('user_statistics_preferences')
+    client.from('user_statistics_preferences')
       .select('favorites')
       .eq('user_id', userId)
       .maybeSingle(),
@@ -114,212 +226,201 @@ async function loadCloud(userId) {
   };
 }
 
-async function pushMeasurements(userId, items) {
-  const normalized = normalizeMeasurements(items);
-  const clientIds = normalized.map((item) => item.id);
-
-  const current = await supabase.from('user_statistics_measurements')
-    .select('id, client_id')
-    .eq('user_id', userId);
-  if (current.error) throw current.error;
-
-  const toDelete = (current.data || []).filter((row) => !clientIds.includes(row.client_id)).map((row) => row.id);
-  if (toDelete.length) {
-    const deleted = await supabase.from('user_statistics_measurements').delete().in('id', toDelete).eq('user_id', userId);
-    if (deleted.error) throw deleted.error;
-  }
-
-  if (normalized.length) {
-    const payload = normalized.map((item) => ({
-      user_id: userId,
-      client_id: item.id,
-      measured_on: item.date,
-      weight: item.weight ?? null,
-      waist: item.waist ?? null,
-      chest: item.chest ?? null,
-      glutes: item.glutes ?? null,
-      thighs: item.thighs ?? item.hips ?? null,
-      arm: item.arm ?? item.biceps ?? null,
-      shoulders: item.shoulders ?? null,
-      neck: item.neck ?? null,
-      calf: item.calf ?? null,
-      forearm: item.forearm ?? null,
-    }));
-    const upserted = await supabase.from('user_statistics_measurements').upsert(payload, { onConflict: 'user_id,client_id' });
-    if (upserted.error) throw upserted.error;
-  }
-
-  return normalized;
-}
-
-async function pushPhotos(userId, items) {
-  const normalized = normalizePhotos(items);
-  const keys = new Set(normalized.map((item) => `${item.date}|${item.angle}`));
-
-  const current = await supabase.from('user_statistics_photos')
-    .select('id, taken_on, angle, image_data')
-    .eq('user_id', userId);
-  if (current.error) throw current.error;
-
-  const staleIds = (current.data || [])
-    .filter((row) => !keys.has(`${row.taken_on}|${row.angle}`))
-    .map((row) => row.id);
-  if (staleIds.length) {
-    const deleted = await supabase.from('user_statistics_photos').delete().in('id', staleIds).eq('user_id', userId);
-    if (deleted.error) throw deleted.error;
-  }
-
-  const currentByKey = new Map((current.data || []).map((row) => [`${row.taken_on}|${row.angle}`, row]));
-  const changed = normalized.filter((item) => currentByKey.get(`${item.date}|${item.angle}`)?.image_data !== item.dataUrl);
-  if (changed.length) {
-    const payload = changed.map((item) => ({
-      user_id: userId,
-      taken_on: item.date,
-      angle: item.angle,
-      image_data: item.dataUrl,
-    }));
-    const upserted = await supabase.from('user_statistics_photos').upsert(payload, { onConflict: 'user_id,taken_on,angle' });
-    if (upserted.error) throw upserted.error;
-  }
-
-  return normalized;
-}
-
-async function pushFavorites(userId, favorites) {
-  const normalized = normalizeFavorites(favorites);
-  const result = await supabase.from('user_statistics_preferences').upsert({
-    user_id: userId,
-    favorites: normalized,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'user_id' });
+function check(result) {
   if (result.error) throw result.error;
-  return normalized;
+  return result;
 }
 
-function localState() {
+// The records of one kind that wait to be sent, split by what must happen to them on the server.
+function waiting(storage, kind) {
+  const entries = Object.entries(readUnsent(storage)[kind]);
+  const kept = new Map(readStatisticsCache(storage)[kind].map((item) => [recordKey[kind](item), item]));
   return {
-    measurements: normalizeMeasurements(readArray(MEASUREMENTS_KEY)),
-    photos: normalizePhotos(readArray(PHOTOS_KEY)),
-    favorites: normalizeFavorites(readArray(FAVORITES_KEY)),
+    entries,
+    puts: entries.filter(([key, entry]) => entry.op === 'put' && kept.has(key)).map(([key]) => kept.get(key)),
+    deletes: entries.filter(([, entry]) => entry.op === 'delete').map(([key]) => key),
   };
 }
 
-function writeLocalState(state) {
-  writeArray(MEASUREMENTS_KEY, state.measurements);
-  writeArray(PHOTOS_KEY, state.photos);
-  writeArray(FAVORITES_KEY, state.favorites);
-}
-
-function mergeInitialMeasurements(cloudItems, localItems) {
-  const merged = new Map(normalizeMeasurements(cloudItems).map((item) => [item.id, item]));
-  normalizeMeasurements(localItems).forEach((item) => {
-    if (!merged.has(item.id)) merged.set(item.id, item);
+// A record changed again while its request was on the way keeps waiting: it has a newer number.
+function settle(storage, kind, entries) {
+  const unsent = readUnsent(storage);
+  entries.forEach(([key, entry]) => {
+    if (unsent[kind][key]?.n === entry.n) delete unsent[kind][key];
   });
-  return normalizeMeasurements([...merged.values()]);
+  writeUnsent(storage, unsent);
 }
 
-function mergeInitialPhotos(cloudItems, localItems) {
-  const merged = new Map(normalizePhotos(cloudItems).map((item) => [`${item.date}|${item.angle}`, item]));
-  normalizePhotos(localItems).forEach((item) => {
-    const key = `${item.date}|${item.angle}`;
-    if (!merged.has(key)) merged.set(key, item);
+async function sendMeasurements(client, storage, userId) {
+  const { entries, puts, deletes } = waiting(storage, 'measurements');
+  if (!entries.length) return;
+  if (deletes.length) check(await client.from('user_statistics_measurements').delete().eq('user_id', userId).in('client_id', deletes));
+  if (puts.length) check(await client.from('user_statistics_measurements').upsert(puts.map((item) => measurementRow(userId, item)), { onConflict: 'user_id,client_id' }));
+  settle(storage, 'measurements', entries);
+}
+
+async function sendPhotos(client, storage, userId) {
+  const { entries, puts, deletes } = waiting(storage, 'photos');
+  if (!entries.length) return;
+  for (const key of deletes) {
+    const [date, angle] = key.split('|');
+    check(await client.from('user_statistics_photos').delete().eq('user_id', userId).eq('taken_on', date).eq('angle', angle));
+  }
+  if (puts.length) {
+    const payload = puts.map((item) => ({ user_id: userId, taken_on: item.date, angle: item.angle, image_data: item.dataUrl }));
+    check(await client.from('user_statistics_photos').upsert(payload, { onConflict: 'user_id,taken_on,angle' }));
+  }
+  settle(storage, 'photos', entries);
+}
+
+// Hearts are one list on the server: the taps of this phone are applied to the list as it is
+// there now, so a heart set on another phone meanwhile stays.
+async function sendFavorites(client, storage, userId) {
+  const { entries } = waiting(storage, 'favorites');
+  if (!entries.length) return;
+  const current = check(await client.from('user_statistics_preferences').select('favorites').eq('user_id', userId).maybeSingle());
+  const favorites = new Set(normalizeFavorites(current.data?.favorites || []));
+  entries.forEach(([id, entry]) => { if (entry.op === 'put') favorites.add(id); else favorites.delete(id); });
+  check(await client.from('user_statistics_preferences').upsert({
+    user_id: userId,
+    favorites: normalizeFavorites([...favorites]),
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' }));
+  settle(storage, 'favorites', entries);
+}
+
+// The phone that ran the app from before #205 sends once what only it keeps.
+function adoptEarlierCache(storage, cloud) {
+  const unsent = readUnsent(storage);
+  const kept = readStatisticsCache(storage);
+  ['measurements', 'photos'].forEach((kind) => {
+    const known = new Set(cloud[kind].map(recordKey[kind]));
+    kept[kind].forEach((item) => {
+      const key = recordKey[kind](item);
+      if (!known.has(key) && !unsent[kind][key]) mark(unsent, kind, key, 'put');
+    });
   });
-  return normalizePhotos([...merged.values()]);
+  if (!cloud.hasPreferences) kept.favorites.forEach((id) => { if (!unsent.favorites[id]) mark(unsent, 'favorites', id, 'put'); });
+  unsent.merged = true;
+  writeUnsent(storage, unsent);
 }
 
-export async function initializeStatisticsCloudSync({ onRemoteUpdate } = {}) {
-  if (!supabase) return () => {};
+// The server's lists with this phone's unsent changes laid over them: nothing typed here is
+// undone by a read, and what was deleted elsewhere does not come back from this phone's memory.
+function withUnsent(storage, cloud) {
+  const unsent = readUnsent(storage);
+  const kept = readStatisticsCache(storage);
+  const next = {};
+  KINDS.forEach((kind) => {
+    const keyOf = recordKey[kind];
+    const records = new Map(cloud[kind].map((item) => [keyOf(item), item]));
+    const mine = new Map(kept[kind].map((item) => [keyOf(item), item]));
+    Object.entries(unsent[kind]).forEach(([key, entry]) => {
+      if (entry.op === 'delete') records.delete(key);
+      else if (mine.has(key)) records.set(key, mine.get(key));
+    });
+    next[kind] = NORMALIZE[kind]([...records.values()]);
+  });
+  return { kept, next };
+}
 
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+// Starts the exchange for the signed-in person and waits for its first round. Answers null when
+// there is nobody to keep the statistics for; then they stay on the phone.
+// `onChange` gets the three lists whenever a read of the server or another tab changed them.
+export async function startStatisticsSync({ client, storage = browserStorage(), page = window, doc = document, now = Date.now, onChange } = {}) {
+  if (!client) return null;
+
+  const { data: { session }, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
   const userId = session?.user?.id;
-  if (!userId) return () => {};
+  if (!userId) return null;
 
-  prepareAccountScopedCache(userId);
+  prepareAccountScopedCache(storage, userId);
 
   let stopped = false;
-  let syncing = false;
-  let localTimer;
-  let remoteTimer;
+  let running = null;
+  let again = false;
+  let lastRead = 0;
 
-  const local = localState();
-  const cloud = await loadCloud(userId);
+  async function round() {
+    if (!readUnsent(storage).merged) adoptEarlierCache(storage, await loadCloud(client, userId));
 
-  const merged = {
-    measurements: mergeInitialMeasurements(cloud.measurements, local.measurements),
-    photos: mergeInitialPhotos(cloud.photos, local.photos),
-    favorites: cloud.hasPreferences ? cloud.favorites : local.favorites,
-  };
-
-  if (stable(merged.measurements) !== stable(cloud.measurements)) await pushMeasurements(userId, merged.measurements);
-  if (photoSignature(merged.photos) !== photoSignature(cloud.photos)) await pushPhotos(userId, merged.photos);
-  if (!cloud.hasPreferences) await pushFavorites(userId, local.favorites);
-
-  writeLocalState(merged);
-
-  let snapshots = {
-    measurements: stable(merged.measurements),
-    photos: photoSignature(merged.photos),
-    favorites: stable(merged.favorites),
-  };
-
-  async function syncLocalChanges() {
-    if (stopped || syncing) return;
-    const current = localState();
-    const nextSnapshots = {
-      measurements: stable(current.measurements),
-      photos: photoSignature(current.photos),
-      favorites: stable(current.favorites),
-    };
-
-    if (nextSnapshots.measurements === snapshots.measurements &&
-        nextSnapshots.photos === snapshots.photos &&
-        nextSnapshots.favorites === snapshots.favorites) return;
-
-    syncing = true;
+    let sendError = null;
     try {
-      if (nextSnapshots.measurements !== snapshots.measurements) await pushMeasurements(userId, current.measurements);
-      if (nextSnapshots.photos !== snapshots.photos) await pushPhotos(userId, current.photos);
-      if (nextSnapshots.favorites !== snapshots.favorites) await pushFavorites(userId, current.favorites);
-      snapshots = nextSnapshots;
+      await sendMeasurements(client, storage, userId);
+      await sendPhotos(client, storage, userId);
+      await sendFavorites(client, storage, userId);
     } catch (error) {
-      console.error('Unable to sync statistics to cloud:', error);
-    } finally {
-      syncing = false;
+      // What could not be sent waits for the next round; the server is still read.
+      sendError = error;
     }
+
+    const cloud = await loadCloud(client, userId);
+    lastRead = now();
+    const { kept, next } = withUnsent(storage, cloud);
+    const changed = KINDS.filter((kind) => signature[kind](next[kind]) !== signature[kind](kept[kind]));
+    changed.forEach((kind) => writeArray(storage, STORAGE_KEY[kind], next[kind]));
+    if (changed.length && !stopped) onChange?.(readStatisticsCache(storage));
+    if (sendError) throw sendError;
   }
 
-  async function pullRemoteChanges() {
-    if (stopped || syncing) return;
-    syncing = true;
-    try {
-      const remote = await loadCloud(userId);
-      const remoteSnapshots = {
-        measurements: stable(remote.measurements),
-        photos: photoSignature(remote.photos),
-        favorites: stable(remote.favorites),
-      };
-      const changed = remoteSnapshots.measurements !== snapshots.measurements ||
-        remoteSnapshots.photos !== snapshots.photos ||
-        remoteSnapshots.favorites !== snapshots.favorites;
-      if (!changed) return;
-
-      writeLocalState(remote);
-      snapshots = remoteSnapshots;
-      onRemoteUpdate?.();
-    } catch (error) {
-      console.error('Unable to refresh cloud statistics:', error);
-    } finally {
-      syncing = false;
+  // One round at a time. A change made while a round runs gets its own round right after it.
+  function exchange() {
+    if (running) {
+      again = true;
+      return running;
     }
+    running = (async () => {
+      do {
+        again = false;
+        try {
+          await round();
+        } catch (error) {
+          console.error('Unable to sync statistics with cloud:', error);
+        }
+      } while (again);
+    })().finally(() => { running = null; });
+    return running;
   }
 
-  localTimer = window.setInterval(syncLocalChanges, LOCAL_POLL_MS);
-  remoteTimer = window.setInterval(pullRemoteChanges, REMOTE_POLL_MS);
+  function comeBack() {
+    if (stopped || doc.visibilityState === 'hidden') return;
+    const waits = hasUnsent(readUnsent(storage));
+    // A round on its way already reads the server: only an unsent change asks for one more.
+    if (running ? waits : waits || now() - lastRead >= REFRESH_QUIET_MS) void exchange();
+  }
 
-  return () => {
-    window.clearInterval(localTimer);
-    window.clearInterval(remoteTimer);
-    void syncLocalChanges().finally(() => { stopped = true; });
+  // The same app in another tab changed the lists: this one shows them, the other one sends them.
+  function otherTab(event) {
+    if (stopped || (event.key !== null && !CACHE_KEYS.includes(event.key))) return;
+    onChange?.(readStatisticsCache(storage));
+  }
+
+  doc.addEventListener('visibilitychange', comeBack);
+  page.addEventListener('focus', comeBack);
+  page.addEventListener('pageshow', comeBack);
+  page.addEventListener('online', comeBack);
+  page.addEventListener('storage', otherTab);
+
+  await exchange();
+
+  return {
+    // Keeps the new list on the phone and sends what changed in it.
+    save(kind, next) {
+      const saved = saveStatisticsChange(kind, next, storage);
+      void exchange();
+      return saved;
+    },
+    // A pull down: send what waits and read the server now.
+    refresh: () => exchange(),
+    // The screen is closed. A round on its way is finished; unsent changes wait in the note.
+    stop() {
+      stopped = true;
+      doc.removeEventListener('visibilitychange', comeBack);
+      page.removeEventListener('focus', comeBack);
+      page.removeEventListener('pageshow', comeBack);
+      page.removeEventListener('online', comeBack);
+      page.removeEventListener('storage', otherTab);
+    },
   };
 }

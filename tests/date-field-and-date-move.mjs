@@ -36,7 +36,8 @@ assert.match(listCss, /\.owned-schedule-confirm input\{\s*width:100%;min-height:
 
 // Every date field is a native date input, so the phone opens its own calendar; none is left out
 // of the rule but the invisible one under «Другое» of the home sheet.
-const components = fs.readdirSync('src/components').filter((name) => name.endsWith('.jsx'));
+// The parts of a screen live in a folder of their own (src/components/statistics/…): they are read too.
+const components = fs.readdirSync('src/components', { recursive: true }).filter((name) => name.endsWith('.jsx'));
 const dateFields = components.flatMap((name) => (read(path.join('src/components', name)).match(/<input type="date"/g) ?? []).map(() => name));
 assert.ok(dateFields.length >= 13, `The app has its date fields (${dateFields.length}).`);
 assert.match(home, /<label className=\{`home-schedule-other\$\{otherDay \? ' chosen' : ''\}`\}>/, '«Другое» keeps its own invisible date field.');

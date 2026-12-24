@@ -12,7 +12,8 @@ const docs = read('docs/design-system.md');
 const mock = read('tests/ui/workout-mock-services.js');
 
 // --- The footer button leads to the choice instead of starting at once ---
-const sources = fs.readdirSync('src/components').map((name) => read(`src/components/${name}`)).join('\n');
+// Every component, the parts in the folders of their screens included.
+const sources = fs.readdirSync('src/components', { recursive: true }).filter((name) => name.endsWith('.jsx')).map((name) => read(`src/components/${name}`)).join('\n');
 assert.doesNotMatch(sources, /Начать тренировку/, 'No screen starts a planned workout straight from «Начать тренировку»');
 assert.match(choice, /<footer className="workout-session-footer"><button type="button" onClick=\{open\} disabled=\{busy\}>\{starting \? 'Начинаем…' : 'К тренировке'\}<\/button><\/footer>/);
 assert.match(choice, /className="workout-modal-shell workout-start-choice" role="dialog" aria-modal="true"/, 'The choice is the shared bottom sheet of the workout');
