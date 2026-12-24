@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #125: the result of a finished workout opens at its top, not where the exercise list was scrolled to.
 // Windows checkouts get CRLF; comments are dropped so they cannot hide or fake a rule.
@@ -8,10 +9,10 @@ const css = (path) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
 const rulesOf = (source) => [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(([, selector, body]) => ({ selectors: selector.split(',').map((item) => item.trim().replace(/\s+/g, ' ')), body }));
 
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('LoadedWorkout.jsx');
 const design = read('docs/design-system.md');
-const start = workout.indexOf('export function WorkoutSessionScreen(');
-assert.notEqual(start, -1, 'WorkoutSessionScreen not found');
+const start = workout.indexOf('export function LoadedWorkout(');
+assert.notEqual(start, -1, 'LoadedWorkout not found');
 const screen = workout.slice(start);
 
 // 1. The plan, the running workout and the result are drawn in one .phone, which the screen can reach.

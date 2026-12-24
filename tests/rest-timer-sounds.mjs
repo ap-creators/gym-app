@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRestTimer, extendRestTimer, shortenRestTimer, shouldAlertRestEnding } from '../src/lib/workoutTimers.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #148: a sound when 15 seconds of the rest are left and another when it ends.
 // Issue #159: the signals have to be heard through music in the headphones.
@@ -206,14 +207,16 @@ assert.equal(shouldAlertRestEnding(extendRestTimer(rest, 30, T0 + 400_000), T0 +
 
 // The screen wires it together.
 const between = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
-const v3 = fs.readFileSync('src/components/WorkoutSessionScreenV3.jsx', 'utf8').replace(/\r\n/g, '\n');
-const countdown = between(v3, 'function RestCountdown(', 'function RestTimerDock(');
-assert.match(v3, /import \{ playRestSignal, primeRestSound, syncRestSoundToPage \} from '\.\.\/lib\/restTimerSounds\.js';/);
+const timerDock = workoutPart('RestTimerDock.jsx');
+const activeWorkout = workoutPart('ActiveWorkout.jsx');
+const countdown = between(timerDock, 'function RestCountdown(', 'function RestTimerDock(');
+assert.match(timerDock, /import \{ playRestSignal \} from '\.\.\/\.\.\/lib\/restTimerSounds\.js';/);
+assert.match(activeWorkout, /import \{ primeRestSound, syncRestSoundToPage \} from '\.\.\/\.\.\/lib\/restTimerSounds\.js';/);
 assert.match(countdown, /if \(shouldAlertRestEnding\(timer, now\)\) playRestSignal\('ending', timer\.endsAt\);/);
 // The end sound shares the rule of the vibration: not for a rest that ended while the page was suspended.
 assert.match(countdown, /if \(!shouldAlertRestEnd\(timer, now\)\) return;\n\s*playRestSignal\('finished', timer\.endsAt\);\n\s*if \(navigator\.vibrate\) navigator\.vibrate\(\[160, 80, 160\]\);/);
 // Taps on the workout open the sound output; the listeners are removed with the screen.
-const active = between(v3, 'function ActiveWorkout(', 'function CompletedWorkout(');
+const active = activeWorkout.slice(activeWorkout.indexOf('function ActiveWorkout('));
 assert.match(active, /const gestures = \['click', 'touchend', 'keydown'\];/);
 assert.match(active, /gestures\.forEach\(\(name\) => document\.addEventListener\(name, primeRestSound, true\)\);/);
 assert.match(active, /gestures\.forEach\(\(name\) => document\.removeEventListener\(name, primeRestSound, true\)\);/);
@@ -235,8 +238,10 @@ const standAlias = standConfig.match(/\{ find: \/(.+restTimerSounds.+)\/, replac
 assert.ok(standAlias, 'The active workout stand replaces the sound player.');
 assert.match(standConfig, /const restSounds = fileURLToPath\(new URL\('\.\/stand-rest-sounds\.js', import\.meta\.url\)\);/);
 const standPattern = new RegExp(standAlias[1]);
-const screenImport = v3.match(/from '([^']*restTimerSounds\.js)'/)[1];
-assert.ok(standPattern.test(screenImport), 'The pattern catches the import of the screen.');
+for (const part of [timerDock, activeWorkout]) {
+  const screenImport = part.match(/from '([^']*restTimerSounds\.js)'/)[1];
+  assert.ok(standPattern.test(screenImport), 'The pattern catches both imports of the screen.');
+}
 const standSource = fs.readFileSync('tests/ui/stand-rest-sounds.js', 'utf8');
 const realImport = standSource.match(/from '([^']*restTimerSounds\.js)'/)[1];
 assert.equal(standPattern.test(realImport), false, 'The stand module must reach the real player, not itself.');

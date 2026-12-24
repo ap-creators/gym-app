@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { EXERCISE_PREDECESSORS, exerciseKeysServedBy, historyExerciseKeys } from '../src/lib/exercisePredecessors.js';
 import { RETIRED_EXERCISE_SUCCESSORS } from '../src/lib/retiredExerciseSuccessors.js';
 import { previousLegacyValues } from '../src/lib/previousWorkoutHints.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
@@ -143,6 +144,6 @@ assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { we
 assert.deepEqual(previousLegacyValues(past('bodyweight_reps', 'bodyweight', { weight: 10, reps: 5 })), { weight: '10', reps: '5' });
 
 // --- The screen opens the new card on its own machine and settings, never on those of the old one ---
-assert.match(read('src/components/WorkoutSessionScreenV3.jsx'), /find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
+assert.match(workoutPart('ActiveWorkout.jsx'), /find\(\(set\) => set\.resultV2 && !set\.fromPredecessor\);/);
 
 console.log(`Exercise predecessors: ${linked.size} old cards give their results to ${Object.keys(EXERCISE_PREDECESSORS).length} cards of the base.`);

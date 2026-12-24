@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read=(p)=>fs.readFileSync(p,'utf8');
 
@@ -11,7 +12,7 @@ const training=read('src/components/ExercisesScreen.jsx');
 const statistics=['StatisticsScreen.jsx','statistics/FavoritesView.jsx','statistics/WorkoutsView.jsx','statistics/MeasurementsView.jsx','statistics/PhotosView.jsx','statistics/PeriodControls.jsx','statistics/StatisticsCards.jsx'].map(file=>read(`src/components/${file}`)).join('\n');
 const nutrition=read('src/components/NutritionScreen.jsx');
 const sportpit=read('src/components/SportPitScreen.jsx');
-const workout=read('src/components/WorkoutSessionScreenV3.jsx');
+const workout=workoutPart('ActiveWorkout.jsx');
 const resultSet=read('src/components/ResultSetV2.jsx');
 const standalone=read('src/components/StandaloneWorkoutLauncher.jsx');
 const standaloneCss=read('src/standalone-workout.css');

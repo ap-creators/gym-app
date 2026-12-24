@@ -1,11 +1,14 @@
 // #66: a workout that has not started offers «К тренировке», then «Начать» or «Отметить выполненной».
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const choice = read('src/components/WorkoutStartChoice.jsx');
-const v5 = read('src/components/WorkoutSessionScreenV5.jsx');
-const v3 = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = read('src/components/WorkoutSessionScreen.jsx');
+const loaded = workoutPart('LoadedWorkout.jsx');
+const planned = workoutPart('PlannedWorkout.jsx');
+const plannedAfterMove = workoutPart('PlannedWorkoutAfterMove.jsx');
 const sessions = read('src/lib/workoutSessions.js');
 const css = read('src/workout-start-choice.css');
 const docs = read('docs/design-system.md');
@@ -13,7 +16,7 @@ const mock = read('tests/ui/workout-mock-services.js');
 
 // --- The footer button leads to the choice instead of starting at once ---
 // Every component, the parts in the folders of their screens included.
-const sources = fs.readdirSync('src/components', { recursive: true }).filter((name) => name.endsWith('.jsx')).map((name) => read(`src/components/${name}`)).join('\n');
+const sources = fs.readdirSync('src/components', { recursive: true }).filter((name) => /\.jsx?$/.test(name)).map((name) => read(`src/components/${name}`)).join('\n');
 assert.doesNotMatch(sources, /Начать тренировку/, 'No screen starts a planned workout straight from «Начать тренировку»');
 assert.match(choice, /<footer className="workout-session-footer"><button type="button" onClick=\{open\} disabled=\{busy\}>\{starting \? 'Начинаем…' : 'К тренировке'\}<\/button><\/footer>/);
 assert.match(choice, /className="workout-modal-shell workout-start-choice" role="dialog" aria-modal="true"/, 'The choice is the shared bottom sheet of the workout');
@@ -27,13 +30,13 @@ assert.doesNotMatch(css, /\.workout-start-options (strong|span)/);
 assert.match(read('src/workout-session.css'), /\.workout-plan-card \{[^}]*grid-template-columns: 24px minmax\(0,1fr\);[^}]*\}[\s\S]{0,120}\.workout-plan-number \{\s*width: 24px;\s*height: 24px;\s*border-radius: 8px;/);
 
 // --- Both not-started screens use it: the first one and the one after «move to today» ---
-for (const [name, screen] of [['V5', v5], ['V3', v3]]) {
-  assert.match(screen, /import \{ WorkoutStartChoice \} from '\.\/WorkoutStartChoice\.jsx';/, `${name} imports the choice`);
-  assert.match(screen, /<WorkoutStartChoice workout=\{workout\} starting=\{starting\} onStart=\{onStart\} onMarkedCompleted=\{onMarkedCompleted\} \/>/, `${name} renders it in the footer`);
+for (const [name, plan] of [['PlannedWorkout', planned], ['PlannedWorkoutAfterMove', plannedAfterMove]]) {
+  assert.match(plan, /import \{ WorkoutStartChoice \} from '\.\.\/WorkoutStartChoice\.jsx';/, `${name} imports the choice`);
+  assert.match(plan, /<WorkoutStartChoice workout=\{workout\} starting=\{starting\} onStart=\{onStart\} onMarkedCompleted=\{onMarkedCompleted\} \/>/, `${name} renders it in the footer`);
 }
-assert.match(v5, /onMarkedCompleted=\{\(completed\) => \{ setLoadedEntry\(completed\); setDelegate\(true\); \}\}/, 'A workout marked done opens its saved result');
-assert.match(v3, /onMarkedCompleted=\{setEntry\}/, 'A workout marked done opens its saved result');
-assert.match(v5, /Перейти к текущей тренировке/, 'A refused start still links to the other active workout');
+assert.match(screen, /<PlannedWorkout [^\n]*onMarkedCompleted=\{\(completed\) => \{ setLoadedEntry\(completed\); setOpened\(true\); \}\}/, 'A workout marked done opens its saved result');
+assert.match(loaded, /<PlannedWorkoutAfterMove [^>]*onMarkedCompleted=\{setEntry\}/, 'A workout marked done opens its saved result');
+assert.match(planned, /Перейти к текущей тренировке/, 'A refused start still links to the other active workout');
 
 // --- Marking done: a date no later than today, and no double or lost save ---
 assert.match(choice, /workout\.scheduledDate && workout\.scheduledDate <= today \? workout\.scheduledDate : today/, 'An overdue workout defaults to its own date');

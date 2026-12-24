@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chosenInWorkout, ownSettings, rememberedExecution, rememberedMachine, rememberedSettings, sameSettings, startingSettings } from '../src/lib/executionMemory.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #290: a workout of a program opens an exercise on the machine and with the settings of the
 // earlier workouts of that program. A one-off workout remembers the machine only.
@@ -161,8 +162,8 @@ assert.ok(unknown.cards.get('row').every((item) => !item.sameProgram && !item.sa
 assert.equal(rememberedExecution(unknown.cards.get('row'), { standalone: false }).settings, null);
 
 // --- Wiring ---
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
-assert.match(screen, /import \{ rememberedExecution, startingSettings \} from '\.\.\/lib\/executionMemory\.js';/);
+const screen = workoutPart('ActiveWorkout.jsx');
+assert.match(screen, /import \{ rememberedExecution, startingSettings \} from '\.\.\/\.\.\/lib\/executionMemory\.js';/);
 assert.match(screen, /const programScheduledWorkoutId = workout\.standalone \? null : session\.scheduledWorkoutId;/);
 assert.match(screen, /const kept = rememberedExecution\(previousCards\.cards\.get\(key\), \{ standalone: workout\.standalone \}\);/);
 assert.match(screen, /const settings = kept\.settings \?\? \(lastSet\?\.sameProgram && !workout\.standalone \? \{ values: parseConfigurationKey\(lastSet\.resultV2\.configuration_key \|\| 'standard'\), plannedThen: \{\} \} : null\);/,

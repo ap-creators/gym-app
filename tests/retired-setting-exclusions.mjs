@@ -8,6 +8,7 @@ import { settingFieldsFor, machineSettingFields } from '../src/lib/executionSett
 import { RETIRED_SETTING_EXCLUSIONS, droppedSettingsOf } from '../src/lib/retiredSettingExclusions.js';
 import { catalogDrafts } from '../data/exercise-catalog/index.mjs';
 import { muscleGroups } from '../data/exercise-catalog/dictionaries.mjs';
+import { workoutScreen } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -103,7 +104,7 @@ assert.deepEqual(settingFieldsFor({ muscleGroup: 'Кор', exerciseId: plank, va
 Object.keys(snapshot.current).forEach((id) => assert.deepEqual(droppedSettingsOf(id), []));
 
 // --- Both screens name the exercise: the catalog id of the workout's row and of the program's exercise.
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutScreen();
 assert.equal(workout.split('name: exercise.name, exerciseId: exercise.linkedExerciseId })').length, 3, 'the card line and the recorded settings of a workout');
 assert.match(read('src/components/ProgramSupersetEditor.jsx'), /name: exercise\.name, exerciseId: exercise\.linkedExerciseId \?\? exercise\.id \}\);/);
 assert.equal(read('src/lib/workoutSessions.js').split('linkedExerciseId: row.exercise_id ?? null,').length, 3, 'both ways a workout is loaded carry the catalog id');

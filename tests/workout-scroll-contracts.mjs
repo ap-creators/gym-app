@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { backSwipeDirection } from '../src/lib/swipeBackNavigation.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('ReorderExerciseScreen.jsx', 'RestTimerDock.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const sessionCss = read('src/workout-session.css');
 const activeV2 = read('src/workout-session-active-v2.css');
 const activeV3 = read('src/workout-session-active-v3.css');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
 
@@ -9,8 +10,9 @@ const home = read('src/components/HomeScreen.jsx');
 const nutrition = read('src/components/NutritionScreen.jsx');
 const settings = read('src/components/SettingsScreen.jsx');
 const statsCloud = read('src/lib/statisticsCloudSync.js');
-const workoutV3 = read('src/components/WorkoutSessionScreenV3.jsx');
-const workoutV4 = read('src/components/WorkoutSessionScreenV4.jsx');
+const activeWorkout = workoutPart('ActiveWorkout.jsx');
+const openedWorkout = workoutPart('OpenedWorkout.jsx');
+const workout = workoutScreen();
 const workoutSessions = read('src/lib/workoutSessions.js');
 const programs = read('src/lib/programs.js');
 const programControls = read('src/lib/programParticipation.js');
@@ -41,11 +43,11 @@ assert.match(scheduleControls, /reschedule_scheduled_workout_scoped/);
 assert.match(lifecycleSql, /future/i);
 
 // Workout persistence, pause/resume and history integrity.
-assert.match(workoutV3, /workout-pause-button/);
-assert.doesNotMatch(workoutV3, /Прервать тренировку/);
-assert.doesNotMatch(workoutV4, /MutationObserver|onClickCapture/);
-assert.match(workoutV4, /pause_workout/);
-assert.match(workoutV4, /resume_workout/);
+assert.match(activeWorkout, /workout-pause-button/);
+assert.doesNotMatch(workout, /Прервать тренировку/);
+assert.doesNotMatch(workout, /MutationObserver|onClickCapture/);
+assert.match(openedWorkout, /pause_workout/);
+assert.match(openedWorkout, /resume_workout/);
 assert.match(workoutSessions, /\.eq\('status', 'completed'\)/);
 // The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
 assert.match(workoutSessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);

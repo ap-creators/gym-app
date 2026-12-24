@@ -7,6 +7,7 @@ import path from 'node:path';
 import { RETIRED_EXERCISE_SUCCESSORS, retiredExerciseSuccessor, successorSelection } from '../src/lib/retiredExerciseSuccessors.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_DIR, exerciseAnimationFile } from '../src/lib/exerciseAnimations.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
@@ -117,7 +118,7 @@ assert.match(details, /if \(error \|\| !data\) return null;[\s\S]*catch \{\s*ret
 const content = read('src/components/ExerciseDetailsContent.jsx');
 assert.match(content, /const source = exercise\.animationSource;/);
 assert.match(content, /variation\.video \? null\s*: source \? exerciseAnimationUrl\(source, source\.selection, theme\)\s*: exerciseAnimationUrl\(exercise, variation\.selection, theme\)/);
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('ExerciseInfoScreen.jsx', 'ActiveWorkout.jsx');
 assert.match(screen, /const resolved = \{\s*\.\.\.\(details \|\| \{\}\),/, 'the workout passes the loaded details, animationSource included');
 assert.match(screen, /getExerciseDetails\(exercise\.linkedExerciseId\)/);
 

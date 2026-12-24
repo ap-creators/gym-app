@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { settingFieldsFor, doneWithDumbbells, isLegCurl, catalogVariationAxesOf } from '../src/lib/executionSettingFields.js';
 import { describeSettings } from '../src/lib/exerciseConfiguration.js';
+import { workoutScreen } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -105,7 +106,7 @@ for (const file of readdirSync('data/exercise-catalog').filter((name) => /^rebui
 assert.ok(dumbbellCards >= 50, `the rebuilt sheets were read: ${dumbbellCards} dumbbell cards`);
 
 // --- Both places that build the list say what the exercise is done with.
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutScreen();
 assert.equal(workout.split('variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name, exerciseId: exercise.linkedExerciseId })').length, 3,
   'the card line and the recorded settings of a workout use the same list');
 assert.equal(workout.split('settingFieldsFor(').length, 3, 'no third list in the workout');

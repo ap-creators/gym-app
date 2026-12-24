@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readWorkingLoad, workingTonnage, completedWorkoutExerciseRows } from '../src/lib/completedWorkoutTonnage.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const legacy = { setType: 'working', completed: true, weight: '50', reps: '10', resultV2: null };
 const v2 = { setType: 'working', completed: true, weight: '', reps: '', resultV2: {
@@ -25,9 +26,9 @@ assert.equal(workingTonnage([{ ...v2, completed: false }]), 0);
 assert.equal(workingTonnage([{ ...v2, resultV2: { ...v2.resultV2, completed: false } }]), 0);
 assert.equal(workingTonnage([{ ...legacy, weight: '0' }]), 0);
 
-const screen = readFileSync('src/components/WorkoutSessionScreenV3.jsx', 'utf8');
+const screen = workoutPart('CompletedWorkout.jsx', 'AbandonedWorkout.jsx');
 const completed = screen.slice(screen.indexOf('function CompletedWorkout('), screen.indexOf('function AbandonedWorkout('));
-assert.match(screen, /import \{ completedWorkoutExerciseRows, workingTonnage \} from '\.\.\/lib\/completedWorkoutTonnage\.js'/);
+assert.match(screen, /import \{ completedWorkoutExerciseRows, workingTonnage \} from '\.\.\/\.\.\/lib\/completedWorkoutTonnage\.js'/);
 assert.match(completed, /const tonnage = workingTonnage\(entry\.workout\.exercises\.flatMap\(\(exercise\) => exercise\.sets\)\)/);
 assert.match(completed, /completedWorkoutExerciseRows\(entry\.workout\.exercises\)/);
 assert.match(completed, /<div className="completed-result-table">/);

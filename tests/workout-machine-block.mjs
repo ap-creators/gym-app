@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -210,7 +211,7 @@ const service = read('src/lib/exerciseEquipment.js');
 const editor = read('src/components/ExerciseConfigurationEditor.jsx');
 const picker = read('src/components/EquipmentInstancePicker.jsx');
 const fields = read('src/components/ExecutionSettingFields.jsx');
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('ActiveWorkout.jsx');
 const css = read('src/workout-execution-settings.css');
 const activeCss = read('src/workout-session-active-v3.css');
 const mock = read('tests/ui/workout-mock-services.js');
@@ -239,7 +240,7 @@ assert.match(service, /insert\(\{\.\.\.fields,owner_user_id:user\.id,machine_pro
 assert.match(service, /const fields=\{custom_name:customName\};/, 'a change rewrites the name only, never the exercise');
 assert.match(workout, /const machines = current\.byExercise\[savedFor\];\s*if \(!machines\) return current;/);
 assert.match(workout, /byExercise: \{ \.\.\.current\.byExercise, \[savedFor\]: \{ \.\.\.machines, instances: /);
-assert.doesNotMatch(workout, /machines\.profiles\.some\(\(profile\) => profile\.id === machine\.machine_profile_id\)/, 'a saved machine is not handed to other exercises');
+assert.doesNotMatch(workoutScreen(), /machines\.profiles\.some\(\(profile\) => profile\.id === machine\.machine_profile_id\)/, 'a saved machine is not handed to other exercises');
 assert.match(mock, /machineStore\.filter\(\(machine\) => machine\.exercise_id === id\)/);
 assert.match(mock, /machine_profile_id: profileId, exercise_id: exerciseId,/);
 
@@ -348,7 +349,7 @@ assert.match(workout, /const pick = \(settings, keys\) => Object\.fromEntries\(O
 // Choosing, creating or changing a machine leaves the exercise's own settings alone.
 assert.match(workout, /chooseMachine\(exercise, machine\.id\);/);
 assert.match(workout, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachine\(settingsExercise, equipmentInstanceId\)\}/);
-assert.match(workout, /import '\.\.\/workout-execution-settings\.css';/);
+assert.match(workout, /import '\.\.\/\.\.\/workout-execution-settings\.css';/);
 
 // One stylesheet and one type scale, from the tokens only. No field has a hint inside it.
 assert.doesNotMatch(activeCss, /exercise-execution-settings|exercise-configuration|execution-settings/);

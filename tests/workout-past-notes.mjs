@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -73,8 +74,8 @@ assert.equal((await getPastExerciseNotes([], 'current')).size, 0);
 assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
 
 // --- Wiring on the workout screen.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
-assert.match(screen, /import '\.\.\/workout-past-notes\.css';/);
+const screen = workoutPart('ActiveWorkout.jsx');
+assert.match(screen, /import '\.\.\/\.\.\/workout-past-notes\.css';/);
 assert.match(screen, /const \[pastNotes, setPastNotes\] = useState\(null\);/, 'null until the notes load');
 assert.match(screen, /getPastExerciseNotes\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) setPastNotes\(found\); \}\)\.catch\(\(\) => \{\}\)/,
   'past notes load once per workout and a failure leaves the field with its ellipsis, without an error');
@@ -84,11 +85,11 @@ const card = screen.slice(cardStart, screen.indexOf('</article>', cardStart));
 // The last note is laid over the field while it is empty: typing removes it, and it is never saved by itself.
 assert.match(card, /<\/label>\{exerciseNotes\[0\] && !exercise\.note && <span className="exercise-card-note-last">\{exerciseNotes\[0\]\.note\}<\/span>\}<\/div>/);
 assert.match(card, /<textarea className="exercise-card-note" rows="1" value=\{exercise\.note \?\? ''\} placeholder="…"/, 'the field keeps its own placeholder');
-assert.doesNotMatch(screen, /note: exerciseNotes|note: pastNotes/, 'a past note is never copied into the new workout');
+assert.doesNotMatch(workoutScreen(), /note: exerciseNotes|note: pastNotes/, 'a past note is never copied into the new workout');
 // The note stands right under the sets, above the three buttons; past notes have no button and no sheet of their own.
 assert.ok(card.indexOf('exercise-set-list') < card.indexOf('exercise-card-note-row') && card.indexOf('exercise-card-note-row') < card.indexOf('exercise-card-actions'));
 assert.match(card, /<div className="exercise-card-note-row"><label className="exercise-card-note-field">/);
-assert.doesNotMatch(screen, /PastNotesModal|exercise-card-past-notes|NotesHistoryIcon/);
+assert.doesNotMatch(workoutScreen(), /PastNotesModal|exercise-card-past-notes|NotesHistoryIcon/);
 
 // --- Styles: the type scale and theme tokens only, so everything follows the dark theme.
 const css = read('src/workout-past-notes.css');
