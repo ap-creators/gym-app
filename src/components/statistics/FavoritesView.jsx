@@ -4,9 +4,9 @@ import { FAVORITE_OPTIONS, MEASUREMENT_FIELDS } from '../../lib/statisticsOption
 import { inBounds } from '../../lib/statisticsPeriods.js';
 import { WorkoutVolumeChart } from '../StatisticsInsights.jsx';
 import { ScaledTrendChart } from '../StatisticsTrendChart.jsx';
-import { ExerciseProgress, FavoriteButton, MetricCard } from './StatisticsCards.jsx';
+import { ExerciseProgress, FavoriteButton, LoadErrorCard, LoadingCard, MetricCard } from './StatisticsCards.jsx';
 
-export function FavoritesView({ favorites, onToggle, metrics, recentWorkouts, exerciseRecords, measurements, bounds }) {
+export function FavoritesView({ favorites, onToggle, metrics, recentWorkouts, exerciseRecords, measurements, bounds, status = 'ready', onRetry }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const measurementPeriod = useMemo(() => measurements.filter((item) => inBounds(item.date, bounds)), [measurements, bounds]);
   function renderFavorite(id) {
@@ -28,6 +28,10 @@ export function FavoritesView({ favorites, onToggle, metrics, recentWorkouts, ex
     }
     return null;
   }
+  // Until the workouts have arrived their cards are not drawn: «Тренировок 0» would be a lie (#327).
+  // One card says that they are loading or did not load; the measurements are on the phone and stay.
+  const workoutsMissing = status !== 'ready' && favorites.some((id) => id.startsWith('workouts.'));
+  const shown = workoutsMissing ? favorites.filter((id) => !id.startsWith('workouts.')) : favorites;
   const metricIds = ['workouts.count', 'workouts.duration', 'workouts.volume', 'workouts.sets', 'workouts.avgDuration', 'workouts.avgVolume', 'workouts.avgSets'];
-  return <><div className="statistics-favorites-toolbar"><div><span>Ваш дашборд</span><strong>{favorites.length ? `${favorites.length} в избранном` : 'Пока пусто'}</strong></div><button type="button" onClick={() => setPickerOpen((value) => !value)}>{pickerOpen ? 'Готово' : '+ Добавить'}</button></div>{pickerOpen && <section className="statistics-favorite-picker"><div className="statistics-section-head"><div><span>Настройка</span><h2>Добавить показатель</h2></div></div><div className="statistics-favorite-picker-list">{FAVORITE_OPTIONS.map((option) => { const active = favorites.includes(option.id); return <button type="button" className={active ? 'active' : ''} key={option.id} onClick={() => onToggle(option.id)}><div><span>{option.group}</span><strong>{option.label}</strong></div><b>{active ? '♥' : '♡'}</b></button>; })}</div></section>}{favorites.length === 0 ? <section className="statistics-favorites-empty"><div>♡</div><h2>Здесь пока нет показателей</h2><p>Добавьте нужные метрики кнопкой выше или нажимайте ♡ рядом с показателями в других разделах.</p><button type="button" onClick={() => setPickerOpen(true)}>Добавить показатель</button></section> : <><section className="statistics-favorite-metric-grid">{favorites.filter((id) => metricIds.includes(id)).map(renderFavorite)}</section>{favorites.filter((id) => !metricIds.includes(id)).map(renderFavorite)}</>}</>;
+  return <><div className="statistics-favorites-toolbar"><div><span>Ваш дашборд</span><strong>{favorites.length ? `${favorites.length} в избранном` : 'Пока пусто'}</strong></div><button type="button" onClick={() => setPickerOpen((value) => !value)}>{pickerOpen ? 'Готово' : '+ Добавить'}</button></div>{pickerOpen && <section className="statistics-favorite-picker"><div className="statistics-section-head"><div><span>Настройка</span><h2>Добавить показатель</h2></div></div><div className="statistics-favorite-picker-list">{FAVORITE_OPTIONS.map((option) => { const active = favorites.includes(option.id); return <button type="button" className={active ? 'active' : ''} key={option.id} onClick={() => onToggle(option.id)}><div><span>{option.group}</span><strong>{option.label}</strong></div><b>{active ? '♥' : '♡'}</b></button>; })}</div></section>}{favorites.length === 0 ? <section className="statistics-favorites-empty"><div>♡</div><h2>Здесь пока нет показателей</h2><p>Добавьте нужные метрики кнопкой выше или нажимайте ♡ рядом с показателями в других разделах.</p><button type="button" onClick={() => setPickerOpen(true)}>Добавить показатель</button></section> : <>{workoutsMissing ? (status === 'error' ? <LoadErrorCard onRetry={onRetry} /> : <LoadingCard />) : <section className="statistics-favorite-metric-grid">{shown.filter((id) => metricIds.includes(id)).map(renderFavorite)}</section>}{shown.filter((id) => !metricIds.includes(id)).map(renderFavorite)}</>}</>;
 }

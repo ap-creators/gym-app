@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import '../statistics-insights.css';
-import { dateTicks } from '../lib/statisticsDateTicks.js';
+import { barHasDate, volumeScale } from '../lib/statisticsVolumeChart.js';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 
 function dateFromKey(value) {
@@ -70,24 +70,6 @@ function changeCopy(current, previous, formatter = (value) => String(value)) {
   return { tone: change > 0 ? 'up' : 'down', text: `${change > 0 ? '+' : '−'}${rounded}%` };
 }
 
-
-function numericScale(values, count = 5) {
-  const clean = values.map(Number).filter(Number.isFinite);
-  if (!clean.length) return { min: 0, max: 1, ticks: [1, .5, 0] };
-  const rawMin = Math.min(...clean);
-  const rawMax = Math.max(...clean);
-  if (rawMin === rawMax) {
-    const padding = Math.max(Math.abs(rawMax) * .1, 1);
-    return { min: rawMin - padding, max: rawMax + padding, ticks: [rawMax + padding, rawMax, rawMin - padding] };
-  }
-  const min = rawMin - Math.abs(rawMin) * .1;
-  const max = rawMax + Math.abs(rawMax) * .1;
-  return {
-    min,
-    max,
-    ticks: Array.from({ length: count }, (_, index) => max - ((max - min) * index) / (count - 1)),
-  };
-}
 
 export function PeriodComparison({ data, range, currentMetrics }) {
   const comparison = useMemo(() => {
@@ -196,9 +178,9 @@ export function WorkoutVolumeChart({ workouts }) {
   if (!chartData.length) return <p className="statistics-muted">В выбранном периоде тренировок нет.</p>;
 
   const values = chartData.map((item) => Number(item.volume || 0));
-  const scale = numericScale(values, 5);
-  const range = Math.max(scale.max - scale.min, 1);
-  const ticks = dateTicks(chartData[0].date, chartData[chartData.length - 1].date, 8);
+  const scale = volumeScale(values);
+  // The bars and their dates share one grid, a column a workout.
+  const columns = { '--statistics-volume-columns': chartData.length };
   const selected = chartData.find((item) => item.id === selectedId) || null;
 
   return (
@@ -206,18 +188,18 @@ export function WorkoutVolumeChart({ workouts }) {
       {selected && <div className="statistics-chart-selected"><span>{formatFullDate(selected.date)}</span><strong>{Math.round(Number(selected.volume || 0)).toLocaleString('ru-RU')} кг</strong></div>}
       <div className="statistics-chart-y-title">Тоннаж, кг</div>
       <div className="statistics-volume-enhanced statistics-volume-scaled">
-        <div className="statistics-volume-scale" aria-label="Шкала тоннажа">{scale.ticks.map((tick, index) => <span key={index}>{formatCompact(tick)} кг</span>)}</div>
+        <div className="statistics-volume-scale" aria-label="Шкала тоннажа">{scale.ticks.map((tick, index) => <span key={index}>{formatCompact(tick)}</span>)}</div>
         <div className="statistics-volume-plot">
           {scale.ticks.map((tick, index) => <div className="statistics-volume-gridline scaled" key={index} style={{ top: `${(index / Math.max(1, scale.ticks.length - 1)) * 100}%` }} />)}
-          <div className="statistics-volume-chart enhanced">
+          <div className="statistics-volume-chart enhanced" style={columns}>
             {chartData.map((item) => {
-              const normalized = (Number(item.volume || 0) - scale.min) / range;
-              return <button className={`statistics-volume-column${selectedId === item.id ? ' selected' : ''}`} key={item.id} type="button" onClick={() => setSelectedId((current) => current === item.id ? null : item.id)} aria-label={`${formatFullDate(item.date)}: ${Math.round(item.volume).toLocaleString('ru-RU')} кг`}><span className="statistics-volume-bar-shell"><i style={{ height: `${Math.max(3, Math.min(100, normalized * 100))}%` }} /></span></button>;
+              const normalized = Number(item.volume || 0) / scale.max;
+              return <button className={`statistics-volume-column${selectedId === item.id ? ' selected' : ''}`} key={item.id} type="button" onClick={() => setSelectedId((current) => current === item.id ? null : item.id)} aria-label={`${formatFullDate(item.date)}: ${Math.round(item.volume).toLocaleString('ru-RU')} кг`}><span className="statistics-volume-bar-shell"><i style={{ height: `${Math.max(0, Math.min(100, normalized * 100))}%` }} /></span></button>;
             })}
           </div>
         </div>
+        <div className="statistics-chart-x-axis" style={columns} aria-label="Даты тренировок">{chartData.map((item, index) => <span key={item.id}>{barHasDate(index, chartData.length) ? formatShortDate(item.date) : ''}</span>)}</div>
       </div>
-      <div className={`statistics-chart-x-axis${ticks.length === 1 ? ' single' : ''}`} aria-label="Шкала дат">{ticks.map((tick, index) => <span key={`${tick}-${index}`}>{formatShortDate(tick)}</span>)}</div>
       <div className="statistics-chart-x-title">Дата тренировки</div>
     </div>
   );

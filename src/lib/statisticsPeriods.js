@@ -51,12 +51,22 @@ export function periodBounds(type, anchorKey) {
   return { start, end, label };
 }
 
+// The same day so many months away, or the last day of that month when it is shorter (#325):
+// the 31st plus a month is the 30th of the next one, not the 1st of the one after it.
+function monthsAway(date, months) {
+  const result = new Date(date.getFullYear(), date.getMonth() + months, 1, 12);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0, 12).getDate();
+  result.setDate(Math.min(date.getDate(), lastDay));
+  return result;
+}
+
 export function shiftPeriod(anchorKey, type, delta) {
-  const next = dateFromKey(anchorKey);
-  if (type === 'year') next.setFullYear(next.getFullYear() + delta);
-  else if (type === 'week') next.setDate(next.getDate() + delta * 7);
-  else next.setMonth(next.getMonth() + delta);
-  return dateKey(next);
+  const anchor = dateFromKey(anchorKey);
+  if (type === 'week') {
+    anchor.setDate(anchor.getDate() + delta * 7);
+    return dateKey(anchor);
+  }
+  return dateKey(monthsAway(anchor, type === 'year' ? delta * 12 : delta));
 }
 
 export function inBounds(value, bounds) {

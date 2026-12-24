@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dateTicks } from '../src/lib/statisticsDateTicks.js';
 import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 const read=p=>readFileSync(p,'utf8');
-assert.deepEqual(dateTicks('2026-11-04','2026-11-04'),['2026-11-04']);
-assert.deepEqual(dateTicks('2026-11-04','2026-11-05'),['2026-11-04','2026-11-05']);
-assert.equal(dateTicks('2026-11-01','2026-11-03').length,3);
-assert.equal(new Set(dateTicks('2026-01-01','2026-12-31')).size,8);
-assert.deepEqual(dateTicks('','2026-11-04'),[]);
 const sessions=read('src/lib/workoutSessions.js');
 const report=workoutPart('PlannedWorkoutAfterMove.jsx', 'CompletedWorkout.jsx');
 const detail=read('src/components/ProgramDetailScreen.jsx');
@@ -33,5 +27,6 @@ const { formatRussianCount } = await import('../src/lib/formatRussianCount.js');
 assert.equal(formatRussianCount(1,['упражнение','упражнения','упражнений']),'1 упражнение');
 assert.equal(formatRussianCount(3,['тренировка','тренировки','тренировок']),'3 тренировки');
 assert.equal(formatRussianCount(42,['программа','программы','программ']),'42 программы');
-assert.match(chart,/import \{ dateTicks \} from '\.\.\/lib\/statisticsDateTicks\.js'/);
-console.log('Prescription, completion date, unique chart ticks, count grammar and compact program state passed.');
+// The dates of the tonnage chart are those of its bars, one a workout (#326): tests/statistics-period-chart-photos.mjs.
+assert.match(chart,/chartData\.map\(\(item, index\) => <span key=\{item\.id\}>/);
+console.log('Prescription, completion date, chart dates by workout, count grammar and compact program state passed.');
