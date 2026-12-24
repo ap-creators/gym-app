@@ -68,8 +68,7 @@ assert.equal(tonnageFromSetRows([
   { completed: true, set_type: 'warmup', weight: 60, reps: 10 },
   { completed: false, set_type: 'working', weight: 100, reps: 5 },
   { completed: true, set_type: 'working', weight: null, reps: 12 },
-  { completed: true, set_type: 'working', weight: null, reps: null, result_v2: { measurement_type: 'weight_reps', weight: 20, reps: 10 } },
-  { completed: true, set_type: 'working', weight: null, reps: null, result_v2: { measurement_type: 'bodyweight_reps', reps: 15 } },
+  { completed: true, set_type: 'working', weight: 20, reps: 10 },
 ]), 700);
 assert.equal(tonnageFromSetRows(null), 0);
 

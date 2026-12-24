@@ -57,7 +57,7 @@ export async function loadStatistics() {
     exerciseIds.length
       ? supabase
           .from('performed_sets')
-          .select('*')
+          .select('id, workout_session_exercise_id, set_number, set_type, weight, reps, completed, completed_at')
           .in('workout_session_exercise_id', exerciseIds)
           .eq('completed', true)
           .order('set_number', { ascending: true })
@@ -106,8 +106,8 @@ export async function loadStatistics() {
     const exerciseId = joinedExerciseId(exercise?.exercise_id, performedIds);
     const catalog = exerciseId ? catalogById.get(exerciseId) : null;
     const name = catalog?.name || exercise?.exercise_name_snapshot || 'Упражнение';
-    // Both storage formats are read alike, and the tonnage is that of the finished workout: a set by its own card.
-    const stored = { completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 };
+    // The tonnage is that of the finished workout: a set by its own card.
+    const stored = { completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps };
     const card = exerciseFromRow(catalogById.get(exercise?.exercise_id));
     // The result is named and ranked with those of the new card, so an old card that does not say its kind is read as the new one.
     const result = readSet(stored, exerciseMeaning(card, exerciseFromRow(catalog)));
@@ -119,7 +119,6 @@ export async function loadStatistics() {
       exerciseName: name,
       setNumber: Number(row.set_number || 0),
       setType: row.set_type,
-      resultV2: row.result_v2 ?? null,
       completedAt: row.completed_at ?? null,
       result,
       weight: result.weight ?? 0,

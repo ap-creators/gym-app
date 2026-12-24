@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as resilience from '../src/lib/requestResilience.js';
-import {validateResultV2} from '../src/lib/exerciseResultsV2.js';
 import {flushPendingSetEdits,registerSetFlusher} from '../src/lib/resultDraftGuard.js';
 import {clearSetDraft,readSetDraft,writeSetDraft} from '../src/lib/setDraftJournal.js';
 import {isStaleSessionError,needsWorkoutDateMove,plannedWorkoutIsInFuture} from '../src/lib/workoutLifecycle.js';
@@ -145,10 +144,9 @@ function scriptedClient(server) {
   return {from:query,rpc:async(name,args)=>server.rpc(name,args),auth:{getUser:async()=>({data:{user:null}})}};
 }
 async function loadSessionsModule(server) {
-  globalThis.__resilienceTest={client:scriptedClient(server),validateResultV2,resilience};
+  globalThis.__resilienceTest={client:scriptedClient(server),resilience};
   const source=read('src/lib/workoutSessions.js')
     .replace("import { supabase } from './supabase.js';",'const supabase=globalThis.__resilienceTest.client;')
-    .replace("import { validateResultV2 } from './exerciseResultsV2.js';",'const validateResultV2=globalThis.__resilienceTest.validateResultV2;')
     .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/,'const {$1}=globalThis.__resilienceTest.resilience;')
     .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
     .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -289,7 +287,7 @@ function serverWith({status,rpc,tables={}}) {
 }
 
 // --- The screens are wired to all of the above ---
-const setRow=workoutPart('LegacySetRow.jsx');
+const setRow=workoutPart('SetRow.jsx');
 const active=workoutPart('ActiveWorkout.jsx');
 const loaded=workoutPart('LoadedWorkout.jsx');
 const opened=workoutPart('OpenedWorkout.jsx');

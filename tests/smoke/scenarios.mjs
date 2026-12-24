@@ -239,9 +239,9 @@ export const scenarios = [
     await step('a workout without exercises', async () => { await open(`${WORKOUT}?exercises=0`); await page.see('text=Добавить упражнение'); });
     await step('fourteen exercises of six sets', async () => { await open(`${WORKOUT}?exercises=14&sets=6`); await page.until(async () => (await page.count('.exercise-card-title')) === 14, 'fourteen cards'); await page.click('.exercise-card-history', { nth: 13 }); await page.seeText('История упражнения'); });
   }),
-  workout('результаты нового формата и тренажёры', async ({ page, step, open }) => {
-    await step('own weight and past results', async () => { await open(`${WORKOUT}?exercises=2&sets=2&v2=bodyweight&previous=1`); await page.see('.exercise-card-title'); });
-    await step('a machine with characteristics', async () => { await open(`${WORKOUT}?exercises=2&sets=2&v2=1&machines=2&previous=1`); await page.see('.exercise-card-title'); await page.click('.exercise-card-title', { nth: 1 }); await page.click('text=Назад'); await page.see('.workout-pause-button'); });
+  workout('карточки старой базы и тренажёры', async ({ page, step, open }) => {
+    await step('own weight and past results', async () => { await open(`${WORKOUT}?exercises=2&sets=2&contract=bodyweight&previous=1`); await page.see('.exercise-card-title'); });
+    await step('a machine with characteristics', async () => { await open(`${WORKOUT}?exercises=2&sets=2&contract=1&machines=2&previous=1`); await page.see('.exercise-card-title'); await page.click('.exercise-card-title', { nth: 1 }); await page.click('text=Назад'); await page.see('.workout-pause-button'); });
     await step('a set that fails to save keeps the workout', async () => { await open(`${WORKOUT}?exercises=1&sets=2&save=fail`); await page.click('text=Подход выполнен'); await page.see('.exercise-card-title'); });
   }),
 

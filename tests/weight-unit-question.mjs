@@ -6,8 +6,7 @@ import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 // Issue #123: switching «кг» ↔ «lbs» never converts past workouts on its own. The switch asks
 // «Пересчитать прошлые тренировки?»; «Нет» leaves them in the unit they were done in.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = workoutPart('HistoryModal.jsx', 'WeightUnitQuestion.jsx', 'ExerciseActionsPopup.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx');
-const resultSet = read('src/components/ResultSetV2.jsx');
+const screen = workoutPart('HistoryModal.jsx', 'WeightUnitQuestion.jsx', 'ExerciseActionsPopup.jsx', 'SetRow.jsx', 'ActiveWorkout.jsx');
 
 // --- The issue itself: 40 kg were recorded last time, then the exercise is switched to lbs.
 const lastWeek = '2026-11-16T18:00:00.000Z';
@@ -80,17 +79,15 @@ assert.match(screen, /function getUnit\(exercise\) \{ return \(weightUnits\[exer
 assert.match(screen, /function setUnit\(exercise, unit\) \{ const key = exerciseUnitKey\(exercise\);/);
 assert.match(screen, /function getPastUnits\(exercise\) \{ return pastWeightUnits\[exerciseUnitKey\(exercise\)\]; \}/);
 
-// --- Where past workouts are shown: the grey values of both kinds of rows, and «История».
+// --- Where past workouts are shown: the grey values of the rows, and «История».
 assert.match(screen, /const previousUnitOf = \(previous\) => pastWeightUnit\(getPastUnits\(exercise\), previous\?\.completedAt, unit\);/);
-assert.equal(workoutScreen().match(/previousUnit=\{previousUnitOf\(previousBySet\.get\(set\.id\)\)\}/g).length, 2, 'both kinds of set rows');
+assert.equal(workoutScreen().match(/previousUnit=\{previousUnitOf\(previous\)\}/g).length, 1, 'every set row');
 assert.match(screen, /const weightHint=hints\.weight!==''\?withUnitIfOther\(toDisplayWeight\(hints\.weight,previousUnit\),previousUnit,unit\):'—';/);
-assert.match(resultSet, /if\(!WEIGHT_FIELDS\.includes\(field\)\)return hint;/, 'reps, time and distance have no unit to keep');
 // A grey value that names its unit is marked, and set smaller so that «134.99 lbs» fits a weight cell.
 assert.match(screen, /placeholder=\{weightHint\} data-past-unit=\{hints\.weight!==''&&previousUnit!==unit\?previousUnit:undefined\}/);
-assert.match(resultSet, /data-past-unit=\{previousUnit!==unit&&WEIGHT_FIELDS\.includes\(field\)&&shownHint\(field\)!==''\?previousUnit:undefined\}/);
 assert.match(screen, /import '\.\.\/\.\.\/workout-unit-question\.css';/);
 const css = read('src/workout-unit-question.css').replace(/\/\*[\s\S]*?\*\//g, '');
-assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input\[data-past-unit\]::placeholder,\n\.workout-exercise-card\.v3 \.result-set-v2 input\[data-past-unit\]::placeholder \{\s*font-size: var\(--text-body\);\s*\}/);
+assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input\[data-past-unit\]::placeholder \{\s*font-size: var\(--text-body\);\s*\}/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens, so the dark theme needs no rule of its own');
 assert.match(screen, /const unitAt = \(doneAt\) => pastWeightUnit\(pastUnits, doneAt, unit\);/);
 assert.match(screen, /resultText\(\{ \.\.\.data\.best\.result, perImplement: false \}, unitAt\(data\.best\.set\.completedAt \?\? data\.best\.date\)\)/);

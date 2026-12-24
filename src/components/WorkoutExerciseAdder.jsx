@@ -3,7 +3,7 @@ import { ExerciseLibraryPicker } from './ExerciseLibraryPicker.jsx';
 import { SupersetRestField } from './ProgramSupersetEditor.jsx';
 import { addSessionExercise, addSessionSuperset, loadWorkoutSession } from '../lib/workoutSessions.js';
 import { DEFAULT_SUPERSET_REST_SECONDS, DEFAULT_SUPERSET_ROUNDS, MAX_SUPERSET_ROUNDS } from '../lib/programSupersets.js';
-import { assertResultsSaved, flushPendingSetEdits } from '../lib/resultDraftGuard.js';
+import { flushPendingSetEdits } from '../lib/resultDraftGuard.js';
 import { appBox, appHeight } from '../lib/portraitLock.js';
 import '../exercise-library-picker.css';
 import '../create-program-superset.css';
@@ -91,7 +91,6 @@ export function WorkoutExerciseAdder({ sessionId, empty, standalone, canAddToPro
     pending.current = true; setBusy(scope); setError('');
     let addedId;
     try {
-      assertResultsSaved();
       // The screen reloads after adding, so what was just typed must reach the server first.
       await flushPendingSetEdits();
       addedId = await save();

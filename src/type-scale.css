@@ -37,8 +37,8 @@
 }
 
 /* Exercise card: the name is 16, everything that is typed is 14, the rest is 12. */
-:is(#root, body) .workout-exercise-card.v3 :is(.exercise-set-row, .result-set-v2) :is(input, select),
-:is(#root, body) .workout-exercise-card.v3 :is(.exercise-set-row, .result-set-v2) input::placeholder,
+:is(#root, body) .workout-exercise-card.v3 .exercise-set-row :is(input, select),
+:is(#root, body) .workout-exercise-card.v3 .exercise-set-row input::placeholder,
 :is(#root, body) .workout-exercise-card.v3 :is(.exercise-card-note, .exercise-card-note-last) {
   font-size: var(--text-body) !important;
   line-height: 18px;

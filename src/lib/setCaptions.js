@@ -15,10 +15,14 @@ export function amountCaption(exercise) {
   return { reps: 'повт.', seconds: 'сек', steps: 'шаги' }[amountKindOf(exercise)];
 }
 
-// Captions by field of a results v2 row.
-export function fieldCaption(field, exercise, unit = 'kg') {
-  if (field === 'weight' || field === 'assistance_weight') return weightCaption(exercise, unit);
-  if (field === 'duration_seconds') return 'сек';
-  if (field === 'distance_meters') return 'м';
-  return amountCaption(exercise);
+// The same in full: the names a screen reader says, and the fields of the finished workout's editor,
+// which have the room for them.
+export function weightFieldName(exercise, unit = 'kg') {
+  const name = weightUnitLabel(unit);
+  if (isPerImplement(exercise?.metricContract?.load_mode)) return `Вес, ${name}/шт.`;
+  return { assistance: `Помощь, ${name}`, added: `Доп. вес, ${name}`, lifted: `Вес, ${name}` }[weightKindOf(exercise)];
+}
+
+export function amountFieldName(exercise) {
+  return { reps: 'Повторы', seconds: 'Секунды', steps: 'Шаги' }[amountKindOf(exercise)];
 }

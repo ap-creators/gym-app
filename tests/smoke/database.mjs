@@ -68,8 +68,9 @@ const PLATFORM = `
 /**
  * Builds the database. Returns { db, problems }: `problems` lists every statement of the
  * build that the copy could not take, so that a gap of the copy is seen and not guessed.
+ * `before`: the name of a migration; it and the later ones are left out, for a test that applies it itself.
  */
-export async function buildDatabase({ log = () => {} } = {}) {
+export async function buildDatabase({ log = () => {}, before = null } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   const problems = [];
   const attempt = async (label, sql) => {
@@ -102,7 +103,7 @@ export async function buildDatabase({ log = () => {} } = {}) {
   const persistence = read('supabase/schema/program-persistence.sql');
   await attempt('schema program-persistence.sql (covers storage)', persistence.slice(persistence.indexOf('insert into storage.buckets')));
 
-  for (const name of readdirSync(path.join(root, 'supabase/migrations')).filter((file) => file.endsWith('.sql')).sort()) {
+  for (const name of readdirSync(path.join(root, 'supabase/migrations')).filter((file) => file.endsWith('.sql') && (!before || file < before)).sort()) {
     await attempt(`migration ${name}`, withoutPlatformExtensions(read(`supabase/migrations/${name}`)));
   }
   // What the real database has and no file of the repository creates (found on 2026-12-18 by

@@ -44,10 +44,9 @@ function query(table) {
   };
   return builder;
 }
-globalThis.__settingsAnyExerciseTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+globalThis.__settingsAnyExerciseTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js') };
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__settingsAnyExerciseTest.client;')
-  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__settingsAnyExerciseTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__settingsAnyExerciseTest.resilience;')
   .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -94,7 +93,7 @@ const active = between(workout, 'function ActiveWorkout(', 'function CompletedWo
 // Both cards (an exercise alone and a member of a superset): the memo no longer asks for a contract,
 // and since #233 neither does the machine's line.
 // Issue #255: each of the two lines also follows its switch in «Настройки тренировки».
-const memos = active.match(/\{import\.meta\.env\.VITE_EXERCISE_RESULTS_V2 === 'true' && <div className="exercise-execution-settings">\{cardLines\.machine && hasMachineRow\((?:member\.)?exercise\) && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}\{cardLines\.execution && <ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/>\}<\/div>\}/g) || [];
+const memos = active.match(/<div className="exercise-execution-settings">\{cardLines\.machine && hasMachineRow\((?:member\.)?exercise\) && <MachineRow [\s\S]{0,400}?kind: 'machine' \}\)\} \/>\}\{cardLines\.execution && <ExecutionSettingsRow equipmentStatus=\{settingsStatusOf\((?:member\.)?exercise\)\} [\s\S]{0,300}?kind: 'settings' \}\)\} \/>\}<\/div>/g) || [];
 assert.equal(memos.length, 2, 'the single card and the superset member');
 assert.doesNotMatch(active, /metricContract && <div className="exercise-execution-settings">/, 'the memo itself does not depend on the contract');
 // Issue #233: no exercise of the shared base has a contract, so a machine that waited for one was never
@@ -119,7 +118,7 @@ assert.match(active, /MACHINE_CHOICE_KEY in kept \? \{ \.\.\.configuration, \[MA
 assert.match(active, /saveExerciseRow\(exercise, \{ \.\.\.exercise\.plannedConfiguration, \[MACHINE_CHOICE_KEY\]: equipmentInstanceId \}\);/);
 assert.match(active, /\{ \.\.\.item, plannedConfiguration: row \}/, 'the next change starts from this row');
 assert.match(active, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachine\(settingsExercise, equipmentInstanceId\)\}/);
-// A machine is not a setting: it never gets into the key a set is recorded with.
+// A machine is not a setting: it never gets into the key of the settings.
 assert.equal(configurationKey({ [MACHINE_CHOICE_KEY]: 'machine' }), 'standard');
 // A replaced exercise keeps its row but not the machine and the grip of the one that left.
 assert.match(sessionsSource, /note: null, configuration: null \}\)/);
@@ -130,13 +129,12 @@ assert.match(workout, /\n  updateExerciseConfiguration,\n/);
 // The row's settings are what a card starts with when this phone holds no choice of its own.
 assert.match(active, /const card = exercise\.plannedConfiguration;[\s\S]{0,700}?return \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.startingSettings\(\{ card, plan, remembered: inherited\?\.settings \}\) \}, equipmentInstanceId: machineId \};/);
 
-// --- Last time's settings. Sets of results v2 carry them (#149); an exercise without a contract takes
-// them from the cards of its past workouts, loaded together with the grey hints of the sets.
+// --- Last time's settings and machine. No set carries them (#206): every exercise takes them
+// from the cards of its past workouts, loaded together with the grey hints of the sets.
 // Issue #290: which of them a workout takes is decided in executionMemory.js (tests/execution-memory.mjs).
 assert.match(workout, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id, programScheduledWorkoutId\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousCards\(\{ cards: found\.cards, plans: found\.plans \}\); \} \}\)/);
-assert.match(workout, /const equipmentInstanceId = lastSet \? lastSet\.resultV2\.equipment_instance_id \|\| null : kept\.equipmentInstanceId \?\? null;/, 'the machine of results v2 sets comes first, as before');
-assert.match(workout, /const kept = rememberedExecution\(previousCards\.cards\.get\(key\), \{ standalone: workout\.standalone \}\);/);
-assert.match(workout, /\[workout\.exercises, workout\.standalone, previousSets, previousCards\]\);/, 'the cards follow the settings once they load');
+assert.match(workout, /const kept = rememberedExecution\(previousCards\.cards\.get\(String\(exercise\.exerciseId\)\), \{ standalone: workout\.standalone \}\);/);
+assert.match(workout, /\[workout\.exercises, workout\.standalone, previousCards\]\);/, 'the cards follow the settings once they load');
 assert.match(sessionsSource, /\.select\(`id, exercise_id, exercise_name_snapshot, workout_session_id, position, configuration\$\{inProgram \? ', scheduled_workout_exercises\(configuration\)' : ''\}`\)/);
 
 // --- The program editor offers the same fields as the workout: by the main group («Ноги»), not by

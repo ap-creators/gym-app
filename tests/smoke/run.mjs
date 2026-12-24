@@ -75,9 +75,8 @@ if (args.includes('--list')) {
 }
 if (!chosen.length) { console.error('No scenario matches.'); process.exit(1); }
 
-// The flags of the production build (.github/workflows/pages.yml).
+// The flag of the production build (.github/workflows/pages.yml).
 process.env.VITE_EXERCISE_CATALOG_V2 ??= 'true';
-process.env.VITE_EXERCISE_RESULTS_V2 ??= 'true';
 
 /** What every scenario touches, for «--changed». Written only from a walk where nothing is broken. */
 function writeMap(touched) {

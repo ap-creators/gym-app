@@ -3,7 +3,6 @@ import {configurationFields,configurationKey,describeSettings,machineCharacteris
 import {machineSettingFields,settingFieldsFor} from '../src/lib/executionSettingFields.js';
 import {catalogDrafts} from '../data/exercise-catalog/index.mjs';
 import {compatibleProfiles} from '../data/exercise-catalog/machine-profiles.mjs';
-import {assertResultsSaved,markResultDraft} from '../src/lib/resultDraftGuard.js';
 
 // Issue #149: the conditions a set is recorded with, all short texts. Five are a machine's.
 assert.deepEqual(configurationFields.map(([,label])=>label),['Положение сиденья','Положение спинки','Положение упора для ног','Рукоять','Положение рукояти',
@@ -110,7 +109,4 @@ assert.deepEqual(settingFieldsFor({muscleGroup:'Икры'}),{machine:[],exercise
 assert.deepEqual(settingFieldsFor({muscleGroup:'Всё тело'}),{machine:[],exercise:['grip_width_setting','grip_type_setting','stance_width_setting','toes_direction_setting']});
 assert.deepEqual(settingFieldsFor({}),{machine:[],exercise:['grip_width_setting','grip_type_setting','stance_width_setting','toes_direction_setting']});
 
-markResultDraft('one',true);markResultDraft('two',true);
-assert.throws(assertResultsSaved);markResultDraft('one',false);assert.throws(assertResultsSaved);
-markResultDraft('two',false);assert.doesNotThrow(assertResultsSaved);
-console.log('Configuration snapshots and unsaved result guard passed.');
+console.log('Configuration snapshots passed.');

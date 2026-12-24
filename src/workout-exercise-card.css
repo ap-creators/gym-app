@@ -94,8 +94,7 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-/* Each exercise renders its set head just once, for legacy or V2 input rows.
-   Do not hide the shared V2 head merely because the card has no legacy rows. */
+/* Each exercise renders its set head just once. */
 /* An exercise added during the workout starts without sets (#61): no column head over nothing. */
 .exercise-set-head:has(+ .exercise-set-list:empty) { display: none; }
 

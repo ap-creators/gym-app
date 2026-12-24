@@ -13,7 +13,7 @@ const statistics=['StatisticsScreen.jsx','statistics/FavoritesView.jsx','statist
 const nutrition=read('src/components/NutritionScreen.jsx');
 const sportpit=read('src/components/SportPitScreen.jsx');
 const workout=workoutPart('ActiveWorkout.jsx');
-const resultSet=read('src/components/ResultSetV2.jsx');
+const setRow=read('src/components/workout-session/SetRow.jsx');
 const standalone=read('src/components/StandaloneWorkoutLauncher.jsx');
 const standaloneCss=read('src/standalone-workout.css');
 
@@ -51,12 +51,8 @@ assert.doesNotMatch(sportpit,/function SportPitBottomNav\(/);
 assert.match(workout,/exercise-execution-settings/);
 assert.match(workout,/const chosen = settings\[exercise\.id\];/);
 assert.match(workout,/EXECUTION_SETTINGS_STORAGE_PREFIX/);
-assert.match(workout,/configurationKeyValue=\{configurationKey\(execution\.configuration\)\}/);
 assert.match(workout,/equipmentInstanceId=\{execution\.equipmentInstanceId\}/);
-assert.doesNotMatch(resultSet,/ExerciseConfigurationEditor/);
-assert.doesNotMatch(resultSet,/EquipmentInstancePicker/);
-assert.match(resultSet,/result-set-v2 compact/);
-assert.match(resultSet,/if\(!set\.resultV2\)\{result\.configuration_key=configurationKeyValue/);
+assert.doesNotMatch(setRow,/ExerciseConfigurationEditor|EquipmentInstancePicker|configurationKey/);
 
 // Standalone launcher is a compact one-line action without explanatory copy.
 assert.match(standalone,/standalone-workout-trigger/);

@@ -418,17 +418,13 @@ export const journeys = [
     });
   }),
 
-  // The message of Т21 belongs to the sets with a measurement contract (weight, time, distance…).
-  // Every exercise of today's base has plain sets, which save themselves; the contract is left on the
-  // cards of the old base, retired but still standing in the programs made with them.
-  journey('Т21', 'не потерять незаписанный подход: обычный сохраняется сам, подход старой карточки не даёт уйти', async ({ page, step, look, open, server, person }) => {
+  // Since #206 every set saves itself, on the cards of the old base too: they are retired, but still stand in the
+  // programs made with them. No question and no message stands between a person and the end of a workout.
+  journey('Т21', 'не потерять подход без галочки: он сохраняется сам, на старой карточке тоже, и ничто не мешает уйти', async ({ page, step, look, open, server, person }) => {
     const old = 'Жим штанги лёжа (старая карточка)';
     let ask;
     let me;
-    const say = `Не записан подход 1 в упражнении «${old}».`;
-    const kg = 'input[aria-label="Штанга с грифом, кг"]';
-    const results = async () => (await server.rows(`select ps.result_v2 from performed_sets ps join workout_session_exercises e on e.id = ps.workout_session_exercise_id
-      join workout_sessions ws on ws.id = e.workout_session_id where ws.user_id = $1 and e.exercise_name_snapshot = $2`, [me, old])).map((row) => row.result_v2 && [row.result_v2.weight, row.result_v2.reps, row.result_v2.completed]);
+    const untold = () => page.gone('.workout-session-error');
 
     await step('a program of two workouts, the first one goes', async () => {
       await register(page, open, person);
@@ -459,66 +455,47 @@ export const journeys = [
         where sw.id = e.scheduled_workout_id and up.user_id = $3 and sw.workout_name = 'Жим'`, [id, old, me]);
       await startNext(page, ask, 'Жим', 2);
       await page.seeText(old);
-      await page.fill(kg, '50');
-      await page.fill('input[aria-label="Повторения"]', '8');
+      await page.fill(WEIGHT, '50');
+      await page.fill(REPS, '8');
+      await eventually(page, () => ask.sets('Жим'), [[50, 8, false]], 'the typed set to be saved');
     });
 
-    await step('«Завершить» stops with «Не записан подход 1…», the row says what to do', async () => {
-      await finishWorkout(page);
-      await page.seeText(say);
-      await page.see('.result-set-v2.unconfirmed');
-      await page.see('.result-set-v2-discard');
-      await look();
-      expect((await ask.session('Жим')).status === 'active', 'the workout ended with a set not recorded');
-    });
-
-    await step('the pause stops too', async () => {
+    await step('the pause goes through, and the numbers are there after it', async () => {
+      await page.fill(WEIGHT, '52,5');
       await page.click('.workout-pause-button');
       await page.click('text=Поставить на паузу');
-      await page.see('.workout-interrupt-confirm .workout-lifecycle-error');
-      await page.seeText(say);
-      expect((await ask.session('Жим')).paused_at === null, 'the workout is on a pause with a set not recorded');
-      await page.click('text=Продолжить сейчас');
-      await page.gone('.workout-interrupt-confirm');
+      await page.seeText('На паузе');
+      expect((await ask.session('Жим')).paused_at !== null, 'the workout is not on a pause');
+      same(await ask.sets('Жим'), [[52.5, 8, false]], 'the set typed right before the pause');
+      await page.click('text=Тренировка 2 из 2');
+      await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-btn', { timeout: 15000 });
+      await page.seeText('Тренировка на паузе');
+      await page.click('text=Продолжить тренировку');
+      await page.see(WEIGHT);
+      await eventually(page, () => page.evaluate(`window.__smoke.find('.exercise-set-row input').map((field) => field.value.replace(',', '.'))`), ['52.5', '8'], 'the typed numbers after the pause');
+      await untold();
     });
 
-    await step('so do adding an exercise and replacing one', async () => {
+    await step('so does adding an exercise', async () => {
+      await page.fill(WEIGHT, '55');
       await page.click('text=Добавить упражнение');
       await tickExercise(page, SQUAT);
       await page.click('text=Только в эту тренировку');
-      await page.see('.workout-exercise-adder-error');
-      await page.seeText(say);
+      await page.gone('.workout-modal-shell');
+      await page.seeText(SQUAT);
+      await untold();
+      same((await server.rows('select exercise_name_snapshot as name from workout_session_exercises where workout_session_id = $1 order by position', [(await ask.session('Жим')).id])).map((row) => row.name), [old, SQUAT], 'the exercises of the workout');
+      expect(JSON.stringify(await ask.sets('Жим')).includes('[55,8,false]'), 'the set typed right before the new exercise');
       await look();
-      await page.click('.replace-modal .workout-modal-head button');
-      await page.gone('.replace-modal');
-      await page.click('.exercise-card-more');
-      await page.click('.exercise-action-row');
-      await page.see('.replace-modal');
-      await tickExercise(page, SQUAT);
-      await page.see('.replace-modal .program-exercise-state.error');
-      await page.seeText(say);
-      await page.click('.replace-modal .workout-modal-head button');
-      await page.gone('.replace-modal');
-      same((await server.rows('select exercise_name_snapshot as name from workout_session_exercises where workout_session_id = $1', [(await ask.session('Жим')).id])).map((row) => row.name), [old], 'the exercises of the workout');
     });
 
-    await step('«Отменить» under the row empties it and the message leaves', async () => {
-      await finishWorkout(page);
-      await page.seeText(say);
-      await page.click('.result-set-v2-discard');
-      await page.gone('.workout-footer-error');
-      await page.gone('.result-set-v2.unconfirmed');
-      same(await page.evaluate(`document.querySelector('.result-set-v2 input').value`), '', 'the weight after «Отменить»');
-    });
-
-    await step('typed again and ticked, the set is recorded and «Завершить» goes through', async () => {
-      await page.fill(kg, '52,5');
-      await page.fill('input[aria-label="Повторения"]', '8');
-      await page.click('.result-set-v2-complete');
-      await eventually(page, results, [[52.5, 8, true]], 'the set to be recorded');
+    await step('«Завершить» goes through as well: the numbers are «не отмечен» and out of the tonnage', async () => {
+      await page.fill(WEIGHT, '57,5');
       await finishWorkout(page);
       await page.seeText('Вы сделали это!');
-      await page.seeText('420 кг');
+      await page.seeText('57.5 кг × 8 (не отмечен)');
+      await page.seeText('0 кг');
+      expect(JSON.stringify(await ask.sets('Жим')).includes('[57.5,8,false]'), 'the set typed right before the end');
       await look();
     });
   }),

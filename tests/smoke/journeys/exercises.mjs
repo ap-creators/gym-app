@@ -46,7 +46,7 @@ async function trainToday(page, name) {
   await page.click('text=К тренировке');
   await page.click('text=Начать');
   await page.see('.workout-pause-button');
-  await page.fill('input[aria-label="Вес, кг"]', '20');
+  await page.fill('.exercise-set-row input', '20');
   await page.click('.exercise-set-check');
   await page.see('.rest-countdown-stop');
   await page.click('.rest-countdown-stop');

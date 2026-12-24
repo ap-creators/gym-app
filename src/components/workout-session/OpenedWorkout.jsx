@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { assertResultsSaved, flushPendingSetEdits } from '../../lib/resultDraftGuard.js';
+import { flushPendingSetEdits } from '../../lib/resultDraftGuard.js';
 import { describeRequestError, withDeadline } from '../../lib/requestResilience.js';
 import { finishActiveWorkout, replaceSessionExercise } from '../../lib/workoutSessions.js';
 import { isStaleSessionError, localDateKey, needsWorkoutDateMove } from '../../lib/workoutLifecycle.js';
@@ -61,7 +61,6 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
     setReplacementLoading(true);
     setReplacementError('');
     try {
-      assertResultsSaved();
       await flushPendingSetEdits();
       await replaceSessionExercise(replacementTarget.id, exercise.id);
       setReplacementTarget(null);
@@ -82,7 +81,6 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
   async function pauseWorkout() {
     if (pauseLoading) return;
     setPauseFailed(false);
-    try {assertResultsSaved();} catch(e) {setPauseError(e.message);return;}
     setPauseLoading(true);
     setPauseError('');
     // Unsaved rows stay in the on-device journal, so a failed save must not block pausing.
@@ -105,9 +103,7 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
 
   function leaveWithoutPause() {
     if (pauseLoading) return;
-    // An unconfirmed results v2 row exists only on screen and would be lost with it.
     // Typed weights and reps need no wait: their rows send them when the screen closes.
-    try { assertResultsSaved(); } catch (e) { setPauseError(e.message); return; }
     setPauseConfirmOpen(false);
     onBack?.();
   }

@@ -1,7 +1,6 @@
 // Issue #100: an empty cell of a set row shows, in grey, what the same set held in the previous workout.
 // The previous workout is the latest completed one with this exercise, the same one «История» shows.
 import { isWarmupSet, orderSets } from './setOrder.js';
-import { readSet, resultKind } from './setResult.js';
 
 const present = (value) => value !== null && value !== undefined && value !== '';
 
@@ -17,16 +16,6 @@ export function matchPreviousSets(displaySets, previousSets) {
   }));
 }
 
-// The value of one field of a results v2 row. A legacy weight is never read as a per-dumbbell,
-// additional or assisted load (see exerciseResultsV2.js), so a legacy set gives only its reps.
-export function previousResultV2Value(previous, field, loadMode) {
-  if (!previous) return '';
-  const result = previous.resultV2;
-  if (!result) return field === 'reps' && present(previous.reps) ? String(previous.reps) : '';
-  if (['weight', 'assistance_weight'].includes(field) && result.load_mode !== loadMode) return '';
-  return present(result[field]) ? String(result[field]) : '';
-}
-
 // Issue #289: ✓ on a row records what its empty cells show in grey; a typed value is never replaced.
 // Returns `values` itself when there is nothing to add.
 export function fillEmptyFromHints(values, hints) {
@@ -34,22 +23,19 @@ export function fillEmptyFromHints(values, hints) {
   return added.length ? { ...values, ...Object.fromEntries(added) } : values;
 }
 
-// What a weight × reps row shows in grey: last time's weight (kg) and reps; with no reps from last
-// time, the planned ones.
-export function legacyRowHints(previous, plannedReps) {
-  const last = previousLegacyValues(previous);
+// What a row shows in grey: last time's weight (kg) and amount; with no amount from last time, the planned one.
+export function rowHints(previous, plannedReps) {
+  const last = previousValues(previous);
   return { weight: last.weight, reps: last.reps !== '' ? last.reps : plannedReps ? String(plannedReps) : '' };
 }
 
-// Weight (kg) and reps of a weight × reps row. A results v2 weight counts only when it is the whole load.
-// Issue #222: the old cards of the base kept the weight of one dumbbell, the added weight and the help of a
-// machine apart. The new card of the same exercise asks for the same number in its one weight field
-// (setCaptions.js names it), so a set from the old card (`fromPredecessor`) gives that number as it was entered.
-export function previousLegacyValues(previous) {
-  if (!previous) return { weight: '', reps: '' };
-  if (!previous.resultV2) return { weight: present(previous.weight) ? String(previous.weight) : '', reps: present(previous.reps) ? String(previous.reps) : '' };
-  // The amount is what the row asks for: the seconds of a hold as well as repetitions and steps (#206).
-  const result = readSet(previous);
-  const weightFits = previous.fromPredecessor ? result.weight > 0 : resultKind(result) === 'lifted:reps' && !result.perImplement && present(result.weight);
-  return { weight: weightFits ? String(result.weight) : '', reps: present(result.amount) ? String(result.amount) : '' };
+// Weight (kg) and amount of a set of last time. Issue #222: a set done on the old card of the exercise
+// (`fromPredecessor`) holds the same number the new card asks for (setCaptions.js names it); a zero of the old
+// card stands for no weight.
+export function previousValues(previous) {
+  const text = (value) => (present(value) ? String(value) : '');
+  return {
+    weight: previous?.fromPredecessor && !(Number(previous.weight) > 0) ? '' : text(previous?.weight),
+    reps: text(previous?.reps),
+  };
 }

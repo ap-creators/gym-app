@@ -141,7 +141,7 @@ function answerQuestion(page, accept) {
   return () => asked;
 }
 
-const SETS = `select e.exercise_name_snapshot as exercise, ps.set_number, ps.set_type, ps.weight::float8 as weight, ps.reps, ps.completed, ps.result_v2 from performed_sets ps
+const SETS = `select e.exercise_name_snapshot as exercise, ps.set_number, ps.set_type, ps.weight::float8 as weight, ps.reps, ps.completed from performed_sets ps
   join workout_session_exercises e on e.id = ps.workout_session_exercise_id join workout_sessions ws on ws.id = e.workout_session_id where ws.user_id = $1 order by ws.started_at, e.position, ps.set_number`;
 
 export const journeys = [
@@ -183,8 +183,8 @@ export const journeys = [
 
     await step('Т6: the weight, the help, the seconds, the steps and the repetitions, each ticked', async () => {
       for (const [index, [, , weight, amount]] of kinds.entries()) {
-        if (weight) await page.fill('input[aria-label="Вес, кг"]', weight, { nth: index });
-        await page.fill('input[aria-label="Повторы"]', amount, { nth: index });
+        if (weight) await page.fill('.exercise-set-row input', weight, { nth: index * 2 });
+        await page.fill('.exercise-set-row input', amount, { nth: index * 2 + 1 });
         await page.click('.exercise-set-check', { nth: index });
         await page.see('.rest-countdown-stop');
       }
@@ -234,18 +234,21 @@ export const journeys = [
     });
   }),
 
-  // The cards of the old base with a unit of their own for every kind (results v2). Nobody can add
-  // them any more, but a program made in autumn still holds them, so its workouts must be recorded.
-  journey('Т6', 'программа со старыми карточками: свой вес, помощь, время, шаги, дистанция и одна сторона, «Записать подход»', async ({ page, step, look, open, server, person }) => {
-    // Name, the unit contract of the card, the captions, what is typed, what is recorded, what the result says.
+  // The cards of the old base are told by their measurement contract. Nobody can add them any more, but a
+  // program made in autumn still holds them, so its workouts are recorded, in the same row as any other (#206).
+  journey('Т6', 'программа со старыми карточками: свой вес, помощь, время, шаги и вес одной гантели, всё сохраняется сразу', async ({ page, step, look, open, server, person }) => {
+    // Name, the contract of the card, the captions, the names of the fields, what is typed, what the result says.
     const kinds = [
-      ['Отжимания от пола (2025)', 'bodyweight_reps', 'bodyweight', 'bilateral', ['доп. кг', 'повт.'], ['', '15'], { reps: 15 }, '15 повт.'],
-      ['Подтягивания с помощью (2025)', 'assisted_reps', 'assistance', 'bilateral', ['помощь, кг', 'повт.'], ['25', '8'], { assistance_weight: 25, reps: 8 }, 'помощь 25 кг × 8'],
-      ['Боковая планка (2025)', 'duration', 'bodyweight', 'unilateral', ['доп. кг', 'сек'], ['', '45'], { duration_seconds: 45 }, '45 сек'],
-      ['Прогулка фермера (2025)', 'carry', 'dumbbell_each', 'bilateral', ['кг/шт.', 'шаги'], ['24', '30'], { weight: 24, reps: 30 }, '24 кг / снаряд × 30 шагов'],
-      ['Гребля (2025)', 'cardio', 'none', 'bilateral', ['сек', 'м'], ['240', '1000'], { duration_seconds: 240, distance_meters: 1000 }, '240 с · 1000 м'],
+      ['Отжимания от пола (2025)', 'bodyweight_reps', 'bodyweight', 'bilateral', ['доп. кг', 'повт.'], ['Доп. вес, кг', 'Повторы'], ['', '15'], '15 повт.'],
+      ['Подтягивания с помощью (2025)', 'assisted_reps', 'assistance', 'bilateral', ['помощь, кг', 'повт.'], ['Помощь, кг', 'Повторы'], ['25', '8'], 'помощь 25 кг × 8'],
+      ['Боковая планка (2025)', 'duration', 'bodyweight', 'unilateral', ['доп. кг', 'сек'], ['Доп. вес, кг', 'Секунды'], ['', '45'], '45 сек'],
+      ['Прогулка фермера (2025)', 'carry', 'dumbbell_each', 'bilateral', ['кг/шт.', 'шаги'], ['Вес, кг/шт.', 'Шаги'], ['24', '30'], '24 кг / снаряд × 30 шагов'],
+      ['Тяга гантели одной рукой (2025)', 'weight_reps', 'dumbbell_each', 'unilateral', ['кг/шт.', 'повт.'], ['Вес, кг/шт.', 'Повторы'], ['12.5', '10'], '12.5 кг / снаряд × 10'],
     ];
     const base = [SQUAT, DEADLIFT, BENCH, INCLINE, 'Выпады в ходьбе'];
+    const recorded = async () => (await server.rows(SETS, [me])).map((row) => [row.exercise, row.weight, row.reps, row.completed]);
+    const typed = (done) => kinds.map(([name, , , , , , [weight, amount]]) => [name, weight ? Number(weight) : null, Number(amount), done]);
+    const names = () => page.evaluate(`window.__smoke.find('.exercise-set-row input').map((field) => field.getAttribute('aria-label'))`);
     let me;
 
     await step('somebody whose program was made when the old base was in use', async () => {
@@ -268,38 +271,36 @@ export const journeys = [
     await step('the workout goes: every card has the two fields of its kind', async () => {
       await startToday(page);
       same((await cards(page)).map((card) => [card.name, card.head]), kinds.map(([name, , , , head]) => [name, head]), 'the cards and the captions over their fields');
+      same(await names(), kinds.flatMap(([, , , , , fields]) => fields), 'the names of the fields');
       await look();
     });
 
-    await step('✓ with nothing typed records nothing: the row is marked', async () => {
-      await page.click('.result-set-v2-complete');
-      await page.see('.result-set-v2.unfilled');
-      await page.see('[aria-label="Подход пуст: введите значения"]');
-      expect(await page.count('.rest-countdown-stop') === 0, 'the rest began after an empty set');
+    await step('the numbers are typed and saved at once, without ✓ and without a word about it', async () => {
+      for (const [index, [, , , , , , numbers]] of kinds.entries()) {
+        for (const [field, value] of numbers.entries()) if (value) await page.fill('.exercise-set-row input', value, { nth: index * 2 + field });
+      }
+      await until(page, recorded, typed(false), 'the sets typed and not ticked');
+      await page.gone('.workout-footer-error');
+      await reopen(page);
+      await until(page, async () => (await cards(page)).map((card) => card.sets), kinds.map(([, , , , , , [weight, amount]]) => [`1 ${weight}×${amount}`]), 'the typed sets after the app is opened again');
     });
 
-    await step('the fields are filled and «Записать подход» is pressed in every card: saved, and the rest begins', async () => {
-      for (const [index, [, , , , , typed]] of kinds.entries()) {
-        for (const [field, value] of typed.entries()) if (value) await page.fill('.result-set-v2 input', value, { nth: index * 2 + field });
-        await page.click('text=Записать подход');
-        await page.until(async () => (await page.count(`.result-set-v2-complete${CHECKED}`)) === index + 1, 'the set to be ticked');
+    await step('✓ in every card: the set is done and the rest begins; the app is opened again, they are as they were', async () => {
+      for (const index of kinds.keys()) {
+        await page.click('.exercise-set-check', { nth: index });
+        await page.until(async () => (await page.count(`.exercise-set-check${CHECKED}`)) === index + 1, 'the set to be ticked');
         await page.see('.rest-countdown-stop');
       }
-      const recorded = async () => (await server.rows(SETS, [me])).map((row) => [row.exercise, row.completed, Object.fromEntries(['weight', 'assistance_weight', 'reps', 'duration_seconds', 'distance_meters'].filter((key) => row.result_v2?.[key] != null).map((key) => [key, row.result_v2[key]]))]);
-      const sorted = (value) => Object.fromEntries(Object.entries(value).sort());
-      await until(page, async () => (await recorded()).map(([name, done, value]) => [name, done, sorted(value)]), kinds.map(([name, , , , , , value]) => [name, true, sorted(value)]), 'the recorded sets');
-    });
-
-    await step('the app is opened again: the sets are as they were entered', async () => {
+      await until(page, recorded, typed(true), 'the recorded sets');
       await reopen(page);
-      await until(page, async () => (await cards(page)).map((card) => card.sets), kinds.map(([, , , , , [first, second]]) => [`1 ${first}×${second} ✓`]), 'the sets after the app is opened again');
+      await until(page, async () => (await cards(page)).map((card) => card.sets), kinds.map(([, , , , , , [weight, amount]]) => [`1 ${weight}×${amount} ✓`]), 'the sets after the app is opened again');
     });
 
-    await step('«Завершить»: every result in its own words, only the walk with a weight is tonnage; «Главная» shows the day done', async () => {
+    await step('«Завершить»: every result in its own words with a cup; the tonnage is 24 × 30 + 12.5 × 10; «Главная» shows the day done', async () => {
       await finish(page);
       for (const [name, , , , , , , result] of kinds) { await page.seeText(name); await page.seeText(result); }
-      await page.seeText('720 кг');
-      same(await page.count('.completed-result-trophy'), 4, 'the cups of the first results: every kind but the rowing');
+      await page.seeText('845 кг');
+      await until(page, () => page.count('.completed-result-trophy'), 5, 'the cups of the first results');
       await look();
       await page.click('.completed-reference-done');
       await page.see('.workout-done');

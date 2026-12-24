@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { legacyRowHints, matchPreviousSets, previousLegacyValues, previousResultV2Value } from '../src/lib/previousWorkoutHints.js';
+import { matchPreviousSets, previousValues, rowHints } from '../src/lib/previousWorkoutHints.js';
 import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #100: an empty cell of a set row shows, in light grey, what the same set held in the previous
@@ -28,27 +28,14 @@ assert.equal(matchPreviousSets(shown, undefined).get('s1'), null, 'an exercise d
 // Warm-ups never borrow from working sets: without a warm-up last time, the warm-up stays empty.
 assert.equal(matchPreviousSets(shown, [{ id: 'x', setType: 'working', setNumber: 1 }]).get('w1'), null);
 
-// --- Results v2 rows: the screenshot of the issue, pull-ups with «Повторения» and «Дополнительный вес, кг».
-const pullUp = (reps, weight) => ({ resultV2: { measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', reps, weight } });
-assert.equal(previousResultV2Value(pullUp(8, 0), 'reps', 'bodyweight'), '8');
-assert.equal(previousResultV2Value(pullUp(8, 0), 'weight', 'bodyweight'), '0', 'a zero added weight is still last time\'s value');
-assert.equal(previousResultV2Value(pullUp(8, 12.5), 'weight', 'bodyweight'), '12.5');
-assert.equal(previousResultV2Value(pullUp(8, null), 'weight', 'bodyweight'), '', 'no value last time, no hint');
-assert.equal(previousResultV2Value(null, 'reps', 'bodyweight'), '', 'no set last time, no hint');
-// A load measured another way is not shown as this one (per dumbbell vs. whole load).
-const dumbbells = { resultV2: { measurement_type: 'weight_reps', load_mode: 'dumbbell_each', weight: 20, reps: 10 } };
-assert.equal(previousResultV2Value(dumbbells, 'weight', 'external_total'), '');
-assert.equal(previousResultV2Value(dumbbells, 'reps', 'external_total'), '10');
-// A legacy weight is never read as a v2 load; its reps are the same reps.
-assert.equal(previousResultV2Value({ weight: '40', reps: '10' }, 'weight', 'bodyweight'), '');
-assert.equal(previousResultV2Value({ weight: '40', reps: '10' }, 'reps', 'bodyweight'), '10');
-
-// --- Weight × reps rows.
-assert.deepEqual(previousLegacyValues({ weight: '42.5', reps: '8' }), { weight: '42.5', reps: '8' });
-assert.deepEqual(previousLegacyValues({ weight: '', reps: '' }), { weight: '', reps: '' });
-assert.deepEqual(previousLegacyValues(null), { weight: '', reps: '' });
-assert.deepEqual(previousLegacyValues({ resultV2: { measurement_type: 'weight_reps', load_mode: 'barbell_total', weight: 60, reps: 5 } }), { weight: '60', reps: '5' });
-assert.deepEqual(previousLegacyValues(dumbbells), { weight: '', reps: '10' });
+// --- What a row takes from its set of last time: the two numbers as they were recorded, whatever the card (#206).
+assert.deepEqual(previousValues({ weight: '42.5', reps: '8' }), { weight: '42.5', reps: '8' });
+assert.deepEqual(previousValues({ weight: '0', reps: '8' }), { weight: '0', reps: '8' }, 'a zero added weight is still last time\'s value');
+assert.deepEqual(previousValues({ weight: '', reps: '' }), { weight: '', reps: '' }, 'no value last time, no hint');
+assert.deepEqual(previousValues(null), { weight: '', reps: '' }, 'no set last time, no hint');
+// Issue #222: a set of the old card holds the number the new card asks for; its zero stands for no weight.
+assert.deepEqual(previousValues({ weight: '20', reps: '10', fromPredecessor: true }), { weight: '20', reps: '10' });
+assert.deepEqual(previousValues({ weight: '0', reps: '10', fromPredecessor: true }), { weight: '', reps: '10' });
 
 // --- Loading: one batch for the whole workout, from the latest completed workout with each exercise.
 const tables = {
@@ -72,12 +59,12 @@ const tables = {
     { id: 'dips-last', workout_session_id: 'last', exercise_id: 'dips', exercise_name_snapshot: 'Брусья', position: 4, configuration: { grip_width_setting: null, grip_type_setting: null } },
   ],
   performed_sets: [
-    { id: 'a', workout_session_exercise_id: 'ex-old', set_number: 1, set_type: 'working', completed: true, reps: 6, weight: null, result_v2: null },
-    { id: 'b2', workout_session_exercise_id: 'ex-last', set_number: 2, set_type: 'working', completed: true, reps: null, weight: null, result_v2: { measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', reps: 5, weight: 0 } },
-    { id: 'b1', workout_session_exercise_id: 'ex-last', set_number: 1, set_type: 'working', completed: true, reps: null, weight: null, result_v2: { measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', reps: 8, weight: 0 } },
-    { id: 'b3', workout_session_exercise_id: 'ex-last', set_number: 3, set_type: 'working', completed: false, reps: null, weight: null, result_v2: null },
-    { id: 'c', workout_session_exercise_id: 'ex-custom', set_number: 1, set_type: 'working', completed: true, reps: 12, weight: 30, result_v2: null },
-    { id: 'g', workout_session_exercise_id: 'ex-gave-up', set_number: 1, set_type: 'working', completed: true, reps: 99, weight: null, result_v2: null },
+    { id: 'a', workout_session_exercise_id: 'ex-old', set_number: 1, set_type: 'working', completed: true, reps: 6, weight: null },
+    { id: 'b2', workout_session_exercise_id: 'ex-last', set_number: 2, set_type: 'working', completed: true, reps: 5, weight: 0 },
+    { id: 'b1', workout_session_exercise_id: 'ex-last', set_number: 1, set_type: 'working', completed: true, reps: 8, weight: 0 },
+    { id: 'b3', workout_session_exercise_id: 'ex-last', set_number: 3, set_type: 'working', completed: false, reps: null, weight: null },
+    { id: 'c', workout_session_exercise_id: 'ex-custom', set_number: 1, set_type: 'working', completed: true, reps: 12, weight: 30 },
+    { id: 'g', workout_session_exercise_id: 'ex-gave-up', set_number: 1, set_type: 'working', completed: true, reps: 99, weight: null },
   ],
 };
 const requests = [];
@@ -102,10 +89,9 @@ function query(table) {
   };
   return builder;
 }
-globalThis.__previousTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js'), results: await import('../src/lib/exerciseResultsV2.js') };
+globalThis.__previousTest = { client: { from: query }, resilience: await import('../src/lib/requestResilience.js') };
 const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__previousTest.client;')
-  .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__previousTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__previousTest.resilience;')
   .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
@@ -114,7 +100,7 @@ const { getPreviousWorkoutSets, getPreviousWorkout } = await import(`data:text/j
 const found = await getPreviousWorkoutSets(['pull-up', 'snapshot:Моё упражнение', 'new-exercise', 'pull-up'], 'current');
 assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets'], 'three requests for the whole workout');
 assert.deepEqual(found.get('pull-up').map((set) => set.id), ['b1', 'b2'], 'the latest completed workout, its completed sets in order');
-assert.equal(found.get('pull-up')[0].resultV2.reps, 8);
+assert.equal(found.get('pull-up')[0].reps, '8');
 assert.deepEqual(found.get('snapshot:Моё упражнение').map((set) => set.reps), ['12'], 'an exercise without a catalog id is found by its name');
 assert.equal(found.has('new-exercise'), false, 'an exercise never done gets nothing');
 assert.equal(found.has('squat'), false, 'only the exercises of this workout');
@@ -141,30 +127,25 @@ requests.length = 0;
 assert.equal((await getPreviousWorkoutSets([], 'current')).size, 0);
 assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
 
-// --- Wiring: both kinds of set rows get last time's set and show it as a placeholder.
-const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
-const resultSet = read('src/components/ResultSetV2.jsx');
+// --- Wiring: every set row gets last time's set and shows it as a placeholder.
+const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
 assert.match(screen, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id, programScheduledWorkoutId\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousCards\(\{ cards: found\.cards, plans: found\.plans \}\); \} \}\)\.catch\(\(\) => \{\}\)/,
   'the hints load once per workout and a failure leaves the cells empty, without an error');
 assert.match(screen, /const previousBySet = matchPreviousSets\(displaySets, previousSets\.get\(String\(exercise\.exerciseId\)\)\);/);
-assert.match(screen, /<ResultSetV2 key=\{set\.id\} set=\{set\} previous=\{previousBySet\.get\(set\.id\)\}/);
-assert.match(screen, /<LegacySetRow key=\{set\.id\} set=\{set\} previous=\{previousBySet\.get\(set\.id\)\}/);
-assert.match(resultSet, /const hint=previousResultV2Value\(previous,field,draft\.load_mode\);/);
-assert.match(resultSet, /placeholder=\{shownHint\(field\)\} value=\{shownValue\(field\)\}/,
-  'a results v2 field shows last time\'s value only while it is empty');
-const legacyRow = screen.slice(screen.indexOf('function LegacySetRow('), screen.indexOf('function ActiveWorkout('));
-assert.match(legacyRow, /placeholder=\{weightHint\}/);
-assert.match(legacyRow, /placeholder=\{repsHint\}/);
-// Issue #289: the grey values are worked out once (`legacyRowHints`), for the cells and for what ✓ records.
-assert.match(legacyRow, /const hints=legacyRowHints\(previous,set\.plannedReps\);/);
-assert.match(legacyRow, /const repsHint=hints\.reps\|\|'—';/);
-assert.deepEqual(legacyRowHints(null, 10), { weight: '', reps: '10' }, 'without last time, the planned reps as before');
-assert.deepEqual(legacyRowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');
+assert.match(screen, /const previous = previousBySet\.get\(set\.id\);\n\s*return <SetRow key=\{set\.id\} exercise=\{exercise\} set=\{set\} previous=\{previous\}/);
+const setRow = screen.slice(screen.indexOf('function SetRow('), screen.indexOf('function ActiveWorkout('));
+assert.match(setRow, /placeholder=\{weightHint\}/);
+assert.match(setRow, /placeholder=\{repsHint\}/);
+// Issue #289: the grey values are worked out once (`rowHints`), for the cells and for what ✓ records.
+assert.match(setRow, /const hints=rowHints\(previous,set\.plannedReps\);/);
+assert.match(setRow, /const repsHint=hints\.reps\|\|'—';/);
+assert.deepEqual(rowHints(null, 10), { weight: '', reps: '10' }, 'without last time, the planned reps as before');
+assert.deepEqual(rowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');
 
-// --- Light grey, from theme tokens only, the same on both kinds of rows.
+// --- Light grey, from theme tokens only.
 assert.match(screen, /import '\.\.\/\.\.\/workout-previous-hints\.css';/);
 const css = read('src/workout-previous-hints.css').replace(/\/\*[\s\S]*?\*\//g, '');
-assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input::placeholder,\n\.workout-exercise-card\.v3 \.result-set-v2 input::placeholder \{[^}]*color: var\(--muted\);[^}]*opacity: \.75;/);
+assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input::placeholder \{[^}]*color: var\(--muted\);[^}]*opacity: \.75;/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'no literal colours, so the dark theme applies');
 
 console.log('workout previous hints: ok');

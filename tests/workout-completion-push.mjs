@@ -30,7 +30,7 @@ assert.match(editor,/Изменить дату и веса/);
 assert.match(editor,/changeCompletedWorkoutDate/);
 assert.match(editor,/updatePerformedSet\(change.id, change.values\)/);
 assert.match(editor,/type="checkbox" checked=\{Boolean\(drafts\[set.id\]\?\.completed\)\}/);
-assert.match(editor,/prepareCompletedSetUpdate\(set, drafts\[set.id\]\)/);
+assert.match(editor,/prepareCompletedSetUpdate\(set, drafts\[set.id\], exercise\)/);
 assert.match(sessions,/completedDate: mode === 'completed' \? \(session.completed_on/);
 assert.match(sessions,/export async function markScheduledWorkoutCompleted/);
 assert.match(home,/import \{ markScheduledWorkoutCompleted \} from '\.\.\/lib\/workoutSessions\.js'/);
@@ -60,10 +60,10 @@ assert.doesNotMatch(push,/gym_vapid_private_key.{0,10}[A-Za-z0-9_-]{40}/);
 assert.match(server,/gym_pending_idle_reminders/);
 assert.match(server,/gym_verify_push_cron_token/);
 assert.match(workflow,/VITE_VAPID_PUBLIC_KEY/);
-// Editors must include V2 results rather than silently hiding the modern exercise format.
-assert.match(completedEdits,/entryFieldsV2/);
+// The editor names what a number is by the exercise: help and seconds are not «Вес» and «Повторы».
+assert.match(completedEdits,/amountKindOf\(exercise\)/);
 assert.match(completedEdits,/const completed = Boolean\(draft.completed\)/);
-assert.match(editor,/assistance_weight/);
+assert.match(editor,/weightFieldName\(exercise\)/);
 assert.doesNotMatch(programs,/<ProgramOverviewStats items=/);
 const pushClient=read('src/lib/pushNotifications.js');
 const settings=read('src/components/SettingsScreen.jsx');

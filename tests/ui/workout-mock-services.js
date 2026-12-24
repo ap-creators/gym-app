@@ -1,7 +1,6 @@
 // Test-only services for the active workout stand: no production requests or account writes.
 export * from './mock-services.js';
 import { readSet, resultKind } from '../../src/lib/setResult.js';
-import { configurationKey } from '../../src/lib/exerciseConfiguration.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../../src/lib/exerciseAnimationBindings.js';
 import { retiredExerciseSuccessor, successorSelection } from '../../src/lib/retiredExerciseSuccessors.js';
 
@@ -9,21 +8,21 @@ const params = new URLSearchParams(location.search);
 // `exercises=0` opens a workout without exercises.
 const exerciseCount = params.has('exercises') ? Math.max(0, Number(params.get('exercises')) || 0) : 8;
 const setCount = Math.max(1, Number(params.get('sets')) || 6);
-// `v2=1`: the second exercise has a measurement contract, so (with VITE_EXERCISE_RESULTS_V2=true)
-// its empty sets are results v2 rows. `order=fail`: saving a new set order fails.
+// `contract=1`: the second exercise is a card of the old base with a measurement contract, dumbbells with the
+// weight of one of them («кг/шт.»). `order=fail`: saving a new set order fails.
 // `standalone=1`: a workout without a program. `add=fail`: adding an exercise fails.
 // `save=fail`: saving a set fails as on a dead connection (#64), until `window.__saveOnline = true`.
-// `v2=bodyweight`: the same, but pull-ups with «Повторения» and «Дополнительный вес, кг».
+// `contract=bodyweight`: the same, but pull-ups with an added weight («доп. кг»).
 // `previous=1`: the last workout had these exercises, so empty cells show its values in grey (#100).
-const resultsV2 = ['1', 'bodyweight'].includes(params.get('v2'));
-const bodyweightV2 = params.get('v2') === 'bodyweight';
+const withContract = ['1', 'bodyweight'].includes(params.get('contract'));
+const bodyweightContract = params.get('contract') === 'bodyweight';
 const withPrevious = params.get('previous') === '1';
-// Machines (#149), with `v2=1`: `machines=1` — the second exercise is done on a machine and the user has
+// Machines (#149), with `contract=1`: `machines=1` — the second exercise is done on a machine and the user has
 // none yet; `machines=2` — two machines exist, the first with characteristics, and with `previous=1` it
 // was used last time; `machines=fail` — the machines do not load until `window.__machinesOnline = true` is set in the console. `machine=fail`: saving a
 // machine fails; `machine=half`: the machine is saved but its characteristics fail once.
 const machinesParam = params.get('machines');
-const onMachine = resultsV2 && !bodyweightV2 && Boolean(machinesParam);
+const onMachine = withContract && !bodyweightContract && Boolean(machinesParam);
 // `cable=1`, with `machines`: the machine exercise is a lat pulldown, whose machine also has «Рукоять».
 const onCable = onMachine && params.get('cable') === '1';
 // Issue #183, `abduction=1`, with `machines`: the third exercise is a hip abduction, loaded the same way
@@ -90,11 +89,10 @@ function buildSet(exerciseIndex, setIndex, empty) {
     reps: !empty && setIndex < 2 ? '10' : '',
     completed: !empty && setIndex === 0,
     completedAt: null,
-    resultV2: null,
   };
 }
 
-// `captions=1`: one exercise for every pair of captions over the fields of a set, with `v2=1`.
+// `captions=1`: one exercise for every pair of captions over the fields of a set.
 const CAPTION_EXERCISES = [
   ['Жим штанги лёжа', 'Грудь', 'Штанга', 'Жим', null, null],
   ['Жим гантелей сидя', 'Плечи', 'Гантели', null, null, ['weight_reps', 'dumbbell_each', 'bilateral']],
@@ -118,25 +116,25 @@ function buildExercise(_, index) {
   if (params.get('captions') === '1' && CAPTION_EXERCISES[index]) {
     const [name, muscleGroup, equipment, movementType, canonicalKey, contract] = CAPTION_EXERCISES[index];
     return { id: `exercise-${index}`, exerciseId: `catalog-${index}`, linkedExerciseId: `catalog-${index}`, canonicalKey, name, muscleGroup, equipment, movementType, prescription: '', note: '',
-      metricContract: contract ? { exercise_id: `catalog-${index}`, measurement_type: contract[0], load_mode: contract[1], laterality: contract[2], measurement_note: null } : null,
+      metricContract: contract ? { measurement_type: contract[0], load_mode: contract[1] } : null,
       sets: [1, 2].map((setIndex) => buildSet(index, setIndex, true)) };
   }
-  const v2 = resultsV2 && (index === 1 || abduction);
+  const contract = withContract && (index === 1 || abduction);
   return {
     id: `exercise-${index}`,
     exerciseId: `catalog-${index}`,
     linkedExerciseId: `catalog-${index}`,
-    canonicalKey: abduction ? 'seated_hip_abduction' : v2 && onMachine ? (onCable ? 'lat_pulldown' : 'seated_leg_extension') : null,
-    name: abduction ? 'Отведение ног сидя в тренажёре' : v2 ? (bodyweightV2 ? 'Подтягивания прямым хватом' : onMachine ? (onCable ? 'Тяга верхнего блока к груди' : 'Разгибание ног сидя в тренажёре') : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
-    muscleGroup: abduction ? 'Ягодицы' : v2 ? (bodyweightV2 ? 'Спина' : onMachine ? (onCable ? 'Спина' : 'Ноги') : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
+    canonicalKey: abduction ? 'seated_hip_abduction' : contract && onMachine ? (onCable ? 'lat_pulldown' : 'seated_leg_extension') : null,
+    name: abduction ? 'Отведение ног сидя в тренажёре' : contract ? (bodyweightContract ? 'Подтягивания прямым хватом' : onMachine ? (onCable ? 'Тяга верхнего блока к груди' : 'Разгибание ног сидя в тренажёре') : 'Жим гантелей сидя') : `Тестовое упражнение с длинным названием ${index + 1}`,
+    muscleGroup: abduction ? 'Ягодицы' : contract ? (bodyweightContract ? 'Спина' : onMachine ? (onCable ? 'Спина' : 'Ноги') : 'Плечи') : index % 2 ? 'Спина' : 'Грудь',
     prescription: '',
     note: '',
-    metricContract: v2 ? (bodyweightV2
-      ? { exercise_id: `catalog-${index}`, measurement_type: 'bodyweight_reps', load_mode: 'bodyweight', laterality: 'bilateral', measurement_note: null }
-      : { exercise_id: `catalog-${index}`, measurement_type: 'weight_reps', load_mode: onMachine ? 'stack' : 'dumbbell_each', laterality: 'bilateral', measurement_note: null }) : null,
+    metricContract: contract ? (bodyweightContract
+      ? { measurement_type: 'bodyweight_reps', load_mode: 'bodyweight' }
+      : { measurement_type: 'weight_reps', load_mode: onMachine ? 'stack' : 'dumbbell_each' }) : null,
     // Issue #168, `&superset=1`: the second and third exercises are one superset, without warm-ups.
     ...(supersetStand && (index === 1 || index === 2) ? { supersetGroup: 'fixture-superset', supersetRestSeconds: 90, plannedConfiguration: index === 1 ? { bench_angle_setting: '60°' } : null } : {}),
-    sets: Array.from({ length: setCount }, (__, setIndex) => buildSet(index, setIndex, v2)).filter((set) => !(supersetStand && (index === 1 || index === 2)) || set.setType !== 'warmup'),
+    sets: Array.from({ length: setCount }, (__, setIndex) => buildSet(index, setIndex, contract)).filter((set) => !(supersetStand && (index === 1 || index === 2)) || set.setType !== 'warmup'),
   };
 }
 
@@ -235,7 +233,7 @@ function addedExercise(exerciseId, scope, setCount, superset = {}) {
   const source = LIBRARY.find((exercise) => exercise.id === exerciseId) ?? LIBRARY[0];
   const id = `exercise-added-${workout.exercises.length}`;
   return { id, exerciseId, linkedExerciseId: exerciseId, name: source.name, muscleGroup: source.muscle_group, prescription: '', note: '', metricContract: null, addedInWorkout: scope !== 'program', ...superset,
-    sets: Array.from({ length: setCount }, (_, index) => ({ id: `${id}-set-${index + 1}`, setNumber: index + 1, setType: 'working', plannedReps: null, weight: '', reps: '', completed: false, completedAt: null, resultV2: null })) };
+    sets: Array.from({ length: setCount }, (_, index) => ({ id: `${id}-set-${index + 1}`, setNumber: index + 1, setType: 'working', plannedReps: null, weight: '', reps: '', completed: false, completedAt: null })) };
 }
 // Like add_session_exercise: the picked exercise goes to the end of this workout with one empty set;
 // scope 'program' links it to the program.
@@ -262,8 +260,7 @@ export async function addSessionSuperset(_, exerciseIds, { rounds, restSeconds, 
 }
 export async function updatePerformedSet(id, values) {
   await pause();
-  if (saveFails && !window.__saveOnline) throw new Error(`Не удалось сохранить подход. ${values.resultV2 ? '' : 'Нет связи с сервером. '}Проверьте интернет и повторите.`);
-  // What a set is recorded with (#149): its machine and settings are in `resultV2`.
+  if (saveFails && !window.__saveOnline) throw new Error(`Не удалось сохранить подход. Нет связи с сервером. Проверьте интернет и повторите.`);
   (window.__setSaves ??= []).push(values);
   if (stage === 'completed' || stage === 'marked') {
     for (const exercise of markedEntry.workout.exercises) {
@@ -275,7 +272,7 @@ export async function updatePerformedSet(id, values) {
 }
 export async function addPerformedSet(_, setNumber, setType = 'working') {
   await pause();
-  return { id: `set-new-${crypto.randomUUID()}`, setNumber, setType, plannedReps: null, weight: '', reps: '', completed: false, completedAt: null, resultV2: null };
+  return { id: `set-new-${crypto.randomUUID()}`, setNumber, setType, plannedReps: null, weight: '', reps: '', completed: false, completedAt: null };
 }
 export async function reorderPerformedSets(_, orderedSetIds) {
   await pause(300);
@@ -306,12 +303,12 @@ export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
   const sets = Array.from({ length: historySets + 1 }, (_, index) => {
     const source = lastTime[Math.min(index, lastTime.length - 1)];
     const extra = Math.max(0, index - lastTime.length + 1);
-    return extra === 0 ? source : { ...source, id: `${source.id}-more-${extra}`, setNumber: index + 1, reps: source.reps === '' ? '' : String(Math.max(1, Number(source.reps) - extra)), resultV2: source.resultV2 ? { ...source.resultV2, reps: Math.max(1, source.resultV2.reps - extra) } : null };
+    return extra === 0 ? source : { ...source, id: `${source.id}-more-${extra}`, setNumber: index + 1, reps: source.reps === '' ? '' : String(Math.max(1, Number(source.reps) - extra)) };
   });
   const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
   const date = daysAgo(7);
   const score = (set) => Number(set.weight) * (1 + Number(set.reps) / 30);
-  const top = sets.filter((set) => !set.resultV2 && set.setType === 'working').sort((a, b) => score(b) - score(a))[0];
+  const top = sets.filter((set) => set.setType === 'working').sort((a, b) => score(b) - score(a))[0];
   const lighter = (weight, step) => Math.max(Number(weight) > 0 ? 2.5 : 0, Number(weight) - 2.5 * Math.ceil((step + 1) / 2));
   const earlier = Array.from({ length: earlierCount }, (_, step) => ({
     id: `earlier-${step}`,
@@ -320,7 +317,6 @@ export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
       ...set,
       id: `${set.id}-earlier-${step}`,
       weight: set.weight === '' ? '' : String(lighter(set.weight, step)),
-      resultV2: set.resultV2 ? { ...set.resultV2, weight: lighter(set.resultV2.weight, step) } : null,
     })),
   }));
   // Past notes stand in the table: last time's, one of three weeks ago and one of the oldest workout.
@@ -334,13 +330,11 @@ export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
 }
 // Last time: a warm-up and three working sets of every exercise, so the 4th working set and later get no hint.
 function previousSetsOf(index) {
-  const v2 = resultsV2 && (index === 1 || isAbduction(index));
-  const legacy = [[20, 15], [40, 10], [45, 8], [45, 6]];
-  const results = bodyweightV2 ? [[0, 12], [0, 8], [0, 5], [5, 4]] : [[8, 15], [22.5, 10], [22.5, 9], [20, 8]];
-  return (v2 ? results : legacy).map(([weight, reps], setIndex) => ({
+  const usual = [[20, 15], [40, 10], [45, 8], [45, 6]];
+  const old = bodyweightContract ? [['', 12], ['', 8], ['', 5], [5, 4]] : [[8, 15], [22.5, 10], [22.5, 9], [20, 8]];
+  return (withContract && (index === 1 || isAbduction(index)) ? old : usual).map(([weight, reps], setIndex) => ({
     id: `previous-${index}-${setIndex}`, setNumber: setIndex + 1, setType: setIndex === 0 ? 'warmup' : 'working', plannedReps: null,
-    weight: v2 ? '' : String(weight), reps: v2 ? '' : String(reps), completed: true, completedAt: null,
-    resultV2: v2 ? { metric_version: 'v2', measurement_type: bodyweightV2 ? 'bodyweight_reps' : 'weight_reps', load_mode: bodyweightV2 ? 'bodyweight' : onMachine ? 'stack' : 'dumbbell_each', weight_unit: 'kg', weight, reps, completed: true, configuration_key: onMachine && machinesParam === '2' ? configurationKey(onCable ? { grip_width_setting: 'широкий', grip_type_setting: 'прямой' } : { toes_direction_setting: 'параллельно', toes_pitch_setting: 'на себя' }) : 'standard', equipment_instance_id: onMachine && machinesParam === '2' ? 'machine-1' : null } : null,
+    weight: String(weight), reps: String(reps), completed: true, completedAt: null,
   }));
 }
 // Issue #173: with `lastsettings=1` every exercise was done with a narrow reverse grip last time.
@@ -350,12 +344,18 @@ const lastCard = (configuration) => ({ configuration, plan: null, sameProgram: !
 export async function getPreviousWorkout(exerciseKeys) {
   const cards = new Map(params.get('lastsettings') === '1' ? (exerciseKeys ?? []).map((key) => [String(key), [lastCard({ grip_width_setting: 'узкий', grip_type_setting: 'обратный' })]]) : []);
   if (onBase && params.get('lastmachine') === '1') cards.set('catalog-0', [...(cards.get('catalog-0') ?? []), lastCard({ equipment_instance_id: 'machine-gravitron' })]);
+  // The machine of last time and how the exercise was done on it are on its card. The abduction, done on a
+  // machine of another exercise, names that one.
+  if (withPrevious && onMachine && machinesParam === '2') {
+    const settings = onCable ? { grip_width_setting: 'широкий', grip_type_setting: 'прямой' } : { toes_direction_setting: 'параллельно', toes_pitch_setting: 'на себя' };
+    for (const key of ['catalog-1', ...(withAbduction ? ['catalog-2'] : [])]) cards.set(key, [...(cards.get(key) ?? []), lastCard({ ...settings, equipment_instance_id: 'machine-1' })]);
+  }
   return { sets: await getPreviousWorkoutSets(exerciseKeys), cards, plans: new Map() };
 }
 export async function getPreviousWorkoutSets(exerciseKeys) {
   await pause(400);
   if (!withPrevious) return new Map();
-  return new Map(exerciseKeys.map((key) => [key, previousSetsOf(Number(String(key).replace('catalog-', ''))).map((set) => (standalone ? set : { ...set, sameProgram: true }))]));
+  return new Map(exerciseKeys.map((key) => [key, previousSetsOf(Number(String(key).replace('catalog-', '')))]));
 }
 // Past notes (#124), with `previous=1`: the first exercise has a short one from last week and two
 // older ones, the second a long one, the others none. `notes=fail`: the notes do not load, with the

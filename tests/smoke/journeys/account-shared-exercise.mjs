@@ -34,8 +34,9 @@ async function startSecond(page, ask, workout) {
   await page.seeText(workout);
   await begin(page);
 }
+// The field is «Доп. вес, кг» while the card of the author tells the equipment, and «Вес, кг» once it is gone.
 async function recordSet(page, nth, weight, reps) {
-  await page.fill('input[aria-label="Вес, кг"]', weight, { nth });
+  await page.fill('input[aria-label$="ес, кг"]', weight, { nth });
   if (reps) await page.fill('input[aria-label="Повторы"]', reps, { nth });
   await page.click('.exercise-set-check', { nth });
   await page.click('.rest-countdown-stop');
@@ -60,7 +61,7 @@ export const journeys = [
     let author; let him; let his; let ask; let link;
     const cards = () => server.rows(`select sw.workout_name as workout, x.exercise_id is null as by_name, x.exercise_name_snapshot as name from workout_session_exercises x join workout_sessions ws on ws.id = x.workout_session_id
       join scheduled_workouts sw on sw.id = ws.scheduled_workout_id where ws.user_id = $1 order by ws.started_at`, [him]);
-    const hints = () => his.evaluate(`window.__smoke.find('input[aria-label="Вес, кг"]').map((field) => field.placeholder)`);
+    const hints = () => his.evaluate(`window.__smoke.find('input[aria-label$="ес, кг"]').map((field) => field.placeholder)`);
     const finish = async () => { await finishWorkout(his); await his.seeText('Вы сделали это!'); };
 
     await step('the author: an own exercise with a description and a photo, a program of it, a link', async () => {
@@ -133,7 +134,7 @@ export const journeys = [
       await his.click('.workout-btn');
       await his.see('.workout-pause-button');
       await his.seeText(OWN);
-      same(await his.evaluate(`window.__smoke.find('input[aria-label="Вес, кг"]').map((field) => field.value)`), ['20', '25'], 'the weights');
+      same(await his.evaluate(`window.__smoke.find('input[aria-label$="ес, кг"]').map((field) => field.value)`), ['20', '25'], 'the weights');
       await his.click('.exercise-card-title');
       await his.gone('.exercise-info-loading');
       await his.see(`h1=${OWN}`);

@@ -9,7 +9,7 @@ const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const opened = workoutPart('OpenedWorkout.jsx');
 const dialog = workoutPart('LeaveOrPauseDialog.jsx');
 const loaded = workoutPart('LoadedWorkout.jsx');
-const setRow = workoutPart('LegacySetRow.jsx');
+const setRow = workoutPart('SetRow.jsx');
 
 // 1. «Назад» and the pause button of the screen open different questions.
 assert.match(opened, /onBack=\{requestLeave\}/, '«Назад» asks how to leave');
@@ -36,9 +36,8 @@ assert.match(pauseActions, /\{pauseFailed && <button type="button" onClick=\{onL
 const leave = opened.slice(opened.indexOf('function leaveWithoutPause()'), opened.indexOf('async function resumeWorkout()'));
 assert.ok(leave.length > 0, 'leaveWithoutPause exists');
 assert.doesNotMatch(leave, /runWorkoutRpc|pause_workout/, 'The session stays active on the server');
-assert.match(leave, /assertResultsSaved\(\)[\s\S]*setPauseError\(e\.message\); return;/, 'An unconfirmed results v2 row stops the exit instead of being lost');
 assert.match(leave, /^    onBack\?\.\(\);$/m);
-// A typed weight or rep count is sent by its row when the screen unmounts.
+// Nothing typed can stop the exit (#206): a typed weight or rep count is sent by its row when the screen unmounts.
 assert.match(setRow, /const sendDraft=useEffectEvent\(\(\)=>onPersistDraft\(\)\);/);
 assert.match(setRow, /return \(\)=>\{unregister\(\);clearTimer\(\);if\(dirtyRef\.current\)sendDraft\(\)\.catch\(\(\)=>\{\}\);\};/);
 
