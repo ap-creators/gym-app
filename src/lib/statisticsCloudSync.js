@@ -235,21 +235,41 @@ function photoFromRow(row, earlier) {
   return { ...photo, id: row.id, rowId: row.id };
 }
 
+// The server gives a long list in pages, a thousand rows at most. There is no limit of photos, so
+// every page is asked for, by the rows that came and the number the server names: a list read
+// short would make the photos missing from it look deleted and their files look stray.
+const PHOTO_PAGE_ROWS = 1000;
+
+async function everyRow(page) {
+  const rows = [];
+  for (;;) {
+    const result = check(await page(rows.length, rows.length + PHOTO_PAGE_ROWS - 1));
+    const part = result.data || [];
+    rows.push(...part);
+    if (typeof result.count === 'number' ? rows.length >= result.count : part.length < PHOTO_PAGE_ROWS) return rows;
+    if (!part.length) throw new Error('The list of progress photos came incomplete');
+  }
+}
+
 async function loadCloud(client, userId) {
-  const [measurementsResult, photosResult, earlierResult, preferencesResult] = await Promise.all([
+  const [measurementsResult, photoRows, earlierRows, preferencesResult] = await Promise.all([
     client.from('user_statistics_measurements')
       .select('id, client_id, measured_on, weight, waist, chest, glutes, thighs, arm, shoulders, neck, calf, forearm')
       .eq('user_id', userId)
       .order('measured_on', { ascending: true }),
     // The pictures are not read here: they are files, asked for one by one when shown.
-    client.from('user_statistics_photos')
-      .select('id, taken_on, angle, image_path')
+    everyRow((from, to) => client.from('user_statistics_photos')
+      .select('id, taken_on, angle, image_path', { count: 'exact' })
       .eq('user_id', userId)
-      .order('taken_on', { ascending: false }),
-    client.from('user_statistics_photos')
-      .select('id')
+      .order('taken_on', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)),
+    everyRow((from, to) => client.from('user_statistics_photos')
+      .select('id', { count: 'exact' })
       .eq('user_id', userId)
-      .not('image_data', 'is', null),
+      .not('image_data', 'is', null)
+      .order('id', { ascending: true })
+      .range(from, to)),
     client.from('user_statistics_preferences')
       .select('favorites')
       .eq('user_id', userId)
@@ -257,14 +277,12 @@ async function loadCloud(client, userId) {
   ]);
 
   if (measurementsResult.error) throw measurementsResult.error;
-  if (photosResult.error) throw photosResult.error;
-  if (earlierResult.error) throw earlierResult.error;
   if (preferencesResult.error) throw preferencesResult.error;
 
-  const earlier = new Set((earlierResult.data || []).map((row) => row.id));
+  const earlier = new Set(earlierRows.map((row) => row.id));
   return {
     measurements: normalizeMeasurements((measurementsResult.data || []).map(measurementFromRow)),
-    photos: normalizePhotos((photosResult.data || []).map((row) => photoFromRow(row, earlier))),
+    photos: normalizePhotos(photoRows.map((row) => photoFromRow(row, earlier))),
     earlierPhotos: [...earlier],
     favorites: normalizeFavorites(preferencesResult.data?.favorites || []),
     hasPreferences: Boolean(preferencesResult.data),
@@ -315,7 +333,10 @@ async function removeFiles(client, paths) {
 async function sendPhotos(client, storage, files, userId) {
   const { entries, puts, deletes } = waiting(storage, 'photos');
   if (!entries.length) return;
-  const rows = check(await client.from('user_statistics_photos').select('taken_on, angle, image_path').eq('user_id', userId)).data || [];
+  // Where the photos of these days lie now: the files they leave are removed after the rows.
+  const days = [...new Set(entries.map(([key]) => key.split('|')[0]))];
+  const rows = await everyRow((from, to) => client.from('user_statistics_photos').select('taken_on, angle, image_path', { count: 'exact' }).eq('user_id', userId).in('taken_on', days)
+    .order('taken_on', { ascending: true }).order('angle', { ascending: true }).range(from, to));
   const stored = new Map(rows.map((row) => [`${row.taken_on}|${row.angle}`, row.image_path]));
   const entryOf = new Map(entries);
   const done = [];

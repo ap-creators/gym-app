@@ -26,20 +26,6 @@ export const PHOTO_ANGLES = [
   { key: 'side', label: 'Сбоку' },
 ];
 
-// Ten days of three angles. The number comes from the time the photos lay in the memory of the
-// phone; they are files of the storage now (#204), and the number stays until the owner changes it.
-export const PHOTO_LIMIT = 30;
-
-// The photo a new one may take the place of when no more fit (#327): the earliest day that is not
-// the day being filled, and on it the same angle when it is there.
-export function oldestPhoto(photos, date, angle) {
-  const others = photos.filter((item) => item.date !== date);
-  const earliest = others.reduce((day, item) => (!day || item.date < day ? item.date : day), '');
-  const ofDay = others.filter((item) => item.date === earliest);
-  const at = (key) => ofDay.find((item) => (item.angle || 'front') === key);
-  return at(angle) || PHOTO_ANGLES.map((option) => at(option.key)).find(Boolean) || null;
-}
-
 export const FAVORITE_OPTIONS = [
   { id: 'workouts.count', group: 'Тренировки', label: 'Количество тренировок' },
   { id: 'workouts.duration', group: 'Тренировки', label: 'Общее время' },

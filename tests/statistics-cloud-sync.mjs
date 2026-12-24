@@ -71,8 +71,9 @@ function server() {
     function from(table) {
       const q = { op: 'select', filters: [], rows: null, conflict: null, single: false };
       const api = {
-        select: () => api,
+        select(columns, options) { q.count = options?.count === 'exact'; return api; },
         order: () => api,
+        range(from, to) { q.range = [from, to]; return api; },
         eq(column, value) { q.filters.push((row) => String(row[column]) === String(value)); return api; },
         in(column, values) { q.filters.push((row) => values.includes(row[column])); return api; },
         not(column, op, value) { assert.deepEqual([op, value], ['is', null]); q.filters.push((row) => row[column] != null); return api; },
@@ -105,7 +106,10 @@ function server() {
           return { data: null, error: null };
         }
         const rows = tables[table].filter(matches).map((row) => ({ ...row }));
-        return { data: q.single ? (rows[0] ?? null) : rows, error: null };
+        if (q.single) return { data: rows[0] ?? null, error: null };
+        // A page: what was asked for, and never more rows than the server gives a request.
+        const [from, to] = q.range || [0, Infinity];
+        return { data: rows.slice(from, Math.min(to + 1, from + (cloud.pageRows || Infinity))), error: null, count: q.count ? rows.length : null };
       }
       return api;
     }
@@ -594,6 +598,33 @@ const idle = async () => { for (let turn = 0; turn < 30; turn += 1) await new Pr
   await first.open();
   await idle();
   assert.deepEqual(await filesOf(cloud), ['anna: kept', 'boris: his'], 'a day later the stray file is old');
+}
+
+// 7d'. There is no limit of photos (the owner's decision, December 2026), and the server gives a
+//      long list in pages. Every page is read: no photo looks deleted and no file looks stray.
+{
+  const cloud = server();
+  const day = 24 * 60 * 60 * 1000;
+  const first = await phone(cloud).open();
+  for (let index = 0; index < 7; index += 1) await first.addPhoto(`p${index}`, `2026-11-0${index + 1}`, 'front', `photo ${index}`);
+  first.close();
+  // The server gives three rows a request, whatever is asked for.
+  cloud.pageRows = 3;
+  cloud.clock += 2 * day;
+  const second = phone(cloud);
+  second.clock = cloud.clock + 1000;
+  await second.open();
+  await idle();
+  assert.equal(second.cache().photos.length, 7, 'every photo is on the other phone');
+  assert.ok(second.link.files.some((line) => line.startsWith('list')), 'the bucket was looked through');
+  assert.equal((await filesOf(cloud)).length, 7, 'no file of a photo is swept as a stray one');
+  // A new picture for a day of the last page removes the file it takes the place of.
+  await second.addPhoto('again', '2026-11-01', 'front', 'photo again');
+  const files = await filesOf(cloud);
+  assert.equal(files.length, 7);
+  assert.ok(files.includes('anna: photo again') && !files.includes('anna: photo 0'), files.join(', '));
+  assert.equal(cloud.tables.user_statistics_photos.length, 7);
+  second.close();
 }
 
 // 7e. #204: another person on the same phone gets neither the photos nor the pictures of the first.

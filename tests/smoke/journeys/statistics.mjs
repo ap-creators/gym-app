@@ -559,7 +559,7 @@ export const journeys = [
       same(await keptPhotos(server, me), left, 'the photos in the database');
     });
 
-    await step('С10: thirty photos are kept: «Добавить» for one more day offers to replace the oldest one; «Отмена» keeps everything, «Заменить старое» puts the new photo in its place', async () => {
+    await step('С10: thirty photos are kept, and there is no limit: the next one is added like any other, nothing is asked and no photo goes away', async () => {
       const onPhone = () => page.evaluate(`JSON.parse(localStorage.getItem('gym-statistics-photos-v1')).length`);
       const kept = async () => (await keptPhotos(server, me)).length;
       const first = '.statistics-photo-angle-entry article:nth-child(1)';
@@ -589,58 +589,38 @@ export const journeys = [
       await openStatistics(page, 'Фото');
       await until(page, earlierDay, group(older[0][0], ANGLES), 'a day of photos saved before #204, from the storage');
 
-      // A day earlier than every kept one: this is the photo that used to vanish without a word.
+      // A day earlier than every kept one. There is no limit of photos (the owner's decision of
+      // December 2026): the thirty-first is added at once, and the oldest one stays.
       const earliest = daysFromToday(-200);
-      // The oldest kept day has one photo, «Анфас».
       const oldest = older.at(-1)[0];
-      const question = `Можно хранить не больше 30 фото. Заменить самое старое — «Анфас» от ${shortDay(oldest)}?`;
-      const asked = () => texts(page, '.statistics-photo-offer p');
       await page.pick('.statistics-photo-uploader input[type=date]', iso(earliest));
       await page.gone('.statistics-photo-angle-preview img');
-      await page.click(`${first} label span`);
-      await until(page, asked, [question], 'the offer');
-      await page.locate('button=Заменить старое', 0);
+      await addPhoto(page, earliest, 'Анфас', PHOTOS[2]);
+      await page.until(async () => (await keptPhotos(server, me)).includes(`${iso(earliest)} front`), 'the thirty-first photo in the database');
+      same([await kept(), await onPhone()], [31, 31], 'the photos in the database and on the phone');
+      expect((await keptPhotos(server, me)).includes(`${iso(oldest)} front`), 'the oldest photo went away');
+      same(await page.count('.statistics-photo-offer'), 0, 'an offer to replace a photo');
+      await until(page, () => texts(page, '.statistics-section-head small'), ['12 дат'], 'the dates of «Сравнение»');
       await look();
 
-      // «Отмена»: nothing is added and nothing is lost.
-      await page.click('.statistics-photo-offer button:last-child');
-      await page.gone('.statistics-photo-offer');
-      same([await kept(), await onPhone(), await page.count('.statistics-photo-angle-preview img')], [30, 30, 0], 'the photos in the database, on the phone and of the new day after «Отмена»');
-
-      // A file that reaches the app without the person's «Заменить старое» only brings the offer back.
-      await page.attach(`${first} input[type=file]`, PHOTOS[2]);
-      await until(page, asked, [question], 'the offer for a file that came by itself');
-      same([await kept(), await onPhone(), await page.count('.statistics-photo-angle-preview img')], [30, 30, 0], 'the photos after a file that came by itself');
-      expect((await keptPhotos(server, me)).includes(`${iso(oldest)} front`), 'the oldest photo was dropped without a word');
-
-      // «Заменить старое» opens the choice of a file; the chosen photo takes the place of the oldest one.
-      await page.click('button=Заменить старое');
-      await addPhoto(page, earliest, 'Анфас', PHOTOS[2]);
-      await page.gone('.statistics-photo-offer');
-      await page.until(async () => { const now = await keptPhotos(server, me); return now.includes(`${iso(earliest)} front`) && !now.includes(`${iso(oldest)} front`); }, 'the new photo in the database in the place of the oldest one');
-      same([await kept(), await onPhone()], [30, 30], 'the photos in the database and on the phone');
-      await until(page, () => texts(page, '.statistics-section-head small'), ['11 дат'], 'the dates of «Сравнение»');
-      expect(!(await comparison(page)).some(([head]) => head.startsWith(shortDay(oldest))), 'the replaced day is still in «Сравнение»');
-
-      // «Заменить» on a day that has its photo takes no new place and asks nothing.
+      // «Заменить» on a day that has its photo puts the new picture in its place.
       await page.pick('.statistics-photo-uploader input[type=date]', iso(today));
       const picture = () => page.evaluate(`document.querySelector('${first} img').src`);
       const was = await picture();
       await page.attach(`${first} input[type=file]`, PHOTOS[2]);
       await page.until(async () => (await picture()) !== was, 'the replaced photo');
-      same([await page.count('.statistics-photo-offer'), await kept()], [0, 30], 'an offer and the photos in the database after «Заменить»');
+      same(await kept(), 31, 'the photos in the database after «Заменить»');
 
-      // One photo is deleted: the place is free, and the next photo is added without a question.
+      // One photo is deleted, one more is added: every photo has its file, and no file is left over.
       await page.pick('.statistics-photo-uploader input[type=date]', iso(before));
       await page.click(`${first} button`);
-      await page.until(async () => (await kept()) === 29, 'the deleted photo to leave the database');
+      await page.until(async () => (await kept()) === 30, 'the deleted photo to leave the database');
       await page.pick('.statistics-photo-uploader input[type=date]', iso(earliest));
       await addPhoto(page, earliest, 'Сзади', PHOTOS[0]);
-      same(await page.count('.statistics-photo-offer'), 0, 'an offer after a place was freed');
       await page.until(async () => (await keptPhotos(server, me)).includes(`${iso(earliest)} back`), 'the photo in the database');
-      same([await kept(), await onPhone()], [30, 30], 'the photos in the database and on the phone');
+      same([await kept(), await onPhone()], [31, 31], 'the photos in the database and on the phone');
       // A replaced and a deleted photo left no file behind.
-      await until(page, () => storedFiles(server, me), 30, 'the files in the storage');
+      await until(page, () => storedFiles(server, me), 31, 'the files in the storage');
     });
   }),
 

@@ -153,8 +153,8 @@ assert.match(migration, /add column if not exists image_path text;/);
 assert.match(migration, /alter column image_data drop not null;/);
 
 const sync = read('src/lib/statisticsCloudSync.js');
-assert.match(sync, /\.select\('id, taken_on, angle, image_path'\)/, 'the list of photos is read without the pictures');
-assert.doesNotMatch(sync, /select\('[^']*image_data[^']*'\)\s*\.eq\('user_id', userId\)\s*\.order/, 'never all the pictures in one request');
+assert.match(sync, /\.select\('id, taken_on, angle, image_path', \{ count: 'exact' \}\)/, 'the list of photos is read without the pictures');
+assert.doesNotMatch(sync, /select\('[^']*image_data[^']*'[^)]*\)\s*\.eq\('user_id', userId\)\s*\.(order|in|range)/, 'never all the pictures in one request');
 assert.match(sync, /\.select\('id, image_path, image_data'\)\.eq\('user_id', userId\)\.eq\('id', id\)\.maybeSingle\(\)/, 'an earlier photo is read a row at a time');
 assert.equal(sync.match(/image_data: /g).length, 2, 'the app writes image_data only to clear it');
 assert.equal(sync.match(/image_data: null/g).length, 2);
