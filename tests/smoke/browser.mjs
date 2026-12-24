@@ -188,13 +188,13 @@ export class Page {
         const { url = '', text } = params.entry;
         // The browser asks for /favicon.ico by itself; the stands have none.
         if (url.endsWith('/favicon.ico')) return;
-        if (!url || url.startsWith(this.origin)) this.problems.push(`page error: ${text} ${url}`.trim());
+        if ((!url || url.startsWith(this.origin)) && !this.expected.some((pattern) => pattern.test(`${text} ${url}`))) this.problems.push(`page error: ${text} ${url}`.trim());
       } else if (method === 'Page.loadEventFired') this.loads.splice(0).forEach((resolve) => resolve());
     });
   }
   send(method, params) { return this.connection.send(method, params, this.sessionId); }
 
-  /** A scenario that makes something fail on purpose names the console error it expects. */
+  /** A scenario that makes something fail on purpose names the console error, or the file that does not load, it expects. */
   expectError(pattern) { this.expected.push(pattern); }
 
   async evaluate(expression) {

@@ -159,6 +159,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - The CSS source is `src/november-card-navigation-refinements.css`.
   Do not replace the gradient with a solid active-item background.
 
+### Sections loaded on demand (#212)
+
+- The start file holds «Главная», «Тренировки» and the running workout. `AccountScreen`, `CreateProgramScreen`, `MenuScreens`, `NutritionScreen`, `SettingsScreen`, `SportPitScreen` and `StatisticsScreen` are loaded on demand through `onDemand` (`src/lib/onDemandSection.jsx`): **never import them statically** from a file the app starts with.
+- Their stylesheets stay in the start file: a stylesheet imported by one of these screens or by a file only they use **must be listed** in the screen's `<Screen>.styles.js`, in the order of the imports. Otherwise it loads after `type-scale.css` and `control-sizes.css` and overrides them.
+- While the file is on its way: «Загружаем раздел…» (14px). Not arrived: «Раздел не загрузился» (16px), «Проверьте интернет и повторите.» (14px), «Повторить» (38px). This screen must not use `.app-error-screen`: the tester stops a deploy on that class.
+- Regression test: `tests/on-demand-sections.mjs`; the tester's journey «М23».
+
 ## Layout and interaction baseline
 
 - Mobile canvas max width **430px**, horizontal inset **18px**

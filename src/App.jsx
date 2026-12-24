@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AccountScreen } from './components/AccountScreen.jsx';
+import './components/AccountScreen.styles.js';
 import { AuthScreen } from './components/AuthScreen.jsx';
-import { CreateProgramScreen } from './components/CreateProgramScreen.jsx';
+import './components/CreateProgramScreen.styles.js';
 import { ExercisesScreen } from './components/ExercisesScreen.jsx';
 import { HomeScreen } from './components/HomeScreen.jsx';
-import { FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen } from './components/MenuScreens.jsx';
-import { NutritionScreen } from './components/NutritionScreen.jsx';
-import { SettingsScreen } from './components/SettingsScreen.jsx';
-import { SportPitScreen } from './components/SportPitScreen.jsx';
-import { StatisticsScreen } from './components/StatisticsScreen.jsx';
+import './components/MenuScreens.styles.js';
+import './components/NutritionScreen.styles.js';
+import './components/SettingsScreen.styles.js';
+import './components/SportPitScreen.styles.js';
+import './components/StatisticsScreen.styles.js';
 import { WorkoutSessionScreen } from './components/WorkoutSessionScreen.jsx';
 import { BottomNavigation } from './components/BottomNavigation.jsx';
 import { PullToRefresh } from './components/PullToRefresh.jsx';
@@ -23,7 +23,25 @@ import { incomingProgramShareCode } from './lib/programSharing.js';
 import { useChanged } from './lib/useChanged.js';
 import { programDraftKey, readProgramDraft, clearProgramDraft, hasProgramDraftProgress } from './lib/programDraft.js';
 import { applyTheme } from './lib/appearance.js';
+import { onDemand, preloadWhenIdle } from './lib/onDemandSection.jsx';
 import './program-create-choice.css';
+
+// Issue #212: the start file holds «Главная», «Тренировки» and the running workout. These sections come
+// as their own files when first opened, and in the background once the app has started. Their
+// stylesheets stay in the start file (the `.styles.js` imports above), in the order they always had.
+const menuScreens = () => import('./components/MenuScreens.jsx');
+const AccountScreen = onDemand(() => import('./components/AccountScreen.jsx').then((file) => file.AccountScreen));
+const CreateProgramScreen = onDemand(() => import('./components/CreateProgramScreen.jsx').then((file) => file.CreateProgramScreen));
+const FaqScreen = onDemand(() => menuScreens().then((file) => file.FaqScreen));
+const PlanScreen = onDemand(() => menuScreens().then((file) => file.PlanScreen));
+const PrivacyPolicyScreen = onDemand(() => menuScreens().then((file) => file.PrivacyPolicyScreen));
+const SupportScreen = onDemand(() => menuScreens().then((file) => file.SupportScreen));
+const NutritionScreen = onDemand(() => import('./components/NutritionScreen.jsx').then((file) => file.NutritionScreen));
+const SettingsScreen = onDemand(() => import('./components/SettingsScreen.jsx').then((file) => file.SettingsScreen));
+const SportPitScreen = onDemand(() => import('./components/SportPitScreen.jsx').then((file) => file.SportPitScreen));
+const StatisticsScreen = onDemand(() => import('./components/StatisticsScreen.jsx').then((file) => file.StatisticsScreen));
+// The bottom navigation first: these are a tap away from any screen.
+const ON_DEMAND_SECTIONS = [StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen];
 
 const BOTTOM_NAV_SCREENS = ['training', 'statistics', 'home', 'nutrition', 'sportpit'];
 const UTILITY_SCREENS = ['settings', 'plan', 'privacy', 'support', 'faq'];
@@ -91,6 +109,10 @@ export default function App() {
   const userId = user?.id ?? null;
 
   useEffect(() => { applyCachedAppearance(); }, []);
+  // Once a person is signed in and the first screen stands, the other sections are fetched in the
+  // background: a tap opens them at once, and a weak network later has nothing left to break (#212).
+  const signedIn = Boolean(userId);
+  useEffect(() => (signedIn ? preloadWhenIdle(ON_DEMAND_SECTIONS) : undefined), [signedIn]);
 
   // Signed in through an invitation link: the app opens on «Получить».
   const userChanged = useChanged(userId);

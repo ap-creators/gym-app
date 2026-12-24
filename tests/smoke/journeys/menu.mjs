@@ -680,4 +680,79 @@ export const journeys = [
       await page.see('.app-bottom-nav');
     });
   }),
+
+  // #212: «Статистика», «Питание», «Спортпит» and the screens of the menu are files of their own.
+  journey('М23', 'открыть раздел, когда его файл идёт долго или не дошёл: «Загружаем раздел…», «Повторить», а после новой версии — свежая страница', async ({ page, step, look, open, person }) => {
+    // The files of two sections on their way to the phone: 'wait' holds them, 'lost' drops them.
+    const way = { StatisticsScreen: 'wait', SportPitScreen: 'lost' };
+    const held = [];
+    let versionAsked = 0;
+    const drop = (request) => page.send('Fetch.failRequest', { requestId: request.requestId, errorReason: 'InternetDisconnected' });
+    const fresh = () => page.evaluate('window.__sameStart !== true').catch(() => false);
+
+    await step('a section on a slow network: «Загружаем раздел…» stands in its place, the menu stays', async () => {
+      page.expectError(/StatisticsScreen\.jsx|SportPitScreen\.jsx/);
+      await onTheWay(page, [
+        { urlPattern: '*/src/components/StatisticsScreen.jsx*', requestStage: 'Request' },
+        { urlPattern: '*/src/components/SportPitScreen.jsx*', requestStage: 'Request' },
+        { urlPattern: '*/src/lib/onDemandSection.jsx*', requestStage: 'Response' },
+        { urlPattern: '*/version.json*', requestStage: 'Request' },
+      ], async (request) => {
+        const { url } = request.request;
+        // The site answers, so the network is there: as on a phone with a version that was replaced.
+        if (url.includes('/version.json')) { versionAsked += 1; return reply(page, request, JSON.stringify({ version: 'd'.repeat(40) }), 'application/json'); }
+        if (url.includes('onDemandSection.jsx')) return withBuildValue(page, request, 'VITE_APP_BUILD_ID', 'c'.repeat(40));
+        const mode = way[Object.keys(way).find((name) => url.includes(name))];
+        if (mode === 'wait') { held.push(request); return undefined; }
+        if (mode === 'lost') return drop(request);
+        return page.send('Fetch.continueRequest', { requestId: request.requestId });
+      });
+      await register(page, open, person);
+      await page.click(tab('Статистика'));
+      await page.seeText('Загружаем раздел…');
+      await page.see('.app-nav-item.active[aria-label="Статистика"]');
+      await look();
+    });
+
+    await step('the file did not arrive: «Раздел не загрузился», the rest of the app works', async () => {
+      way.StatisticsScreen = 'lost';
+      for (const request of held.splice(0)) await drop(request);
+      await page.seeText('Раздел не загрузился');
+      await page.seeText('Проверьте интернет и повторите.');
+      await page.see('.app-bottom-nav');
+      await look();
+      await page.click(tab('Питание'));
+      await page.see('.nutrition-calculator');
+      await page.click(tab('Статистика'));
+      await page.seeText('Раздел не загрузился');
+    });
+
+    await step('the network is back: «Повторить» opens the section, and the next visit opens it at once', async () => {
+      way.StatisticsScreen = 'pass';
+      await page.click('button=Повторить');
+      await page.see('.statistics-tabs');
+      await page.gone('.section-load-failed');
+      same(versionAsked, 0, 'questions to the site about its version: one failure is a blink of the network');
+      await page.click(tab('Главная'));
+      await page.click(tab('Статистика'));
+      await page.see('.statistics-tabs');
+      same(await page.count('.section-loading'), 0, 'loading states of a section that is already here');
+    });
+
+    await step('a new version replaced the files of this one: a second failure with the site in reach opens a fresh page', async () => {
+      await page.evaluate('window.__sameStart = true');
+      await page.click(tab('Спортпит'));
+      await page.seeText('Раздел не загрузился');
+      await page.click('button=Повторить');
+      await page.until(fresh, 'the app to load itself anew');
+      expect(versionAsked > 0, 'the app did not ask the site whether it is in reach');
+      await page.see('.app-bottom-nav');
+      way.SportPitScreen = 'pass';
+      await page.click(tab('Спортпит'));
+      await page.see('.app-nav-item.active[aria-label="Спортпит"]');
+      await page.gone('.section-load-failed');
+      await page.gone('.section-loading');
+      await look();
+    });
+  }),
 ];
