@@ -1,0 +1,4 @@
+// The state of the workout could not be read. A running one can still be finished from here.
+export function WorkoutCheckFailed({ error, finishLoading, onRetry, onFinish, onBack }) {
+  return <main className="workout-lifecycle-content"><section className="workout-lifecycle-card"><span>Тренировка</span><h1>Не удалось открыть тренировку</h1><p>Записанные подходы не потеряются.</p><div className="workout-lifecycle-error" role="alert">{error}</div><button type="button" onClick={onRetry} disabled={finishLoading}>Повторить</button>{onFinish && <button className="secondary" type="button" onClick={onFinish} disabled={finishLoading}>{finishLoading ? 'Завершаем…' : 'Завершить тренировку'}</button>}<button className="secondary" type="button" onClick={onBack} disabled={finishLoading}>Вернуться на главную</button></section></main>;
+}

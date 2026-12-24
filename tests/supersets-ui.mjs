@@ -1,12 +1,13 @@
 // Issue #168: the screens of supersets keep what was agreed with the owner.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const editor = read('src/components/CreateProgramCycleScreen.jsx');
 const superset = read('src/components/ProgramSupersetEditor.jsx');
 const editorCss = read('src/create-program-superset.css');
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('PlannedWorkoutAfterMove.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const workoutCss = read('src/workout-superset.css');
 const programs = read('src/lib/programs.js');
 const sessions = read('src/lib/workoutSessions.js');

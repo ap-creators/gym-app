@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyCell, historyPage, setGrew } from '../src/lib/exerciseHistoryTable.js';
+import { workoutPart } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -181,9 +182,9 @@ assert.equal(formatHistoryDay('2026-11-22T11:00:00+00:00', now), '22 ноябр�
 assert.equal(formatHistoryDay('2025-10-28T11:00:00+00:00', now), '28.10.2025');
 
 // --- The sheet.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
-assert.match(screen, /import '\.\.\/workout-exercise-history\.css';/);
-assert.match(screen, /import \{ buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage \} from '\.\.\/lib\/exerciseHistoryTable\.js';/);
+const screen = workoutPart('HistoryModal.jsx', 'WeightUnitQuestion.jsx', 'ActiveWorkout.jsx');
+assert.match(screen, /import '\.\.\/\.\.\/workout-exercise-history\.css';/);
+assert.match(screen, /import \{ buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage \} from '\.\.\/\.\.\/lib\/exerciseHistoryTable\.js';/);
 const modal = screen.slice(screen.indexOf('function HistoryModal('), screen.indexOf('function WeightUnitQuestion('));
 assert.match(modal, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);\n {2}const page = historyPage\(rows, offset, size\);/);
 // It never scrolls: it starts with eight workouts and gives up a row while its content is higher than the sheet.

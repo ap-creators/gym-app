@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { legacyRowHints, matchPreviousSets, previousLegacyValues, previousResultV2Value } from '../src/lib/previousWorkoutHints.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #100: an empty cell of a set row shows, in light grey, what the same set held in the previous
 // workout; with nothing from last time the cell stays empty.
@@ -141,7 +142,7 @@ assert.equal((await getPreviousWorkoutSets([], 'current')).size, 0);
 assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
 
 // --- Wiring: both kinds of set rows get last time's set and show it as a placeholder.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
 const resultSet = read('src/components/ResultSetV2.jsx');
 assert.match(screen, /getPreviousWorkout\(JSON\.parse\(previousKeys\), session\.id, programScheduledWorkoutId\)\.then\(\(found\) => \{ if \(active\) \{ setPreviousSets\(found\.sets\); setPreviousCards\(\{ cards: found\.cards, plans: found\.plans \}\); \} \}\)\.catch\(\(\) => \{\}\)/,
   'the hints load once per workout and a failure leaves the cells empty, without an error');
@@ -161,7 +162,7 @@ assert.deepEqual(legacyRowHints(null, 10), { weight: '', reps: '10' }, 'without 
 assert.deepEqual(legacyRowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');
 
 // --- Light grey, from theme tokens only, the same on both kinds of rows.
-assert.match(screen, /import '\.\.\/workout-previous-hints\.css';/);
+assert.match(screen, /import '\.\.\/\.\.\/workout-previous-hints\.css';/);
 const css = read('src/workout-previous-hints.css').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input::placeholder,\n\.workout-exercise-card\.v3 \.result-set-v2 input::placeholder \{[^}]*color: var\(--muted\);[^}]*opacity: \.75;/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'no literal colours, so the dark theme applies');

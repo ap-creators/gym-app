@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const between = (text, start, end) => {
@@ -42,8 +43,8 @@ storageBroken = false;
 assert.ok(Object.isFrozen(lines.WORKOUT_CARD_LINES));
 
 // --- The gear and the sheet in the running workout ------------------------------------------------------
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
-const screen = between(workout, 'export function WorkoutSessionScreen(', '\n}\n');
+const workout = workoutPart('ActiveWorkout.jsx', 'CompletedWorkout.jsx', 'LoadedWorkout.jsx');
+const screen = between(workout, 'export function LoadedWorkout(', '\n}\n');
 assert.match(screen, /const \[cardLines, setCardLines\] = useState\(readWorkoutCardLines\); const \[settingsOpen, setSettingsOpen\] = useState\(false\);/);
 // The gear takes the empty right place of the header, only while the workout runs.
 assert.match(screen, /<strong>Тренировка<\/strong>\{!loading && entry\?\.mode === 'active' \? <button type="button" className="workout-session-settings" aria-label="Настройки тренировки" aria-haspopup="dialog" onClick=\{\(\) => setSettingsOpen\(true\)\}><GearIcon \/><\/button> : <span \/>\}<\/header>/);

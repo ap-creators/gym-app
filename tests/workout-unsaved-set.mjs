@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assertResultsSaved, markResultDraft, onUnsavedSetsMessageChange, unsavedSetsMessage } from '../src/lib/resultDraftGuard.js';
+import { workoutPart } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -65,10 +66,10 @@ assert.match(row, /\{dirty&&flagged&&<div className="result-set-v2-pending">\n\s
 assert.equal(row.split('result-set-v2-discard').length - 1, 1, '«Отменить» has no other place in the row');
 
 // --- The screen passes the exercise name and the position, and its footer message follows the rows.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('ActiveWorkout.jsx', 'LoadedWorkout.jsx');
 assert.match(screen, /<ResultSetV2 key=\{set\.id\}[^>]*exerciseName=\{exercise\.name\} order=\{exerciseIndex \* 1000 \+ setIndex\}/);
 assert.match(screen, /useEffect\(\(\) => onUnsavedSetsMessageChange\(\(shown, next\) => setError\(\(current\) => current === shown \? next : current\)\), \[\]\);/);
-assert.match(screen, /import '\.\.\/workout-unsaved-set\.css';/);
+assert.match(screen, /import '\.\.\/\.\.\/workout-unsaved-set\.css';/);
 
 // --- Styles: the red of the pause button, which keeps its contrast on both themes; no literal colours.
 const css = read('src/workout-unsaved-set.css').replace(/\/\*[\s\S]*?\*\//g, '');

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pastUnitPeriodsAfterSwitch, pastWeightUnit, toDisplayWeight, withUnitIfOther } from '../src/lib/weightUnits.js';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 
 // Issue #123: switching «кг» ↔ «lbs» never converts past workouts on its own. The switch asks
 // «Пересчитать прошлые тренировки?»; «Нет» leaves them in the unit they were done in.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('HistoryModal.jsx', 'WeightUnitQuestion.jsx', 'ExerciseActionsPopup.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx');
 const resultSet = read('src/components/ResultSetV2.jsx');
 
 // --- The issue itself: 40 kg were recorded last time, then the exercise is switched to lbs.
@@ -52,13 +53,13 @@ assert.equal(withUnitIfOther('', 'kg', 'lb'), '', 'no value last time, no unit e
 
 // --- The switch only asks. The unit changes in the answer, and «Отмена» leaves everything as it was.
 assert.match(screen, /onUnitChange=\{\(unit\) => requestUnit\(actionTarget, unit\)\}/);
-assert.doesNotMatch(screen, /onUnitChange=\{\(unit\) => setUnit\(/, 'the switch must not change the unit by itself');
+assert.doesNotMatch(workoutScreen(), /onUnitChange=\{\(unit\) => setUnit\(/, 'the switch must not change the unit by itself');
 assert.match(screen, /function requestUnit\(exercise, unit\) \{ if \(unit !== getUnit\(exercise\)\) setUnitQuestion\(\{ exercise, unit \}\); \}/);
 const answer = screen.slice(screen.indexOf('function answerUnitQuestion(convert)'), screen.indexOf('function getRestSeconds'));
 assert.match(answer, /pastUnitPeriodsAfterSwitch\(pastWeightUnits\[key\], getUnit\(exercise\), convert\)/);
 assert.match(answer, /localStorage\.setItem\(PAST_WEIGHT_UNIT_STORAGE_KEY, JSON\.stringify\(next\)\)/);
 assert.match(answer, /setUnit\(exercise, unit\);\n\s*setUnitQuestion\(null\);/);
-assert.equal(screen.match(/setUnit\(exercise, unit\);/g).length, 1, 'the unit is changed only by the answer');
+assert.equal(workoutScreen().match(/setUnit\(exercise, unit\);/g).length, 1, 'the unit is changed only by the answer');
 assert.match(screen, /\{unitQuestion && <WeightUnitQuestion exercise=\{unitQuestion\.exercise\} unit=\{unitQuestion\.unit\} onAnswer=\{answerUnitQuestion\} onClose=\{\(\) => setUnitQuestion\(null\)\} \/>\}/);
 assert.match(screen, /\{actionTarget && !unitQuestion && <ExerciseActionsPopup /, 'the question replaces the exercise menu while it is open');
 
@@ -81,13 +82,13 @@ assert.match(screen, /function getPastUnits\(exercise\) \{ return pastWeightUnit
 
 // --- Where past workouts are shown: the grey values of both kinds of rows, and «История».
 assert.match(screen, /const previousUnitOf = \(previous\) => pastWeightUnit\(getPastUnits\(exercise\), previous\?\.completedAt, unit\);/);
-assert.equal(screen.match(/previousUnit=\{previousUnitOf\(previousBySet\.get\(set\.id\)\)\}/g).length, 2, 'both kinds of set rows');
+assert.equal(workoutScreen().match(/previousUnit=\{previousUnitOf\(previousBySet\.get\(set\.id\)\)\}/g).length, 2, 'both kinds of set rows');
 assert.match(screen, /const weightHint=hints\.weight!==''\?withUnitIfOther\(toDisplayWeight\(hints\.weight,previousUnit\),previousUnit,unit\):'—';/);
 assert.match(resultSet, /if\(!WEIGHT_FIELDS\.includes\(field\)\)return hint;/, 'reps, time and distance have no unit to keep');
 // A grey value that names its unit is marked, and set smaller so that «134.99 lbs» fits a weight cell.
 assert.match(screen, /placeholder=\{weightHint\} data-past-unit=\{hints\.weight!==''&&previousUnit!==unit\?previousUnit:undefined\}/);
 assert.match(resultSet, /data-past-unit=\{previousUnit!==unit&&WEIGHT_FIELDS\.includes\(field\)&&shownHint\(field\)!==''\?previousUnit:undefined\}/);
-assert.match(screen, /import '\.\.\/workout-unit-question\.css';/);
+assert.match(screen, /import '\.\.\/\.\.\/workout-unit-question\.css';/);
 const css = read('src/workout-unit-question.css').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input\[data-past-unit\]::placeholder,\n\.workout-exercise-card\.v3 \.result-set-v2 input\[data-past-unit\]::placeholder \{\s*font-size: var\(--text-body\);\s*\}/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens, so the dark theme needs no rule of its own');

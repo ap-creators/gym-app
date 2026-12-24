@@ -3,11 +3,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatResultV2 } from '../src/lib/exerciseResultsV2.js';
 import { KG_PER_LB, fromDisplayWeight, poundsInputToKg, toDisplayWeight, weightUnitLabel } from '../src/lib/weightUnits.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #101: the caption of a weight field follows the unit chosen for the exercise,
 // and pounds are written «lbs» everywhere in the app.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('HistoryModal.jsx', 'ExerciseActionsPopup.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx');
 const resultSet = read('src/components/ResultSetV2.jsx');
 const settings = read('src/components/SettingsScreen.jsx');
 
@@ -29,7 +30,7 @@ for (const path of sources('src')) {
   assert.ok(!/\(lb\)|[\d}] lb\b|, lb\b/.test(text), `${path}: «lb» inside a label`);
   assert.ok(!/\? *'lb' *: *'кг'/.test(text), `${path}: a label picked by hand instead of weightUnitLabel`);
 }
-assert.match(screen, /import \{ fromDisplayWeight, [\w, ]*toDisplayWeight, weightUnitLabel[\w, ]* \} from '\.\.\/lib\/weightUnits\.js';/);
+assert.match(screen, /import \{ fromDisplayWeight, [\w, ]*toDisplayWeight, weightUnitLabel[\w, ]* \} from '\.\.\/\.\.\/lib\/weightUnits\.js';/);
 // The switch «Единица измерения веса» of the exercise menu: «кг» and «lbs».
 assert.match(screen, /<span>Единица измерения веса<\/span><div className="exercise-unit-toggle"><button className=\{unit === 'kg' \? 'active' : ''\} type="button" onClick=\{\(\) => onUnitChange\('kg'\)\}>\{weightUnitLabel\('kg'\)\}<\/button><button className=\{unit === 'lb' \? 'active' : ''\} type="button" onClick=\{\(\) => onUnitChange\('lb'\)\}>\{weightUnitLabel\('lb'\)\}<\/button>/);
 // The column head and the field of a weight × reps row, and the weights of «История».

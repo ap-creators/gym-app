@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fillEmptyFromHints, legacyRowHints } from '../src/lib/previousWorkoutHints.js';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -29,7 +30,7 @@ assert.deepEqual(legacyRowHints({ weight: '42.5', reps: '' }, 10), { weight: '42
 assert.deepEqual(legacyRowHints(null, null), { weight: '', reps: '' }, 'a set added in the workout, never done before');
 
 // --- The weight × reps row.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
 const between = (from, to) => screen.slice(screen.indexOf(from), screen.indexOf(to));
 const row = between('function LegacySetRow(', 'function ActiveWorkout(');
 assert.match(row, /const hints=legacyRowHints\(previous,set\.plannedReps\);/);
@@ -50,7 +51,7 @@ assert.match(row, /aria-invalid=\{unfilled\|\|undefined\}/);
 assert.match(row, /unfilled\?'Подход пуст: введите повторы'/, 'a screen reader hears what the colour shows');
 
 // --- The footer has no words about an empty set.
-assert.doesNotMatch(screen, /перед завершением подхода/);
+assert.doesNotMatch(workoutScreen(), /перед завершением подхода/);
 const tick = between('async function toggleComplete(', 'function noteSetNumbers(');
 assert.match(tick, /if \(!set\.completed && \(!set\.reps \|\| Number\(set\.reps\) <= 0\)\) return false;/);
 assert.equal(tick.match(/setLocalError\(/g).length, 1, 'only the reset before a save');
@@ -69,7 +70,7 @@ assert.match(v2, /\$\{unfilled\?' unfilled':''\}/);
 assert.match(v2, /unfilled\?'Подход пуст: введите значения'/);
 
 // --- Styles: the plate of a set that did not reach the server (#179), theme tokens only.
-assert.match(screen, /import '\.\.\/workout-set-save-error\.css';\nimport '\.\.\/workout-set-unfilled\.css';/);
+assert.match(screen, /import '\.\.\/\.\.\/workout-set-save-error\.css';\nimport '\.\.\/\.\.\/workout-set-unfilled\.css';/);
 const css = read('src/workout-set-unfilled.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const plate = /background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/;
 assert.match(css, /\.exercise-set-row\.unfilled,\s*\.result-set-v2\.compact\.unfilled \{\s*background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/);

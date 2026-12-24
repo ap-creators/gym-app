@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Issue #65: the exercise information during a workout scrolls like the exercise list and keeps the rest timer.
 // Windows checkouts get CRLF; comments are dropped so they cannot hide or fake a rule.
@@ -15,7 +16,7 @@ const between = (source, from, to) => {
 const rulesOf = (source) => [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(([, selector, body]) => ({ selectors: selector.split(',').map((item) => item.trim().replace(/\s+/g, ' ')), body }));
 
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('ExerciseInfoScreen.jsx', 'ReorderExerciseScreen.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const activeV2 = css('src/workout-session-active-v2.css');
 const infoCss = css('src/workout-exercise-info-screen.css');
 const swipe = read('src/lib/swipeBackNavigation.js');
@@ -41,7 +42,7 @@ assert.match(infoCss, /\.phone\.workout-session-phone:has\(> \.exercise-info-scr
 assert.doesNotMatch(infoCss, /\.workout-session-footer \{[^}]*display:\s*none/, 'The footer itself stays: it holds the rest timer.');
 assert.doesNotMatch(infoCss, /\.rest-(countdown|timer-idle)[^{]*\{[^}]*display:\s*none/, 'The rest timer is never hidden on this screen.');
 assert.match(infoCss, /> \.exercise-info-screen > main \{\s*padding-bottom: calc\(56px \+ env\(safe-area-inset-bottom\)\);/, 'The end of the description clears a running timer.');
-assert.match(workout, /import '\.\.\/workout-exercise-info-screen\.css';/);
+assert.match(workout, /import '\.\.\/\.\.\/workout-exercise-info-screen\.css';/);
 
 // 3. The information is a screen of the workout, rendered next to the footer, not a modal over it.
 const infoScreen = between(workout, 'function ExerciseInfoScreen(', 'function ReorderExerciseScreen(');

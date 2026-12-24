@@ -2,6 +2,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {buildCatalogRelease} from '../scripts/exercise-catalog-release.mjs';
+import { workoutPart } from './workout-screen-source.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const schema=JSON.parse(read('./fixtures/catalog-live-schema-20261015.json'));
 const legacy=JSON.parse(read('../docs/exercise-catalog-v2/legacy-shared-catalog.json'));
@@ -75,7 +76,7 @@ try {
   assert.equal(await scalar('select status value from user_programs where id=$1',[participation]),'completed');
   await db.exec('reset role;set role anon');
   await assert.rejects(q('select start_standalone_workout()'),e=>e.code==='42501');
-  const home=read('../src/components/HomeScreen.jsx'), active=read('../src/components/WorkoutSessionScreenV3.jsx');
+  const home=read('../src/components/HomeScreen.jsx'), active=workoutPart('ActiveWorkout.jsx');
   assert(home.includes('<StandaloneWorkoutLauncher onOpenWorkout={onOpenWorkout}'));
   assert(active.includes('<WorkoutExerciseAdder sessionId={session.id}'));
   assert(active.includes('<ReorderExerciseScreen sessionOnly={workout.standalone ||'));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { isBackSwipeGesture, backSwipeShouldComplete } from '../src/lib/swipeBackNavigation.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const gesture = (x1,y1,x2,y2,left=0) => isBackSwipeGesture({startX:x1,startY:y1,endX:x2,endY:y2,screenLeft:left});
@@ -19,7 +20,7 @@ const sportpit = read('src/components/SportPitScreen.jsx');
 const styles = read('src/sportpit-screen.css');
 const audit = read('src/design-system-audit.css');
 const app = read('src/App.jsx');
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('ExerciseInfoScreen.jsx', 'ReorderExerciseScreen.jsx');
 assert.doesNotMatch(sportpit, /<section className="sportpit-catalog-head">/);
 assert.match(sportpit, /className="sportpit-global-warning"/);
 assert.match(sportpit, /className="sportpit-info-toggle sportpit-topbar-info"/);

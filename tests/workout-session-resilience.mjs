@@ -5,6 +5,7 @@ import {validateResultV2} from '../src/lib/exerciseResultsV2.js';
 import {flushPendingSetEdits,registerSetFlusher} from '../src/lib/resultDraftGuard.js';
 import {clearSetDraft,readSetDraft,writeSetDraft} from '../src/lib/setDraftJournal.js';
 import {isStaleSessionError,needsWorkoutDateMove,plannedWorkoutIsInFuture} from '../src/lib/workoutLifecycle.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const {createResilientFetch,describeRequestError,isNetworkError,withDeadline}=resilience;
 const read=(path)=>fs.readFileSync(path,'utf8');
@@ -256,30 +257,34 @@ function serverWith({status,rpc,tables={}}) {
 }
 
 // --- The screens are wired to all of the above ---
-const v3=read('src/components/WorkoutSessionScreenV3.jsx');
-const v4=read('src/components/WorkoutSessionScreenV4.jsx');
-const v5=read('src/components/WorkoutSessionScreenV5.jsx');
+const setRow=workoutPart('LegacySetRow.jsx');
+const active=workoutPart('ActiveWorkout.jsx');
+const loaded=workoutPart('LoadedWorkout.jsx');
+const opened=workoutPart('OpenedWorkout.jsx');
+const lifecycle=workoutPart('useWorkoutLifecycle.js');
+const screen=read('src/components/WorkoutSessionScreen.jsx');
 assert.match(read('src/lib/supabase.js'),/createResilientFetch/);
-assert.match(v4,/lifecycle\.loading\) return [^\n]*\{header\}/,'The checking screen always has a way back');
-assert.match(v4,/needsWorkoutDateMove\(lifecycle, today\)/);
-assert.match(v4,/hasActiveSession: Boolean\(sessions\?\.\[0\]\)/);
-assert.match(v4,/if \(sessionsError\) throw sessionsError/,'A failed check must not be mistaken for "not paused"');
-assert.match(v4,/onExit=\{props\.onBack\}/);
-assert.match(v4,/Выйти без паузы/);
-assert.match(v4,/lifecycle\.paused\) return[\s\S]*setFinishConfirmOpen[\s\S]*Вернуться на главную/);
-assert.match(v4,/if \(finishedEntry\) return <WorkoutSessionScreenV3[\s\S]*if \(lifecycle\.loading\)/,'The result of a recovery finish must not depend on the check that failed');
-assert.match(v3,/if \(finishPending\.current \|\| !entry\?\.session\?\.id\) return/,'Rapid taps on finish send one request');
-assert.match(v3,/entry\?\.mode === 'active' \? onBack : \(onExit \?\? onBack\)/,'Only a running session asks about pausing on the way out');
-assert.match(v3,/await flushPendingSetEdits\(\)[\s\S]*completeWorkout\(entry\.session\.id\)/);
-assert.match(v3,/Завершить тренировку без этих изменений/,'A rejected value must not make finishing impossible');
-assert.match(v3,/registerSetFlusher\(set\.id/);
-assert.match(v3,/if\(dirtyRef\.current\)return;/,'Unsent input must not be overwritten by older props');
-assert.match(v3,/getWorkoutSessionState\(session\.id\)/);
-assert.match(v3,/addEventListener\('visibilitychange', syncWithServer\)/);
-assert.match(v3,/workout-footer-error/,'Errors stay visible wherever the list is scrolled');
-assert.match(v5,/plannedWorkoutIsInFuture\(result\.workout, localDateKey\(\)\)/);
-assert.match(v5,/Перейти к текущей тренировке/);
-assert.match(v5,/initialEntry=\{loadedEntry\}/,'An already loaded session is not fetched a second time');
+assert.match(opened,/lifecycle\.loading\) return [^\n]*\{header\}/,'The checking screen always has a way back');
+assert.match(opened,/needsWorkoutDateMove\(lifecycle, today\)/);
+assert.match(lifecycle,/hasActiveSession: Boolean\(sessions\?\.\[0\]\)/);
+assert.match(lifecycle,/if \(sessionsError\) throw sessionsError/,'A failed check must not be mistaken for "not paused"');
+assert.equal(opened.match(/<LoadedWorkout [^\n]*onExit=\{onBack\}/g).length,2,'A reading of the workout and the result of a recovery finish both leave without a question');
+assert.match(workoutPart('LeaveOrPauseDialog.jsx'),/Выйти без паузы/);
+assert.match(opened,/lifecycle\.paused\) return[\s\S]*<PausedWorkout [^\n]*onFinish=\{\(\) => setFinishConfirmOpen\(true\)\} onBack=\{onBack\}/);
+assert.match(workoutPart('PausedWorkout.jsx'),/onClick=\{onFinish\}[\s\S]*onClick=\{onBack\}[^>]*>Вернуться на главную/);
+assert.match(opened,/if \(finishedEntry\) return <LoadedWorkout[\s\S]*if \(lifecycle\.loading\)/,'The result of a recovery finish must not depend on the check that failed');
+assert.match(loaded,/if \(finishPending\.current \|\| !entry\?\.session\?\.id\) return/,'Rapid taps on finish send one request');
+assert.match(loaded,/entry\?\.mode === 'active' \? onBack : \(onExit \?\? onBack\)/,'Only a running session asks about pausing on the way out');
+assert.match(loaded,/await flushPendingSetEdits\(\)[\s\S]*completeWorkout\(entry\.session\.id\)/);
+assert.match(loaded,/Завершить тренировку без этих изменений/,'A rejected value must not make finishing impossible');
+assert.match(setRow,/registerSetFlusher\(set\.id/);
+assert.match(setRow,/if\(dirtyRef\.current\)return;/,'Unsent input must not be overwritten by older props');
+assert.match(active,/getWorkoutSessionState\(session\.id\)/);
+assert.match(active,/addEventListener\('visibilitychange', syncWithServer\)/);
+assert.match(active,/workout-footer-error/,'Errors stay visible wherever the list is scrolled');
+assert.match(screen,/plannedWorkoutIsInFuture\(result\.workout, localDateKey\(\)\)/);
+assert.match(workoutPart('PlannedWorkout.jsx'),/Перейти к текущей тренировке/);
+assert.match(screen,/initialEntry=\{loadedEntry\}/,'An already loaded session is not fetched a second time');
 
 console.error=realConsoleError;
 console.log('Workout session resilience tests passed.');

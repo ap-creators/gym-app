@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const read=(p)=>fs.readFileSync(p,'utf8');
 const home=read('src/components/HomeScreen.jsx');
 const styles=read('src/styles.css');
-const workout=read('src/components/WorkoutSessionScreenV3.jsx');
+const workout=workoutPart('ExerciseActionsPopup.jsx', 'useSecondTick.js', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const lib=read('src/lib/workoutSessions.js');
 const editor=read('src/components/ExerciseConfigurationEditor.jsx');
 const picker=read('src/components/EquipmentInstancePicker.jsx');

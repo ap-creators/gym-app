@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { amountCaption, fieldCaption, weightCaption } from '../src/lib/setCaptions.js';
 import { entryFieldsV2, formatResultV2 } from '../src/lib/exerciseResultsV2.js';
+import { workoutPart } from './workout-screen-source.mjs';
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 // The captions over the fields of a set, agreed with the owner (December 2026): always two fields,
@@ -53,7 +54,7 @@ for (const path of ['src/workout-exercise-card.css', 'src/workout-session-active
 }
 
 // --- The plan names the amount as the running workout does.
-assert.match(read('src/components/WorkoutSessionScreenV5.jsx'), /plannedSetLabel\(set, exercise\)/);
+assert.match(workoutPart('PlannedWorkout.jsx'), /plannedSetLabel\(set, exercise\)/);
 
 // --- The screen and the database.
 const sessions = read('src/lib/workoutSessions.js');

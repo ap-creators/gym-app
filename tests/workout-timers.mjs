@@ -19,6 +19,7 @@ import {
   writeRestAutostart,
   writeRestTimer,
 } from '../src/lib/workoutTimers.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 const store = new Map();
 globalThis.localStorage = {
@@ -133,11 +134,11 @@ globalThis.localStorage = realStorage;
 
 // The screen wires these together.
 const between = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
-const v3 = fs.readFileSync('src/components/WorkoutSessionScreenV3.jsx', 'utf8');
-const v4 = fs.readFileSync('src/components/WorkoutSessionScreenV4.jsx', 'utf8');
+const workout = workoutPart('RestTimerDock.jsx', 'LegacySetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
+const opened = workoutPart('OpenedWorkout.jsx');
 const lib = fs.readFileSync('src/lib/workoutSessions.js', 'utf8');
-const active = between(v3, 'function ActiveWorkout(', 'function CompletedWorkout(');
-const dock = between(v3, 'function RestTimerDock(', 'function LegacySetRow(');
+const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
+const dock = between(workout, 'function RestTimerDock(', 'function LegacySetRow(');
 // Up to the end of the scrolling content, which also holds «Добавить упражнение» (#61).
 const list = between(active, 'className="workout-execution-list"', '</main>');
 const footer = between(active, '<footer className="workout-session-footer', '</footer>');
@@ -151,11 +152,11 @@ assert.match(dock, /Авто<\/button><button className="rest-timer-start" type=
 assert.equal(dock.match(/<button /g).length, 2, 'Two buttons on the idle row.');
 // The two look-alike text buttons and the old caption are gone.
 assert.doesNotMatch(dock, />Запустить<|Включить|Выключить|Таймер отдыха выключен|Таймер отдыха ·/);
-const countdown = between(v3, 'function RestCountdown(', 'function RestTimerDock(');
+const countdown = between(workout, 'function RestCountdown(', 'function RestTimerDock(');
 assert.match(countdown, /Остановить/);
 // «−30 сек» stands before «+30 сек» (#105).
 assert.match(countdown, /<button type="button" onClick=\{\(\) => onShorten\(REST_STEP_SECONDS\)\} disabled=\{!canShortenRest\(remaining, REST_STEP_SECONDS\)\}>−30 сек<\/button><button type="button" onClick=\{\(\) => onAdd\(REST_STEP_SECONDS\)\}>\+30 сек<\/button>/);
-assert.match(v3, /const REST_STEP_SECONDS = 30;/);
+assert.match(workout, /const REST_STEP_SECONDS = 30;/);
 // Stopping is a cross at the right end of the row, named for screen readers; no text button (#105).
 assert.match(countdown, /\+30 сек<\/button><button className="rest-countdown-stop" type="button" aria-label=\{remaining === 0 \? 'Закрыть таймер' : 'Остановить отдых'\} onClick=\{onStop\}><CloseIcon \/><\/button><\/div>/);
 assert.equal(countdown.match(/<button /g).length, 3, 'Three buttons on the running countdown.');
@@ -164,7 +165,7 @@ assert.doesNotMatch(countdown, /Выключить|onTurnOff|canTurnOff/);
 assert.doesNotMatch(dock, /onTurnOff|canTurnOff/);
 assert.match(dock, /onShorten=\{onShorten\}/);
 assert.match(active, /onShorten=\{\(seconds\) => setRestTimer\(\(current\) => current && shortenRestTimer\(current, seconds, Date\.now\(\)\)\)\}/);
-assert.match(between(v3, 'function RestCountdown(', 'function RestTimerDock('), /className=\{`rest-countdown\$\{remaining === 0 \? ' finished' : isRestEnding\(remaining\) \? ' ending' : ''\}`\}/, 'The countdown marks its last 15 seconds.');
+assert.match(between(workout, 'function RestCountdown(', 'function RestTimerDock('), /className=\{`rest-countdown\$\{remaining === 0 \? ' finished' : isRestEnding\(remaining\) \? ' ending' : ''\}`\}/, 'The countdown marks its last 15 seconds.');
 assert.match(footer, /<RestTimerDock /, 'The controls stay reachable wherever the list is scrolled.');
 assert.doesNotMatch(list, /RestCountdown|RestTimerDock/, 'A timer inside the list moves the cards when it appears.');
 assert.equal(active.match(/<RestTimerDock /g).length, 1, 'One timer on the screen.');
@@ -172,11 +173,11 @@ assert.match(active, /if \(!restAutostart\) return;\s*const rest = createRestTim
 assert.match(active, /setRestTimer\(\(current\) => startRestOfSet\(current, rest\)\);/);
 // #186: a save that fails on a slow connection (a VPN) leaves the countdown and its sounds alone.
 for (const [from, to] of [['async function saveV2(', 'function cancelRestOfSet('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
-  const save = between(v3, from, to);
+  const save = between(workout, from, to);
   assert.match(save, /applySetToRest\(exercise, ?(set|next)\);/);
   assert.doesNotMatch(save, /cancelRestOfSet|setRestTimer/, 'A failed save does not stop the rest.');
 }
-assert.match(between(v3, 'function applySetToRest(', 'function changeRestAutostart('), /if \(!set\.completed\) \{ cancelRestOfSet\(set\.id\); return; \}/, 'Taking the mark off still stops the rest.');
+assert.match(between(workout, 'function applySetToRest(', 'function changeRestAutostart('), /if \(!set\.completed\) \{ cancelRestOfSet\(set\.id\); return; \}/, 'Taking the mark off still stops the rest.');
 {
   const started = createRestTimer({ sessionId: 's1', setId: 'set-1', seconds: 90, now: T0 });
   const again = createRestTimer({ sessionId: 's1', setId: 'set-1', seconds: 90, now: T0 + 25_000 });
@@ -191,7 +192,7 @@ assert.match(active, /useState\(\(\) => readRestTimer\(session\.id, Date\.now\(\
 assert.match(active, /if \(restTimer\) writeRestTimer\(restTimer\); else clearRestTimer\(\)/);
 assert.match(active, /const noticePause = useEffectEvent\(\(\) => onSessionPaused\?\.\(\)\);/);
 assert.match(active, /if \(state\.paused\) \{ noticePause\(\); return; \}/, 'A session paused elsewhere does not keep ticking here.');
-assert.match(v4, /if \(lifecycle\.paused\) clearRestTimer\(\)/, 'A rest from before the pause does not come back after it.');
+assert.match(opened, /if \(lifecycle\.paused\) clearRestTimer\(\)/, 'A rest from before the pause does not come back after it.');
 assert.match(lib, /select\('status, paused_at, started_at, active_duration_seconds'\)/);
 
 // At 320px a second row of timer buttons made the footer cover the end of the list.

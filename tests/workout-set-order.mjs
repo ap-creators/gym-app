@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applySetOrder, labelSets, moveSet, orderSets, renumberSets, sameSetOrder } from '../src/lib/setOrder.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF: the multi-line patterns below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx');
 const resultSet = read('src/components/ResultSetV2.jsx');
 const sessions = read('src/lib/workoutSessions.js');
 const css = read('src/workout-set-order.css');

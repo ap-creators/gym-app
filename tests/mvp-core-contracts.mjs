@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { formatExerciseCount, formatRussianCount } from '../src/lib/formatRussianCount.js';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
 
 const app = read('src/App.jsx');
 const home = read('src/components/HomeScreen.jsx');
 const nutrition = read('src/components/NutritionScreen.jsx');
-const workoutV3 = read('src/components/WorkoutSessionScreenV3.jsx');
-const workoutV4 = read('src/components/WorkoutSessionScreenV4.jsx');
+const activeWorkout = workoutPart('ActiveWorkout.jsx');
+const openedWorkout = workoutPart('OpenedWorkout.jsx');
+const workout = workoutScreen();
 const workoutSessions = read('src/lib/workoutSessions.js');
 const settings = read('src/components/SettingsScreen.jsx');
 
@@ -22,15 +24,15 @@ assert.equal(formatRussianCount(22, ['тренировка', 'тренировк
 assert.doesNotMatch(home, /formatExerciseCount\(workout\.exerciseCount\)/, 'The Home workout card no longer displays the exercise count');
 assert.doesNotMatch(app, /completion:\s*0/);
 
-assert.doesNotMatch(workoutV3, /Прервать тренировку/);
-assert.doesNotMatch(workoutV3, /onAbandon=/);
-assert.doesNotMatch(workoutV3, /abandonWorkout/);
-assert.match(workoutV3, /workout-pause-button/);
-assert.match(workoutV3, /onPauseRequest/);
-assert.doesNotMatch(workoutV4, /MutationObserver/);
-assert.doesNotMatch(workoutV4, /onClickCapture/);
-assert.match(workoutV4, /onPauseRequest=\{requestPause\}/);
-assert.match(workoutV4, /onBack=\{requestLeave\}/);
+assert.doesNotMatch(workout, /Прервать тренировку/);
+assert.doesNotMatch(workout, /onAbandon=/);
+assert.doesNotMatch(workout, /abandonWorkout/);
+assert.match(activeWorkout, /workout-pause-button/);
+assert.match(activeWorkout, /onPauseRequest/);
+assert.doesNotMatch(workout, /MutationObserver/);
+assert.doesNotMatch(workout, /onClickCapture/);
+assert.match(openedWorkout, /onPauseRequest=\{requestPause\}/);
+assert.match(openedWorkout, /onBack=\{requestLeave\}/);
 
 assert.doesNotMatch(app, /if \(current === 'workout-session'\) \{[\s\S]{0,180}setWorkoutScheduledId\(null\)/);
 assert.match(app, /if \(current === 'workout-session'\) return current/);

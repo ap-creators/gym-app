@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { flushPendingSetEdits, registerSetFlusher } from '../src/lib/resultDraftGuard.js';
 import { failedSetsError, failedSetsMessage, refusedSetRows, repeatsSave, withSaveFailure, withoutSaveFailure } from '../src/lib/setSaveFailures.js';
 import { labelSets, orderSets } from '../src/lib/setOrder.js';
+import { workoutPart } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
@@ -71,7 +72,7 @@ await assert.rejects(flushPendingSetEdits(), (error) => {
 stops.forEach((stop) => stop());
 
 // --- The screen: both ways of saving a row report the set, the row is marked and offers ↻.
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('LegacySetRow.jsx', 'ActiveWorkout.jsx', 'LoadedWorkout.jsx');
 const between = (from, to) => screen.slice(screen.indexOf(from), screen.indexOf(to));
 for (const [from, to] of [['async function saveSet(', 'async function saveV2('], ['async function toggleComplete(', 'function noteSetNumbers(']]) {
   const body = between(from, to);
@@ -95,7 +96,7 @@ assert.match(row, /registerSetFlusher\(set\.id,\(\)=>flushUnsaved\(\)\)/);
 assert.match(row, /return onPersist\(\{\.\.\.setRef\.current,\.\.\.snapshot,completed:wanted\},true\)/);
 
 // --- Styles: the same red as an unconfirmed results v2 row, theme tokens only.
-assert.match(screen, /import '\.\.\/workout-set-save-error\.css';/);
+assert.match(screen, /import '\.\.\/\.\.\/workout-set-save-error\.css';/);
 const css = read('src/workout-set-save-error.css').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.exercise-set-row\.unsaved \{\s*background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/);
 assert.match(css, /\.exercise-set-row\.unsaved \.exercise-set-check \{\s*border-color: var\(--workout-danger\);/);

@@ -3,11 +3,12 @@
 // chooses: only this workout, or the whole program. The database side: session-exercise-add-db.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF; comments are dropped so they cannot hide or fake a rule.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const code = (path) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
-const screen = read('src/components/WorkoutSessionScreenV3.jsx');
+const screen = workoutPart('ReorderExerciseScreen.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const adder = read('src/components/WorkoutExerciseAdder.jsx');
 const sessions = read('src/lib/workoutSessions.js');
 const css = code('src/workout-exercise-adder.css');
@@ -25,8 +26,8 @@ const rule = (source, selector) => {
 const active = screen.slice(screen.indexOf('function ActiveWorkout('), screen.indexOf('function CompletedWorkout('));
 assert.match(active, /renderExercise\(block\.exercise, block\.index\)\); \}\)\(\)\}<\/section><WorkoutExerciseAdder sessionId=\{session\.id\} empty=\{!workout\.exercises\.length\} standalone=\{workout\.standalone\} canAddToProgram=\{Boolean\(workout\.programWorkoutId\)\} onEntryChange=\{onEntryChange\} \/><\/main>/,
   'the button sits under the last exercise card, inside the scrolling content');
-assert.doesNotMatch(screen, /standalone\s*&&\s*<WorkoutExerciseAdder|StandaloneExerciseEditor/, 'not only for standalone workouts');
-assert.equal(screen.match(/<WorkoutExerciseAdder\b/g)?.length, 1, 'one button per workout');
+assert.doesNotMatch(workoutScreen(), /standalone\s*&&\s*<WorkoutExerciseAdder|StandaloneExerciseEditor/, 'not only for standalone workouts');
+assert.equal(workoutScreen().match(/<WorkoutExerciseAdder\b/g)?.length, 1, 'one button per workout');
 assert.match(active, /<article className="workout-exercise-card v3" key=\{exercise\.id\} data-session-exercise-id=\{exercise\.id\}>/, 'the new card can be found to bring it into view');
 
 // 2. An exercise added during the workout has no program exercise behind it, so its order can change

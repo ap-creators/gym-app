@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AXES_NOT_ASKED, settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../src/lib/executionSettingFields.js';
 import { configurationKey, MACHINE_CHOICE_KEY, parseConfigurationKey, describeSettings } from '../src/lib/exerciseConfiguration.js';
+import { workoutPart } from './workout-screen-source.mjs';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -88,7 +89,7 @@ for (const [muscleGroup, field] of [['Грудь', 'grip_width_setting'], ['Гр
   assert.deepEqual(fields.machine, [], 'no machine without a contract');
 }
 
-const workout = read('src/components/WorkoutSessionScreenV3.jsx');
+const workout = workoutPart('ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const active = between(workout, 'function ActiveWorkout(', 'function CompletedWorkout(');
 // Both cards (an exercise alone and a member of a superset): the memo no longer asks for a contract,
 // and since #233 neither does the machine's line.
