@@ -1,6 +1,7 @@
 // Issue #100: an empty cell of a set row shows, in grey, what the same set held in the previous workout.
 // The previous workout is the latest completed one with this exercise, the same one «История» shows.
 import { isWarmupSet, orderSets } from './setOrder.js';
+import { readSet, resultKind } from './setResult.js';
 
 const present = (value) => value !== null && value !== undefined && value !== '';
 
@@ -44,17 +45,11 @@ export function legacyRowHints(previous, plannedReps) {
 // Issue #222: the old cards of the base kept the weight of one dumbbell, the added weight and the help of a
 // machine apart. The new card of the same exercise asks for the same number in its one weight field
 // (setCaptions.js names it), so a set from the old card (`fromPredecessor`) gives that number as it was entered.
-const PER_IMPLEMENT = ['dumbbell_each', 'kettlebell_each'];
 export function previousLegacyValues(previous) {
   if (!previous) return { weight: '', reps: '' };
-  const result = previous.resultV2;
-  if (!result) return { weight: present(previous.weight) ? String(previous.weight) : '', reps: present(previous.reps) ? String(previous.reps) : '' };
-  if (previous.fromPredecessor) {
-    const load = result.measurement_type === 'assisted_reps' ? result.assistance_weight : result.weight;
-    return { weight: Number(load) > 0 ? String(load) : '', reps: present(result.reps) ? String(result.reps) : '' };
-  }
-  return {
-    weight: result.measurement_type === 'weight_reps' && !PER_IMPLEMENT.includes(result.load_mode) && present(result.weight) ? String(result.weight) : '',
-    reps: present(result.reps) ? String(result.reps) : '',
-  };
+  if (!previous.resultV2) return { weight: present(previous.weight) ? String(previous.weight) : '', reps: present(previous.reps) ? String(previous.reps) : '' };
+  // The amount is what the row asks for: the seconds of a hold as well as repetitions and steps (#206).
+  const result = readSet(previous);
+  const weightFits = previous.fromPredecessor ? result.weight > 0 : resultKind(result) === 'lifted:reps' && !result.perImplement && present(result.weight);
+  return { weight: weightFits ? String(result.weight) : '', reps: present(result.amount) ? String(result.amount) : '' };
 }

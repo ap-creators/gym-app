@@ -73,7 +73,7 @@ const sessionsSource = read('src/lib/workoutSessions.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__exerciseHistoryTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';", 'const {validateResultV2}=globalThis.__exerciseHistoryTest.results;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/, 'const {$1}=globalThis.__exerciseHistoryTest.resilience;')
-  .replace("from './completedWorkoutTonnage.js'", `from '${new URL('../src/lib/completedWorkoutTonnage.js', import.meta.url)}'`)
+  .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const { getExerciseHistorySummary } = await import(`data:text/javascript;base64,${Buffer.from(sessionsSource).toString('base64')}`);
 
@@ -91,10 +91,21 @@ assert.deepEqual(bridge.workouts.map(shape), [
 ]);
 // The best set is still looked for in every completed workout.
 assert.equal(`${bridge.best.set.weight}x${bridge.best.set.reps} ${bridge.best.date}`, '80x5 2026-10-05T11:00:00+00:00');
+// Issue #206: the kind of the open card tells which best set is «Лучший подход», and an old card without a
+// kind of its own is read as the open one. Of 80 × 5, 60 × 10, 55 × 10 and 50 × 12 of help, 50 is the least.
+const assisted = await getExerciseHistorySummary('bridge', 'current', { equipment: 'Гравитрон' });
+assert.deepEqual([assisted.best.kind, assisted.best.result.weight, assisted.bests.length], ['assistance:reps', 50, 1]);
+// A card that says its kind keeps it: the table and the best set do not mix it with the others.
+const octCard = tables.workout_session_exercises.find((item) => item.id === 'bridge-oct');
+octCard.exercises = { equipment: 'Штанга' };
+const mixedKinds = await getExerciseHistorySummary('bridge', 'current', { equipment: 'Гравитрон' });
+assert.deepEqual(mixedKinds.bests.map((item) => [item.kind, item.result.weight]).sort(), [['assistance:reps', 55], ['lifted:reps', 80]]);
+assert.deepEqual([mixedKinds.best.kind, mixedKinds.best.date.slice(0, 10)], ['assistance:reps', '2026-11-08']);
+delete octCard.exercises;
 // An exercise without a catalog id is found by its name.
 assert.deepEqual((await getExerciseHistorySummary('snapshot:Моё упражнение', 'current')).workouts.map(shape), [['oct', '2026-10-05T11:00:00+00:00', ['working 10x20']]]);
 // Nothing to show: always the same shape, so the sheet needs no special case.
-const nothing = { workouts: [], best: null };
+const nothing = { workouts: [], best: null, bests: [] };
 assert.deepEqual(await getExerciseHistorySummary('never-done', 'current'), nothing);
 assert.deepEqual(await getExerciseHistorySummary(null, 'current'), nothing);
 tables.workout_sessions.find((item) => item.id === 'nov-29').status = 'abandoned';
@@ -140,9 +151,9 @@ assert.deepEqual(historyCell({ setType: 'working', weight: '', reps: '12', resul
 assert.deepEqual(historyCell(v2('weight_reps', 'dumbbell_each', { weight: 22.5, reps: 9 })), { kind: 'each', value: '22.5', detail: '× 9' });
 assert.deepEqual(historyCell(v2('weight_reps', 'stack', { weight: 10.206, reps: 9 }), 'lb'), { kind: 'weight', value: '22.5', detail: '× 9' });
 assert.deepEqual(historyCell(v2('bodyweight_reps', 'bodyweight', { reps: 12 })), { kind: 'other', value: '12', detail: 'повт.' });
-assert.deepEqual(historyCell(v2('bodyweight_reps', 'bodyweight', { reps: 4, weight: 5 })), { kind: 'other', value: '+5', detail: '× 4' });
-assert.deepEqual(historyCell(v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 20 })), { kind: 'other', value: '−20', detail: '× 8' });
-assert.deepEqual(historyCell(v2('duration', 'bodyweight', { duration_seconds: 45 })), { kind: 'other', value: '45 с', detail: '' });
+assert.deepEqual(historyCell(v2('bodyweight_reps', 'bodyweight', { reps: 4, weight: 5 })), { kind: 'added:reps', value: '+5', detail: '× 4' });
+assert.deepEqual(historyCell(v2('assisted_reps', 'assistance', { reps: 8, assistance_weight: 20 })), { kind: 'assistance:reps', value: '−20', detail: '× 8' });
+assert.deepEqual(historyCell(v2('duration', 'bodyweight', { duration_seconds: 45 })), { kind: 'other', value: '45', detail: 'сек' });
 
 // Issue #123: the unit of a row is the one kept for its workout (asked by the time of its first working set).
 const asked = [];
@@ -196,7 +207,7 @@ assert.match(modal, /const observer = new ResizeObserver\(\(\[entry\]\) => \{ se
 assert.match(modal, /<div ref=\{shellRef\} className="workout-modal-shell" role="dialog" aria-modal="true">/);
 assert.match(modal, /<section ref=\{cardRef\} className="workout-modal-card history-modal">/);
 // «Лучший подход» is one line with its date; the old blocks are gone.
-assert.match(modal, /<div className="history-best-card"><span>Лучший подход<\/span><strong>\{formatWeight\(data\.best\.set\.weight, unitAt\(data\.best\.set\.completedAt \?\? data\.best\.date\)\)\} × \{data\.best\.set\.reps\} · \{formatHistoryDay\(data\.best\.date\)\}<\/strong><\/div>/);
+assert.match(modal, /<div className="history-best-card"><span>Лучший подход<\/span><strong>\{unbroken\(resultText\(\{ \.\.\.data\.best\.result, perImplement: false \}, unitAt\(data\.best\.set\.completedAt \?\? data\.best\.date\)\)\)\} · \{unbroken\(formatHistoryDay\(data\.best\.date\)\)\}<\/strong><\/div>/);
 assert.doesNotMatch(modal, /Предыдущий результат|Показать ещё|history-table|history-row|warmup/);
 assert.match(modal, /\{rows\.length === 0 \? <p className="history-empty">Это упражнение ещё не выполнялось в завершённой тренировке\.<\/p> : <>/);
 // One table: the head numbers the working sets, a row is a workout, a cell is the weight over the reps.
@@ -239,7 +250,7 @@ assert.match(css, /\.history-log-note\.open i \{ display: block; \}/);
 
 // --- The stand and the docs.
 const mock = read('tests/ui/workout-mock-services.js');
-assert.match(mock, /return \{ best: top \? \{ set: top, date \} : null, workouts \};/);
+assert.match(mock, /return \{ best, bests: best \? \[best\] : \[\], workouts \};/);
 assert.match(mock, /note: notes\[index\]/, 'the stand shows notes in the table');
 assert.match(read('tests/ui/README.md'), /#160/);
 assert.match(read('docs/design-system.md'), /one table of past workouts — December 2026 \(#160\)/);

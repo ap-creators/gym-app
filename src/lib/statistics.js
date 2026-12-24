@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js';
-import { readWorkingLoad } from './completedWorkoutTonnage.js';
+import { EXERCISE_KIND_COLUMNS, estimatedMax, exerciseFromRow, exerciseMeaning, isRanked, readSet, setTonnage } from './setResult.js';
 import { exerciseKeysServedBy } from './exercisePredecessors.js';
 
 // Issue #222: an old card of the base and the new card of the same exercise are one exercise here, under the
@@ -8,13 +8,6 @@ export function joinedExerciseId(exerciseId, performedIds) {
   if (!exerciseId) return null;
   const [own, ...successors] = exerciseKeysServedBy(exerciseId);
   return successors.find((id) => performedIds.has(id)) ?? own;
-}
-
-function e1rm(weight, reps) {
-  const w = Number(weight || 0);
-  const r = Number(reps || 0);
-  if (w <= 0 || r <= 0) return 0;
-  return w * (1 + r / 30);
 }
 
 function dateKey(value) {
@@ -70,7 +63,7 @@ export async function loadStatistics() {
           .order('set_number', { ascending: true })
       : Promise.resolve({ data: [], error: null }),
     linkedExerciseIds.length
-      ? supabase.from('exercises').select('id, name, muscle_group').in('id', linkedExerciseIds)
+      ? supabase.from('exercises').select(`id, name, muscle_group, ${EXERCISE_KIND_COLUMNS}`).in('id', linkedExerciseIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (setsError) throw new Error('Не удалось загрузить подходы из истории.');
@@ -113,11 +106,11 @@ export async function loadStatistics() {
     const exerciseId = joinedExerciseId(exercise?.exercise_id, performedIds);
     const catalog = exerciseId ? catalogById.get(exerciseId) : null;
     const name = catalog?.name || exercise?.exercise_name_snapshot || 'Упражнение';
-    // A results v2 set keeps its weight and reps in `result_v2`. Both kinds count alike, as in the tonnage of
-    // a finished workout: the weight as it was recorded, so that of one dumbbell is not doubled.
-    const load = readWorkingLoad({ completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 });
-    const weight = load?.weight ?? Number(row.weight || 0);
-    const reps = load?.reps ?? Number(row.reps || 0);
+    // Both storage formats are read alike, and the tonnage is that of the finished workout: a set by its own card.
+    const stored = { completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps, resultV2: row.result_v2 };
+    const card = exerciseFromRow(catalogById.get(exercise?.exercise_id));
+    // The result is named and ranked with those of the new card, so an old card that does not say its kind is read as the new one.
+    const result = readSet(stored, exerciseMeaning(card, exerciseFromRow(catalog)));
     return {
       id: row.id,
       sessionId: exercise?.workout_session_id,
@@ -128,10 +121,11 @@ export async function loadStatistics() {
       setType: row.set_type,
       resultV2: row.result_v2 ?? null,
       completedAt: row.completed_at ?? null,
-      weight,
-      reps,
-      volume: load ? load.weight * load.reps : 0,
-      estimatedOneRepMax: load ? e1rm(load.weight, load.reps) : 0,
+      result,
+      weight: result.weight ?? 0,
+      reps: result.amount ?? 0,
+      volume: setTonnage(readSet(stored, card)),
+      estimatedOneRepMax: isRanked(result) ? estimatedMax(result) : 0,
       date: session?.completed_on || dateKey(session?.ended_at || session?.started_at),
     };
   });

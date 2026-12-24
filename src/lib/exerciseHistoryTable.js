@@ -1,77 +1,50 @@
 // Issue #160: «История» of an exercise is one table. A row is a completed workout, newest first;
 // a column is a working set; a cell is the weight over the reps. A value that grew since the workout
 // before is marked, so progress is read down a column. Warm-ups are left out: they say nothing of it.
+import { compareResults, readSet, resultKind, stepsWord } from './setResult.js';
 import { toDisplayWeight, weightUnitLabel } from './weightUnits.js';
 
-const PER_IMPLEMENT = ['dumbbell_each', 'kettlebell_each'];
 const present = (value) => value !== null && value !== undefined && value !== '';
-const amount = (value) => (present(value) && Number.isFinite(Number(value)) ? Number(value) : null);
+// The loaded sets carry the result read by their card; a set by itself is read as weight × reps.
+const resultOf = (set) => set?.result ?? readSet(set);
 
-// What a set is compared by. Two sets are compared only when they were measured the same way:
-// a weight × reps set of the old kind is never held against a results v2 set, a per-dumbbell weight
-// never against a whole load. `load` first, then `work`: more weight is growth, and so are more
-// reps (or seconds, or metres) with the same weight. Cardio has no single «more», so it is not compared.
-function measure(set) {
-  const result = set?.resultV2;
-  if (!set) return null;
-  if (!result) {
-    const weight = amount(set.weight);
-    const reps = amount(set.reps);
-    return weight === null && reps === null ? null : { way: 'legacy', load: weight ?? 0, work: reps ?? 0 };
-  }
-  const way = `${result.measurement_type}:${result.load_mode}`;
-  switch (result.measurement_type) {
-    case 'weight_reps':
-    case 'bodyweight_reps':
-      return { way, load: amount(result.weight) ?? 0, work: amount(result.reps) ?? 0 };
-    // Less help is more work.
-    case 'assisted_reps':
-      return { way, load: -(amount(result.assistance_weight) ?? 0), work: amount(result.reps) ?? 0 };
-    case 'duration':
-      return { way, load: amount(result.weight) ?? 0, work: amount(result.duration_seconds) ?? 0 };
-    case 'carry':
-      return { way, load: amount(result.weight) ?? 0, work: amount(result.reps) ?? amount(result.distance_meters) ?? amount(result.duration_seconds) ?? 0 };
-    default:
-      return null;
-  }
-}
-
+// Two sets are compared only when they were measured the same way. Weight × reps: more weight is growth, and so
+// are more reps with the same weight; a set of the old format is not held against a results v2 set, nor a weight
+// per dumbbell against a whole load. The other kinds grow by the rule of their record (setResult.js, #206).
+// Cardio has no single «more», so it is not compared.
 export function setGrew(set, olderSet) {
-  const now = measure(set);
-  const before = measure(olderSet);
-  if (!now || !before || now.way !== before.way) return false;
-  return now.load > before.load || (now.load === before.load && now.work > before.work);
+  if (!set || !olderSet) return false;
+  const now = resultOf(set);
+  const before = resultOf(olderSet);
+  if (resultKind(now) !== 'lifted:reps') return compareResults(now, before) > 0;
+  if (resultKind(before) !== 'lifted:reps' || (now.stored?.load_mode ?? 'columns') !== (before.stored?.load_mode ?? 'columns')) return false;
+  const load = (now.weight ?? 0) - (before.weight ?? 0);
+  return load > 0 || (load === 0 && (now.amount ?? 0) > (before.amount ?? 0));
 }
 
 // A cell has two lines: `value` (the weight, or the only number there is) and `detail` (the reps).
-// `kind` says what `value` is, for the caption over the table. The set is stored in kilograms;
+// `kind` says what the numbers are, for the caption over the table. The set is stored in kilograms;
 // `unit` is the one its workout is shown in (#123).
 export function historyCell(set, unit = 'kg') {
   const shown = (value) => (unit === 'lb' ? toDisplayWeight(value, unit) : String(value));
-  const result = set.resultV2;
-  if (!result) {
-    const weight = toDisplayWeight(set.weight, unit);
-    return { kind: 'weight', value: weight === '' ? '—' : weight, detail: present(set.reps) ? `× ${set.reps}` : '' };
+  const result = resultOf(set);
+  const kind = resultKind(result);
+  if (!kind) {
+    const seconds = present(result.stored.duration_seconds) ? `${result.stored.duration_seconds} с` : '';
+    const metres = present(result.stored.distance_meters) ? `${result.stored.distance_meters} м` : '';
+    if (result.stored.measurement_type === 'carry') return { kind: 'other', value: present(result.stored.weight) ? shown(result.stored.weight) : '—', detail: metres || seconds };
+    return { kind: 'other', value: seconds || metres || '—', detail: seconds ? metres : '' };
   }
-  const reps = present(result.reps) ? `× ${result.reps}` : '';
-  const seconds = present(result.duration_seconds) ? `${result.duration_seconds} с` : '';
-  const metres = present(result.distance_meters) ? `${result.distance_meters} м` : '';
-  switch (result.measurement_type) {
-    case 'weight_reps':
-      return { kind: PER_IMPLEMENT.includes(result.load_mode) ? 'each' : 'weight', value: present(result.weight) ? shown(result.weight) : '—', detail: reps };
-    case 'bodyweight_reps':
-      return amount(result.weight) > 0
-        ? { kind: 'other', value: `+${shown(result.weight)}`, detail: reps }
-        : { kind: 'other', value: present(result.reps) ? String(result.reps) : '—', detail: 'повт.' };
-    case 'assisted_reps':
-      return { kind: 'other', value: present(result.assistance_weight) ? `−${shown(result.assistance_weight)}` : '—', detail: reps };
-    case 'carry':
-      return { kind: 'other', value: present(result.weight) ? shown(result.weight) : '—', detail: reps || metres || seconds };
-    case 'duration':
-      return amount(result.weight) > 0 ? { kind: 'other', value: `+${shown(result.weight)}`, detail: seconds } : { kind: 'other', value: seconds || '—', detail: '' };
-    default:
-      return { kind: 'other', value: seconds || metres || '—', detail: seconds ? metres : '' };
-  }
+  const { weightKind, amountKind, weight, amount } = result;
+  const word = { reps: 'повт.', seconds: 'сек', steps: stepsWord(amount ?? 0) }[amountKind];
+  // Nothing but the amount: own weight, a hold, a walk without a weight.
+  if (kind !== 'lifted:reps' && weightKind !== 'assistance' && !(weight > 0)) return { kind: 'other', value: present(amount) ? String(amount) : '—', detail: present(amount) ? word : '' };
+  const sign = { added: '+', assistance: '−' }[weightKind] ?? '';
+  return {
+    kind: kind === 'lifted:reps' ? (result.perImplement ? 'each' : 'weight') : `${result.perImplement ? 'each:' : ''}${kind}`,
+    value: weight === null ? '—' : `${sign}${shown(weight)}`,
+    detail: !present(amount) ? '' : amountKind === 'seconds' ? `${amount} ${word}` : `× ${amount}`,
+  };
 }
 
 // `workouts`: the completed workouts with the exercise, newest first, each { id, date, sets }.
@@ -110,10 +83,14 @@ export function historyPage(rows, offset, size) {
 }
 
 // What the numbers of the table are, named once over it: the unit is not repeated in the cells.
+const CELL_NAMES = {
+  weight: ['вес', 'повторы'], each: ['вес одного снаряда', 'повторы'], 'added:reps': ['доп. вес', 'повторы'], 'assistance:reps': ['помощь', 'повторы'],
+  'lifted:steps': ['вес', 'шаги'], 'each:lifted:steps': ['вес одного снаряда', 'шаги'],
+};
 export function historyCaption(rows, unit = 'kg') {
   const kinds = new Set(rows.flatMap((row) => row.cells.map((cell) => cell.kind)));
-  if (kinds.size !== 1 || kinds.has('other')) return 'Рабочие подходы';
-  return `Рабочие подходы · ${kinds.has('each') ? 'вес одного снаряда' : 'вес'}, ${weightUnitLabel(unit)} × повторы`;
+  const names = kinds.size === 1 ? CELL_NAMES[[...kinds][0]] : null;
+  return names ? `Рабочие подходы · ${names[0]}, ${weightUnitLabel(unit)} × ${names[1]}` : 'Рабочие подходы';
 }
 
 const sameYear = (date, now) => date.getFullYear() === new Date(now).getFullYear();

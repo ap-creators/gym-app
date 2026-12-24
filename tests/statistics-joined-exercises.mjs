@@ -24,8 +24,14 @@ const tables = {
     { id: 'p-nov', workout_session_id: 'nov', exercise_id: oldPress, position: 3 },
     { id: 'own-nov', workout_session_id: 'nov', exercise_id: null, exercise_name_snapshot: 'Моё', position: 4 },
     { id: 'b-dec', workout_session_id: 'dec', exercise_id: bridge, position: 1 },
+    { id: 'g-dec', workout_session_id: 'dec', exercise_id: 'gravitron', position: 2 },
+    { id: 'u-dec', workout_session_id: 'dec', exercise_id: 'pull-ups', position: 3 },
+    { id: 'h-dec', workout_session_id: 'dec', exercise_id: 'hang', position: 4 },
+    { id: 'w-dec', workout_session_id: 'dec', exercise_id: 'lunges', position: 5 },
   ],
-  exercises: [{ id: bridge, name: 'Новый мост' }, { id: oldBridge, name: 'Старый мост' }, { id: otherOldBridge, name: 'Старый мостик' }, { id: oldPress, name: 'Старый жим' }, { id: press, name: 'Новый жим' }],
+  exercises: [{ id: bridge, name: 'Новый мост' }, { id: oldBridge, name: 'Старый мост' }, { id: otherOldBridge, name: 'Старый мостик' }, { id: oldPress, name: 'Старый жим' }, { id: press, name: 'Новый жим' },
+    { id: 'gravitron', name: 'Гравитрон', equipment: 'Гравитрон' }, { id: 'pull-ups', name: 'Подтягивания', equipment: 'Турник' },
+    { id: 'hang', name: 'Вис', equipment: 'Турник', movement_filter_type: 'Удержание' }, { id: 'lunges', name: 'Выпады в ходьбе', equipment: 'Свой вес', canonical_key: 'rebuild_legs_33' }],
   performed_sets: [
     set('b-nov', 'b1', 'working', null, null, v2('weight_reps', 'machine_indicated', { weight: 30, reps: 10 })),
     set('b-nov', 'bw', 'warmup', null, null, v2('weight_reps', 'machine_indicated', { weight: 20, reps: 12 })),
@@ -33,6 +39,8 @@ const tables = {
     set('p-nov', 'p1', 'working', null, null, v2('weight_reps', 'dumbbell_each', { weight: 5, reps: 12 })),
     set('own-nov', 'o1', 'working', null, null, v2('duration', 'bodyweight', { duration_seconds: 60 })),
     set('b-dec', 'b2', 'working', 40, 12),
+    set('g-dec', 'g1', 'working', 20, 8), set('u-dec', 'u1', 'working', 10, 8), set('u-dec', 'u2', 'working', null, 12),
+    set('h-dec', 'h1', 'working', 5, 45), set('w-dec', 'w1', 'working', 10, 24),
   ],
 };
 function query(table) {
@@ -49,7 +57,7 @@ globalThis.__statisticsTest = { from: query };
 const at = (file) => new URL(`../src/lib/${file}`, import.meta.url);
 const source = read('src/lib/statistics.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase=globalThis.__statisticsTest;')
-  .replace("'./completedWorkoutTonnage.js'", `'${at('completedWorkoutTonnage.js')}'`)
+  .replace("'./setResult.js'", `'${at('setResult.js')}'`)
   .replace("'./exercisePredecessors.js'", `'${at('exercisePredecessors.js')}'`);
 const { joinedExerciseId, loadStatistics } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
@@ -66,6 +74,8 @@ assert.deepEqual(['b1', 'c1', 'p1', 'b2'].map((id) => of(id).volume), [300, 250,
 assert.equal(of('b1').estimatedOneRepMax, 40);
 assert.deepEqual([of('b1').weight, of('b1').reps], [30, 10], 'the row names the weight of its best set');
 for (const id of ['bw', 'o1']) assert.deepEqual([of(id).volume, of(id).estimatedOneRepMax], [0, 0], id);
+// Issue #206: help and seconds are no tonnage, an added weight and steps are; e1RM is of a lifted weight by reps only.
+assert.deepEqual(['g1', 'u1', 'u2', 'h1', 'w1'].map((id) => [of(id).volume, of(id).estimatedOneRepMax]), [[0, 0], [80, 0], [0, 0], [0, 0], [240, 0]]);
 // An old card that stands under two new ones joins the one that was done.
 const shared = Object.values(EXERCISE_PREDECESSORS).flat().find((id, index, all) => all.indexOf(id) !== index);
 const [first, second] = Object.keys(EXERCISE_PREDECESSORS).filter((id) => EXERCISE_PREDECESSORS[id].includes(shared));
@@ -76,6 +86,6 @@ assert.equal(joinedExerciseId(null, new Set()), null);
 
 // The list by load types holds only what the totals leave out, and says so.
 const list = read('src/components/ResultStatisticsV2.jsx');
-assert.match(list, /set\.resultV2 && set\.setType==='working' && !set\.volume/);
+assert.match(list, /set\.setType==='working' && !set\.volume && Boolean\(set\.result\) && \(Boolean\(set\.resultV2\) \|\| resultKind\(set\.result\)!=='lifted:reps'\)/);
 assert.match(list, /не входят в тоннаж и силовые показатели/);
 console.log('Statistics join old and new cards and count both kinds of sets.');

@@ -47,7 +47,7 @@ assert.match(settings, /theme/);
 assert.match(settings, /language/);
 
 assert.match(workoutSessions, /\.eq\('status', 'completed'\)/);
-// The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
-assert.match(workoutSessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);
+// The best set is of the working sets only: isRanked leaves the warm-up out (tests/set-result.mjs).
+assert.match(workoutSessions, /const kinds = bestByKind\(/);
 
 console.log('MVP core contract tests passed.');

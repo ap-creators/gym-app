@@ -49,8 +49,8 @@ assert.doesNotMatch(workout, /MutationObserver|onClickCapture/);
 assert.match(openedWorkout, /pause_workout/);
 assert.match(openedWorkout, /resume_workout/);
 assert.match(workoutSessions, /\.eq\('status', 'completed'\)/);
-// The best set is of the working sets only: readWorkingLoad leaves the warm-up out (tests/completed-workout-tonnage.mjs).
-assert.match(workoutSessions, /const load = readWorkingLoad\(set\);\s+if \(!load\) continue;/);
+// The best set is of the working sets only: isRanked leaves the warm-up out (tests/set-result.mjs).
+assert.match(workoutSessions, /const kinds = bestByKind\(/);
 assert.match(lifecycleSql, /active_duration_seconds/);
 
 // Reloading an active workout must not be treated as a normal back-navigation path.

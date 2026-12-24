@@ -36,7 +36,7 @@ assert.match(screen, /<span>Единица измерения веса<\/span><d
 // The column head and the field of a weight × reps row, and the weights of «История».
 assert.match(screen, /<span>\{weightCaption\(exercise, unit\)\}<\/span><span>\{amountCaption\(exercise\)\}<\/span>/);
 assert.match(screen, /aria-label=\{`Вес, \$\{weightUnitLabel\(unit\)\}`\}/);
-assert.match(screen, /return display === '' \? '—' : `\$\{display\} \$\{weightUnitLabel\(unit\)\}`;/);
+assert.match(screen, /resultText\(\{ \.\.\.data\.best\.result, perImplement: false \}, unitAt\(/, '«Лучший подход» is told in the unit of its workout');
 assert.match(settings, /<option value="lb">Фунты \(lbs\)<\/option>/);
 
 // --- Results v2 rows: the caption names the unit, in the shared head and in every field.

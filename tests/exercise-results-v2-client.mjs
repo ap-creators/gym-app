@@ -31,7 +31,7 @@ const source=readFileSync(new URL('../src/lib/workoutSessions.js',import.meta.ur
   .replace("import { supabase } from './supabase.js';",'const supabase=globalThis.__resultTest.client;')
   .replace("import { validateResultV2 } from './exerciseResultsV2.js';",'const validateResultV2=globalThis.__resultTest.validateResultV2;')
   .replace(/import \{([^}]*)\} from '\.\/requestResilience\.js';/,'const {$1}=globalThis.__resultTest.resilience;')
-  .replace("from './completedWorkoutTonnage.js'", `from '${new URL('../src/lib/completedWorkoutTonnage.js', import.meta.url)}'`)
+  .replace("from './setResult.js'", `from '${new URL('../src/lib/setResult.js', import.meta.url)}'`)
   .replace("from './exercisePredecessors.js'", `from '${new URL('../src/lib/exercisePredecessors.js', import.meta.url)}'`);
 const {updatePerformedSet}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const realConsoleError=console.error;

@@ -11,8 +11,8 @@ const finished = prepareCompletedSetUpdate(legacy, { ...draft, completed: true }
 assert.equal(finished.completed, true);
 assert.equal(finished.weight, '65');
 assert.equal(finished.reps, '12');
-assert.equal(workingTonnage([legacy]), 0);
-assert.equal(workingTonnage([finished]), 780);
+assert.equal(workingTonnage([{ sets: [legacy] }]), 0);
+assert.equal(workingTonnage([{ sets: [finished] }]), 780);
 assert.equal(completedWorkoutExerciseRows([{ id: 'added', name: 'Тяга', addedInWorkout: true, sets: [finished] }])[0].summary, '65 кг × 12');
 assert.equal(prepareCompletedSetUpdate(legacy, { ...draft, weight: '70' }).completed, false);
 assert.equal(prepareCompletedSetUpdate({ ...legacy, completed: true }, { ...draft, completed: false }).completed, false);
@@ -29,7 +29,7 @@ const v2Done = prepareCompletedSetUpdate(v2, { ...initialCompletedSetDraft(v2), 
 assert.equal(v2Done.completed, true);
 assert.equal(v2Done.resultV2.completed, true);
 assert.equal(v2Done.resultV2.load_mode, 'dumbbell_each');
-assert.equal(workingTonnage([v2Done]), 100);
+assert.equal(workingTonnage([{ sets: [v2Done] }]), 100);
 assert.throws(() => prepareCompletedSetUpdate({ ...v2, resultV2: { ...resultV2, reps: null } },
   { ...initialCompletedSetDraft(v2), reps: '', completed: true }), /обязательные показатели/);
 const duration = { ...v2, resultV2: { ...resultV2, measurement_type: 'duration', load_mode: 'none',

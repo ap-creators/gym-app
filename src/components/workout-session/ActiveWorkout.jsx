@@ -544,7 +544,7 @@ export function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, 
     }
   }
   async function saveNote(exercise) { try { await updateExerciseNote(exercise.id, exercise.note ?? ''); } catch (e) { setLocalError(e.message); } }
-  async function openHistory(exercise) { setHistoryLoadingId(exercise.id); setLocalError(''); try { setHistory({ exerciseName: exercise.name, unit: getUnit(exercise), pastUnits: getPastUnits(exercise), data: await getExerciseHistorySummary(exercise.exerciseId, session.id) }); } catch (e) { setLocalError(e.message); } finally { setHistoryLoadingId(null); } }
+  async function openHistory(exercise) { setHistoryLoadingId(exercise.id); setLocalError(''); try { setHistory({ exerciseName: exercise.name, unit: getUnit(exercise), pastUnits: getPastUnits(exercise), data: await getExerciseHistorySummary(exercise.exerciseId, session.id, exercise) }); } catch (e) { setLocalError(e.message); } finally { setHistoryLoadingId(null); } }
   function openReplacement(exercise) { setActionTarget(null); onRequestReplacement?.(exercise); }
   async function openInfo(exercise) {
     // The list is about to be hidden: remember where it was scrolled, to put it back on return.
