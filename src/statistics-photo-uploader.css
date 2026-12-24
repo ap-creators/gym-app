@@ -1,0 +1,102 @@
+/* «Статистика» → «Фото»: the card «Три одинаковых ракурса» (#327).
+   The card is drawn in the colour of the text (`--ink`) with the text in the colour of a surface,
+   so in the dark theme it is light. Its quiet tones were written as white and vanished there:
+   here they are shades of `--surface`, which is white in the light theme and dark in the dark one. */
+
+.statistics-phone .statistics-photo-uploader {
+  --photo-line: color-mix(in srgb, var(--surface) 13%, transparent);
+  --photo-fill: color-mix(in srgb, var(--surface) 8%, transparent);
+  --photo-warning: #ffb6b6;
+}
+
+html[data-theme='dark'] .statistics-phone .statistics-photo-uploader {
+  --photo-warning: #b42318;
+}
+
+/* The same strengths the white tones had, so the light theme looks as it did. */
+.statistics-phone .statistics-photo-uploader > div > span,
+.statistics-phone .statistics-photo-uploader .statistics-field > span {
+  color: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+.statistics-phone .statistics-photo-uploader p {
+  color: color-mix(in srgb, var(--surface) 62%, transparent);
+}
+
+.statistics-phone .statistics-photo-uploader > small {
+  color: color-mix(in srgb, var(--surface) 42%, transparent);
+}
+
+.statistics-phone .statistics-photo-uploader .statistics-field input {
+  border-color: var(--photo-line);
+  background: var(--photo-fill);
+  color: var(--surface);
+}
+
+/* The little calendar of the date field is drawn by the browser for the scheme of the card. */
+html[data-theme='dark'] .statistics-phone .statistics-photo-uploader .statistics-field input {
+  color-scheme: light;
+}
+
+.statistics-phone .statistics-photo-angle-entry article {
+  border-color: color-mix(in srgb, var(--surface) 12%, transparent);
+  background: color-mix(in srgb, var(--surface) 6%, transparent);
+}
+
+.statistics-phone .statistics-photo-angle-preview {
+  background: var(--photo-fill);
+}
+
+.statistics-phone .statistics-photo-angle-preview > span {
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
+  color: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.statistics-phone .statistics-photo-angle-entry article > button,
+.statistics-phone .statistics-photo-uploader .statistics-photo-error {
+  color: var(--photo-warning) !important;
+}
+
+/* No more photos fit: the offer to replace the oldest one, under the three angles. */
+.statistics-photo-offer {
+  margin-top: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--photo-line);
+  border-radius: 16px;
+  background: var(--photo-fill);
+}
+
+.statistics-phone .statistics-photo-uploader .statistics-photo-offer p {
+  margin: 0 0 var(--space-3, 12px);
+  color: var(--surface);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.statistics-photo-offer > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2, 8px);
+}
+
+.statistics-photo-offer button {
+  min-width: 0;
+  min-height: var(--control-button);
+  padding: 0 var(--space-2, 8px);
+  border: 1px solid var(--photo-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--surface);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.statistics-photo-offer button:first-child {
+  border-color: var(--surface);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.statistics-photo-offer button:disabled {
+  opacity: .5;
+}

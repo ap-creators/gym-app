@@ -24,6 +24,11 @@ export function LoadingCard() {
   return <section className="statistics-state-card"><div className="statistics-spinner" /><strong>Собираем статистику…</strong><span>Считаем только завершённые тренировки.</span></section>;
 }
 
+// The workouts did not arrive: said in words, never shown as zeros (#327).
+export function LoadErrorCard({ onRetry }) {
+  return <section className="statistics-state-card error"><strong>Не удалось загрузить статистику</strong><span>Проверьте соединение и попробуйте ещё раз.</span><button type="button" onClick={onRetry}>Повторить</button></section>;
+}
+
 export function EmptyState() {
   return <section className="statistics-state-card"><div className="statistics-empty-mark">↗</div><strong>В этом периоде пока нет тренировок</strong><span>Выберите другой период или завершите тренировку — показатели появятся автоматически.</span></section>;
 }

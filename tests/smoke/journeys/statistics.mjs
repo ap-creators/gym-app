@@ -214,6 +214,34 @@ export const journeys = [
       await openSection(page, 'Тренировки');
       await seeSummary(page, [workout], 'this month');
     });
+
+    await step('С6: without the internet «Избранное» says that the workouts did not load, never «Тренировок 0»; «Повторить» brings the cards back', async () => {
+      await openSection(page, 'Замеры');
+      await saveMeasurement(page, today, { Вес: '61,5' });
+      await page.click('button[aria-label="Добавить Вес в избранное"]');
+      await until(page, favorites, ['measurements.weight', 'workouts.count', 'workouts.sets', 'workouts.strength'], 'the favourites in the database');
+      await page.evaluate(`localStorage.setItem('journeys-network', 'off')`);
+      // The app writes the refused requests to the console.
+      page.expectError(/Failed to fetch|^Object$|Unable to .*/);
+      // «Статистика» is opened anew: its workouts are asked for again and do not come.
+      await page.click(tab('Главная'));
+      await openStatistics(page);
+      await page.seeText('Не удалось загрузить статистику');
+      await until(page, () => cards(page), {}, 'cards drawn from workouts that did not come');
+      expect(!(await page.evaluate('document.body.innerText')).includes('Силовые показатели'), 'the strength of workouts that did not come is drawn');
+      // The measurement is kept on the phone: its card stays.
+      await page.seeText('61,5 кг');
+      await until(page, chosen, ['4 в избранном'], 'the counter');
+      await look();
+      await page.evaluate(`localStorage.removeItem('journeys-network')`);
+      // The phone says that the network is back.
+      await page.evaluate(`window.dispatchEvent(new Event('online'))`);
+      await page.click('text=Повторить');
+      const { Тренировок, Подходов } = summary([workout]).cards;
+      await until(page, () => cards(page), { Тренировок, Подходов }, 'the cards after «Повторить»');
+      await page.seeText(`${squat} 60 кг × 10 · e1RM 80 кг`);
+      await page.gone('text=Не удалось загрузить статистику');
+    });
   }),
 
   journey(['С5', 'С4', 'С2'], 'посмотреть силовые показатели, тоннаж тренировки на графике и прошлые периоды', async ({ page, step, look, open, server, person }) => {
@@ -310,6 +338,25 @@ export const journeys = [
       const shown = () => texts(page, '.statistics-chart-selected');
       const year = period('Год', today).workouts;
       same(await page.count('.statistics-volume-column'), year.length, 'the bars of the year');
+      // #326: the scale starts at zero, and every bar stands over its own date.
+      const drawn = await page.evaluate(`(() => {
+        const middle = (el) => { const box = el.getBoundingClientRect(); return box.left + box.width / 2; };
+        const dates = window.__smoke.find('.statistics-chart-x-axis span');
+        const plot = document.querySelector('.statistics-volume-plot').getBoundingClientRect();
+        return { marks: window.__smoke.find('.statistics-volume-scale span').map((el) => el.innerText.trim()), bars: window.__smoke.find('.statistics-volume-column').map((column, index) => {
+          const bar = column.querySelector('i').getBoundingClientRect();
+          return { date: dates[index]?.innerText.trim(), aside: Math.round(Math.abs(middle(column.querySelector('i')) - middle(dates[index]))), onTheFloor: Math.round(plot.bottom - bar.bottom), height: bar.height / plot.height };
+        }) };
+      })()`);
+      const inOrder = [...year].sort((a, b) => a.date - b.date);
+      // The marks are numbers: «кг» stands once, in «Тоннаж, кг» over them.
+      same(drawn.marks.at(-1), '0', 'the bottom of the scale');
+      const top = Number(drawn.marks[0].replace(' тыс.', '')) * (drawn.marks[0].includes('тыс.') ? 1000 : 1);
+      expect(top >= now.volume && top < now.volume * 2, `the top of the scale ${drawn.marks[0]} does not suit ${now.volume} kg`);
+      same(drawn.bars.map((one) => one.date), inOrder.map((workout) => format({ day: '2-digit', month: '2-digit' })(workout.date)), 'the dates under the bars');
+      same(drawn.bars.map((one) => [one.aside <= 1, one.onTheFloor]), inOrder.map(() => [true, 0]), 'every bar stands on the zero line over its own date');
+      // A bar is as tall as its tonnage is of the top of the scale.
+      for (const [index, workout] of inOrder.entries()) expect(Math.abs(drawn.bars[index].height - workout.volume / top) < 0.02, `the bar of «${workout.name}» is ${drawn.bars[index].height} of the chart, its tonnage is ${workout.volume / top} of ${top} kg`);
       await page.click(bar(now));
       await until(page, shown, [`${fullDay(today)} 1 065 кг`], 'what the bar says');
       await look();
@@ -333,10 +380,8 @@ export const journeys = [
       const previous = { Неделя: weekAgo.date, Месяц: workouts[2].date, Год: workouts[3].date };
       for (const [type, date] of Object.entries(previous)) {
         await page.click(`text=${type}`);
+        // One press, one period, on the 31st too (#325).
         await page.click('button[aria-label="Предыдущий период"]');
-        // Defect (reported): on the 29th–31st «Месяц» steps from a day the shorter month does not
-        // have, and the first press stays in the same month. The second one leaves it.
-        if (type === 'Месяц' && today.getDate() > 28 && (await label()) === period(type, today).name) await page.click('button[aria-label="Предыдущий период"]');
         await seePeriod(type, date);
         if (type === 'Неделя') {
           // What is not weight × repetitions stands by itself and only in its own period.
@@ -483,6 +528,73 @@ export const journeys = [
       await openStatistics(page, 'Фото');
       await until(page, () => comparison(page), [group(today, ANGLES), group(before, ['Анфас', 'Сбоку'])], '«Сравнение» after the app is opened again');
       same(await keptPhotos(server, me), left, 'the photos in the database');
+    });
+
+    await step('С10: thirty photos are kept: «Добавить» for one more day offers to replace the oldest one; «Отмена» keeps everything, «Заменить старое» puts the new photo in its place', async () => {
+      const onPhone = () => page.evaluate(`JSON.parse(localStorage.getItem('gym-statistics-photos-v1')).length`);
+      const kept = async () => (await keptPhotos(server, me)).length;
+      const first = '.statistics-photo-angle-entry article:nth-child(1)';
+      // Photos of the past months: a person cannot take them today. They are put into the database the
+      // way the app leaves them there, and the phone reads them when the app is opened. 5 + 25 = 30.
+      const older = Array.from({ length: 25 }, (_, index) => [daysFromToday(-60 - 7 * Math.floor(index / 3)), ['front', 'back', 'side'][index % 3]]);
+      for (const [day, angle] of older) await server.rows(`insert into user_statistics_photos (user_id, taken_on, angle, image_data) select $1, $2::date, $3, image_data from user_statistics_photos where user_id = $1 and taken_on = $4::date and angle = 'front'`, [me, iso(day), angle, iso(today)]);
+      same(await kept(), 30, 'the photos in the database');
+      await page.reload();
+      await page.see('.app-bottom-nav');
+      await openStatistics(page, 'Фото');
+      await until(page, onPhone, 30, 'the photos on the phone');
+      await until(page, () => texts(page, '.statistics-section-head small'), ['11 дат'], 'the dates of «Сравнение»');
+
+      // A day earlier than every kept one: this is the photo that used to vanish without a word.
+      const earliest = daysFromToday(-200);
+      // The oldest kept day has one photo, «Анфас».
+      const oldest = older.at(-1)[0];
+      const question = `Можно хранить не больше 30 фото. Заменить самое старое — «Анфас» от ${shortDay(oldest)}?`;
+      const asked = () => texts(page, '.statistics-photo-offer p');
+      await page.pick('.statistics-photo-uploader input[type=date]', iso(earliest));
+      await page.gone('.statistics-photo-angle-preview img');
+      await page.click(`${first} label span`);
+      await until(page, asked, [question], 'the offer');
+      await page.locate('button=Заменить старое', 0);
+      await look();
+
+      // «Отмена»: nothing is added and nothing is lost.
+      await page.click('.statistics-photo-offer button:last-child');
+      await page.gone('.statistics-photo-offer');
+      same([await kept(), await onPhone(), await page.count('.statistics-photo-angle-preview img')], [30, 30, 0], 'the photos in the database, on the phone and of the new day after «Отмена»');
+
+      // A file that reaches the app without the person's «Заменить старое» only brings the offer back.
+      await page.attach(`${first} input[type=file]`, PHOTOS[2]);
+      await until(page, asked, [question], 'the offer for a file that came by itself');
+      same([await kept(), await onPhone(), await page.count('.statistics-photo-angle-preview img')], [30, 30, 0], 'the photos after a file that came by itself');
+      expect((await keptPhotos(server, me)).includes(`${iso(oldest)} front`), 'the oldest photo was dropped without a word');
+
+      // «Заменить старое» opens the choice of a file; the chosen photo takes the place of the oldest one.
+      await page.click('button=Заменить старое');
+      await addPhoto(page, earliest, 'Анфас', PHOTOS[2]);
+      await page.gone('.statistics-photo-offer');
+      await page.until(async () => { const now = await keptPhotos(server, me); return now.includes(`${iso(earliest)} front`) && !now.includes(`${iso(oldest)} front`); }, 'the new photo in the database in the place of the oldest one');
+      same([await kept(), await onPhone()], [30, 30], 'the photos in the database and on the phone');
+      await until(page, () => texts(page, '.statistics-section-head small'), ['11 дат'], 'the dates of «Сравнение»');
+      expect(!(await comparison(page)).some(([head]) => head.startsWith(shortDay(oldest))), 'the replaced day is still in «Сравнение»');
+
+      // «Заменить» on a day that has its photo takes no new place and asks nothing.
+      await page.pick('.statistics-photo-uploader input[type=date]', iso(today));
+      const picture = () => page.evaluate(`document.querySelector('${first} img').src`);
+      const was = await picture();
+      await page.attach(`${first} input[type=file]`, PHOTOS[2]);
+      await page.until(async () => (await picture()) !== was, 'the replaced photo');
+      same([await page.count('.statistics-photo-offer'), await kept()], [0, 30], 'an offer and the photos in the database after «Заменить»');
+
+      // One photo is deleted: the place is free, and the next photo is added without a question.
+      await page.pick('.statistics-photo-uploader input[type=date]', iso(before));
+      await page.click(`${first} button`);
+      await page.until(async () => (await kept()) === 29, 'the deleted photo to leave the database');
+      await page.pick('.statistics-photo-uploader input[type=date]', iso(earliest));
+      await addPhoto(page, earliest, 'Сзади', PHOTOS[0]);
+      same(await page.count('.statistics-photo-offer'), 0, 'an offer after a place was freed');
+      await page.until(async () => (await keptPhotos(server, me)).includes(`${iso(earliest)} back`), 'the photo in the database');
+      same([await kept(), await onPhone()], [30, 30], 'the photos in the database and on the phone');
     });
   }),
 
