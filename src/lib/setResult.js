@@ -6,11 +6,12 @@ import { formatResultV2 } from './exerciseResultsV2.js';
 import { toDisplayWeight, weightUnitLabel } from './weightUnits.js';
 
 // Exercises without a measurement contract (the rebuilt base and the user's own) are told by their equipment.
-const OWN_WEIGHT = ['Свой вес', 'Турник', 'Брусья', 'Подвесные петли'];
+// The catalogue names some of it in two words («Турник / пояс с весом», «Кольца / TRX»): the first one tells.
+const OWN_WEIGHT = ['Свой вес', 'Турник', 'Перекладина', 'Брусья', 'Упоры', 'Подвесные петли', 'Гимнастические кольца', 'Кольца', 'Стена'];
 const WALKING = ['rebuild_legs_33', 'rebuild_legs_34', 'walking_dumbbell_lunge', 'dumbbell_farmer_carry'];
 const PER_IMPLEMENT = ['dumbbell_each', 'kettlebell_each'];
 
-const equipmentOf = (exercise) => String(exercise?.equipment ?? '').split(',')[0].trim();
+const equipmentOf = (exercise) => String(exercise?.equipment ?? '').split(/,| \/ /)[0].trim();
 export const isPerImplement = (loadMode) => PER_IMPLEMENT.includes(loadMode);
 
 // 'lifted': an external weight; 'added': on top of the body, may be empty; 'assistance': the help of a machine.

@@ -16,6 +16,11 @@ assert.deepEqual(pair({ equipment: 'Гантели' }), ['кг', 'повт.'], '
 assert.deepEqual(pair({}), ['кг', 'повт.']);
 assert.deepEqual(pair({ equipment: 'Свой вес' }), ['доп. кг', 'повт.']);
 assert.deepEqual(pair({ equipment: 'Турник' }), ['доп. кг', 'повт.']);
+// The catalogue names some own-weight equipment in two words, and the base has rings, bars and stands (#206).
+for (const equipment of ['Турник / пояс с весом', 'Турник / резиновая лента', 'Перекладина', 'Гимнастические кольца', 'Кольца / TRX', 'Упоры', 'Упоры / паралетсы', 'Стена / свой вес', 'Брусья, Пояс']) {
+  assert.deepEqual(pair({ equipment }), ['доп. кг', 'повт.'], equipment);
+}
+assert.deepEqual(pair({ equipment: 'Скамья / платформа' }), ['кг', 'повт.']);
 assert.deepEqual(pair({ equipment: 'Гравитрон' }), ['помощь, кг', 'повт.']);
 assert.deepEqual(pair({ equipment: 'Свой вес', movementType: 'Удержание', canonicalKey: 'rebuild_legs_109' }), ['доп. кг', 'сек']);
 assert.deepEqual(pair({ equipment: 'Свой вес', movementType: 'Выпад', canonicalKey: 'rebuild_legs_33' }), ['доп. кг', 'шаги']);

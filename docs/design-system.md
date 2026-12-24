@@ -836,6 +836,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - An old card without a contract and equipment does not say what it measures. In «История», the cup and «Силовые показатели» it is read as its new card (they were matched by the same kind of load); the tonnage of its own workouts still takes it for weight × reps, the same on every screen.
 - Cardio and a carry by distance or time are outside the two numbers and are told as before («240 с · 1000 м»).
 - «Результаты по типам нагрузки» lists what the totals leave out, of both formats. A result of the old format has no recorded settings, so it is compared by its kind within the exercise.
+- Without a contract the weight is `added` when the equipment is the body or what it hangs or leans on: «Свой вес», «Турник», «Перекладина», «Брусья», «Упоры», «Подвесные петли», «Гимнастические кольца», «Кольца», «Стена»; «Гравитрон» is help. Only the first name of the equipment tells («Турник / пояс с весом» is «Турник»), so pull-ups with a belt read «+10 кг × 8» under «доп. кг».
 - Check: `tests/set-result.mjs` (`test:core`).
 
 ## Adding a superset to an active workout — December 2026 (#248)
