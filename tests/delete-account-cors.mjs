@@ -36,6 +36,7 @@ function loadHandler({ env, admin }) {
 // What the person keeps in the storage: a photo of the profile and two photos of an own exercise.
 const FILES = {
   'account-avatars': [{ name: 'avatar.jpg', id: 'file-1' }],
+  'progress-photos': [{ name: 'front.jpg', id: 'file-9' }],
   'exercise-photos': [{ name: 'squat-1.jpg', id: 'file-2' }, { name: 'squat-2.jpg', id: 'file-3' }],
 };
 
@@ -164,7 +165,7 @@ const removed = (admin) => admin.calls.some(([name]) => name === 'remove');
   assert.equal(response.status, 200);
   assertReadableFromBrowser(response, 'Storage failure after the deletion');
   assert.deepEqual(await response.json(), { ok: true });
-  assert.deepEqual(admin.calls.filter(([name]) => name === 'remove').map(([, bucket]) => bucket), ['account-avatars', 'exercise-photos']);
+  assert.deepEqual(admin.calls.filter(([name]) => name === 'remove').map(([, bucket]) => bucket), ['account-avatars', 'exercise-photos', 'progress-photos']);
 }
 
 // 3. The deletion itself: the files of the token's owner are listed, the user is deleted, and
@@ -182,9 +183,12 @@ const removed = (admin) => admin.calls.some(([name]) => name === 'remove');
     ['list', 'exercise-photos', 'user-1'],
     ['list', 'exercise-videos', 'user-1'],
     ['list', 'program-covers', 'user-1'],
+    ['list', 'progress-photos', 'user-1'],
     ['deleteUser', 'user-1'],
     ['remove', 'account-avatars', ['user-1/avatar.jpg']],
     ['remove', 'exercise-photos', ['user-1/squat-1.jpg', 'user-1/squat-2.jpg']],
+    // #204: the progress photos go with the account.
+    ['remove', 'progress-photos', ['user-1/front.jpg']],
   ]);
 }
 
@@ -203,7 +207,7 @@ for (const entry of readdirSync('src', { recursive: true })) {
   for (const [, bucket] of text.matchAll(/BUCKET\s*=\s*'([a-z0-9-]+)'/g)) appBuckets.add(bucket);
   for (const [, bucket] of text.matchAll(/storage\s*\.from\('([a-z0-9-]+)'\)/g)) appBuckets.add(bucket);
 }
-assert.deepEqual([...appBuckets].sort(), ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers'],
+assert.deepEqual([...appBuckets].sort(), ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers', 'progress-photos'],
   'The app has a new storage bucket: add it to USER_STORAGE_BUCKETS of delete-account and to this list');
 assert.deepEqual([...functionBuckets].sort(), [...appBuckets].sort(), 'delete-account cleans every bucket of the app');
 

@@ -53,7 +53,7 @@
   "user_programs=ac8240",
   "user_recent_exercises=90621a",
   "user_statistics_measurements=1b9139",
-  "user_statistics_photos=5477d1",
+  "user_statistics_photos=5c64f6",
   "user_statistics_preferences=b82f85",
   "user_subscriptions=d08275",
   "workout_session_exercises=a52642",
@@ -287,6 +287,10 @@
   "program_covers_insert_own=8d8be0",
   "program_covers_select_own=ac2c0f",
   "program_covers_select_shared_program=4aee09",
-  "program_covers_update_own=1e2788"
+  "program_covers_update_own=1e2788",
+  "progress_photos_delete_own=0558cd",
+  "progress_photos_insert_own=9da158",
+  "progress_photos_select_own=743d80",
+  "progress_photos_update_own=78c71a"
  ]
 }

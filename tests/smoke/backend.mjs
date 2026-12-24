@@ -326,7 +326,7 @@ export async function createBackend({ log = () => {} } = {}) {
         if (!userId) return { data: null, error: { message: 'Unauthorized' } };
         // The same buckets and the same order as in supabase/functions/delete-account: the
         // account first, the files after it, so that a refused deletion leaves the files alone.
-        const buckets = ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers'];
+        const buckets = ['account-avatars', 'exercise-photos', 'exercise-videos', 'program-covers', 'progress-photos'];
         await admin('delete from auth.users where id = $1', [userId]);
         for (const key of [...files.keys()]) if (buckets.includes(key.split('/')[0]) && key.split('/')[1] === userId) files.delete(key);
         await admin("delete from storage.objects where bucket_id = any($2::text[]) and split_part(name, '/', 1) = $1", [userId, buckets]);
@@ -366,6 +366,13 @@ export async function createBackend({ log = () => {} } = {}) {
         await as(userId, () => db.query('insert into storage.objects(bucket_id, name, owner, owner_id, metadata) values ($1, $2, $3::uuid, $3, $4::jsonb)', [bucket, request.to, userId, JSON.stringify(source.metadata)]));
         files.set(`${bucket}/${request.to}`, file);
         return { data: { path: `${bucket}/${request.to}` }, error: null };
+      }
+      // The files of a folder, as storage-js lists them: only those the person may read.
+      if (request.action === 'list') {
+        const folder = String(request.prefix ?? '').replace(/\/+$/, '');
+        const rows = await as(userId, async () => (await db.query(`select id, name, created_at, updated_at, metadata from storage.objects
+          where bucket_id = $1 and name like $2 || '/%' order by name limit $3`, [bucket, folder, request.limit ?? 100])).rows);
+        return { data: rows.map((row) => ({ ...row, name: row.name.slice(folder.length + 1) })), error: null };
       }
       if (request.action === 'remove') {
         const rows = await as(userId, async () => (await db.query('delete from storage.objects where bucket_id = $1 and name = any($2::text[]) returning name', [bucket, request.paths ?? []])).rows);

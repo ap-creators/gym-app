@@ -57,46 +57,43 @@ html[data-theme='dark'] .statistics-phone .statistics-photo-uploader .statistics
   color: var(--photo-warning) !important;
 }
 
-/* No more photos fit: the offer to replace the oldest one, under the three angles. */
-.statistics-photo-offer {
-  margin-top: var(--space-3, 12px);
-  padding: var(--space-3, 12px);
-  border: 1px solid var(--photo-line);
-  border-radius: 16px;
-  background: var(--photo-fill);
-}
-
-.statistics-phone .statistics-photo-uploader .statistics-photo-offer p {
-  margin: 0 0 var(--space-3, 12px);
-  color: var(--surface);
-  font-size: var(--text-caption);
-  line-height: 1.45;
-}
-
-.statistics-photo-offer > div {
+/* #204: a photo is a file. Until it arrives its place pulses softly; a file that did not arrive
+   says so in the place of the picture. Both fill the place the picture takes. */
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-loading,
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-failed,
+.statistics-phone .statistics-photo-triptych .statistics-photo-loading,
+.statistics-phone .statistics-photo-triptych .statistics-photo-failed {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2, 8px);
-}
-
-.statistics-photo-offer button {
-  min-width: 0;
-  min-height: var(--control-button);
-  padding: 0 var(--space-2, 8px);
-  border: 1px solid var(--photo-line);
+  place-items: center;
+  padding: var(--space-1);
   border-radius: 12px;
-  background: transparent;
-  color: var(--surface);
+  background: var(--surface-2);
+  color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: 700;
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+  text-align: center;
 }
 
-.statistics-photo-offer button:first-child {
-  border-color: var(--surface);
-  background: var(--surface);
-  color: var(--ink);
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-loading,
+.statistics-phone .statistics-photo-angle-preview > span.statistics-photo-failed {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
 }
 
-.statistics-photo-offer button:disabled {
-  opacity: .5;
+.statistics-phone .statistics-photo-loading {
+  animation: statistics-photo-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes statistics-photo-wait {
+  from { opacity: 1; }
+  to { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statistics-phone .statistics-photo-loading { animation: none; }
 }

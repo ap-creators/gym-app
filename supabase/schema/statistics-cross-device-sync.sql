@@ -29,6 +29,8 @@ create policy "Users manage own statistics measurements"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+-- Since #204 a photo is a file of the bucket progress-photos and the row keeps its place in
+-- image_path: supabase/migrations/20261224180000_progress_photos_storage.sql.
 create table if not exists public.user_statistics_photos (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,

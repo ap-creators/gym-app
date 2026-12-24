@@ -8,7 +8,8 @@ const manifest = JSON.parse(read('public/manifest.webmanifest'));
 const styles = read('src/styles.css');
 const design = read('src/design-system.css');
 
-assert.match(app, /import \{ SportPitScreen \}/);
+// «Спортпит» is loaded on demand (#212).
+assert.match(app, /const SportPitScreen = onDemand\(\(\) => import\('\.\/components\/SportPitScreen\.jsx'\)/);
 assert.match(app, /activeScreen === 'sportpit'.*<SportPitScreen/s);
 assert.doesNotMatch(app, /SectionPlaceholder/);
 

@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { periodBounds, shiftPeriod } from '../src/lib/statisticsPeriods.js';
 import { barHasDate, DATES_SIDE_BY_SIDE, volumeScale } from '../src/lib/statisticsVolumeChart.js';
-import { oldestPhoto, PHOTO_LIMIT } from '../src/lib/statisticsOptions.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -111,43 +110,21 @@ assert.match(rule('.statistics-volume-scaled-shell .statistics-volume-bar-shell'
 assert.doesNotMatch(chartCss, /\.statistics-chart-x-axis span:(first|last)-child/, 'the first and the last date are not pushed to the edges');
 assert.doesNotMatch(read('src/statistics.css') + read('src/statistics-insights.css') + read('src/statistics-hub.css') + read('src/statistics-hub-v2.css'), /statistics-chart-x-axis/, 'the dates are styled in one place');
 
-// --- #327: at the limit of photos the person is offered to replace the oldest one -------------
-
-assert.equal(PHOTO_LIMIT, 30);
-const day = (date, ...angles) => angles.map((angle) => ({ id: `${date}-${angle}`, date, angle }));
-const kept = [...day('2026-12-24', 'front', 'back', 'side'), ...day('2026-09-03', 'back', 'side'), ...day('2026-08-27', 'front', 'back', 'side')];
-// The earliest day, and on it the angle that is being added.
-assert.equal(oldestPhoto(kept, '2026-12-25', 'side').id, '2026-08-27-side');
-assert.equal(oldestPhoto(kept, '2025-01-01', 'back').id, '2026-08-27-back', 'a day earlier than every kept one still replaces a kept photo');
-// The earliest day has no such angle: its first one in the order of the screen.
-assert.equal(oldestPhoto(kept.filter((item) => item.id !== '2026-08-27-front'), '2026-12-25', 'front').id, '2026-08-27-back');
-// The day being filled is never robbed for its own new angle.
-assert.equal(oldestPhoto(kept.filter((item) => item.id !== '2026-08-27-side'), '2026-08-27', 'side').id, '2026-09-03-side');
-// A photo saved before the angles were told apart is «Анфас».
-assert.equal(oldestPhoto([{ id: 'old', date: '2026-01-01' }, ...kept], '2026-12-25', 'front').id, 'old');
-assert.equal(oldestPhoto(day('2026-12-24', 'front'), '2026-12-24', 'back'), null);
+// --- No limit of photos: they are files of the storage (#204, the owner's decision of December 2026)
 
 const photos = read('src/components/statistics/PhotosView.jsx');
-assert.doesNotMatch(photos, /\.slice\(0, ?(30|PHOTO_LIMIT)\)/, 'no photo is cut off without a word');
-// A replacement of the photo of the same day and angle takes no new place and is allowed at the limit.
-assert.match(photos, /let withoutPrevious = photos\.filter\(\(item\) => !\(item\.date === photoDate && \(item\.angle \|\| 'front'\) === angle\)\);\n\s*if \(withoutPrevious\.length >= PHOTO_LIMIT\) \{/);
-// Over the limit a photo is saved only after «Заменить старое» for this angle, in the place of the oldest one;
-// a file that came without it only brings the offer.
-assert.match(photos, /const replaced = offer === angle \? oldestPhoto\(photos, photoDate, angle\) : null;\n\s*if \(!replaced\) \{ setError\(''\); setOffer\(angle\); return; \}\n\s*withoutPrevious = withoutPrevious\.filter\(\(item\) => item\.id !== replaced\.id\);/);
-assert.ok(photos.indexOf('if (!replaced)') < photos.indexOf('await resizePhoto(file)'), 'the limit is checked before the photo is prepared');
-assert.match(photos, /const next = \[nextPhoto, \.\.\.withoutPrevious\]\.sort\(\(a, b\) => b\.date\.localeCompare\(a\.date\)\); onSave\(next\); setOffer\(''\);/, 'every other photo is saved again');
-// At the limit «Добавить» of an empty place asks at once, before a file is chosen.
-assert.match(photos, /const full = photos\.length >= PHOTO_LIMIT;/);
-assert.match(photos, /onClick=\{\(event\) => \{ if \(full && !photo\) askBeforeFile\(event, angle\.key\); \}\}/);
-assert.match(photos, /function askBeforeFile\(event, angle\) \{\n\s*if \(agreed\.current\) \{ agreed\.current = false; return; \}\n\s*event\.preventDefault\(\); setError\(''\); setOffer\(angle\);\n\s*\}/);
-// «Заменить старое» opens the choice of the file for that angle; only this one tap is let through.
-assert.match(photos, /function replaceOldest\(\) \{ agreed\.current = true; fileInputs\.current\[offer\]\?\.click\(\); agreed\.current = false; \}/);
-// The offer names the photo that will go, and has both answers.
-assert.match(photos, /\{offer && oldest && <div className="statistics-photo-offer" role="alert"><p>Можно хранить не больше \{PHOTO_LIMIT\} фото\. Заменить самое старое — «\{PHOTO_ANGLES\.find\(\(angle\) => angle\.key === \(oldest\.angle \|\| 'front'\)\)\?\.label\}» от \{formatDate\(oldest\.date, true\)\}\?<\/p><div><button type="button" disabled=\{Boolean\(busyAngle\)\} onClick=\{replaceOldest\}>Заменить старое<\/button><button type="button" onClick=\{\(\) => setOffer\(''\)\}>Отмена<\/button><\/div><\/div>\}/);
+const photoSync = read('src/lib/statisticsCloudSync.js');
+assert.doesNotMatch(read('src/lib/statisticsOptions.js') + photos + photoSync, /PHOTO_LIMIT|oldestPhoto/, 'no limit of photos is left');
+assert.doesNotMatch(photos, /\.slice\(0, ?\d{2,}\)|photos\.slice\(/, 'no photo is cut off');
+assert.doesNotMatch(photos + read('src/statistics-photo-uploader.css'), /statistics-photo-offer|Можно хранить не больше|Заменить старое/, 'nothing is offered to be replaced');
+// A photo of the same day and angle is replaced, every other photo is kept.
+assert.match(photos, /const withoutPrevious = photos\.filter\(\(item\) => !\(item\.date === photoDate && \(item\.angle \|\| 'front'\) === angle\)\);\n\s*setBusyAngle\(angle\); setError\(''\);/);
+assert.match(photos, /const next = \[nextPhoto, \.\.\.withoutPrevious\]\.sort\(\(a, b\) => b\.date\.localeCompare\(a\.date\)\); onSave\(next\);/, 'every other photo is saved again');
 assert.match(photos, /<p className="statistics-photo-error" role="alert">\{error\}<\/p>/);
-// The offer goes away once a photo is deleted or another day is chosen.
-assert.match(photos, /function removePhoto\(photo\) \{ setError\(''\); setOffer\(''\); onSave\(photos\.filter\(\(item\) => item\.id !== photo\.id\)\); \}/);
-assert.match(photos, /onChange=\{\(e\) => \{ setPhotoDate\(e\.target\.value\); setError\(''\); setOffer\(''\); \}\}/);
+assert.match(photos, /function removePhoto\(photo\) \{ setError\(''\); onSave\(photos\.filter\(\(item\) => item\.id !== photo\.id\)\); \}/);
+// A long list of photos is read from the server whole, page by page, by the count the server names.
+assert.match(photoSync, /everyRow\(\(from, to\) => client\.from\('user_statistics_photos'\)\s*\.select\('id, taken_on, angle, image_path', \{ count: 'exact' \}\)[\s\S]{0,200}?\.range\(from, to\)\)/);
+assert.match(photoSync, /if \(typeof result\.count === 'number' \? rows\.length >= result\.count : part\.length < PHOTO_PAGE_ROWS\) return rows;\n\s*if \(!part\.length\) throw/);
 
 // The card «Три одинаковых ракурса» is readable in both themes: its quiet tones are shades of
 // `--surface`, not white, because in the dark theme the card is light.
@@ -162,7 +139,6 @@ for (const [selector, tone] of [['.statistics-photo-uploader p', 62], ['.statist
 assert.match(uploader, /\.statistics-phone \.statistics-photo-uploader \{[^}]*--photo-warning: #ffb6b6;/);
 assert.match(uploader, /html\[data-theme='dark'\] \.statistics-phone \.statistics-photo-uploader \{\s*--photo-warning: #b42318;/, 'the red is dark on the light card of the dark theme');
 assert.match(uploader, /html\[data-theme='dark'\] \.statistics-phone \.statistics-photo-uploader \.statistics-field input \{\s*color-scheme: light;/);
-assert.match(uploader, /\.statistics-photo-offer button \{[^}]*min-height: var\(--control-button\);[^}]*border-radius: 12px;[^}]*font-size: var\(--text-caption\);/, 'the buttons of the offer are buttons of the app');
 
 // --- #327: workouts that did not load are not zeros -------------------------------------------
 
@@ -177,4 +153,4 @@ assert.match(favorites, /const shown = workoutsMissing \? favorites\.filter\(\(i
 assert.match(favorites, /workoutsMissing \? \(status === 'error' \? <LoadErrorCard onRetry=\{onRetry\} \/> : <LoadingCard \/>\) : <section className="statistics-favorite-metric-grid">\{shown\./);
 assert.doesNotMatch(favorites, /\{favorites\.filter\(\(id\) => (!)?metricIds\.includes\(id\)\)\.map\(renderFavorite\)\}/, 'no card is drawn from workouts that are not there');
 
-console.log('Statistics: month arrows, tonnage chart from zero with dates under the bars, photo limit and unloaded workouts passed.');
+console.log('Statistics: month arrows, tonnage chart from zero with dates under the bars, photos without a limit and unloaded workouts passed.');

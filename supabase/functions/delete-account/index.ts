@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 // Every bucket that keeps a person's files under a folder named by their ID.
-const USER_STORAGE_BUCKETS = ["account-avatars", "exercise-photos", "exercise-videos", "program-covers"];
+const USER_STORAGE_BUCKETS = ["account-avatars", "exercise-photos", "exercise-videos", "program-covers", "progress-photos"];
 
 // The app calls this function from the browser, so every response needs the CORS headers,
 // errors included: without them the browser hides the answer behind "Failed to fetch".

@@ -127,12 +127,21 @@ above 700. Loaded last: `src/type-scale.css`.
 
 - «Тоннаж», the averages, «Силовые показатели» (e1RM) and «Лучший подход» of the exercise history count completed **working** sets through `src/lib/setResult.js`, by the weight as recorded, never doubled per implement. Tonnage follows the rule of the completed workout; e1RM is of a **lifted weight × reps** only; «Лучший подход» follows the record rule of its kind, the kind of the open card. «Результаты по типам нагрузки» on the Statistics screen lists only the results these do not count.
 - A retired card and the rebuilt card it is mapped to (`src/lib/exercisePredecessors.js`) are **one exercise** in statistics, under the rebuilt card's name, once the rebuilt one has been performed. Stored records keep their `exercise_id`. Regression test: `tests/statistics-joined-exercises.mjs`.
-- ‹ and › of the period move it by exactly one month or year on any day (`shiftPeriod`). «Тоннаж по тренировкам» draws a bar a workout over its own date, on a scale that starts at zero (`src/lib/statisticsVolumeChart.js`). At 30 progress photos «Добавить» offers to replace the oldest one («Заменить старое» / «Отмена») and never drops a photo without that answer; the card «Три одинаковых ракурса» uses shades of `--surface`, not white, so it stays readable in the dark theme (`src/statistics-photo-uploader.css`). Workouts that did not load are a message with «Повторить» in «Избранное», never «Тренировок 0». Regression test: `tests/statistics-period-chart-photos.mjs`.
+- ‹ and › of the period move it by exactly one month or year on any day (`shiftPeriod`). «Тоннаж по тренировкам» draws a bar a workout over its own date, on a scale that starts at zero (`src/lib/statisticsVolumeChart.js`). Progress photos have **no limit** (#204, owner's decision of 24 December 2026): no offer to replace and no dropped photo; the card «Три одинаковых ракурса» uses shades of `--surface`, not white, so it stays readable in the dark theme (`src/statistics-photo-uploader.css`). Workouts that did not load are a message with «Повторить» in «Избранное», never «Тренировок 0». Regression test: `tests/statistics-period-chart-photos.mjs`.
 
 ### Statistics screen and its exchange with the server (#205, #211)
 
 - «Статистика» is **one component** (`src/components/StatisticsScreen.jsx`) with parts by meaning in `src/components/statistics/`. Do not bring back a wrapper screen or a numbered version.
 - Measurements, photos and hearts are exchanged by `src/lib/statisticsCloudSync.js` **without timers**: sent at once, read when the screen opens, on a return to the app, when the network returns and on a pull down. Changes go record by record and wait in `gym-statistics-unsent-v1` until the server confirms them; never send a whole list as «the truth» and never delete on the server what this phone has not read. Regression test: `tests/statistics-cloud-sync.mjs`.
+
+### Progress photos (#204)
+
+- A progress photo is a **file** of the private bucket `progress-photos` (`<user_id>/<file>`); its row in `user_statistics_photos` keeps `image_path`. Never write a picture into `image_data` or into `localStorage`, and never read the pictures of all photos in one request: the list is read without them.
+- The phone keeps pictures in IndexedDB through `src/lib/progressPhotoFiles.js`; the screen shows a photo through `ProgressPhoto` only. A file is sent before its row, so a row never names a file that is not there.
+- `image_data` holds the photos saved before #204 until the app of their owner moves them; do not drop the column or clear it by a migration without the owner's word.
+- There is **no limit of photos**. The list of photos is read from the server whole, page by page (`everyRow`): a list read short would make photos look deleted and their files look stray. Do not read it with one unpaged request.
+- A new bucket for a person's files goes into `USER_STORAGE_BUCKETS` of `supabase/functions/delete-account` and into the tester's server (`tests/smoke/backend.mjs`).
+- Regression tests: `tests/progress-photos-storage.mjs`, `tests/statistics-cloud-sync.mjs`.
 
 ### Home typography and drawer
 
@@ -158,6 +167,13 @@ above 700. Loaded last: `src/type-scale.css`.
   of the shared bottom navigation panel.
 - The CSS source is `src/november-card-navigation-refinements.css`.
   Do not replace the gradient with a solid active-item background.
+
+### Sections loaded on demand (#212)
+
+- The start file holds «Главная», «Тренировки» and the running workout. `AccountScreen`, `CreateProgramScreen`, `MenuScreens`, `NutritionScreen`, `SettingsScreen`, `SportPitScreen` and `StatisticsScreen` are loaded on demand through `onDemand` (`src/lib/onDemandSection.jsx`): **never import them statically** from a file the app starts with.
+- Their stylesheets stay in the start file: a stylesheet imported by one of these screens or by a file only they use **must be listed** in the screen's `<Screen>.styles.js`, in the order of the imports. Otherwise it loads after `type-scale.css` and `control-sizes.css` and overrides them.
+- While the file is on its way: «Загружаем раздел…» (14px). Not arrived: «Раздел не загрузился» (16px), «Проверьте интернет и повторите.» (14px), «Повторить» (38px). This screen must not use `.app-error-screen`: the tester stops a deploy on that class.
+- Regression test: `tests/on-demand-sections.mjs`; the tester's journey «М23».
 
 ## Layout and interaction baseline
 
