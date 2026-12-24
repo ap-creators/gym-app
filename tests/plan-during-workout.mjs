@@ -29,7 +29,8 @@ const pkg = read('package.json');
 const orderState = read('src/lib/useWorkoutOrder.js');
 assert.match(orderState, /const going = next \? await findRunningWorkout\(\) : null;/, 'Only a workout for today asks to finish the one going on.');
 assert.match(orderState, /requestError\?\.code === 'workout-running' \? await findRunningWorkout\(\) : null/, 'A refusal of an older server leads to the same choice.');
-assert.match(orderState, /discarded = await discardUnrecordedWorkout\(going\.id\);\s*if \(!discarded\) await finishActiveWorkout\(going\.id\);/, 'An empty workout is taken back, one with sets is finished.');
+assert.match(orderState, /discarded = await finishOrReturnToPlan\(going\.id\);/);
+assert.match(sessions, /export async function finishOrReturnToPlan\(scheduledWorkoutId\) \{\s*const returned = await discardUnrecordedWorkout\(scheduledWorkoutId\);\s*if \(!returned\) await finishActiveWorkout\(scheduledWorkoutId\);\s*return returned;/, 'An empty workout is taken back, one with sets is finished.');
 assert.match(orderState, /await doScheduledWorkoutToday\(next\.id, localToday\(\)\);[\s\S]{0,120}await startWorkout\(next\.id\)[\s\S]{0,60}onOpenWorkout\?\.\(next\.id\)/, 'The chosen workout is put on today, started and opened.');
 const runningSheet = order.slice(order.indexOf('function RunningSheet('), order.indexOf('export function WorkoutOrderLayer('));
 assert.match(runningSheet, /going\.paused \? `\$\{name\} на паузе` : `Сейчас идёт \$\{name\}`/);
@@ -39,9 +40,11 @@ assert.doesNotMatch(runningSheet, /<p\b/, 'The sheet has no explanatory paragrap
 assert.match(order, /\{sheet\?\.kind === 'running' && <RunningSheet order=\{order\} \/>\}/);
 assert.match(orderCss, /\.workout-order-back\s*\{/);
 const discard = sessions.slice(sessions.indexOf('export async function discardUnrecordedWorkout'), sessions.indexOf('export async function abandonWorkout'));
-assert.match(discard, /await Promise\.allSettled\(\[\.\.\.performedSetWriteQueues\.values\(\)\]\);/, 'Sets still being saved are waited for.');
+const counted = sessions.slice(sessions.indexOf('async function countRecordedSets'), sessions.indexOf('export async function findActiveSession'));
+assert.match(counted, /await Promise\.allSettled\(\[\.\.\.performedSetWriteQueues\.values\(\)\]\);/, 'Sets still being saved are waited for.');
 assert.match(discard, /if \(!session \|\| session\.scheduled_workouts\?\.standalone_owner_id\) return false;/, 'A one-off workout is never taken back.');
-assert.match(discard, /\.eq\('completed', true\)\);[\s\S]*if \(Number\(recorded\.count\) > 0\) return false;/, 'A workout with a recorded set is kept.');
+assert.match(counted, /\.eq\('completed', true\)\);/, 'A set counts when it is marked.');
+assert.match(discard, /const recorded = await countRecordedSets\(session\.id\);[\s\S]*if \(Number\(recorded\.count\) > 0\) return false;/, 'A workout with a recorded set is kept.');
 assert.match(discard, /\.delete\(\)\.eq\('id', session\.id\)\.eq\('status', 'active'\)/, 'Only the active session goes; its exercises and sets follow it.');
 
 // --- 2. The rest of the plan changes during a workout. ---

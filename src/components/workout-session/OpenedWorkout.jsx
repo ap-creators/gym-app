@@ -28,7 +28,7 @@ function runWorkoutRpc(name, scheduledWorkoutId) {
 // A workout past its opening: what can happen to it as a whole. It is checked on the server, may be on pause
 // or on another day, is paused, left and resumed, and one of its exercises is replaced.
 // `version` is the reading shown: a change of the workout starts the check and `LoadedWorkout` over.
-export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onCompleted }) {
+export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onCompleted, onOpenWorkout }) {
   const [replacementTarget, setReplacementTarget] = useState(null);
   const [replacementLoading, setReplacementLoading] = useState(false);
   const [replacementError, setReplacementError] = useState('');
@@ -192,7 +192,7 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
   const requestLeave = () => openInterrupt(true);
 
   return <div>
-    <LoadedWorkout key={version} scheduledWorkoutId={scheduledWorkoutId} initialEntry={version === 0 ? initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={onBack} onCompleted={onCompleted} onResumeCompleted={onResumeCompleted} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} />
+    <LoadedWorkout key={version} scheduledWorkoutId={scheduledWorkoutId} initialEntry={version === 0 ? initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={onBack} onCompleted={onCompleted} onResumeCompleted={onResumeCompleted} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} onOpenWorkout={onOpenWorkout} />
     {pauseConfirmOpen && <LeaveOrPauseDialog leaveAsked={leaveAsked} pauseLoading={pauseLoading} pauseError={pauseError} pauseFailed={pauseFailed} onPause={pauseWorkout} onLeaveWithoutPause={leaveWithoutPause} onClose={() => setPauseConfirmOpen(false)} />}
     {replacementTarget && <ReplaceExerciseDialog exercise={replacementTarget} loading={replacementLoading} error={replacementError} onSelect={chooseReplacement} onClose={closeReplacement} />}
   </div>;

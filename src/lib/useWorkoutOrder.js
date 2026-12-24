@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { localToday } from './programSchedule.js';
 import { doScheduledWorkoutToday, findRunningWorkout, moveScheduledWorkout, moveWorkoutToDate, skipScheduledWorkouts, undoWorkoutOrder } from './scheduledWorkoutControls.js';
-import { discardUnrecordedWorkout, finishActiveWorkout, startWorkout } from './workoutSessions.js';
+import { finishOrReturnToPlan, startWorkout } from './workoutSessions.js';
 import { planDate, planDay, todayNotice } from './workoutOrder.js';
 
 // #223: the state behind changing the order of the workouts of a running program. The sheets and
@@ -64,8 +64,7 @@ export function useWorkoutOrder(reload, { onOpenWorkout } = {}) {
     setBusy(true); setError('');
     let discarded;
     try {
-      discarded = await discardUnrecordedWorkout(going.id);
-      if (!discarded) await finishActiveWorkout(going.id);
+      discarded = await finishOrReturnToPlan(going.id);
     } catch (finishError) {
       setError(finishError?.message || 'Не удалось завершить тренировку.');
       running.current = false; setBusy(false);

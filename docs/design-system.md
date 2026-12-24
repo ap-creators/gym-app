@@ -965,3 +965,16 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A phone that only ran the earlier version sends once what only it keeps (as that version did on every opening); after that a record missing on the server is a deleted record.
 - A remote change no longer rebuilds the screen: the open tab, the period and a half-typed measurement stay. A pull down reads the workouts again and runs the exchange (`refreshKey`).
 - Checks: `tests/statistics-cloud-sync.mjs` (`test:core`; two phones against an in-memory server), the paths С13, С14 + С9 and М20 of the tester.
+
+## Starting a workout while another one runs — December 2026 (#211)
+- A person has one running workout at most (on pause counts too), so the server refuses «Начать» of a second one. The refusal is a choice, the owner's rule: go to the running workout, or finish it and start this one.
+- The running workout was begun, so it is never «Пропущена». With a set marked ✓ it is finished the ordinary way, with its result, tonnage and records (a pause is not counted). Without one it goes back to the plan as if never begun, the rule of #293. A one-off workout has no plan to go back to: empty or not, it is finished, as its own «Завершить» does.
+- The bottom sheet «Уже идёт другая тренировка» is that of «Поставить тренировку на паузу?» (`workout-interrupt-confirm`): one line, then «Перейти к текущей тренировке» (primary) and «Завершить её и начать эту». No captions under the buttons. The line:
+  - with a ✓ set: «Она завершится с тем, что уже записано.»;
+  - without: «В ней нет отмеченных подходов, она вернётся в план.»;
+  - an empty one-off workout: «В ней нет отмеченных подходов, она сохранится как выполненная.»;
+  - the count could not be read: «Она завершится с тем, что уже записано. Без отмеченных подходов вернётся в план.» (a one-off workout: the first sentence only).
+- It opens on both looks at a plan: the first one and the one after «Перенести на сегодня». «×» leaves the text of the refusal under the plan; the next «Начать» asks again.
+- While it works the buttons are off and the pressed one says «Завершаем…». A failure is told in the sheet, which stays. If the workout was finished and the start failed, the sheet closes and the start's own error stands in its usual place. If the other workout ended meanwhile, this one simply starts.
+- Refused without this sheet, as before: «Отметить выполненной», a one-off workout from «Главная», resuming a finished workout.
+- Code: `finishOrReturnToPlan` and `findActiveSession` in `src/lib/workoutSessions.js` (the first is shared with «Сделать сегодня», `useWorkoutOrder.js`); `useWorkoutStart.js` and `AnotherWorkoutChoice.jsx` in `src/components/workout-session/`. Checks: `tests/another-workout-choice.mjs` (`test:workout-ui`), `tests/workout-session-resilience.mjs` (`test:lifecycle`), the tester's scenario «идёт другая тренировка» and path Т29. Stand: `&planned=1&busy=1`, with `&ahead=1` for the plan after a move (`tests/ui/README.md`).

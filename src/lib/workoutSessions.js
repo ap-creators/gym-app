@@ -193,10 +193,26 @@ export async function getWorkoutSessionState(sessionId) {
   return { status: data.status, paused: Boolean(data.paused_at), startedAt: data.started_at, activeDurationSeconds: data.active_duration_seconds ?? 0 };
 }
 
-export async function findActiveWorkoutId() {
-  const { data, error } = await settled(supabase.from('workout_sessions').select('scheduled_workout_id').eq('status', 'active').limit(1));
+// How many sets of a session are marked ✓. Sets still being saved are waited for.
+async function countRecordedSets(sessionId) {
+  await Promise.allSettled([...performedSetWriteQueues.values()]);
+  return settled(supabase.from('performed_sets').select('id, workout_session_exercises!inner(workout_session_id)', { count: 'exact', head: true })
+    .eq('workout_session_exercises.workout_session_id', sessionId).eq('completed', true));
+}
+
+// The workout that is running or on pause now, or null; a person has one at most. `recordedSets` is the number
+// of its sets marked ✓, null when it could not be read.
+export async function findActiveSession() {
+  const { data, error } = await settled(supabase.from('workout_sessions').select('id, scheduled_workout_id, scheduled_workouts(standalone_owner_id)').eq('status', 'active').limit(1));
   if (error) throw new Error(describeRequestError(error, 'Не удалось найти текущую тренировку.'));
-  return data?.[0]?.scheduled_workout_id ?? null;
+  const session = data?.[0];
+  if (!session) return null;
+  const recorded = await countRecordedSets(session.id);
+  return {
+    scheduledWorkoutId: session.scheduled_workout_id,
+    standalone: Boolean(session.scheduled_workouts?.standalone_owner_id),
+    recordedSets: recorded.error ? null : Number(recorded.count),
+  };
 }
 
 async function readWorkoutSession(sessionId) {
@@ -749,7 +765,6 @@ export async function finishActiveWorkout(scheduledWorkoutId) {
 // scheduled workout was never changed by the start and stays where it is. Nothing is saved as done
 // or skipped. Answers false when a set is recorded: such a workout is finished instead.
 export async function discardUnrecordedWorkout(scheduledWorkoutId) {
-  await Promise.allSettled([...performedSetWriteQueues.values()]);
   const failed = (error) => new Error(describeRequestError(error, 'Не удалось завершить тренировку.'));
   const sessions = await settled(supabase.from('workout_sessions').select('id, scheduled_workouts!inner(standalone_owner_id)')
     .eq('scheduled_workout_id', scheduledWorkoutId).eq('status', 'active').limit(1));
@@ -757,13 +772,21 @@ export async function discardUnrecordedWorkout(scheduledWorkoutId) {
   const session = sessions.data?.[0];
   // A one-off workout exists only through its session: it is never taken back like this.
   if (!session || session.scheduled_workouts?.standalone_owner_id) return false;
-  const recorded = await settled(supabase.from('performed_sets').select('id, workout_session_exercises!inner(workout_session_id)', { count: 'exact', head: true })
-    .eq('workout_session_exercises.workout_session_id', session.id).eq('completed', true));
+  const recorded = await countRecordedSets(session.id);
   if (recorded.error) throw failed(recorded.error);
   if (Number(recorded.count) > 0) return false;
   const removed = await settled(supabase.from('workout_sessions').delete().eq('id', session.id).eq('status', 'active'));
   if (removed.error) throw failed(removed.error);
   return true;
+}
+
+// The workout going on makes room for another one (#293): with a set marked ✓ it is finished as by «Завершить»,
+// without one it goes back to the plan. A one-off workout has no plan to go back to and is always finished.
+// Answers whether it went back.
+export async function finishOrReturnToPlan(scheduledWorkoutId) {
+  const returned = await discardUnrecordedWorkout(scheduledWorkoutId);
+  if (!returned) await finishActiveWorkout(scheduledWorkoutId);
+  return returned;
 }
 
 export async function abandonWorkout(sessionId) {

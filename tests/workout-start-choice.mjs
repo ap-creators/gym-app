@@ -34,7 +34,8 @@ for (const [name, plan] of [['PlannedWorkout', planned], ['PlannedWorkoutAfterMo
   assert.match(plan, /import \{ WorkoutStartChoice \} from '\.\.\/WorkoutStartChoice\.jsx';/, `${name} imports the choice`);
   assert.match(plan, /<WorkoutStartChoice workout=\{workout\} starting=\{starting\} onStart=\{onStart\} onMarkedCompleted=\{onMarkedCompleted\} \/>/, `${name} renders it in the footer`);
 }
-assert.match(screen, /<PlannedWorkout [^\n]*onMarkedCompleted=\{\(completed\) => \{ setLoadedEntry\(completed\); setOpened\(true\); \}\}/, 'A workout marked done opens its saved result');
+assert.match(screen, /function openLoaded\(loaded\) \{ setLoadedEntry\(loaded\); setOpened\(true\); \}/);
+assert.match(screen, /<PlannedWorkout [^\n]*onMarkedCompleted=\{openLoaded\}/, 'A workout marked done opens its saved result');
 assert.match(loaded, /<PlannedWorkoutAfterMove [^>]*onMarkedCompleted=\{setEntry\}/, 'A workout marked done opens its saved result');
 assert.match(planned, /Перейти к текущей тренировке/, 'A refused start still links to the other active workout');
 
