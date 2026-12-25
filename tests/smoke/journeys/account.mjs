@@ -200,9 +200,12 @@ export const journeys = [
     });
   }),
 
-  journey('А5', 'открыть приложение снова: проверка сессии, «Главная», экран без интернета и «Повторить»', async ({ page, step, look, open, server, person }) => {
+  journey('А5', 'открыть приложение снова: проверка сессии, «Главная»; без интернета — сохранённые данные и «Нет сети»', async ({ page, step, look, open, server, person }) => {
     // The internet of the phone (tests/ui/journeys-supabase.js): 'slow', 'off', or as usual.
     const network = (state) => page.evaluate(state ? `localStorage.setItem('journeys-network', '${state}')` : `localStorage.removeItem('journeys-network')`);
+    // The phone itself says that the network is back.
+    const networkIsBack = async () => { await network(); await page.evaluate(`window.dispatchEvent(new Event('online'))`); };
+    const signInAsked = async () => (await page.count('input[type=password]')) + (await page.count('h1=Нет связи с сервером'));
 
     await step('somebody signed in, with the numbers of the day saved', async () => {
       await register(page, open, person);
@@ -221,24 +224,48 @@ export const journeys = [
       await network();
       await page.see('.app-bottom-nav');
       await page.seeText(String(calories));
+      expect(await page.count('.offline-notice') === 0, '«Нет сети» shows with the internet');
     });
 
-    await step('without the internet: «Нет связи с сервером», not the sign-in screen; «Повторить» stays there', async () => {
+    await step('without the internet (#207): «Главная» of the same person with the numbers the phone kept, and «Нет сети»', async () => {
+      await network('off');
+      // The app writes the refused requests to the console.
+      page.expectError(/Failed to fetch|^Object$|Unable to .*/);
+      await page.reload();
+      await page.see('.app-bottom-nav');
+      await page.see('.offline-notice');
+      await page.seeText('Нет сети');
+      await page.seeText(String(calories));
+      same(await signInAsked(), 0, 'the sign-in form or «Нет связи с сервером» without the internet');
+      await look();
+      await openCabinet(page);
+      await seeCabinet(page, { 'Почта': person.email }, 'the cabinet of the same person');
+      await page.see('.offline-notice');
+      await page.click('button[aria-label="Назад"]');
+      await page.see('.app-bottom-nav');
+    });
+
+    await step('the internet is back: «Нет сети» goes away by itself and what changed meanwhile is shown', async () => {
+      // The numbers were changed from another phone while this one had no network.
+      await server.rows('update nutrition_targets set calories = calories + 111 where user_id = (select id from auth.users where email = $1)', [person.email]);
+      await networkIsBack();
+      await page.gone('.offline-notice', { timeout: 30000 });
+      await page.seeText(String(calories + 111), { timeout: 30000 });
+      await look();
+    });
+
+    await step('a phone that kept nothing opens the app without the internet: still no sign-in screen; the numbers come with the network', async () => {
+      await page.evaluate('window.__journeysForgetKeptReads()');
       await network('off');
       await page.reload();
-      await page.see('h1=Нет связи с сервером');
-      expect(await page.count('input[type=password]') === 0, 'the person is asked to sign in again');
-      await look();
-      await page.click('text=Повторить');
-      await page.see('h1=Нет связи с сервером');
-      await page.see('text=Повторить');
-    });
-
-    await step('the internet is back: «Повторить» opens «Главная» of the same person without a sign-in', async () => {
-      await network();
-      await page.click('text=Повторить');
       await page.see('.app-bottom-nav');
-      await page.seeText(String(calories));
+      await page.see('.offline-notice');
+      same(await signInAsked(), 0, 'the sign-in form or «Нет связи с сервером» without the internet');
+      expect(!(await page.evaluate('document.body.innerText')).includes(String(calories + 111)), 'numbers nobody kept are shown');
+      await look();
+      await networkIsBack();
+      await page.gone('.offline-notice', { timeout: 30000 });
+      await page.seeText(String(calories + 111), { timeout: 30000 });
       await openCabinet(page);
       await seeCabinet(page, { 'Почта': person.email }, 'the cabinet of the same person');
     });

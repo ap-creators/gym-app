@@ -5,6 +5,7 @@ import { AppErrorBoundary } from './components/AppErrorBoundary.jsx';
 import { installErrorReporting } from './lib/errorReports.js';
 import { supabase } from './lib/supabase.js';
 import { installPortraitLock } from './lib/portraitLock.js';
+import { registerAppShell } from './lib/appShell.js';
 import './styles.css';
 import './auth.css';
 import './training-icon-tabs.css';
@@ -47,6 +48,9 @@ installErrorReporting({
     ? async (report) => !(await supabase.rpc('report_client_error', { p_report: report })).error
     : null,
 });
+
+// The app's files are kept on the phone, so it opens without a connection (#207). A local build keeps nothing.
+if (build && build !== 'dev') registerAppShell();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

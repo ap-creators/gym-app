@@ -130,6 +130,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - Only a set with nothing to record is refused, and it says so **in its own row**: the pale red plate of an unsaved set (`.unfilled`), ✓ unchanged, **no words in the footer or under the row**. Typing takes the mark off.
 - Logic: `fillEmptyFromHints` in `src/lib/previousWorkoutHints.js`; styles: `src/workout-set-unfilled.css`. Regression test: `tests/workout-set-unfilled.mjs`.
 
+### Working without a network (#207, part 1)
+
+- The app opens without a network: `public/sw.js` keeps the files of its build, whole or not at all; the page comes from the network first, so a new version is never hidden. Do not answer `version.json` or `sw.js` from a cache, and keep the first line of `public/sw.js` (`const SHELL = …`): the build fills it.
+- Readings answered by the server are kept per person (`src/lib/offlineReads.js`) and shown without a network; a signed-in person sees «Главная», never the sign-in form or «Нет связи с сервером». Signing out forgets what was kept.
+- **«Нет сети»** is a crossed cloud and the words at the top centre, 12px in the text colour, **without a plate** (the owner's decision), shown while kept data is on the screen. It takes no taps and must not lie on a title or a tile: a new root screen without a top bar joins the list in `src/offline-notice.css`.
+- Changes made without a network are still refused by their forms (part 2 is not built). Regression tests: `tests/offline-shell.mjs`, `tests/offline-reads.mjs`, `tests/offline-shell-browser.mjs`.
+
 ### Completed workout results
 
 - The completed workout **tonnage** totals the completed **working** sets (owner's decision, December 2026, #206): a lifted weight × reps, a weight **added** to the body × reps, and a weight × **steps** count; the **help** of a machine, **seconds**, own weight alone, cardio and distance do not. Do not infer body mass or multiply per-implement weights without an explicit separate metric. Exclude warmups. Use the same total for the on-screen card, share text, «Главная» and Statistics.

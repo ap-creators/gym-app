@@ -2,6 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import { createResilientFetch, isReachable, readExitCountry } from './requestResilience.js';
 import { createSupabaseRouter } from './supabaseRoute.js';
 import { reportFailedRequest } from './errorReports.js';
+import { connection } from './connection.js';
+import { createBrowserReadStore, createOfflineReadFetch } from './offlineReads.js';
+import { answerSessionWithoutWaiting, readStoredSessionFrom } from './offlineSession.js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -40,6 +43,12 @@ const reportingFetch = async (input, init) => {
   return response;
 };
 
+// Issue #207: what the server answered is kept on the phone and stands in for it while there is no
+// connection. `offlinePerson` is the person the app was opened for from the stored session.
+const keptReads = createBrowserReadStore();
+let offlinePerson = null;
+const offlineReadFetch = createOfflineReadFetch(reportingFetch, { store: keptReads, connection, knownPerson: () => offlinePerson });
+
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabasePublishableKey,
 );
@@ -62,16 +71,25 @@ function routeSignedLinks(client) {
 }
 
 export const supabase = isSupabaseConfigured
-  ? routeSignedLinks(createClient(supabaseUrl, supabasePublishableKey, {
+  ? answerSessionWithoutWaiting(routeSignedLinks(createClient(supabaseUrl, supabasePublishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
       },
       global: {
-        fetch: reportingFetch,
+        fetch: offlineReadFetch,
       },
-    }))
+    })), { connection, storage: browserStorage() })
   : null;
 
 export const isSupabaseReachable = () => supabaseRouter.reachable();
+connection.setProbe(isSupabaseReachable);
+
+// The session the phone holds, whether or not its token can be renewed right now. Without a
+// connection the app opens for this person and shows the answers kept for them (#207).
+export const readStoredSession = () => (supabase ? readStoredSessionFrom(browserStorage(), supabase.auth.storageKey) : null);
+// `userId` while the app is open on the stored session, null once the server confirmed it.
+export function setOfflinePerson(userId) { offlinePerson = userId ?? null; }
+// Signing out leaves nothing of the person on the phone.
+export const forgetKeptReads = () => keptReads.clear();

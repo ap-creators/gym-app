@@ -19,6 +19,10 @@ const session = { user: { id: '00000000-0000-4000-8000-000000000001', email: 'st
 
 export const isSupabaseConfigured = true;
 export const isSupabaseReachable = async () => true;
+// Issue #207: this stand is never without a connection.
+export const readStoredSession = () => null;
+export const setOfflinePerson = () => {};
+export const forgetKeptReads = async () => {};
 export const supabase = {
   auth: {
     getSession: async () => ({ data: { session }, error: null }),
