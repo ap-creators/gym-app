@@ -233,7 +233,7 @@ export const journeys = [
       await seeSummary(page, [workout], 'this month');
     });
 
-    await step('С6: without the internet «Избранное» says that the workouts did not load, never «Тренировок 0»; «Повторить» brings the cards back', async () => {
+    await step('С6: without the internet «Избранное» shows what the phone kept (#207); a phone that kept nothing says that the workouts did not load, never «Тренировок 0»; «Повторить» brings the cards back', async () => {
       await openSection(page, 'Замеры');
       await saveMeasurement(page, today, { Вес: '61,5' });
       await page.click('button[aria-label="Добавить Вес в избранное"]');
@@ -241,7 +241,17 @@ export const journeys = [
       await page.evaluate(`localStorage.setItem('journeys-network', 'off')`);
       // The app writes the refused requests to the console.
       page.expectError(/Failed to fetch|^Object$|Unable to .*/);
-      // «Статистика» is opened anew: its workouts are asked for again and do not come.
+      const { Тренировок, Подходов } = summary([workout]).cards;
+      // «Статистика» is opened anew: its workouts are asked for again, and the phone answers with what it kept.
+      await page.click(tab('Главная'));
+      await openStatistics(page);
+      await page.see('.offline-notice');
+      await until(page, () => cards(page), { Тренировок, Подходов }, 'the cards the phone kept');
+      await page.seeText(`${squatShown} 60 кг × 10 · e1RM 80 кг`);
+      expect(await page.count('text=Не удалось загрузить статистику') === 0, 'kept statistics are called not loaded');
+      await look();
+      // The system cleaned the storage of the phone: nothing is kept, and the workouts do not come.
+      await page.evaluate('window.__journeysForgetKeptReads()');
       await page.click(tab('Главная'));
       await openStatistics(page);
       await page.seeText('Не удалось загрузить статистику');
@@ -252,11 +262,10 @@ export const journeys = [
       await until(page, chosen, ['4 в избранном'], 'the counter');
       await look();
       await page.evaluate(`localStorage.removeItem('journeys-network')`);
-      // The phone says that the network is back.
-      await page.evaluate(`window.dispatchEvent(new Event('online'))`);
+      // The person does not wait for the phone to notice the network: «Повторить» asks about it.
       await page.click('text=Повторить');
-      const { Тренировок, Подходов } = summary([workout]).cards;
       await until(page, () => cards(page), { Тренировок, Подходов }, 'the cards after «Повторить»');
+      await page.gone('.offline-notice', { timeout: 30000 });
       await page.seeText(`${squatShown} 60 кг × 10 · e1RM 80 кг`);
       await page.gone('text=Не удалось загрузить статистику');
     });

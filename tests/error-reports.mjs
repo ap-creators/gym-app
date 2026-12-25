@@ -215,7 +215,10 @@ assert.doesNotMatch(read('src/lib/errorReports.js'), /user_id|userId|email:|loca
 // Every request of the app passes the reporter on its way back.
 const client = read('src/lib/supabase.js');
 assert.match(client, /const reportingFetch = async \(input, init\) => \{\s*const response = await resilientFetch\(input, init\);\s*if \(!response\.ok\) reportFailedRequest\(input, init, response\);\s*return response;\s*\};/);
-assert.match(client, /fetch: reportingFetch,/);
+// Since #207 the client's fetch keeps the server's answers for a time without a network; it still
+// goes to the server through the reporting fetch.
+assert.match(client, /createOfflineReadFetch\(reportingFetch,/);
+assert.match(client, /fetch: offlineReadFetch,/);
 
 // Type scale: 20px heading, 14px text and button; the app's 38px button with a 12px corner.
 const block = (selector) => css.match(new RegExp(`${selector.replace(/[.\s]/g, (char) => (char === '.' ? '\\.' : '\\s'))}\\{([^}]*)\\}`))[1];

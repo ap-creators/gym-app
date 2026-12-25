@@ -13,11 +13,13 @@ import { WorkoutSessionScreen } from './components/WorkoutSessionScreen.jsx';
 import { BottomNavigation } from './components/BottomNavigation.jsx';
 import { PullToRefresh } from './components/PullToRefresh.jsx';
 import { AppUpdateNotice } from './components/AppUpdateNotice.jsx';
+import { OfflineNotice } from './components/OfflineNotice.jsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.jsx';
 import { setErrorScreen } from './lib/errorReports.js';
 import { useSwipeBackNavigation } from './lib/swipeBackNavigation.js';
 import { restoreSession } from './lib/requestResilience.js';
-import { isSupabaseConfigured, isSupabaseReachable, supabase } from './lib/supabase.js';
+import { forgetKeptReads, isSupabaseConfigured, isSupabaseReachable, readStoredSession, setOfflinePerson, supabase } from './lib/supabase.js';
+import { connection, useOffline, useUnreachable } from './lib/connection.js';
 import { loadSubscriptionState } from './lib/subscription.js';
 import { incomingProgramShareCode } from './lib/programSharing.js';
 import { useChanged } from './lib/useChanged.js';
@@ -44,6 +46,11 @@ const StatisticsScreen = onDemand(() => import('./components/StatisticsScreen.js
 const ON_DEMAND_SECTIONS = [StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen];
 
 const BOTTOM_NAV_SCREENS = ['training', 'statistics', 'home', 'nutrition', 'sportpit'];
+// Issue #207. With a session stored on the phone the app does not wait long for the server to
+// confirm it: it opens for that person with what was kept from before, and asks again by itself.
+const STORED_SESSION_PATIENCE_MS = 5000;
+const CONFIRM_SESSION_AGAIN_MS = 15000;
+const waitFor = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const UTILITY_SCREENS = ['settings', 'plan', 'privacy', 'support', 'faq'];
 
 function isPasswordRecoveryUrl() {
@@ -89,6 +96,8 @@ export default function App() {
   const [subscription, setSubscription] = useState(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [sessionUnreachable, setSessionUnreachable] = useState(false);
+  // The app is open on the session stored on the phone; the server has not confirmed it yet (#207).
+  const [sessionUnconfirmed, setSessionUnconfirmed] = useState(false);
   const [sessionRetrying, setSessionRetrying] = useState(false);
   const [signOutLoading, setSignOutLoading] = useState(false);
   const [passwordRecoveryActive, setPasswordRecoveryActive] = useState(isPasswordRecoveryUrl);
@@ -98,6 +107,8 @@ export default function App() {
   const [trainingInitialTab, setTrainingInitialTab] = useState(() => incomingProgramShareCode() ? 'received' : 'recommendations');
   const [trainingRefreshKey, setTrainingRefreshKey] = useState(0);
   const [pullRefreshKey, setPullRefreshKey] = useState(0);
+  // Grows when the connection is back: what was read from the phone is read from the server again (#207).
+  const [reconnectKey, setReconnectKey] = useState(0);
   const [draftChoiceOpen, setDraftChoiceOpen] = useState(false);
   const [draftChoiceError, setDraftChoiceError] = useState('');
   const [draftChoiceValid, setDraftChoiceValid] = useState(false);
@@ -126,8 +137,23 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined;
     let active = true;
-    restoreSession(supabase.auth.getSession()).then(({ session: restored, unreachable }) => {
-      if (!active) return;
+    let serverHasSpoken = false;
+    const stored = readStoredSession();
+    const restoring = restoreSession(supabase.auth.getSession());
+    // A connection that neither answers nor fails must not hold a known person on «Проверяем сессию…».
+    const answer = stored ? Promise.race([restoring, waitFor(STORED_SESSION_PATIENCE_MS).then(() => ({ session: null, unreachable: true }))]) : restoring;
+    answer.then(({ session: restored, unreachable }) => {
+      if (!active || serverHasSpoken) return;
+      if (unreachable && stored) {
+        // Without a connection the person is not sent to «Нет связи с сервером»: the app opens with
+        // what the phone kept. The server's word, when it comes, arrives through the listener below.
+        setOfflinePerson(stored.user.id);
+        connection.setStale(true);
+        setSessionUnconfirmed(true);
+        setSession(stored);
+        setAuthReady(true);
+        return;
+      }
       if (unreachable) { setSessionUnreachable(true); return; }
       setSession(restored);
       setAuthReady(true);
@@ -140,9 +166,16 @@ export default function App() {
       if (event === 'PASSWORD_RECOVERY') setPasswordRecoveryActive(true);
       if (event === 'SIGNED_OUT') setPasswordRecoveryActive(false);
       setSessionUnreachable(false);
+      // The server has spoken: its session replaces the stored one.
+      serverHasSpoken = true;
+      setOfflinePerson(null);
+      connection.setStale(false);
+      setSessionUnconfirmed(false);
       setSession(nextSession ?? null);
       setAuthReady(true);
       if (!nextSession) {
+        // Nothing of the person stays on the phone.
+        void forgetKeptReads();
         setProfile(null);
         setNutritionPlan(null);
         setSubscription(null);
@@ -177,6 +210,37 @@ export default function App() {
     return () => window.removeEventListener('online', retrySessionRestore);
   }, [sessionUnreachable]);
 
+  // The server answers again while the app is open on the stored session: ask it to confirm.
+  // A confirmed or ended session comes through the listener above; here only the asking is repeated.
+  const unreachable = useUnreachable();
+  useEffect(() => {
+    if (!sessionUnconfirmed || unreachable) return undefined;
+    let active = true;
+    let timer;
+    async function confirm() {
+      const { session: confirmed, unreachable: stillUnconfirmed } = await restoreSession(supabase.auth.getSession());
+      if (!active) return;
+      if (stillUnconfirmed) { timer = window.setTimeout(confirm, CONFIRM_SESSION_AGAIN_MS); return; }
+      setOfflinePerson(null);
+      connection.setStale(false);
+      setSessionUnconfirmed(false);
+      setSession(confirmed);
+      if (!confirmed) void forgetKeptReads();
+    }
+    confirm();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [sessionUnconfirmed, unreachable]);
+
+  // When the connection is back, the kept data gives way to the server's: the person's profile,
+  // plan and numbers of the day, and the screens of the bottom navigation. A form that is being
+  // filled in on another screen is left alone.
+  const offline = useOffline();
+  const offlineChanged = useChanged(offline);
+  if (offlineChanged && !offline) {
+    setReconnectKey((value) => value + 1);
+    if (BOTTOM_NAV_SCREENS.includes(activeScreen)) setPullRefreshKey((value) => value + 1);
+  }
+
   useEffect(() => {
     if (!userId) return undefined;
     let active = true;
@@ -188,7 +252,7 @@ export default function App() {
     }
     loadProfile();
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, reconnectKey]);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -197,7 +261,7 @@ export default function App() {
       if (active) setSubscription(value);
     });
     return () => { active = false; };
-  }, [userId, profile?.plan_code]);
+  }, [userId, profile?.plan_code, reconnectKey]);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -212,7 +276,7 @@ export default function App() {
     loadNutrition();
     window.addEventListener('gym-nutrition-updated', handleNutrition);
     return () => { active = false; window.removeEventListener('gym-nutrition-updated', handleNutrition); };
-  }, [userId]);
+  }, [userId, reconnectKey]);
 
   const closeUtilityScreen = useCallback(() => {
     const target = utilityReturnScreen || 'home';
@@ -466,6 +530,7 @@ export default function App() {
     {showBottomNavigation && !menuOpen && <BottomNavigation activeScreen={activeScreen} onNavigate={handleBottomNavigate} />}
     <PullToRefresh onRefresh={refreshActiveScreen} disabled={activeScreen === 'workout-session' || menuOpen || draftChoiceOpen} />
     <AppUpdateNotice />
+    <OfflineNotice />
     {draftChoiceOpen && <div className="program-draft-choice-overlay" role="presentation">
       <button type="button" className="program-draft-choice-scrim" aria-label="Закрыть выбор черновика" onClick={() => setDraftChoiceOpen(false)} />
       <section className="program-draft-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="program-draft-choice-title" aria-describedby="program-draft-choice-desc">

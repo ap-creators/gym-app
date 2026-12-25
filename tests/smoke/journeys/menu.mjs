@@ -612,12 +612,16 @@ export const journeys = [
     // Defect (reported): «Личные данные» and «Ваши параметры» of the cabinet do not say in Russian that
     // nothing was saved: the person reads «TypeError: Failed to fetch».
 
-    await step('the app is opened without the internet: «Нет связи с сервером», «Повторить» when it is back', async () => {
+    await step('the app is opened without the internet (#207): «Главная» with «Нет сети», which goes away when the network is back', async () => {
       await network(page, 'off');
       await page.reload();
-      await page.see('h1=Нет связи с сервером');
+      await page.see('.app-bottom-nav');
+      await page.see('.offline-notice');
+      expect(await page.count('h1=Нет связи с сервером') === 0, '«Нет связи с сервером» instead of the app');
+      await look();
       await network(page);
-      await page.click('text=Повторить');
+      await page.evaluate(`window.dispatchEvent(new Event('online'))`);
+      await page.gone('.offline-notice', { timeout: 30000 });
       await page.see('.app-bottom-nav');
     });
   }),

@@ -115,6 +115,11 @@ jobs:
       - name: Write deployed version manifest
         run: printf '{"version":"%s"}' "$GITHUB_SHA" > dist/version.json
 
+      # Issue #207: the files that are about to be published, in a real browser: the app opens with
+      # its server taken away, and a version published later is not hidden by what the phone kept.
+      - name: Built app opens without a network
+        run: node tests/offline-shell-browser.mjs dist
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
 

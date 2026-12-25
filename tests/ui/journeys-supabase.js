@@ -2,6 +2,9 @@
 // the tester's own server instead of Supabase. This file stands where lib/supabase.js is and
 // has its shape; every request goes as plain data to /__backend (tests/smoke/backend.mjs),
 // which answers from a real PostgreSQL with the schema, the policies and the functions of the app.
+import { connection } from '../../src/lib/connection.js';
+import { createBrowserReadStore } from '../../src/lib/offlineReads.js';
+
 const SESSION_KEY = 'journeys-session';
 const listeners = new Set();
 
@@ -12,15 +15,35 @@ let session = readSession();
 // 'off', 'slow' (the answer about the session does not come yet) or absent.
 const network = () => localStorage.getItem('journeys-network');
 
+// Issue #207: what the server answered to a reading is kept on the phone, as lib/supabase.js keeps
+// it (offlineReads.js), and stands in for the server while the internet is off.
+const keptReads = createBrowserReadStore();
+const READING_FUNCTIONS = ['get_my_subscription', 'performed_exercise_ids'];
+const isReading = (request) => (request.kind === 'query' && request.action === 'select') || (request.kind === 'rpc' && READING_FUNCTIONS.includes(request.name));
+
 async function send(request, userId = session?.user.id) {
-  if (network() === 'off') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+  const key = userId && isReading(request) ? JSON.stringify(request) : null;
+  if (network() === 'off') {
+    connection.lost();
+    const kept = key ? await keptReads.get(userId, key) : null;
+    return kept ?? { data: null, error: { message: 'TypeError: Failed to fetch' } };
+  }
+  if (key && !connection.reachable) {
+    // As offlineReads.js does: while the server is known not to answer, a reading is not sent.
+    // The connection is asked about behind the answer; when it is back, the screens load again.
+    void connection.look();
+    return (await keptReads.get(userId, key)) ?? { data: null, error: { message: 'TypeError: Failed to fetch' } };
+  }
   try {
     const response = await fetch('/__backend', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(userId ? { 'x-user': userId } : {}) },
       body: JSON.stringify(request),
     });
-    return await response.json();
+    const result = await response.json();
+    connection.answered();
+    if (key && !result.error) void keptReads.put(userId, key, result);
+    return result;
   } catch (error) {
     return { data: null, error: { message: `TypeError: Failed to fetch (${error.message})` } };
   }
@@ -125,6 +148,12 @@ const bucket = (name) => ({
 
 export const isSupabaseConfigured = true;
 export const isSupabaseReachable = async () => network() !== 'off';
+connection.setProbe(isSupabaseReachable);
+export const readStoredSession = () => readSession();
+export const setOfflinePerson = () => {};
+export const forgetKeptReads = () => keptReads.clear();
+// For a journey: a phone whose storage the system has cleaned keeps no answers.
+window.__journeysForgetKeptReads = forgetKeptReads;
 export const supabase = {
   from: (table) => new Query(table),
   rpc: (name, args = {}) => { const call = send({ kind: 'rpc', name, args }); call.abortSignal = () => call; return call; },
