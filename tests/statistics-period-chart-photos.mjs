@@ -92,7 +92,7 @@ assert.match(volumeChart, /className="statistics-chart-x-axis" style=\{columns\}
 // The dates stand inside the grid of the chart, under the plot, so both have the same width.
 assert.match(volumeChart, /<div className="statistics-chart-x-axis"[^\n]*\n\s*<\/div>\n\s*<div className="statistics-chart-x-title">/);
 
-const chartCss = read('src/statistics-interactive-chart.css');
+const chartCss = read('src/styles/statistics.css');
 const rule = (selector) => {
   const at = chartCss.indexOf(`${selector}{`);
   assert.notEqual(at, -1, `no rule ${selector}`);
@@ -108,7 +108,11 @@ assert.match(rule('.statistics-chart-x-axis span'), /justify-self:center/, 'a da
 // The column is a vertical flex box: the narrower track is put in its middle by its own margins.
 assert.match(rule('.statistics-volume-scaled-shell .statistics-volume-bar-shell'), /max-width:44px;margin:0 auto/);
 assert.doesNotMatch(chartCss, /\.statistics-chart-x-axis span:(first|last)-child/, 'the first and the last date are not pushed to the edges');
-assert.doesNotMatch(read('src/statistics.css') + read('src/statistics-insights.css') + read('src/statistics-hub.css') + read('src/statistics-hub-v2.css'), /statistics-chart-x-axis/, 'the dates are styled in one place');
+// The rules of the chart are one line of the sheet of «Статистика» (#210); nothing else names the dates.
+const chartLine = chartCss.split('\n').find((line) => line.includes('.statistics-chart-x-axis{'));
+const everySheet = [...read('src/styles/index.js').matchAll(/^import '\.\/([a-z-]+\.css)';$/gm)].map((match) => read(`src/styles/${match[1]}`)).join('\n');
+assert.ok(chartLine && everySheet.includes(chartLine));
+assert.doesNotMatch(everySheet.replace(chartLine, ''), /statistics-chart-x-axis/, 'the dates are styled in one place');
 
 // --- No limit of photos: they are files of the storage (#204, the owner's decision of December 2026)
 
@@ -116,7 +120,7 @@ const photos = read('src/components/statistics/PhotosView.jsx');
 const photoSync = read('src/lib/statisticsCloudSync.js');
 assert.doesNotMatch(read('src/lib/statisticsOptions.js') + photos + photoSync, /PHOTO_LIMIT|oldestPhoto/, 'no limit of photos is left');
 assert.doesNotMatch(photos, /\.slice\(0, ?\d{2,}\)|photos\.slice\(/, 'no photo is cut off');
-assert.doesNotMatch(photos + read('src/statistics-photo-uploader.css'), /statistics-photo-offer|Можно хранить не больше|Заменить старое/, 'nothing is offered to be replaced');
+assert.doesNotMatch(photos + read('src/styles/statistics.css'), /statistics-photo-offer|Можно хранить не больше|Заменить старое/, 'nothing is offered to be replaced');
 // A photo of the same day and angle is replaced, every other photo is kept.
 assert.match(photos, /const withoutPrevious = photos\.filter\(\(item\) => !\(item\.date === photoDate && \(item\.angle \|\| 'front'\) === angle\)\);\n\s*setBusyAngle\(angle\); setError\(''\);/);
 assert.match(photos, /const next = \[nextPhoto, \.\.\.withoutPrevious\]\.sort\(\(a, b\) => b\.date\.localeCompare\(a\.date\)\); onSave\(next\);/, 'every other photo is saved again');
@@ -128,8 +132,18 @@ assert.match(photoSync, /if \(typeof result\.count === 'number' \? rows\.length 
 
 // The card «Три одинаковых ракурса» is readable in both themes: its quiet tones are shades of
 // `--surface`, not white, because in the dark theme the card is light.
-const uploader = read('src/statistics-photo-uploader.css');
-assert.match(read('src/components/StatisticsScreen.jsx'), /import '\.\.\/statistics-cloud-sync\.css';\nimport '\.\.\/statistics-photo-uploader\.css';/, 'loaded after the other sheets of the screen');
+// The rules of the card are one run of the sheet of «Статистика» (#210), from their comment to the last of them.
+const statisticsCss = read('src/styles/statistics.css');
+const uploaderStart = statisticsCss.indexOf('/* «Статистика» → «Фото»: the card «Три одинаковых ракурса» (#327).');
+const uploaderLast = '.statistics-phone .statistics-photo-loading { animation: none; }\n}';
+const uploaderEnd = statisticsCss.indexOf(uploaderLast, uploaderStart) + uploaderLast.length;
+assert.ok(uploaderStart > 0 && uploaderEnd > uploaderStart + uploaderLast.length, 'the rules of the card are in the sheet');
+const uploader = statisticsCss.slice(uploaderStart, uploaderEnd);
+assert.equal(uploader.replace(/\/\*[\s\S]*?\*\//g, '').split('{').length - 1, 19, 'the card has all its blocks');
+const photoCard = /statistics-photo-(?:uploader|angle-preview|angle-entry|triptych|loading|failed|error)/;
+assert.match(statisticsCss.slice(0, uploaderStart), /\.statistics-photo-uploader > small::after \{/, 'the rules of the synchronisation stand before');
+assert.doesNotMatch(statisticsCss.slice(uploaderEnd) + ['nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), photoCard, 'loaded after the other sheets of the screen');
+assert.doesNotMatch(read('src/components/StatisticsScreen.jsx'), /\.css['"]/);
 assert.doesNotMatch(uploader.replace(/\/\*[\s\S]*?\*\//g, ''), /rgba\(255|#fff\b|white/, 'no white of its own');
 for (const [selector, tone] of [['.statistics-photo-uploader p', 62], ['.statistics-photo-uploader > small', 42], ['.statistics-photo-angle-preview > span', 70]]) {
   const at = uploader.indexOf(`.statistics-phone ${selector} {`);

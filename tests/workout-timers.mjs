@@ -196,8 +196,10 @@ assert.match(opened, /if \(lifecycle\.paused\) clearRestTimer\(\)/, 'A rest from
 assert.match(lib, /select\('status, paused_at, started_at, active_duration_seconds'\)/);
 
 // At 320px a second row of timer buttons made the footer cover the end of the list.
-const activeCss = fs.readFileSync('src/workout-session-active-v3.css', 'utf8');
-const sessionCss = fs.readFileSync('src/workout-session.css', 'utf8');
+// Comments are dropped: since #210 the note of a narrow-phone rule stands inside its @media block.
+const activeCss = fs.readFileSync('src/styles/workout.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// The rules of the workout screen are in the same sheet since #210.
+const sessionCss = activeCss;
 assert.doesNotMatch(activeCss.match(/\.rest-countdown-actions \{[^}]*\}/)[0], /flex-wrap/);
 // The two time buttons are compact and do not stretch (#105).
 assert.match(activeCss, /\.rest-countdown-actions button \{ flex:0 0 auto; min-width:72px; padding:0 12px;/);

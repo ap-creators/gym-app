@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(path, 'utf8');
 const notice = read('src/components/AppUpdateNotice.jsx');
-const css = read('src/app-update-notice.css');
-const design = read('src/design-system.css');
+const css = read('src/styles/app.css');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const home = read('src/components/HomeScreen.jsx');
 const app = read('src/App.jsx');
 
@@ -49,7 +49,10 @@ assert.doesNotMatch(base, /bottom:|left:/);
 assert.doesNotMatch(css, /\.app-update-notice\{bottom:/);
 
 // Every nested top bar of the design system lends the icon its empty right slot.
-const bars = design.match(/^\.account-topbar,[^{]*(?=\{min-height:64px)/m)[0].split(',').map((item) => item.trim());
+// The rule of the top bars is split by screen (issue #210): each sheet has its own bars with the same declarations.
+const bars = [...design.matchAll(/^([^{}\n]+)\{min-height:64px(?: ?!important)?;grid-template-columns:var\(--control-small\) minmax\(0,1fr\) var\(--control-small\)/gm)]
+  .flatMap((rule) => rule[1].split(',').map((item) => item.trim()));
+assert.ok(bars.includes('.account-topbar'), 'the account bar is one of the nested top bars');
 const slotRule = css.match(/body:has\(:is\(([^)]*)\)\) \.app-update-notice\{/)[1].split(',');
 assert.ok(bars.length >= 8);
 for (const bar of bars) assert.ok(slotRule.includes(bar), `${bar} is missing from the top-bar slot rule`);

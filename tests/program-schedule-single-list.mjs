@@ -9,8 +9,30 @@ const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 const screen = read('src/components/ProgramDetailScreen.jsx');
 const list = read('src/components/ProgramScheduleList.jsx');
-const css = read('src/program-schedule-list.css');
-const refresh = read('src/program-ui-refresh.css');
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+// The rules of the list inside the sheet of the program screen (#210).
+const css = rulesOf(read('src/styles/program.css'), /\.owned-schedule-/).join('\n');
+const refresh = ['base', 'app', 'exercises', 'training', 'program', 'workout', 'statistics', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const pkg = read('package.json');
 
 // --- The tab renders the workouts once. ---
@@ -69,7 +91,8 @@ assert.equal(startDateHint('weekly_tts'), 'Выберите вторник, че
 assert.equal(startDateHint('custom'), '');
 
 // --- The list has its own stylesheet on theme tokens. ---
-assert.match(list, /import '\.\.\/program-schedule-list\.css';/);
+assert.doesNotMatch(list, /\.css['"]/);
+assert.match(read('src/styles/index.js'), /import '\.\/program\.css';/);
 assert.match(css, /\.owned-schedule-list\{/);
 assert.match(css, /html\[data-theme='dark'\] \.owned-schedule-list\{/);
 assert.match(css, /\.owned-schedule-row\.status-completed \.owned-schedule-row-date\{background:var\(--ink\);color:var\(--surface\)\}/);

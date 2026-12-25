@@ -1,0 +1,1622 @@
+/* A program: its page, schedule, sharing and joining a ready program. */
+
+
+/* Ready-program joining: single-purpose screen using GYM typography and spacing. */
+.ready-program-join-phone {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+}
+.ready-program-join-phone .ready-program-join-content {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-6);
+}
+.ready-program-join-phone .ready-program-join-card {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.ready-program-join-phone .ready-program-join-summary {
+  display: grid;
+  gap: var(--space-2);
+}
+.ready-program-join-phone .ready-program-eyebrow {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
+}
+.ready-program-join-phone .ready-program-join-summary h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-bold);
+  letter-spacing: -.25px;
+}
+.ready-program-join-phone .ready-program-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+  margin-top: var(--space-1);
+}
+.ready-program-join-phone .ready-program-summary-stats > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+.ready-program-join-phone .ready-program-summary-stats span,
+.ready-program-join-phone .ready-program-date-label > span,
+.ready-program-join-phone .ready-program-date-preview > span {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+}
+.ready-program-join-phone .ready-program-summary-stats strong {
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+}
+.ready-program-join-phone .ready-program-join-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ready-program-join-phone .ready-program-join-section > h2 {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-bold);
+  letter-spacing: -.25px;
+}
+.ready-program-join-phone .ready-program-week-card {
+  display: grid;
+  gap: var(--space-3);
+}
+.ready-program-join-phone .ready-program-setting-title h3 {
+  margin: 0;
+  font-size: var(--text-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--weight-semibold);
+}
+.ready-program-join-phone .ready-program-card-divider {
+  height: 1px;
+  background: var(--line);
+}
+.ready-program-join-phone .ready-program-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ready-program-join-phone .ready-program-counter > strong {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+.ready-program-join-phone .ready-program-counter > strong span {
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-medium);
+}
+.ready-program-join-phone .ready-program-counter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ready-program-join-phone .ready-program-counter-actions button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ready-program-join-phone .ready-program-counter-actions button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.ready-program-join-phone .ready-program-counter-actions svg {
+  width: 18px;
+  height: 18px;
+}
+.ready-program-join-phone .ready-program-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 5px;
+  min-width: 0;
+}
+.ready-program-join-phone .ready-program-weekdays button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.ready-program-join-phone .ready-program-weekdays button.selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.ready-program-join-phone .ready-program-weekdays button:disabled {
+  opacity: .7;
+  cursor: default;
+}
+.ready-program-join-phone .ready-program-weekdays button.selected:disabled {
+  opacity: 1;
+}
+.ready-program-join-phone .ready-program-date-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-3);
+}
+.ready-program-join-phone .ready-program-date-label {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* #138: iOS draws a native date control as its own pill and sizes it as a content box,
+   so `width: 100%` plus the side padding stuck out of the card. Without the native
+   appearance the field obeys the box model and lines up with «Первая тренировка». */
+.ready-program-join-phone .ready-program-date-label input[type='date'] {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body);
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ready-program-join-phone .ready-program-date-label input[type='date']::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.ready-program-join-phone .ready-program-date-preview {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.ready-program-join-phone .ready-program-date-preview strong {
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+}
+.ready-program-join-phone .ready-program-date-error {
+  margin: 0;
+  color: #9a3434;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+.ready-program-join-phone button:focus-visible,
+.ready-program-join-phone input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.ready-program-join-phone .ready-program-join-footer {
+  padding: var(--space-3) var(--page-x) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 360px) {
+  .ready-program-join-phone .ready-program-weekdays { gap: 3px; }
+  .ready-program-join-phone .ready-program-weekdays button { font-size: 12px; }
+}
+
+.catalog-workout-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+
+.catalog-workout-head {
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) 28px;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalog-workout-index {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-workout-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.catalog-workout-title small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.catalog-workout-title strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.catalog-workout-title > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.catalog-workout-chevron {
+  display: grid;
+  place-items: center;
+  transition: transform 150ms ease;
+}
+
+.catalog-workout-chevron svg { width: 17px; height: 17px; }
+.catalog-workout-card.open .catalog-workout-chevron { transform: rotate(90deg); }
+
+.catalog-workout-exercises {
+  border-top: 1px solid var(--line);
+  background: #fafaf8;
+}
+
+.catalog-workout-exercise {
+  min-height: 56px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr);
+  gap: 9px;
+  align-items: start;
+}
+
+.catalog-workout-exercise:last-child { border-bottom: 0; }
+
+.catalog-exercise-number {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-exercise-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.catalog-exercise-copy strong {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.catalog-exercise-copy > span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Issue #168: a superset in a program's workout: one numbered row, its members under one label. */
+.catalog-workout-superset .catalog-exercise-copy > em {
+  font-style: normal;
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.catalog-superset-member { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 2px solid var(--ink); }
+.catalog-superset-member > span { color: var(--muted); font-size: var(--text-caption); line-height: var(--lh-caption); }
+
+/* Program sharing follows the existing GYM APP monochrome design tokens. */
+.program-share-trigger,
+.received-program-open {
+  min-height: 44px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.program-share-trigger svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.program-share-overlay { position: fixed; inset: 0; z-index: 120; display: grid; align-items: end; justify-items: center; }
+.program-share-scrim { position: absolute; inset: 0; border: 0; background: rgba(0,0,0,.42); }
+.program-share-sheet {
+  position: relative;
+  width: min(100%, 430px);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  padding: 19px 18px calc(24px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -15px 40px rgba(0,0,0,.12);
+}
+.program-share-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.program-share-sheet header span,
+.received-program-preview > span { display: block; color: var(--muted); font-size: 12px; }
+.program-share-sheet h2 { margin: 3px 0 0; font-size: 20px; line-height: 1.2; }
+.program-share-sheet header button { border: 0; background: var(--surface-2); border-radius: 12px; width: 38px; height: 38px; font-size: 20px; cursor: pointer; }
+.program-share-sheet > p,
+.received-program-heading p,
+.received-program-preview p { color: var(--muted); line-height: 1.45; font-size: 14px; overflow-wrap: anywhere; }
+.program-share-primary,
+.received-program-panel form button {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-md, 14px);
+  background: var(--ink);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.program-share-primary:disabled,
+.received-program-panel button:disabled { opacity: .5; cursor: wait; }
+.program-share-list { display: grid; gap: 11px; margin-top: 20px; }
+.program-share-list > strong { font-size: 14px; }
+.program-share-link-card { min-width: 0; padding: 12px; background: var(--surface-2); border-radius: 14px; }
+.program-share-link-card label { min-width: 0; display: grid; gap: 6px; }
+.program-share-link-card label span { color: var(--muted); font-size: 12px; }
+.program-share-link-card input,
+.received-program-panel input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.program-share-link-card > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.program-share-link-card > div button {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.program-share-link-card .danger { color: #983b35; }
+.program-share-error { color: #a0342c !important; font-size: 12px; }
+.program-share-status { color: var(--ink) !important; font-size: 12px; }
+
+.received-program-panel { display: grid; gap: 16px; min-width: 0; }
+.received-program-heading h2 { margin: 0; font-size: 20px; }
+.received-program-heading p { margin: 7px 0 0; }
+.received-program-panel form { display: grid; gap: 10px; }
+.received-program-panel form label { font-size: 14px; font-weight: 700; }
+.received-program-preview {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 20px);
+  background: var(--surface);
+}
+.received-program-preview h3 { font-size: 20px; line-height: 1.2; margin: 8px 0; overflow-wrap: anywhere; }
+.received-program-details { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+.received-program-details span { padding: 7px 9px; border-radius: 10px; background: var(--surface-2); font-size: 12px; font-weight: 700; }
+
+/* Receive-program follows the same compact typography as other GYM screens. */
+.received-program-panel {gap:var(--space-4)}
+.received-program-heading p {margin:0;font-size:var(--text-body);line-height:var(--lh-body)}
+.received-program-panel form {gap:var(--space-3)}
+.received-program-panel form label {font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+.received-program-panel input {min-height:var(--control-h);border-radius:var(--radius-md)}
+.received-program-preview {padding:var(--card-pad);border-radius:var(--radius-lg)}
+
+.program-detail-phone {
+  padding-bottom: 154px;
+}
+
+.program-detail-header {
+  min-height: 64px;
+  padding: 10px 16px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.program-detail-header button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.program-detail-header button svg {
+  width: 21px;
+  height: 21px;
+}
+
+.program-detail-header > strong {
+  text-align: center;
+  font-size: 14px;
+}
+
+.program-detail-state {
+  min-height: 50vh;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.program-detail-state.error {
+  color: #8a3029;
+}
+
+.program-detail-cover {
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  background: #ecece8;
+  margin-bottom: 18px;
+}
+
+.program-detail-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.program-detail-hero > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.program-detail-hero h1 {
+  margin: 7px 0 8px;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: -0.9px;
+}
+
+.program-detail-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.program-detail-tags {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.program-detail-tags span {
+  padding: 7px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.program-detail-start-state {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.program-detail-start-state.not-started {
+  background: #fafaf8;
+}
+
+.program-detail-start-state.joined {
+  background: var(--accent-soft);
+}
+
+.program-detail-status-badge {
+  width: fit-content;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.program-detail-start-state > strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.program-detail-start-state p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.program-detail-stats {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.program-detail-stats > div {
+  min-height: 67px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+.program-detail-stats span,
+.program-detail-meta-card span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.program-detail-stats strong {
+  font-size: 16px;
+}
+
+.program-detail-meta-card {
+  margin-top: 10px;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.program-detail-meta-card > div {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.program-detail-meta-card > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.program-detail-meta-card strong {
+  max-width: 58%;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.program-detail-weeks {
+  display: grid;
+  gap: 9px;
+}
+
+.program-detail-weeks > section {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.program-detail-weeks header {
+  min-height: 50px;
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fafaf8;
+}
+
+.program-detail-weeks header strong {
+  font-size: 12px;
+}
+
+.program-detail-weeks header span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.program-detail-footer {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 20;
+  width: min(100%, 430px);
+  transform: translateX(-50%);
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+  display: grid;
+  gap: 8px;
+}
+
+.program-detail-footer button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.program-detail-start-button {
+  background: var(--ink);
+  color: #fff;
+}
+
+.program-detail-edit-button {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.program-detail-footer:not(.two-actions) .program-detail-edit-button {
+  background: var(--ink);
+  color: #fff;
+}
+
+.program-detail-footer svg {
+  width: 16px;
+  height: 16px;
+}
+
+.program-participation-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.program-participation-controls.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.program-participation-action {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.program-participation-action.primary {
+  background: #171717;
+  color: #fff;
+}
+
+.program-participation-action.secondary {
+  background: #ecece8;
+  color: #171717;
+}
+
+.program-participation-action.danger {
+  background: #fff0ef;
+  color: #9f2f29;
+}
+
+.program-participation-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.program-participation-message {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: #fff4f2;
+  color: #9f2f29;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.program-resume-editor,
+.program-complete-confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #f3f3f0;
+}
+
+.program-resume-editor label {
+  display: grid;
+  gap: 6px;
+}
+
+.program-resume-editor label span,
+.program-complete-confirm span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #777772;
+}
+
+.program-resume-editor input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #deded8;
+  border-radius: 12px;
+  padding: 0 12px;
+  background: #fff;
+  font: inherit;
+}
+
+.program-resume-editor small.error {
+  color: #9f2f29;
+}
+
+.program-resume-actions,
+.program-complete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.program-resume-actions button,
+.program-complete-actions button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.program-resume-actions button:first-child,
+.program-complete-actions button:first-child {
+  background: #fff;
+  color: #171717;
+}
+
+.program-resume-actions button:last-child {
+  background: #171717;
+  color: #fff;
+}
+
+.program-complete-actions button:last-child {
+  background: #9f2f29;
+  color: #fff;
+}
+
+/* #119: the «График» tab of a running program is one list. A row shows the
+   date, the name and the status of a workout; its actions open under it.
+   Colours come from the theme tokens, so the list follows the dark theme. */
+.owned-schedule-list{
+  --schedule-danger:#9a3f35;
+  --schedule-warn:#8e432f;
+  --schedule-warn-soft:#f5ddd0;
+  list-style:none;margin:0;padding:0;
+  display:grid;gap:var(--space-2);
+}
+html[data-theme='dark'] .owned-schedule-list{
+  --schedule-danger:#e9958a;
+  --schedule-warn:#e8a98f;
+  --schedule-warn-soft:#4a2f25;
+}
+.owned-schedule-row{
+  min-width:0;overflow:hidden;
+  border:1px solid var(--line);border-radius:var(--radius-md);
+  background:var(--surface);color:var(--ink);
+}
+.owned-schedule-row-head{
+  width:100%;min-height:64px;box-sizing:border-box;
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;
+  align-items:center;gap:var(--space-3);
+  padding:var(--space-2) var(--space-3);
+  border:0;border-radius:0;background:transparent;color:inherit;
+  font:inherit;text-align:left;
+}
+button.owned-schedule-row-head{cursor:pointer}
+
+/* The date tile carries the status at a glance: filled once the workout is done. */
+.owned-schedule-row-date{
+  width:44px;height:44px;border-radius:var(--radius-sm);
+  display:grid;place-content:center;justify-items:center;
+  background:var(--surface-2);color:var(--ink);
+}
+.owned-schedule-row-date strong{
+  font-size:var(--text-h3);line-height:18px;font-weight:var(--weight-bold);
+}
+.owned-schedule-row-date small{
+  font-size:var(--text-micro);line-height:var(--lh-micro);font-weight:var(--weight-semibold);
+}
+.owned-schedule-row.status-completed .owned-schedule-row-date{background:var(--ink);color:var(--surface)}
+.owned-schedule-row.status-overdue .owned-schedule-row-date{background:var(--schedule-warn-soft);color:var(--schedule-warn)}
+.owned-schedule-row.status-skipped .owned-schedule-row-head,
+.owned-schedule-row.status-cancelled .owned-schedule-row-head{opacity:.6}
+
+.owned-schedule-row-copy{min-width:0;display:grid;gap:2px}
+.owned-schedule-row-copy > strong{
+  font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  overflow-wrap:anywhere;
+}
+
+/* One line only: a part that does not fit wraps below and is clipped whole,
+   with its dot, so a narrow phone drops the exercise count, not half a word. */
+.owned-schedule-row-meta{
+  display:flex;flex-wrap:wrap;column-gap:6px;
+  max-height:var(--lh-caption);overflow:hidden;
+  color:var(--muted);font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+.owned-schedule-row-meta > span + span::before{content:"·";margin-right:6px}
+.owned-schedule-row-status{color:var(--ink);font-weight:var(--weight-semibold)}
+.owned-schedule-row.status-overdue .owned-schedule-row-status{color:var(--schedule-warn)}
+.owned-schedule-row.status-skipped .owned-schedule-row-status,
+.owned-schedule-row.status-cancelled .owned-schedule-row-status{color:inherit}
+
+.owned-schedule-row-chevron{
+  width:20px;height:20px;color:var(--muted);
+  transition:transform .2s ease;
+}
+.owned-schedule-row.open .owned-schedule-row-chevron{transform:rotate(180deg)}
+
+.owned-schedule-row-body{
+  display:grid;gap:var(--space-2);
+  padding:0 var(--space-3) var(--space-3);
+}
+.owned-schedule-action{
+  min-width:0;min-height:44px;box-sizing:border-box;
+  padding:var(--space-2) var(--space-3);
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  text-align:center;cursor:pointer;
+}
+.owned-schedule-action.primary{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.owned-schedule-action.danger{
+  border-color:color-mix(in srgb,var(--schedule-danger) 35%,var(--line));
+  color:var(--schedule-danger);
+}
+.owned-schedule-action.quiet{border-color:transparent;background:none;color:var(--muted)}
+.owned-schedule-action:disabled{opacity:.5;cursor:default}
+.owned-schedule-action-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.owned-schedule-action-pair.single{grid-template-columns:1fr}
+.owned-schedule-note{
+  margin:0;color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+
+/* Moving or skipping a workout asks first, inside the row. */
+.owned-schedule-confirm{
+  display:grid;gap:var(--space-2);
+  padding:var(--space-3);border-radius:var(--radius-sm);
+  background:var(--surface-2);
+}
+.owned-schedule-confirm > strong{font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
+.owned-schedule-confirm label{display:grid;gap:6px}
+.owned-schedule-confirm label span,
+.owned-schedule-confirm small,
+.owned-schedule-confirm p{
+  margin:0;color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+.owned-schedule-confirm input{
+  width:100%;min-height:var(--control-small);box-sizing:border-box;
+  padding:var(--space-2) var(--space-3);
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font:inherit;
+}
+.owned-schedule-error{
+  padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);
+  background:color-mix(in srgb,var(--schedule-danger) 12%,var(--surface));
+  color:var(--schedule-danger);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+
+/* Changing the order (#223): a workout still to do is dragged by its grip. The
+   rows between its old and new place shift by one, and every date tile already
+   shows the date its workout will get. */
+.owned-schedule-row{position:relative}
+.owned-schedule-row-line.movable{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center}
+.owned-schedule-row-line.movable .owned-schedule-row-head{padding-right:0}
+.owned-schedule-row.today .owned-schedule-row-date{background:var(--ink);color:var(--surface)}
+.owned-schedule-row-grip{
+  width:48px;height:64px;padding:0;
+  display:grid;place-content:center;
+  border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.owned-schedule-row-grip svg{width:22px;height:22px}
+.owned-schedule-row-grip[aria-disabled='true']{opacity:.4;cursor:default}
+
+/* Rows glide only while a finger is down. Once it lifts they are already in
+   place, and the new plan must replace the preview without a second move. */
+.owned-schedule-list.dragging{user-select:none;-webkit-user-select:none}
+.owned-schedule-list.dragging .owned-schedule-row{transition:transform .18s ease}
+.owned-schedule-list.dragging .owned-schedule-row.dragging{
+  z-index:2;border-color:var(--ink);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 24%,transparent);
+  transition:none;
+}
+.owned-schedule-list.dragging .owned-schedule-row.dragging .owned-schedule-row-grip{cursor:grabbing;color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce) {
+  .owned-schedule-list.dragging .owned-schedule-row{transition:none}
+}
+
+/* What is done or skipped is folded into one line, so the plan ahead comes first. */
+.owned-schedule-past button{
+  width:100%;min-height:44px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  padding:var(--space-2) var(--space-3);border:0;background:transparent;color:var(--muted);
+  font:inherit;font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold);
+  text-align:left;cursor:pointer;
+}
+.owned-schedule-past button[aria-expanded='true'] .owned-schedule-row-chevron{transform:rotate(180deg)}
+
+.exercise-catalog-content .received-program-panel{margin-top:var(--space-2)}
+
+.exercise-reorder-row.dragging { transform: scale(1.018); box-shadow: 0 12px 28px rgba(0,0,0,.12); z-index: 2; }
+
+/* The row being dragged lifts above its neighbours. */
+.exercise-set-row.dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 18%, transparent);
+  transform: scale(1.02);
+}
+
+.program-neutral-placeholder {
+  position: relative;
+  overflow: hidden;
+  background: #ecece7 !important;
+}
+
+.program-neutral-placeholder::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,.45), transparent 58%);
+}
+
+.program-neutral-placeholder::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #c9c9c2;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.program-neutral-placeholder::before {
+  content: '';
+}
+
+.program-neutral-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.catalog-no-data-row {
+  padding: 16px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Workout metadata: one typography level larger than the previous small caption. */
+.program-detail-phone .catalog-workout-exercise-count{
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+  text-transform:none;
+}
+.program-detail-phone .catalog-exercise-copy > span{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  color:var(--muted);
+}
+
+.program-detail-phone{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+
+.program-detail-header{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small);gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px)}
+
+.program-detail-header>strong{font-size:16px;line-height:22px;font-weight:var(--weight-bold);letter-spacing:-.2px;text-align:center}
+.program-detail-header button{width:var(--topbar-control)!important;height:var(--topbar-control)!important;min-height:var(--topbar-control)!important;border-radius:14px;background:var(--surface)!important;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+
+.program-detail-cover{border-radius:var(--radius-lg);margin-bottom:var(--space-5)!important}
+
+.catalog-no-data-row{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important}
+
+.program-detail-meta-card > div {
+  min-width: 0;
+}
+
+.program-detail-meta-card strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Reusable card rows should grow with content; avoid text/card collisions. */
+.program-detail-weeks header {
+  height: auto;
+  min-height: 0;
+}
+
+.program-detail-weeks header {
+  min-height: 50px;
+  flex-wrap: wrap;
+  padding-block: 10px;
+}
+
+.catalog-detail-phone.program-detail-phone{padding-bottom:0;overflow-y:auto}
+
+.catalog-unified-footer{z-index:95}
+.program-detail-cover-empty{display:block;position:relative}
+.program-detail-cover-empty>.program-neutral-placeholder{border-radius:inherit}
+
+/* Same sticky two-way switcher for catalog and personal program cards. */
+.program-detail-tabs{
+  position:sticky;top:64px;z-index:16;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--space-2);
+  padding:var(--space-3) var(--page-x);
+  border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 96%,transparent);
+  backdrop-filter:blur(16px);
+}
+.program-detail-tabs button{
+  min-height:44px;width:100%;padding:0 var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  background:var(--surface);color:var(--muted);
+  font:inherit;font-size:var(--text-body);
+  line-height:var(--lh-body);font-weight:var(--weight-semibold);cursor:pointer;
+}
+.program-detail-tabs button.active,
+.program-detail-tabs button[aria-selected="true"]{
+  background:var(--ink);color:var(--surface);border-color:var(--ink);
+}
+.program-detail-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* Tabs take the place of the old detail screen title (no extra nav row). */
+.program-detail-header.program-detail-header-tabs{gap:var(--space-2)!important}
+.program-detail-header .program-detail-tabs{
+  position:static;top:auto;z-index:auto;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  width:100%;min-width:0;gap:6px;padding:0;border:0;
+  background:transparent;backdrop-filter:none;
+}
+.program-detail-header .program-detail-tabs button{
+  width:100%;height:40px!important;min-height:40px!important;
+  padding:0 4px;border:1px solid var(--line);
+  border-radius:12px;box-shadow:none;
+  background:var(--surface);color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);white-space:nowrap;
+}
+.program-detail-header .program-detail-tabs button.active{
+  background:var(--ink);color:var(--surface);border-color:var(--ink);
+}
+.program-detail-header .program-detail-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Photo, title, description, and slightly enlarged creation facts. */
+.program-detail-hero h1{margin:0 0 var(--space-2)!important;font-size:var(--text-h1);line-height:var(--lh-h1)}
+.program-detail-hero p{font-size:var(--text-body)!important;line-height:var(--lh-body)!important}
+.program-detail-tags{margin-top:var(--space-3)!important;gap:var(--space-2)!important}
+.program-detail-tags span{
+  display:inline-flex;align-items:center;min-height:34px;
+  padding:var(--space-2) var(--space-3);
+  border-radius:var(--radius-md);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+
+/* The original compact “Этапы”, “Место” and other fact cards are inherited from program-detail.css. */
+/* Retain lifecycle controls but without the “Активна” status card. */
+.program-detail-management{margin-top:var(--space-4);display:grid;gap:var(--space-3)}
+.program-detail-end-actions{margin-top:var(--space-6);display:grid;gap:var(--space-3)}
+.program-detail-end-actions .program-share-trigger{min-height:var(--control-h);font-size:var(--text-body);border-radius:var(--radius-md)}
+.program-detail-delete-trigger{
+  justify-self:start;min-height:42px;padding:var(--space-2) var(--space-3);
+  border:0;border-radius:var(--radius-sm);background:transparent;
+  color:#a44b45;font:inherit;font-size:var(--text-caption);
+  font-weight:var(--weight-semibold);cursor:pointer;
+}
+
+@media (max-width:360px) {
+  .program-detail-header .program-detail-tabs button{font-size:12px!important}
+}
+
+/* Program tabs: text-only. The selected section is black with an underline. */
+.program-detail-header .program-detail-tabs{
+  border:0;background:transparent;gap:var(--space-3)!important;
+}
+.program-detail-header .program-detail-tabs button,
+.program-detail-header .program-detail-tabs button.active,
+.program-detail-header .program-detail-tabs button[aria-selected="true"]{
+  position:relative;
+  background:transparent!important;border:0;
+  border-radius:0;box-shadow:none;
+  padding:0 1px 5px;min-height:40px!important;height:40px!important;
+  color:var(--muted);
+  font-size:var(--text-body)!important;line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+}
+.program-detail-header .program-detail-tabs button::after{
+  content:"";position:absolute;left:1px;right:1px;bottom:1px;height:2px;
+  border-radius:2px;background:transparent;
+}
+.program-detail-header .program-detail-tabs button.active,
+.program-detail-header .program-detail-tabs button[aria-selected="true"]{
+  color:var(--ink);
+}
+.program-detail-header .program-detail-tabs button.active::after,
+.program-detail-header .program-detail-tabs button[aria-selected="true"]::after{
+  background:var(--ink);
+}
+
+/* Standard program details: 12/16 captions, 14/20 body, shared 16px rhythm. */
+.program-detail-phone .program-detail-content{
+  padding:var(--space-4) var(--page-x) var(--space-6)!important;
+}
+.program-detail-phone .program-detail-meta-card{
+  margin-top:var(--space-3)!important;
+  padding:var(--space-1) var(--space-4);
+  border-radius:var(--radius-lg);
+}
+.program-detail-phone .program-detail-meta-card > div{
+  min-height:60px;
+  gap:var(--space-3);
+  padding:var(--space-3) 0;
+}
+.program-detail-phone .program-detail-meta-card span{
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);letter-spacing:0;text-transform:none;
+}
+.program-detail-phone .program-detail-meta-card strong{
+  font-size:var(--text-body);line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);max-width:62%;
+  overflow-wrap:anywhere;
+}
+.program-detail-phone .program-detail-stats{gap:var(--space-2)!important}
+.program-detail-phone .program-detail-stats > div{
+  min-height:72px;padding:var(--space-3);border-radius:var(--radius-md);
+}
+.program-detail-phone .program-detail-stats span{
+  font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;
+  font-weight:var(--weight-medium)!important;letter-spacing:0!important;text-transform:none!important;
+}
+.program-detail-phone .program-detail-stats strong{
+  font-size:var(--text-h2)!important;line-height:var(--lh-h2)!important;
+  font-weight:var(--weight-bold)!important;
+}
+
+.program-detail-phone .program-detail-section-head{margin:0 0 var(--space-3)}
+.program-detail-phone .program-detail-section-head > span{
+  font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;
+  letter-spacing:0!important;text-transform:none!important;
+}
+.program-detail-phone .program-detail-section-head h2{
+  font-size:var(--text-h2);line-height:var(--lh-h2);
+}
+.program-detail-phone .program-detail-workout-copy strong,
+.program-detail-phone .program-detail-week-workout strong,
+.program-detail-phone .catalog-workout-title strong,
+.program-detail-phone .catalog-exercise-copy strong{
+  font-size:var(--text-body);line-height:var(--lh-body);
+}
+.program-detail-phone .program-detail-workout-copy small,
+.program-detail-phone .program-detail-workout-copy span,
+.program-detail-phone .program-detail-week-workout span,
+.program-detail-phone .catalog-workout-title small,
+.program-detail-phone .catalog-exercise-copy > span{
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+.program-detail-phone .program-detail-footer button{
+  font-size:var(--text-body);line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+}
+
+/* November 2026: program detail, tabs and description */
+.program-detail-phone{
+  height:100dvh!important;min-height:0;
+  display:flex;flex-direction:column;
+  overflow:hidden!important;padding-bottom:0;
+}
+.program-detail-phone > .program-detail-content{
+  min-height:0;flex:1 1 auto;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding-bottom:calc(160px + env(safe-area-inset-bottom))!important;
+}
+.program-detail-phone > .program-detail-header{flex:0 0 auto}
+.program-detail-header.program-detail-header-stacked{
+  display:flex;flex-direction:column;align-items:stretch;
+  gap:0!important;padding:calc(7px + env(safe-area-inset-top)) var(--page-x) 6px;
+  min-height:unset!important;
+}
+
+.program-detail-header.program-detail-header-stacked .program-detail-tabs{
+  display:flex;width:100%;justify-content:space-around;gap:6px!important;
+}
+.program-detail-header-stacked .program-detail-tabs button{
+  width:auto!important;flex:1 1 0;min-width:0;
+  padding:7px 0 10px;white-space:nowrap;
+  font-size:var(--text-body)!important;
+}
+.program-detail-meta-card{margin-top:var(--space-3)!important}
+.program-detail-phone .program-detail-meta-card > div{min-height:44px!important;padding:var(--space-2) 0}
+.program-description-card{
+  margin-top:var(--space-3);padding:var(--space-4);
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+}
+.program-description-card p{
+  color:var(--ink);font-size:var(--text-body);line-height:var(--lh-body);
+  margin:0;white-space:pre-line;overflow-wrap:anywhere;
+}
+.program-description-card p.clamped{
+  display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:5;line-clamp:5;overflow:hidden;
+}
+.program-description-card button{
+  display:block;margin-top:var(--space-2);padding:4px 0;
+  color:var(--muted);background:transparent;border:0;
+  font:inherit;font-size:var(--text-caption);font-weight:var(--weight-semibold);cursor:pointer;
+}
+.program-detail-hero{display:flex;flex-direction:column}
+.program-detail-hero .program-detail-tags{order:2;margin:var(--space-2) 0 0!important}
+.program-detail-hero h1{order:1;margin:0!important}
+.program-detail-tags span{font-size:var(--text-caption);line-height:var(--lh-caption);
+  padding:var(--space-2) var(--space-3);font-weight:var(--weight-semibold)}
+
+/* Catalog details also use this scrollable, fixed-footer shell. */
+.catalog-detail-layer .program-detail-phone{max-height:100dvh}
+
+.manual-workout-date-label{display:grid;gap:8px;margin:12px 0;color:var(--ink);font-size:var(--text-body)}
+.manual-workout-date-label input{min-height:42px;padding:8px;border:1px solid var(--line);border-radius:12px;font:inherit}
+
+/* «График»: what is left of the program and how its order is changed (#223). */
+.program-schedule-summary.schedule-order p{
+  flex:1 0 100%;margin:0;color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+
+/* Both the catalog and user program facts use exactly the same two cards. */
+.program-detail-phone .catalog-program-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.program-detail-phone .catalog-program-facts-grid > div {
+  min-height: 76px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: none;
+}
+.program-detail-phone .catalog-program-facts-grid span {
+  display: block;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+  font-weight: var(--weight-semibold);
+}
+.program-detail-phone .catalog-program-facts-grid strong {
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* Keep the description text area unchanged; make Подробнее / Скрыть closer to it. */
+.program-detail-phone .program-description-card button {
+  margin-top: 3px !important;
+  margin-bottom: 0 !important;
+  padding: 1px 0 !important;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+/* A single compact metadata card now includes duration and frequency. */
+.program-detail-phone .program-detail-meta-card > div {
+  min-height: 44px !important;
+  padding: var(--space-2) 0;
+}
+
+.program-detail-phone .program-detail-title-status {
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.program-detail-phone .program-description-card p {
+  text-align: left;
+  text-align-last: left;
+  hyphens: auto;
+}
+.program-detail-phone .program-participation-controls {
+  display: flex;
+  grid-template-columns: none;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  margin-top: 0;
+}
+.program-detail-phone .program-participation-action,
+.program-detail-phone .program-detail-delete-trigger,
+.program-detail-phone .program-share-trigger {
+  width: 44px !important;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px;
+  padding: 0;
+  border-radius: 13px;
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  display: grid !important;
+  place-items: center;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+.program-detail-phone .program-participation-action.danger,
+.program-detail-phone .program-detail-delete-trigger {
+  color: #a44b45;
+  border-color: color-mix(in srgb, #a44b45 20%, var(--line));
+}
+.program-detail-phone .program-participation-action svg,
+.program-detail-phone .program-detail-delete-trigger svg,
+.program-detail-phone .program-share-trigger svg {
+  width: 21px !important;
+  height: 21px !important;
+  display: block;
+}
+.program-detail-phone .program-detail-end-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.program-detail-phone .program-participation-action:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.program-detail-phone .program-participation-action:focus-visible,
+.program-detail-phone .program-detail-delete-trigger:focus-visible,
+.program-detail-phone .program-share-trigger:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Unified icon: same state marker on cards and beside the program title. */
+.program-status-icon {
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-sizing: border-box;
+  vertical-align: middle;
+  line-height: 1;
+}
+.program-status-icon.completed { background: var(--ink); color: var(--surface); }
+
+.program-status-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.program-detail-phone .program-detail-title-status {
+  display: inline-grid !important;
+  margin-left: 9px;
+  font-size: inherit;
+  vertical-align: middle;
+}
+
+/* Flatten the two logical action groups into one even-spaced icon row. */
+.program-detail-phone .program-detail-actions-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.program-detail-phone .program-detail-actions-row > .program-participation-controls,
+.program-detail-phone .program-detail-actions-row > .program-detail-end-actions {
+  display: contents !important;
+}
+.program-detail-phone .program-detail-actions-row .program-participation-action,
+.program-detail-phone .program-detail-actions-row .program-detail-delete-trigger,
+.program-detail-phone .program-detail-actions-row .program-share-trigger {
+  flex: 0 0 44px;
+  margin: 0;
+}
+
+/* Bottom action bar of the program detail on the dark theme.
+   The bar is a hard-coded white (rgba(255,255,255,.96)), its filled buttons write #fff on --ink,
+   which the dark theme turns near-white, and the secondary «Редактировать программу» sits on
+   --accent-soft, a token the dark theme does not redefine. On the dark theme the bar was a white
+   strip with an unreadable label.
+   Here the bar takes --surface, a filled button writes --surface on --ink, and the secondary
+   button is a dimmed --ink plate over --surface, like the active tiles of #96.
+   Only the dark theme is overridden; the light theme is unchanged. The catalog program detail
+   («Присоединиться к программе») uses the same bar and the same filled button.
+   Imported in main.jsx after the global layers. */
+html[data-theme='dark'] .program-detail-footer {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+html[data-theme='dark'] .program-detail-start-button,
+html[data-theme='dark'] .program-detail-footer:not(.two-actions) .program-detail-edit-button {
+  color: var(--surface);
+}
+
+html[data-theme='dark'] .program-detail-footer.two-actions .program-detail-edit-button {
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface));
+  color: var(--ink);
+}
+
+/* «Подключение программы» on the dark theme.
+   The screen is built from tokens, but four things stayed light:
+   - the bottom bar is a literal light grey (rgba(243,243,240,.96) in create-program.css) and its
+     button writes #fff on --ink, which the dark theme turns near-white: a white strip with no label;
+   - a disabled button is a literal light grey plate (#d7d7d2);
+   - «Первая тренировка» sits on --accent-soft, a token the dark theme does not redefine, with
+     light --ink text on it;
+   - the two error messages use literal dark reds meant for a white card.
+   Here the bar takes --surface, the button writes --surface on --ink, and the quiet plates are a
+   dimmed --ink over --surface, like the program detail bar and the active tiles of #96.
+   The red is the dark red of the program schedule list (--schedule-danger).
+   Only the dark theme is overridden; the light theme is unchanged.
+   Imported in main.jsx after the global layers. */
+html[data-theme='dark'] .ready-program-join-phone {
+  --join-danger: #e9958a;
+}
+
+html[data-theme='dark'] .ready-program-join-phone .ready-program-join-footer {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+html[data-theme='dark'] .ready-program-join-phone .ready-program-date-preview {
+  background: color-mix(in srgb, var(--ink) 14%, var(--surface));
+}
+
+html[data-theme='dark'] .ready-program-join-phone .ready-program-date-error {
+  color: var(--join-danger);
+}
+
+html[data-theme='dark'] .ready-program-join-phone .program-schedule-error {
+  border-color: color-mix(in srgb, var(--join-danger) 40%, var(--surface));
+  background: color-mix(in srgb, var(--join-danger) 14%, var(--surface));
+  color: var(--join-danger);
+}

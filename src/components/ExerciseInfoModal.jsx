@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ExerciseDetailsContent } from './ExerciseDetailsContent.jsx';
-import '../training-exercise-browser.css';
 
 // The picker and workout program flows open the same separate full-screen
 // exercise information page as Training → Exercises. No bottom-sheet overlay.

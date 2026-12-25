@@ -2,7 +2,7 @@
 
 **Read this file before changing UI.** The source of truth is
 [`docs/design-system.md`](docs/design-system.md) and the design tokens in
-[`src/design-system.css`](src/design-system.css). The current React/CSS layout
+[`src/styles/design-system.css`](src/styles/design-system.css). The current React/CSS layout
 must be inspected as well: older style sheets contain legacy values that are
 overridden by later, more specific selectors.
 
@@ -20,15 +20,22 @@ Inter (`--font-sans`, Arial fallback). The whole app uses **only these four size
 
 10px is left only to the five labels of the bottom navigation. The `--gym-type-*`
 names are aliases of these tokens. No forced capitals, no justified text, no weight
-above 700. Loaded last: `src/type-scale.css`.
+above 700. `src/styles/type-scale.css`, the last sheet but one.
+
+## Style sheets — one per screen (#210)
+
+- All rules lie in `src/styles/`: `design-system.css` (tokens of both themes), `base.css` (shared), one sheet per screen (`app`, `auth`, `exercises`, `home`, `training`, `program`, `create-program`, `workout`, `statistics`, `nutrition`, `sportpit`, `menu`), then `type-scale.css` and `control-sizes.css`.
+- `src/styles/index.js` is the **only** file that imports a sheet, in the order of the cascade. **Never import a `.css` from a component and never add a patch sheet** (`*-fixes`, `*-polish`, `*-dark`, `*-v2`): write the rule into the sheet of its screen, after the rules it changes; a dark rule stands beside the light one.
+- Do not add `!important` to win: place the rule later. The number of `!important` may only go down (`tests/style-sheets-layout.mjs`).
+- A change that only moves or tidies rules must not change the look: walk the tester with `--styles <folder>` before and after and compare with `node tests/smoke/style-compare.mjs <before> <after>`.
 
 ## Controls — two heights
 
 - **38px**, corner 12: every button with a word outside an exercise card, the main ones included.
 - **32px**, corner 10: icons, the small buttons of cards and **every field**, in forms and search too.
 - A lone 32px icon gets a 44px area for the finger through `::after`.
-- A date field is an ordinary 32px field, never wider than what holds it (#292): the rule for every `input[type='date']` is in `src/control-sizes.css`, a new date field needs no styles of its own. Regression test: `tests/date-field-and-date-move.mjs`.
-- Tokens `--control-button`, `--control-small`; rules in `src/control-sizes.css`, loaded last.
+- A date field is an ordinary 32px field, never wider than what holds it (#292): the rule for every `input[type='date']` is in `src/styles/control-sizes.css`, a new date field needs no styles of its own. Regression test: `tests/date-field-and-date-move.mjs`.
+- Tokens `--control-button`, `--control-small`; rules in `src/styles/control-sizes.css`, the last sheet.
 - `tests/app-type-and-control-sizes.mjs` checks every stylesheet: do not add a size, change the token.
 
 ### Training → Recommendations & Catalog (binding design contract)
@@ -44,8 +51,7 @@ above 700. Loaded last: `src/type-scale.css`.
   **14px (S)**, **normal case** (not uppercase), no decorative letter spacing.
 - Filter choices (“Все”, “Силовой”, etc.): **12px (XS)**.
 - “Сбросить фильтры”: **12px (XS)**.
-- Implementation is scoped in `src/training-catalog-standards.css`,
-  imported **after** the legacy design layers in `src/main.jsx`.
+- Implementation: the rules under `.exercise-catalog-content` in `src/styles/training.css`.
   Do not undo these rules by writing conflicting declarations elsewhere.
 
 ### Training → Exercises (Base / My) — binding design contract
@@ -60,7 +66,7 @@ above 700. Loaded last: `src/type-scale.css`.
 - Variation axes use **interactive segmented switches**, one value selected per axis. Selecting an option updates the description (selected configuration plus any authored option-specific text) and video (an option-specific `video_url` or signed `video_path`). When an alternate lacks its own video, show an explicit placeholder, not a generic clip falsely representing it. Existing string values remain supported; future `variation_axes[].options[]` may be objects with `{label, description?, video_url?, video_path?}`. No unverified instructional content or media is generated.
 - The full-screen creation/editing form has **no enclosing box**: its `<form>` uses `display: contents` so inputs are direct items of the page layout, while retaining native submit/validation behavior. Do not replace this with a merely transparent card.
 - Edit and delete remain available on the details page **for user-owned exercises only**; removal must check usage in training history and saved programs, preserving referenced data.
-- Implementation: `src/components/TrainingExerciseBrowser.jsx`, `src/training-exercise-browser.css`; old `ExerciseLibraryPicker` stays available for workout/program exercise selection and **must not regress**.
+- Implementation: `src/components/TrainingExerciseBrowser.jsx`, `src/styles/exercises.css`; old `ExerciseLibraryPicker` stays available for workout/program exercise selection and **must not regress**.
 - Regression test: `tests/training-exercise-browser.mjs`.
 
 - Training → My Programs: the “Активные / Мои” switch uses the same spacing and active underline offsets as the “База / Мои упражнения” switch. Keep 12px column gap and list spacing, 32px minimum tab height, 4px bottom padding and 3px underline inset; the Create toolbar supplies the vertical space above.
@@ -89,7 +95,7 @@ above 700. Loaded last: `src/type-scale.css`.
 
 - The well-known basics carry a **star after the name** in Training → Exercises and in the exercise picker. The list was agreed with the owner by name (64 of 344) and lives in `CLASSIC_EXERCISE_ROWS` of `src/lib/exerciseLibrary.js` by `canonical_key`; do not add or remove a star without the owner. An own exercise is never classic. The name of a classic exercise is shown **whole**, without the two-line clamp of the other rows, so its star is never cut off.
 - **«Классика»** is a 38px button with a word (12px), beside the «Фильтры» icon in Training → Exercises and on its own line under the two filters of the picker; not a switch inside the filter panel. It stands above the linked filters (#254): with it on they offer only what the classics have, and the filters never end in an empty list. A list without classics («Мои упражнения») has no button.
-- Code: `src/components/ClassicExerciseMark.jsx`, `src/classic-exercises.css`. Regression test: `tests/classic-exercises.mjs`; the tester walks it as path «У8».
+- Code: `src/components/ClassicExerciseMark.jsx`, `src/styles/exercises.css`. Regression test: `tests/classic-exercises.mjs`; the tester walks it as path «У8».
 
 ### Exercise parameters (#180, #184, #187, #226, #234, #239, #285)
 
@@ -128,13 +134,13 @@ above 700. Loaded last: `src/type-scale.css`.
 
 - ✓ on a set with empty cells **records what they show in grey**: last time's weight and reps, or the planned reps when there is no last time. A typed value is never replaced.
 - Only a set with nothing to record is refused, and it says so **in its own row**: the pale red plate of an unsaved set (`.unfilled`), ✓ unchanged, **no words in the footer or under the row**. Typing takes the mark off.
-- Logic: `fillEmptyFromHints` in `src/lib/previousWorkoutHints.js`; styles: `src/workout-set-unfilled.css`. Regression test: `tests/workout-set-unfilled.mjs`.
+- Logic: `fillEmptyFromHints` in `src/lib/previousWorkoutHints.js`; styles: `src/styles/workout.css`. Regression test: `tests/workout-set-unfilled.mjs`.
 
 ### Working without a network (#207, part 1)
 
 - The app opens without a network: `public/sw.js` keeps the files of its build, whole or not at all; the page comes from the network first, so a new version is never hidden. Do not answer `version.json` or `sw.js` from a cache, and keep the first line of `public/sw.js` (`const SHELL = …`): the build fills it.
 - Readings answered by the server are kept per person (`src/lib/offlineReads.js`) and shown without a network; a signed-in person sees «Главная», never the sign-in form or «Нет связи с сервером». Signing out forgets what was kept.
-- **«Нет сети»** is a crossed cloud and the words at the top centre, 12px in the text colour, **without a plate** (the owner's decision), shown while kept data is on the screen. It takes no taps and must not lie on a title or a tile: a new root screen without a top bar joins the list in `src/offline-notice.css`.
+- **«Нет сети»** is a crossed cloud and the words at the top centre, 12px in the text colour, **without a plate** (the owner's decision), shown while kept data is on the screen. It takes no taps and must not lie on a title or a tile: a new root screen without a top bar joins the list in `src/styles/app.css`.
 - Changes made without a network are still refused by their forms (part 2 is not built). Regression tests: `tests/offline-shell.mjs`, `tests/offline-reads.mjs`, `tests/offline-shell-browser.mjs`.
 
 ### Completed workout results
@@ -149,7 +155,7 @@ above 700. Loaded last: `src/type-scale.css`.
 
 - «Тоннаж», the averages, «Силовые показатели» (e1RM) and «Лучший подход» of the exercise history count completed **working** sets through `src/lib/setResult.js`, by the weight as recorded, never doubled per implement. Tonnage follows the rule of the completed workout; e1RM is of a **lifted weight × reps** only; «Лучший подход» follows the record rule of its kind, the kind of the open card. «Результаты по типам нагрузки» on the Statistics screen lists only the results these do not count.
 - A retired card and the rebuilt card it is mapped to (`src/lib/exercisePredecessors.js`) are **one exercise** in statistics, under the rebuilt card's name, once the rebuilt one has been performed. Stored records keep their `exercise_id`. Regression test: `tests/statistics-joined-exercises.mjs`.
-- ‹ and › of the period move it by exactly one month or year on any day (`shiftPeriod`). «Тоннаж по тренировкам» draws a bar a workout over its own date, on a scale that starts at zero (`src/lib/statisticsVolumeChart.js`). Progress photos have **no limit** (#204, owner's decision of 24 December 2026): no offer to replace and no dropped photo; the card «Три одинаковых ракурса» uses shades of `--surface`, not white, so it stays readable in the dark theme (`src/statistics-photo-uploader.css`). Workouts that did not load are a message with «Повторить» in «Избранное», never «Тренировок 0». Regression test: `tests/statistics-period-chart-photos.mjs`.
+- ‹ and › of the period move it by exactly one month or year on any day (`shiftPeriod`). «Тоннаж по тренировкам» draws a bar a workout over its own date, on a scale that starts at zero (`src/lib/statisticsVolumeChart.js`). Progress photos have **no limit** (#204, owner's decision of 24 December 2026): no offer to replace and no dropped photo; the card «Три одинаковых ракурса» uses shades of `--surface`, not white, so it stays readable in the dark theme (`src/styles/statistics.css`). Workouts that did not load are a message with «Повторить» in «Избранное», never «Тренировок 0». Regression test: `tests/statistics-period-chart-photos.mjs`.
 
 ### Statistics screen and its exchange with the server (#205, #211)
 
@@ -187,13 +193,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - Active highlight: an inset **radial gradient**, stronger in the center,
   gradually fading to transparent at the edges; it **must not touch the edges**
   of the shared bottom navigation panel.
-- The CSS source is `src/november-card-navigation-refinements.css`.
+- The CSS source is `src/styles/training.css`.
   Do not replace the gradient with a solid active-item background.
 
 ### Sections loaded on demand (#212)
 
 - The start file holds «Главная», «Тренировки» and the running workout. `AccountScreen`, `CreateProgramScreen`, `MenuScreens`, `NutritionScreen`, `SettingsScreen`, `SportPitScreen` and `StatisticsScreen` are loaded on demand through `onDemand` (`src/lib/onDemandSection.jsx`): **never import them statically** from a file the app starts with.
-- Their stylesheets stay in the start file: a stylesheet imported by one of these screens or by a file only they use **must be listed** in the screen's `<Screen>.styles.js`, in the order of the imports. Otherwise it loads after `type-scale.css` and `control-sizes.css` and overrides them.
+- Their styles stay in the start file: every sheet is in the one list `src/styles/index.js`, and a screen imports no `.css` of its own. A sheet that arrived with a section would load after `type-scale.css` and `control-sizes.css` and override them.
 - While the file is on its way: «Загружаем раздел…» (14px). Not arrived: «Раздел не загрузился» (16px), «Проверьте интернет и повторите.» (14px), «Повторить» (38px). This screen must not use `.app-error-screen`: the tester stops a deploy on that class.
 - Regression test: `tests/on-demand-sections.mjs`; the tester's journey «М23».
 

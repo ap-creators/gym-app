@@ -96,8 +96,18 @@ assert.match(row, /registerSetFlusher\(set\.id,\(\)=>flushUnsaved\(\)\)/);
 assert.match(row, /return onPersist\(\{\.\.\.setRef\.current,\.\.\.snapshot,completed:wanted\},true\)/);
 
 // --- Styles: the same red as an unconfirmed results v2 row, theme tokens only.
-assert.match(screen, /import '\.\.\/\.\.\/workout-set-save-error\.css';/);
-const css = read('src/workout-set-save-error.css').replace(/\/\*[\s\S]*?\*\//g, '');
+// The screen imports no sheet of its own (#210). The rules of an unsaved set stand in the sheet of the
+// workout under their own heading, up to the heading of #289: the checks are about that part only.
+assert.doesNotMatch(screen, /import '[^']+\.css';/);
+const sheet = read('src/styles/workout.css');
+const part = (start, end) => {
+  const from = sheet.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = sheet.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return sheet.slice(from, to);
+};
+const css = part('/* Issue #179: a set that did not reach the server shows it in its own row, without text:', '/* Issue #289: ✓ on a set with nothing to record').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.exercise-set-row\.unsaved \{\s*background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/);
 assert.match(css, /\.exercise-set-row\.unsaved \.exercise-set-check \{\s*border-color: var\(--workout-danger\);/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(/i);

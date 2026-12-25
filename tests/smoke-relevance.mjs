@@ -98,13 +98,13 @@ assert.ok(concerns(changedSelectors(sample, [[5, 5]]), ['sheet', 'title', 'phone
 assert.equal(concerns(changedSelectors(sample, [[5, 5]]), ['card', 'phone']), null, 'a card without a title is not this rule');
 assert.ok(concerns(changedSelectors(sample, [[2, 2]]), ['anything']));
 // On the real sheets: the rule for the tags of a program card concerns the lists of programs, not the whole app.
-const sheet = 'src/november-card-navigation-refinements.css';
+const sheet = 'src/styles/training.css';
 const tagRule = read(sheet).split('\n').findIndex((line) => line.includes('.exercise-catalog-content .program-list-tag-key {')) + 2;
 const tags = names(pick([sheet], () => [[tagRule, tagRule]]));
 // The journeys that open a list of programs are concerned too; the stands of a workout and the
 // sections that never show a program card are not.
 assert.ok(tags.includes('Программы: списки программ') && tags.length < scenarios.length / 2 && !tags.some((name) => /^(Тренировка:|Путь (Ш|Н|С)\d)/.test(name)), `${tags.length}: ${tags.join(' | ')}`);
-assert.equal(pick(['src/design-system.css'], () => [[5, 5]]).size, scenarios.length, 'the design tokens are on every screen');
+assert.equal(pick(['src/styles/design-system.css'], () => [[5, 5]]).size, scenarios.length, 'the design tokens are on every screen');
 
 // ---- The deploy walks what the change concerns.
 const workflow = read('.github/workflows/pages.yml');

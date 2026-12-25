@@ -7,8 +7,8 @@ const picker=read('src/components/ExerciseLibraryPicker.jsx');
 const library=read('src/lib/exerciseLibrary.js');
 const workoutSessions=read('src/lib/workoutSessions.js');
 const createProgram=read('src/components/CreateProgramScreen.jsx');
-const standaloneCss=read('src/standalone-workout.css');
-const design=read('src/design-system.css');
+const standaloneCss=read('src/styles/workout.css');
+const design=['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const html=read('index.html');
 
 // Recent exercises are display-only in selectors and come from actual performed workout sets.

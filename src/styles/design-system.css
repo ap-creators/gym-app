@@ -1,0 +1,73 @@
+/* The tokens of the design system: colours, sizes of text, spacing, radii. The dark theme changes them here. */
+
+
+/* Classic exercises (#275): the star in the exercise lists and the «Классика» filter button.
+   Design source: docs/design-system.md, «Классические упражнения». */
+:root { --classic-star: #e0a100; }
+html[data-theme='dark'] { --classic-star: #f2c14e; }
+
+/* Red of pause and delete: mixed into --ink, so it stays dark red on the light theme
+   and turns soft red with enough contrast on the dark one. */
+:root {
+  --workout-danger: color-mix(in srgb, #bc3f3f 75%, var(--ink));
+}
+
+/* Red of the rest timer bar in its last 15 seconds. The bar lies on an --ink plate, so this red
+   is mixed into --surface instead: bright on the black plate, deeper on the light one. */
+:root {
+  --workout-rest-ending: color-mix(in srgb, #ff453a 85%, var(--surface));
+}
+
+/* Issue #160: «История» of an exercise is one table that fits the sheet without scrolling.
+   A row is a completed workout, newest first; a column is a working set; a cell is the weight over
+   the reps. A value that grew since the workout before is green with an arrow, so progress is read
+   down a column. «Лучший подход» is one line here, to leave the height to the table, and a pager
+   under the table turns to older workouts. The screen takes rows away until the sheet stops
+   scrolling, so the rows have one fixed height.
+   Spacing and type scale tokens, and theme tokens for every colour, so the sheet follows the dark theme. */
+/* Growth: green mixed into --ink, so it is dark on the light theme and light on the dark one. */
+:root {
+  --workout-progress: color-mix(in srgb, #2e9e57 75%, var(--ink));
+}
+
+:root {
+  --bg: #f3f3f0;
+  --surface: #ffffff;
+  --surface-2: #eaeae6;
+  --ink: #171717;
+  --muted: #777772;
+  --muted-2: #aaa9a3;
+  --line: #e4e4df;
+  --accent: #171717;
+  --accent-soft: #ecece8;
+  --shadow: 0 12px 38px rgba(0, 0, 0, 0.08);
+  --shadow-strong: 0 18px 48px rgba(0, 0, 0, 0.13);
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+}
+
+:root{
+  --font-sans:'Inter',Arial,sans-serif;
+  --page-x:18px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;
+  --radius-sm:12px;--radius-md:16px;--radius-lg:24px;--radius-xl:28px;
+  --text-display:20px;--text-h1:20px;--text-h2:20px;--text-h3:16px;--text-body:14px;--text-caption:12px;--text-micro:12px;
+  /* Canonical GYM APP scale for NEW and edited screens; legacy display/h1
+     tokens above remain for existing screens until an explicit migration. */
+  --gym-type-xl:20px;--gym-type-l:var(--text-h2);--gym-type-m:var(--text-h3);
+  --gym-type-s:var(--text-body);--gym-type-xs:var(--text-caption);--gym-type-xxs:var(--text-micro);
+  --lh-display:26px;--lh-h1:26px;--lh-h2:26px;--lh-h3:21px;--lh-body:20px;--lh-caption:16px;--lh-micro:16px;
+  --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;--weight-extra:700;
+  --control-button:38px;--control-small:32px;--control-h:var(--control-small);--topbar-control:var(--control-small);--card-pad:18px;--card-gap:12px;--section-gap:24px;
+  --detail-hero-image-height:230px;
+  --sportpit-card-padding:16px;
+  --sportpit-photo-radius:24px;
+  --shadow-card:0 6px 24px rgba(0,0,0,.05);--shadow-float:0 10px 30px rgba(0,0,0,.10);
+  --r-xl:var(--radius-xl);--r-lg:var(--radius-lg);--r-md:var(--radius-md);
+  --shadow:var(--shadow-card);--shadow-strong:var(--shadow-float);
+}
+
+@media (max-width:370px) {
+  :root{--page-x:16px;--card-pad:16px}
+}

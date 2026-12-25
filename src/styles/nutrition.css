@@ -1,0 +1,640 @@
+/* «Питание». */
+
+
+.nutrition-screen{min-height:100dvh;width:min(100vw,430px);background:var(--bg,#f3f3f0);color:var(--ink,#171717);padding-bottom:92px}
+
+.nutrition-topbar-spacer{width:44px}.nutrition-content{display:grid;gap:18px;padding:8px 18px 28px}.nutrition-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:visible;padding:4px 0 8px}.nutrition-tabs button{min-width:0;border:0;background:transparent;color:var(--muted,#777772);padding:0;font:inherit;display:grid;justify-items:center;gap:8px;text-align:center}.nutrition-tab-icon{width:78px;max-width:100%;aspect-ratio:1;border-radius:22px;background:var(--surface,#fff);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.06);transition:.18s ease}.nutrition-tab-icon svg{width:38px;height:38px}.nutrition-tab-label{font-size:12px;line-height:1.15;font-weight:700;white-space:normal}.nutrition-tabs button.active{color:var(--ink,#171717)}.nutrition-tabs button.active .nutrition-tab-icon{background:var(--ink,#171717);color:var(--surface,#fff);transform:translateY(-1px)}.nutrition-calculator{display:grid;gap:16px}.nutrition-intro{padding:10px 2px 2px}.nutrition-intro>span,.nutrition-placeholder>span,.nutrition-result-kicker{display:block;margin-bottom:7px;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--muted,#777772)}.nutrition-intro h1,.nutrition-placeholder h1{margin:0 0 10px;font-size:20px;line-height:1.03}.nutrition-intro p,.nutrition-placeholder p{margin:0;color:var(--muted,#777772);font-size:14px;line-height:1.5}.nutrition-card{background:var(--surface,#fff);border-radius:24px;padding:18px;box-shadow:0 8px 28px rgba(0,0,0,.055)}.nutrition-card h2{margin:0 0 14px;font-size:16px}.nutrition-segment{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.nutrition-segment button,.nutrition-goals button{border:0;border-radius:14px;background:var(--surface-2,#ecece8);color:var(--ink,#171717);padding:12px 10px;font:inherit;font-weight:700}.nutrition-segment button.active,.nutrition-goals button.active{background:var(--ink,#171717);color:var(--surface,#fff)}.nutrition-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nutrition-grid label,.nutrition-field{display:grid;gap:7px;font-size:12px;font-weight:700;color:var(--muted,#777772)}.nutrition-grid input,.nutrition-field input,.nutrition-field select{width:100%;border:1px solid var(--line,#e4e4df);border-radius:14px;background:var(--surface-2,#f2f2ee);color:var(--ink,#171717);padding:13px 14px;font:inherit;outline:none}.nutrition-field{margin-top:12px}.nutrition-field small{font-size:12px;font-weight:500;line-height:1.4}.nutrition-goals{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nutrition-calc-button,.nutrition-save,.nutrition-reset{width:100%;border:0;border-radius:17px;padding:15px 16px;font:inherit;font-weight:700}.nutrition-calc-button,.nutrition-save{background:var(--ink,#171717);color:var(--surface,#fff)}.nutrition-calc-button:disabled,.nutrition-save:disabled{opacity:.35}.nutrition-result{background:var(--ink,#171717);color:var(--surface,#fff);border-radius:28px;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.14)}.nutrition-result-kicker{color:inherit;opacity:.55}.nutrition-calories{display:block;font-size:20px;line-height:1;margin:7px 0 18px}.nutrition-calories small{font-size:16px}.nutrition-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nutrition-macros div{display:grid;gap:4px;padding:13px 8px;border-radius:16px;background:rgba(255,255,255,.08);text-align:center}.nutrition-macros strong{font-size:16px}.nutrition-macros span{font-size:12px;opacity:.65}.nutrition-result p{font-size:12px;line-height:1.45;opacity:.62;margin:16px 0}.nutrition-save{background:var(--surface,#fff);color:var(--ink,#171717)}.nutrition-reset{margin-top:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.18)}.nutrition-message{padding:12px 14px;border-radius:15px;background:var(--surface,#fff);font-size:12px}.nutrition-placeholder{background:var(--surface,#fff);border-radius:28px;padding:24px;min-height:260px;box-shadow:0 8px 28px rgba(0,0,0,.055)}.nutrition-bottom-nav .nutrition-nav-active{color:var(--ink,#171717);font-weight:700}.nutrition-bottom-nav .nutrition-nav-active svg{stroke:var(--ink,#171717)}.recipe-catalog{display:grid;gap:14px}
+
+.recipe-list{display:grid;gap:12px}.recipe-card{width:100%;display:grid;grid-template-columns:104px minmax(0,1fr) 18px;gap:14px;align-items:center;border:0;border-radius:24px;background:var(--surface,#fff);color:var(--ink,#171717);padding:12px;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.055)}.recipe-card-image{width:104px;height:104px;border-radius:18px;overflow:hidden;background:var(--surface-2,#ecece8)}.recipe-card-image img,.recipe-hero-image img{width:100%;height:100%;object-fit:cover}.recipe-image-placeholder{display:block;width:100%;height:100%;background:linear-gradient(135deg,var(--surface-2,#ecece8),var(--line,#e4e4df))}.recipe-card-copy{min-width:0;display:grid;gap:9px}.recipe-card-copy>strong{font-size:16px;line-height:1.18}.recipe-tags{display:flex;flex-wrap:wrap;gap:5px}.recipe-tags b{font-size:12px;font-weight:700;border-radius:999px;padding:5px 7px;background:var(--surface-2,#ecece8);color:var(--muted,#777772)}.recipe-tags b:last-child{background:var(--ink,#171717);color:var(--surface,#fff)}.recipe-card-copy small{font-size:12px;color:var(--muted,#777772)}.recipe-card-arrow{font-size:20px;color:var(--muted,#777772)}.recipe-state{padding:20px;border-radius:20px;background:var(--surface,#fff);color:var(--muted,#777772);text-align:center}.recipe-state.error{color:#a63232}.recipe-detail-screen{padding-bottom:28px}.recipe-detail-topbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:color-mix(in srgb,var(--bg,#f3f3f0) 94%,transparent);backdrop-filter:blur(16px)}.recipe-detail-topbar>strong{text-align:center;font-size:16px}.recipe-detail-back{width:44px;height:44px;border:0;border-radius:14px;background:var(--surface,#fff);color:var(--ink,#171717);display:grid;place-items:center;box-shadow:0 7px 20px rgba(0,0,0,.06)}.recipe-detail-back svg{width:22px;height:22px}.recipe-detail-content{display:grid;gap:16px;padding:10px 18px 28px}.recipe-hero-image{height:250px;border-radius:28px;overflow:hidden;background:var(--surface-2,#ecece8);box-shadow:0 8px 28px rgba(0,0,0,.055)}.recipe-detail-title{padding:0 2px}.recipe-detail-title span{font-size:12px;color:var(--muted,#777772);font-weight:700}.recipe-detail-title h1{margin:6px 0 0;font-size:20px;line-height:1.05}.recipe-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.recipe-macros div{display:grid;gap:3px;padding:12px 6px;border-radius:17px;background:var(--surface,#fff);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.04)}.recipe-macros strong{font-size:14px}.recipe-macros span{font-size:12px;color:var(--muted,#777772)}.recipe-section ul,.recipe-section ol{list-style:none;padding:0;margin:0;display:grid;gap:0}.recipe-section ul li{padding:11px 0;border-bottom:1px solid var(--line,#e4e4df);font-size:14px;line-height:1.4}.recipe-section ul li:last-child{border-bottom:0}.recipe-section ol li{display:grid;grid-template-columns:30px 1fr;gap:11px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line,#e4e4df)}.recipe-section ol li:last-child{border-bottom:0}.recipe-section ol span{width:30px;height:30px;border-radius:10px;background:var(--ink,#171717);color:var(--surface,#fff);display:grid;place-items:center;font-size:12px;font-weight:700}.recipe-section ol p{margin:3px 0 0;font-size:14px;line-height:1.45}
+
+html[data-theme='dark'] .nutrition-screen{background:var(--bg);color:var(--ink)}html[data-theme='dark'] .nutrition-card,html[data-theme='dark'] .nutrition-placeholder,html[data-theme='dark'] .recipe-card,html[data-theme='dark'] .recipe-state,html[data-theme='dark'] .recipe-macros div,html[data-theme='dark'] .nutrition-tab-icon,html[data-theme='dark'] .recipe-detail-back{background:var(--surface);color:var(--ink)}html[data-theme='dark'] .nutrition-tabs button.active .nutrition-tab-icon{background:var(--ink);color:var(--surface)}
+
+@media (max-width:370px) {
+  .nutrition-tabs{gap:7px}
+  .nutrition-tab-icon{width:68px;border-radius:19px}
+  .nutrition-tab-icon svg{width:34px;height:34px}
+  .nutrition-tab-label{font-size:12px}
+  .recipe-card{grid-template-columns:88px minmax(0,1fr) 14px;gap:10px}
+  .recipe-card-image{width:88px;height:88px}
+  .recipe-macros{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Excel-style configurable calorie adjustment and macro shares. */
+.nutrition-macro-share-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nutrition-macro-share-grid label{min-width:0;display:grid;align-content:start;gap:7px;font-size:var(--text-caption);font-weight:var(--weight-semibold);color:var(--muted)}
+.nutrition-macro-share-grid input{width:100%;min-width:0;padding:12px 8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit}
+.nutrition-macro-share-hint{display:block;margin-top:10px;font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--muted)}
+.nutrition-macro-share-hint.invalid{color:#b54732}
+
+.meal-plan-catalog{display:grid;gap:14px}
+
+.meal-plan-list{display:grid;gap:12px}.meal-plan-card{width:100%;display:grid;grid-template-columns:104px minmax(0,1fr) 18px;gap:14px;align-items:center;border:0;border-radius:24px;background:var(--surface,#fff);color:var(--ink,#171717);padding:12px;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.055)}.meal-plan-card-image{width:104px;height:104px;border-radius:18px;overflow:hidden;background:var(--surface-2,#ecece8)}.meal-plan-card-image img{width:100%;height:100%;object-fit:cover}.meal-plan-card-copy{min-width:0;display:grid;gap:8px}.meal-plan-card-copy>strong{font-size:16px;line-height:1.18}.meal-plan-tags{display:flex;flex-wrap:wrap;gap:5px}.meal-plan-tags b{font-size:12px;font-weight:700;border-radius:999px;padding:5px 7px;background:var(--surface-2,#ecece8);color:var(--muted,#777772)}.meal-plan-tags b:last-child{background:var(--ink,#171717);color:var(--surface,#fff)}.meal-plan-card-copy small{font-size:12px;line-height:1.35;color:var(--muted,#777772);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.meal-plan-card-arrow{font-size:20px;color:var(--muted,#777772)}.meal-plan-detail-screen{padding-bottom:36px}.meal-plan-detail-content{display:grid;gap:16px;padding:10px 18px 30px}.meal-plan-progress{display:grid;gap:7px;padding:0 2px}.meal-plan-progress>span{font-size:12px;font-weight:700;color:var(--muted,#777772)}.meal-plan-progress>div{height:6px;border-radius:999px;background:var(--surface-2,#ecece8);overflow:hidden}.meal-plan-progress i{display:block;height:100%;border-radius:999px;background:var(--ink,#171717);transition:width .2s ease}.meal-plan-step-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.meal-plan-step-nav button{border:0;border-radius:17px;padding:14px 10px;font:inherit;font-size:12px;font-weight:700}.meal-plan-step-nav .primary{background:var(--ink,#171717);color:var(--surface,#fff)}.meal-plan-step-nav .secondary{background:var(--surface,#fff);color:var(--ink,#171717)}.meal-plan-step-nav button:disabled{opacity:.32}.meal-plan-meal-dots{display:flex;justify-content:center;gap:8px;padding:2px 0 6px}.meal-plan-meal-dots button{width:32px;height:32px;border-radius:999px;border:0;background:var(--surface-2,#ecece8);color:var(--muted,#777772);font:inherit;font-size:12px;font-weight:700}.meal-plan-meal-dots button.active{background:var(--ink,#171717);color:var(--surface,#fff)}html[data-theme='dark'] .meal-plan-card,html[data-theme='dark'] .meal-plan-step-nav .secondary{background:var(--surface);color:var(--ink)}
+
+@media (max-width:370px) {
+  .meal-plan-card{grid-template-columns:88px minmax(0,1fr) 14px;gap:10px}
+  .meal-plan-card-image{width:88px;height:88px}
+  .meal-plan-card-copy small{-webkit-line-clamp:2}
+}
+
+.catalog-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.catalog-tool-button{min-height:44px;border:1px solid var(--line,#e4e4df);border-radius:15px;background:var(--surface,#fff);color:var(--ink,#171717);display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;font:inherit;font-size:12px;font-weight:700}.catalog-tool-button svg{width:18px;height:18px}.catalog-tool-button.active{background:var(--ink,#171717);color:var(--surface,#fff);border-color:var(--ink,#171717)}.catalog-filter-panel{display:grid;gap:12px;padding:15px;border-radius:20px;background:var(--surface,#fff);box-shadow:0 8px 28px rgba(0,0,0,.045)}.catalog-filter-panel label{display:grid;gap:6px}.catalog-filter-panel label>span{font-size:12px;font-weight:700;color:var(--muted,#777772)}.catalog-filter-panel select,.catalog-filter-panel input{width:100%;border:1px solid var(--line,#e4e4df);border-radius:13px;background:var(--surface-2,#f2f2ee);color:var(--ink,#171717);padding:11px 12px;font:inherit;font-size:14px;outline:none}.catalog-calorie-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.catalog-filter-reset{justify-self:start;border:0;background:transparent;color:var(--muted,#777772);padding:3px 0;font:inherit;font-size:12px;font-weight:700}.recipe-card-shell,.meal-plan-card-shell{position:relative}.recipe-card-shell .recipe-card,.meal-plan-card-shell .meal-plan-card{padding-right:48px}.catalog-card-favorite{position:absolute;right:11px;top:11px;z-index:2;width:34px;height:34px;border:0;border-radius:12px;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);color:var(--muted,#777772);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.08);backdrop-filter:blur(8px)}.catalog-card-favorite svg{width:18px;height:18px}.catalog-card-favorite.active{color:var(--ink,#171717);background:var(--surface,#fff)}html[data-theme='dark'] .catalog-filter-panel,html[data-theme='dark'] .catalog-tool-button,html[data-theme='dark'] .catalog-card-favorite{background:var(--surface);color:var(--ink)}html[data-theme='dark'] .catalog-tool-button.active{background:var(--ink);color:var(--surface)}
+
+@media (max-width:370px) {
+  .catalog-tool-button{font-size:12px;padding:9px}
+  .catalog-filter-panel{padding:13px}
+  .catalog-card-favorite{right:9px;top:9px;width:32px;height:32px}
+}
+
+.nutrition-screen{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.nutrition-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+.nutrition-intro h1, .recipe-detail-title h1{font-size:var(--text-h1);line-height:var(--lh-h1);font-weight:var(--weight-bold);letter-spacing:-.65px}
+.nutrition-card h2, .recipe-section h2{font-size:var(--text-h2);line-height:var(--lh-h2);font-weight:var(--weight-bold);letter-spacing:-.25px}
+.recipe-card-copy>strong, .meal-plan-card-copy>strong{font-size:var(--text-h3);line-height:var(--lh-h3);font-weight:var(--weight-semibold)}
+
+.recipe-card-copy small, .meal-plan-card-copy small, .recipe-detail-title span{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-medium)!important}
+
+.recipe-detail-topbar{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small);gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px)}
+
+.recipe-detail-topbar>strong{font-size:16px;line-height:22px;font-weight:var(--weight-bold);letter-spacing:-.2px;text-align:center}
+.recipe-detail-back{width:var(--topbar-control)!important;height:var(--topbar-control)!important;min-height:var(--topbar-control)!important;border-radius:14px;background:var(--surface)!important;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+
+/* Nutrition and SportPit root screens must start their first content block at
+   the same point below the shared header, regardless of the active tab. */
+.root-section-header + .nutrition-content{padding-top:var(--space-2)!important}
+
+.nutrition-card, .catalog-filter-panel{border-radius:var(--radius-lg);padding:var(--card-pad);box-shadow:var(--shadow-card)!important}
+
+/* Catalog family */
+.recipe-catalog,.meal-plan-catalog{gap:14px!important}
+
+.recipe-list, .meal-plan-list{gap:var(--card-gap)!important}
+.recipe-card, .meal-plan-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+.recipe-card, .meal-plan-card{grid-template-columns:96px minmax(0,1fr) 18px;gap:14px!important;padding:12px}
+.recipe-card-image, .meal-plan-card-image{width:96px!important;height:96px!important;border-radius:var(--radius-md)}
+.recipe-card-copy, .meal-plan-card-copy{gap:8px!important}
+.recipe-tags b, .meal-plan-tags b{font-size:var(--text-micro);line-height:var(--lh-micro);font-weight:var(--weight-semibold);padding:5px 8px}
+.catalog-toolbar{gap:var(--space-2)!important}
+.catalog-tool-button{min-height:44px!important;border-radius:var(--radius-md);font-size:var(--text-caption);font-weight:var(--weight-semibold)}
+.catalog-filter-panel{gap:var(--space-3)!important}
+.catalog-filter-panel label>span{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+.catalog-filter-panel select,.catalog-filter-panel input{min-height:46px;padding:11px 14px;font-size:var(--text-body)}
+.catalog-card-favorite{width:36px!important;height:36px!important;min-height:36px!important;border-radius:var(--radius-sm)}
+
+/* Nutrition root tabs: same dimensions as visual navigation */
+.nutrition-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)!important;padding:4px 0 8px}
+.nutrition-tab-icon{width:72px!important;height:72px!important;aspect-ratio:auto;border-radius:22px;box-shadow:var(--shadow-card)}
+.nutrition-tab-icon svg{width:34px!important;height:34px!important}
+.nutrition-tab-label{font-size:12px;line-height:16px;font-weight:var(--weight-semibold)}
+
+.nutrition-segment{padding:4px;gap:4px!important;border-radius:14px;background:var(--surface-2)}
+.nutrition-segment button{min-height:42px!important;border-radius:11px;font-size:var(--text-caption);font-weight:var(--weight-semibold)}
+
+.nutrition-grid input, .nutrition-field input, .nutrition-field select{min-height:var(--control-h)!important;padding:0 14px;border-radius:var(--radius-md);font-size:var(--text-body);line-height:var(--lh-body)}
+
+.nutrition-grid label, .nutrition-field{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+
+.nutrition-calc-button, .nutrition-save, .nutrition-reset, .meal-plan-step-nav button{min-height:var(--control-h)!important;border-radius:var(--radius-md);padding:0 16px;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
+
+/* Nutrition details + plans */
+.nutrition-content, .recipe-detail-content, .meal-plan-detail-content{gap:var(--space-4)!important}
+.recipe-hero-image{border-radius:var(--radius-xl);box-shadow:var(--shadow-card)}
+.recipe-macros{gap:var(--space-2)!important}.recipe-macros div{border-radius:var(--radius-md);padding:var(--space-3) 6px}.recipe-macros strong{font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}.recipe-macros span{font-size:var(--text-micro);line-height:var(--lh-micro)}
+.meal-plan-step-nav{gap:var(--space-2)!important}.meal-plan-meal-dots{gap:var(--space-2)!important}
+
+@media (max-width:370px) {
+  .nutrition-tab-icon{width:68px!important;height:68px!important}
+  .recipe-card, .meal-plan-card{grid-template-columns:84px minmax(0,1fr) 16px!important;gap:10px!important}
+  .recipe-card-image, .meal-plan-card-image{width:84px!important;height:84px!important}
+}
+
+#root:has(> .app-bottom-nav) .nutrition-content {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+
+.recipe-card,
+.meal-plan-card {
+  align-items: center;
+}
+
+.recipe-card-copy,
+.meal-plan-card-copy {
+  min-width: 0;
+}
+
+/* Nutrition design contract. Imported after the base and layout-audit sheets.
+   All sizes come from src/design-system.css; no extra local font scale. */
+/* Shared section geometry across calculator, recipes and meal plans.
+   The first visual tile begins exactly where the root content area begins:
+   the same 8px distance from the shared page title as SportPit. */
+.nutrition-screen .nutrition-content{
+  gap:var(--space-4) !important;
+  padding-top:var(--space-2);
+}
+.nutrition-screen .nutrition-calculator,
+.nutrition-screen .recipe-catalog,
+.nutrition-screen .meal-plan-catalog{
+  display:grid;
+  gap:var(--space-4) !important;
+  min-width:0;
+}
+.nutrition-screen .nutrition-intro{
+  padding:0 var(--space-1) !important;
+}
+.nutrition-screen .nutrition-intro h1{
+  margin:0 !important;
+  font-size:var(--text-h1) !important;
+  line-height:var(--lh-h1) !important;
+  font-weight:var(--weight-bold) !important;
+  letter-spacing:-.65px;
+}
+.nutrition-screen .nutrition-tabs{
+  gap:var(--space-3) !important;
+  padding:0 0 var(--space-2);
+}
+.nutrition-screen .nutrition-tabs button{
+  gap:var(--space-2) !important;
+}
+.nutrition-screen .nutrition-tab-label{
+  font-size:12px;
+  line-height:16px;
+  font-weight:var(--weight-semibold);
+}
+
+/* Consistent card radius, padding and section typography. */
+.nutrition-screen .nutrition-card,
+.nutrition-screen .catalog-filter-panel{
+  padding:var(--card-pad);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-card);
+}
+.nutrition-screen .nutrition-card h2{
+  margin:0 0 var(--space-3) !important;
+  font-size:var(--text-h2);
+  line-height:var(--lh-h2);
+  font-weight:var(--weight-bold);
+}
+.nutrition-screen .nutrition-grid,
+.nutrition-screen .nutrition-segment,
+.nutrition-screen .nutrition-goals{
+  gap:var(--space-2) !important;
+}
+.nutrition-screen .nutrition-segment{
+  margin-bottom:var(--space-4) !important;
+}
+.nutrition-screen .nutrition-field{
+  margin-top:var(--space-3) !important;
+}
+.nutrition-screen .nutrition-grid label,
+.nutrition-screen .nutrition-field,
+.nutrition-screen .nutrition-macro-share-grid label{
+  min-width:0;
+  gap:var(--space-2) !important;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .nutrition-field small,
+.nutrition-screen .nutrition-macro-share-hint{
+  display:block;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-regular);
+  margin-top:var(--space-2);
+}
+.nutrition-screen .nutrition-macro-share-grid{
+  gap:var(--space-2) !important;
+}
+.nutrition-screen .nutrition-grid input,
+.nutrition-screen .nutrition-field input,
+.nutrition-screen .nutrition-field select,
+.nutrition-screen .nutrition-macro-share-grid input{
+  width:100%;
+  min-width:0;
+  height:var(--control-h);
+  min-height:var(--control-h) !important;
+  padding:0 var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  background:var(--surface-2);
+  color:var(--ink);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+}
+.nutrition-screen .nutrition-segment button,
+.nutrition-screen .nutrition-goals button{
+  min-height:42px;
+  padding:var(--space-3) var(--space-2);
+  border-radius:var(--radius-sm);
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .nutrition-calc-button,
+.nutrition-screen .nutrition-save,
+.nutrition-screen .nutrition-reset{
+  min-height:var(--control-h) !important;
+  border-radius:var(--radius-md);
+  padding:0 var(--space-4);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+}
+
+/* Calculation result uses the same hierarchy as other dashboard cards. */
+.nutrition-screen .nutrition-result{
+  padding:var(--card-pad);
+  border-radius:var(--radius-lg);
+}
+.nutrition-screen .nutrition-result-kicker{
+  margin-bottom:var(--space-2) !important;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .nutrition-calories{
+  margin:var(--space-2) 0 var(--space-4) !important;
+  font-size:var(--text-display);
+  line-height:var(--lh-display);
+  font-weight:var(--weight-bold);
+}
+.nutrition-screen .nutrition-calories small{
+  font-size:var(--text-h3);
+  line-height:var(--lh-h3);
+}
+.nutrition-screen .nutrition-macros{gap:var(--space-2) !important}
+.nutrition-screen .nutrition-macros div{
+  gap:var(--space-1) !important;
+  padding:var(--space-3) var(--space-2);
+  border-radius:var(--radius-md);
+}
+.nutrition-screen .nutrition-macros strong{
+  font-size:var(--text-h3);
+  line-height:var(--lh-h3);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .nutrition-macros span,
+.nutrition-screen .nutrition-result p{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+}
+.nutrition-screen .nutrition-result p{margin:var(--space-3) 0 !important}
+.nutrition-screen .nutrition-reset{margin-top:var(--space-2) !important}
+.nutrition-screen .nutrition-message,
+.nutrition-screen .recipe-state{
+  padding:var(--space-4);
+  border-radius:var(--radius-md);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+}
+
+/* Catalogs start with controls, not a duplicate heading/count. */
+.nutrition-screen .catalog-toolbar{gap:var(--space-2) !important}
+.nutrition-screen .catalog-tool-button{
+  min-height:44px !important;
+  padding:var(--space-2) var(--space-3);
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .catalog-filter-panel{gap:var(--space-3) !important}
+.nutrition-screen .catalog-filter-panel label{gap:var(--space-2) !important}
+.nutrition-screen .catalog-filter-panel label>span{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .catalog-filter-panel select,
+.nutrition-screen .catalog-filter-panel input{
+  min-height:46px !important;
+  padding:var(--space-2) var(--space-3);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+}
+.nutrition-screen .catalog-filter-reset{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .recipe-list,
+.nutrition-screen .meal-plan-list{gap:var(--card-gap) !important}
+.nutrition-screen .recipe-card,
+.nutrition-screen .meal-plan-card{
+  padding:var(--space-3);
+  gap:var(--space-3) !important;
+  border-radius:var(--radius-lg);
+}
+.nutrition-screen .recipe-card-shell .recipe-card,
+.nutrition-screen .meal-plan-card-shell .meal-plan-card{
+  padding-right:48px;
+}
+.nutrition-screen .recipe-card-copy,
+.nutrition-screen .meal-plan-card-copy{gap:var(--space-2) !important}
+.nutrition-screen .recipe-card-copy>strong,
+.nutrition-screen .meal-plan-card-copy>strong{
+  font-size:var(--text-h3);
+  line-height:var(--lh-h3);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .recipe-card-copy small,
+.nutrition-screen .meal-plan-card-copy small{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-medium);
+}
+.nutrition-screen .recipe-tags,
+.nutrition-screen .meal-plan-tags{gap:var(--space-1)}
+.nutrition-screen .recipe-tags b,
+.nutrition-screen .meal-plan-tags b{
+  font-size:var(--text-micro);
+  line-height:var(--lh-micro);
+  font-weight:var(--weight-semibold);
+  padding:var(--space-1) var(--space-2);
+}
+
+/* The same layout tokens apply to individual recipes and meal plan steps. */
+.nutrition-screen .recipe-detail-content,
+.nutrition-screen .meal-plan-detail-content{
+  gap:var(--space-4) !important;
+  padding:var(--space-2) var(--page-x) var(--space-6) !important;
+}
+.nutrition-screen .recipe-hero-image{
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-card);
+}
+.nutrition-screen .recipe-detail-title{padding:0 var(--space-1)}
+.nutrition-screen .recipe-detail-title span,
+.nutrition-screen .meal-plan-progress>span{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold) !important;
+}
+.nutrition-screen .recipe-detail-title h1{
+  margin:var(--space-2) 0 0 !important;
+  font-size:var(--text-h1);
+  line-height:var(--lh-h1);
+  font-weight:var(--weight-bold);
+}
+.nutrition-screen .recipe-macros{gap:var(--space-2) !important}
+.nutrition-screen .recipe-macros div{
+  gap:var(--space-1) !important;
+  padding:var(--space-3) var(--space-2);
+  border-radius:var(--radius-md);
+}
+.nutrition-screen .recipe-macros strong{
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .recipe-macros span{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-medium);
+}
+.nutrition-screen .recipe-section ul li,
+.nutrition-screen .recipe-section ol li{
+  padding:var(--space-3) 0;
+}
+.nutrition-screen .recipe-section ul li,
+.nutrition-screen .recipe-section ol li p{
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+}
+.nutrition-screen .recipe-section ol li{
+  grid-template-columns:32px minmax(0,1fr);
+  gap:var(--space-3) !important;
+}
+.nutrition-screen .recipe-section ol span{
+  width:32px;
+  height:32px;
+  border-radius:var(--radius-sm);
+  font-size:var(--text-caption);
+  font-weight:var(--weight-semibold);
+}
+.nutrition-screen .meal-plan-progress{gap:var(--space-2) !important;padding:0 var(--space-1)}
+.nutrition-screen .meal-plan-step-nav{gap:var(--space-2) !important}
+.nutrition-screen .meal-plan-meal-dots{gap:var(--space-2) !important}
+.nutrition-screen .meal-plan-meal-dots button{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+}
+
+.nutrition-screen.recipe-detail-screen,
+.nutrition-screen.meal-plan-detail-screen {padding-bottom:76px}
+.nutrition-screen.recipe-detail-screen .recipe-detail-content,
+.nutrition-screen.meal-plan-detail-screen .meal-plan-detail-content {
+  padding-bottom:64px!important;
+  scroll-padding-bottom:64px;
+}
+.meal-plan-swipe-image {
+  touch-action:pan-y;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.meal-plan-swipe-image img {-webkit-user-drag:none;pointer-events:none}
+
+.nutrition-content{padding-top:var(--space-2)!important}
+
+/* Recipe and meal plan tags stay in a single row to the right of the photo. */
+.nutrition-screen .recipe-card-shell .recipe-card,
+.nutrition-screen .meal-plan-card-shell .meal-plan-card {
+  grid-template-columns: 104px minmax(0, 1fr) !important;
+  grid-template-rows: auto;
+  align-items: center !important;
+  column-gap: var(--space-3) !important;
+  row-gap: 0 !important;
+  padding: var(--space-3);
+}
+.nutrition-screen .recipe-card-image,
+.nutrition-screen .meal-plan-card-image {
+  grid-column: 1;
+  grid-row: 1;
+}
+.nutrition-screen .recipe-card-copy,
+.nutrition-screen .meal-plan-card-copy {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  min-width: 0;
+  width: 100%;
+  padding-right: 24px;
+}
+.nutrition-screen .recipe-tags,
+.nutrition-screen .meal-plan-tags {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px !important;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  scroll-snap-type: x proximity;
+}
+.nutrition-screen .recipe-tags::-webkit-scrollbar,
+.nutrition-screen .meal-plan-tags::-webkit-scrollbar { display: none; }
+.nutrition-screen .recipe-tags b,
+.nutrition-screen .meal-plan-tags b {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+/* Catalog controls match the Training outline icon-button family, flush left. */
+.nutrition-screen .catalog-toolbar {
+  display: flex;
+  justify-content: flex-start !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.nutrition-screen .catalog-tool-button {
+  flex: 0 0 40px;
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: none;
+}
+.nutrition-screen .catalog-tool-button.active { border-color: var(--ink); }
+.nutrition-screen .catalog-tool-button svg { width: 22px !important; height: 22px !important; }
+
+@media (max-width: 370px) {
+  .nutrition-screen .recipe-card-shell .recipe-card,
+    .nutrition-screen .meal-plan-card-shell .meal-plan-card {
+      grid-template-columns: 88px minmax(0,1fr) !important;
+    }
+}
+
+/* Nutrition catalogs: sort controls and a consistent protected text column.
+   Imported after the November refinement layer to override legacy card offsets. */
+.nutrition-screen .catalog-sort-panel {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.nutrition-screen .catalog-sort-panel button {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+.nutrition-screen .catalog-sort-panel button.active {
+  background: var(--accent-soft);
+  font-weight: var(--weight-semibold);
+}
+.nutrition-screen .catalog-sort-panel button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.nutrition-screen .recipe-card-shell .recipe-card,
+.nutrition-screen .meal-plan-card-shell .meal-plan-card {
+  grid-template-columns: 104px minmax(0,1fr) !important;
+  column-gap: var(--space-3) !important;
+  align-items: center;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.nutrition-screen .recipe-card-copy,
+.nutrition-screen .meal-plan-card-copy {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--space-2) !important;
+  justify-items: stretch;
+  min-width: 0;
+  width: 100%;
+  padding: 0 44px 0 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.nutrition-screen .recipe-card-copy > strong,
+.nutrition-screen .meal-plan-card-copy > strong {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  width: 100%;
+  max-height: calc(var(--lh-h3) * 2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.nutrition-screen .recipe-tags,
+.nutrition-screen .meal-plan-tags {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  justify-self: start;
+  align-self: start;
+}
+.nutrition-screen .recipe-card-copy > small {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+.nutrition-screen .meal-plan-card-shell .meal-plan-card {
+  align-items: start !important;
+}
+.nutrition-screen .meal-plan-card-image,
+.nutrition-screen .meal-plan-card-copy {
+  align-self: start;
+}
+.nutrition-screen .meal-plan-card-copy {
+  justify-content: start !important;
+  align-content: start;
+  padding-top: 0;
+}
+.nutrition-screen .recipe-card-shell .catalog-card-favorite,
+.nutrition-screen .meal-plan-card-shell .catalog-card-favorite {
+  right: 11px;
+  top: 11px;
+}
+
+@media (max-width: 370px) {
+  .nutrition-screen .recipe-card-shell .recipe-card,
+    .nutrition-screen .meal-plan-card-shell .meal-plan-card {
+      grid-template-columns: 88px minmax(0,1fr) !important;
+    }
+  .nutrition-screen .recipe-card-copy,
+    .nutrition-screen .meal-plan-card-copy {
+      padding-right: 44px !important;
+    }
+}
+
+/* Nutrition slider: the same plate and outline, with an --ink icon. */
+html[data-theme='dark'] .nutrition-screen .nutrition-tabs button.active .nutrition-tab-icon {
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, var(--surface));
+}

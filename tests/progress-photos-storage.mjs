@@ -5,7 +5,7 @@
 // the helpers of the phone, and what the sources must keep saying.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { forgetPhotoUrls, keepPhotoFile, knownPhotoUrl, loadPhotoUrl, memoryPhotoFiles, newPhotoFileId, photoBlobFromDataUrl, photoFileId, photoPath, PHOTO_BUCKET } from '../src/lib/progressPhotoFiles.js';
 import { createBackend } from './smoke/backend.mjs';
 
@@ -173,12 +173,16 @@ assert.match(photo, /<span className="statistics-photo-loading" role="status" ar
 assert.match(photo, /window\.addEventListener\('online', again\);\s*document\.addEventListener\('visibilitychange', again\);/, 'a photo that did not come is asked for again when the network returns');
 assert.match(photo, /window\.removeEventListener\('online', again\);\s*document\.removeEventListener\('visibilitychange', again\);/);
 
-const css = read('src/statistics-photo-uploader.css');
+const css = read('src/styles/statistics.css');
 const waiting = css.slice(css.indexOf('/* #204'));
 assert.match(waiting, /font-size: var\(--text-caption\);/);
 assert.match(waiting, /aspect-ratio: 4 \/ 5;/, 'the place keeps the shape of the picture');
 assert.match(waiting, /@media \(prefers-reduced-motion: reduce\) \{\s*\.statistics-phone \.statistics-photo-loading \{ animation: none; \}/);
-assert.ok(read('src/components/StatisticsScreen.styles.js').includes("import '../statistics-photo-uploader.css';"));
+// The sheet of the screen is in the list of the app (#210); the screen itself imports no sheet.
+assert.notEqual(css.indexOf('/* #204'), -1, 'the rules of a waiting photo are in the sheet of «Статистика»');
+assert.ok(read('src/styles/index.js').includes("import './statistics.css';"));
+assert.ok(!existsSync(new URL('../src/components/StatisticsScreen.styles.js', import.meta.url)));
+assert.doesNotMatch(read('src/components/StatisticsScreen.jsx') + read('src/components/statistics/PhotosView.jsx'), /\.css['"]/);
 
 assert.match(read('supabase/functions/delete-account/index.ts'), /const USER_STORAGE_BUCKETS = \[[^\]]*"progress-photos"[^\]]*\];/, 'the photos go with a deleted account');
 

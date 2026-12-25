@@ -1,6 +1,5 @@
 import { Component } from 'react';
 import { reportError } from '../lib/errorReports.js';
-import '../app-error.css';
 
 /** What the user sees instead of a white screen (issue #213). */
 export function AppErrorScreen() {

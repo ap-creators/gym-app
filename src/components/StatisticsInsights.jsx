@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import '../statistics-insights.css';
 import { barHasDate, volumeScale } from '../lib/statisticsVolumeChart.js';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 

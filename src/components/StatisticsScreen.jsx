@@ -14,12 +14,6 @@ import { MeasurementsView } from './statistics/MeasurementsView.jsx';
 import { PhotosView } from './statistics/PhotosView.jsx';
 import { PeriodControls } from './statistics/PeriodControls.jsx';
 import { LoadErrorCard, LoadingCard } from './statistics/StatisticsCards.jsx';
-import '../section-placeholder.css';
-import '../statistics.css';
-import '../statistics-hub.css';
-import '../statistics-hub-v2.css';
-import '../statistics-cloud-sync.css';
-import '../statistics-photo-uploader.css';
 
 // «Статистика»: the workouts of a period come from the server; measurements, progress photos and
 // hearts are kept on the phone and exchanged with the server by src/lib/statisticsCloudSync.js.

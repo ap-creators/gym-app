@@ -1,6 +1,6 @@
 // Issue #212: the sections a person opens less often are files of their own, loaded when first
 // needed. What must hold: nothing in the start file pulls them back in, their stylesheets stay in
-// the start file in the order they always had, and a file that does not arrive is told to the
+// the start file, and a file that does not arrive is told to the
 // person with a way to repeat the request.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -40,22 +40,14 @@ for (const name of ['HomeScreen', 'ExercisesScreen', 'WorkoutSessionScreen', 'Au
   assert.ok(start.has(screenFile(name)), `${name}.jsx opens without a wait`);
 }
 
-// ---- Their stylesheets stay in the start file, where they always stood.
+// ---- Their stylesheets stay in the start file: since #210 every sheet of the app is in the one list
+// `src/styles/index.js`, and no screen brings a sheet of its own (tests/style-sheets-layout.mjs).
 const app = read('src/App.jsx');
+assert.ok(start.has(path.join(root, 'src/styles/index.js')), 'main.jsx imports the list of the sheets');
 for (const name of SCREENS) {
-  const expected = walk(screenFile(name)).styles.map((file) => `import '${path.relative(path.dirname(stylesFile(name)), file).replace(/\\/g, '/').replace(/^(?!\.)/, './')}';`);
-  const written = read(rel(stylesFile(name))).split('\n').filter((line) => line.startsWith('import '));
-  assert.deepEqual(written, expected, `${name}.styles.js lists the stylesheets of ${name}.jsx in their order. Write:\n${expected.join('\n')}\n`);
-  assert.ok(app.includes(`import './components/${name}.styles.js';`), `App.jsx imports ${name}.styles.js`);
-  for (const file of walk(screenFile(name)).styles) assert.ok(start.has(file), `${rel(file)} is in the start file`);
+  assert.deepEqual(walk(screenFile(name)).styles, [], `${name}.jsx imports no stylesheet: a sheet that arrives with a section loads after type-scale.css and control-sizes.css and overrides them`);
+  assert.ok(!existsSync(stylesFile(name)), `${name}.styles.js is gone: the sheets are listed in src/styles/index.js`);
 }
-// The styles files stand where the screens stood, between the screens that are still imported.
-const order = [...app.matchAll(/^import (?:\{[^}]+\} from )?'\.\/components\/([A-Za-z]+)(?:\.styles)?\.jsx?';/gm)].map((match) => match[1]);
-assert.deepEqual(order.slice(0, 12), ['AccountScreen', 'AuthScreen', 'CreateProgramScreen', 'ExercisesScreen', 'HomeScreen', 'MenuScreens', 'NutritionScreen', 'SettingsScreen', 'SportPitScreen', 'StatisticsScreen', 'WorkoutSessionScreen', 'BottomNavigation'],
-  'The order of the imports of App.jsx is the order of the stylesheets in the bundle');
-// type-scale.css and control-sizes.css still close the start file.
-const main = read('src/main.jsx');
-assert.match(main, /import '\.\/type-scale\.css';\nimport '\.\/control-sizes\.css';\n\n/);
 
 // ---- Each section is asked for by its own request.
 for (const [component, file] of [['AccountScreen', 'AccountScreen'], ['CreateProgramScreen', 'CreateProgramScreen'], ['NutritionScreen', 'NutritionScreen'], ['SettingsScreen', 'SettingsScreen'], ['SportPitScreen', 'SportPitScreen'], ['StatisticsScreen', 'StatisticsScreen']]) {
@@ -102,7 +94,7 @@ assert.equal(calls, 2, 'The file that arrived is not asked for again');
 assert.equal(section.Screen, Screen);
 
 // ---- The look: tokens only, a 38px button with a word.
-const css = read('src/section-on-demand.css');
+const css = read('src/styles/app.css');
 const block = (selector) => new RegExp(`(?:^|\\n|})${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 assert.match(block('.section-loading'), /font-size:var\(--text-body\)/);
 assert.match(block('.section-load-failed h1'), /font-size:var\(--text-h3\)/);
@@ -110,6 +102,6 @@ assert.match(block('.section-load-failed p'), /font-size:var\(--text-body\)/);
 assert.match(block('.section-load-retry'), /min-height:var\(--control-button\)[\s\S]*border-radius:var\(--radius-sm\)[\s\S]*font-size:var\(--text-body\)/);
 assert.match(css, /padding:calc\(env\(safe-area-inset-top\) \+ var\(--space-8\)\) var\(--space-8\) calc\(env\(safe-area-inset-bottom\) \+ 96px\)/, 'The message keeps clear of the bottom navigation');
 assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);
-assert.match(states, /import '\.\.\/section-on-demand\.css';/);
+assert.doesNotMatch(states, /\.css'/, 'The sheet of the loading state is in src/styles/app.css');
 
-console.log(`sections on demand: ok (${SCREENS.length} files, their ${new Set(SCREENS.flatMap((name) => walk(screenFile(name)).styles)).size} stylesheets stay in the start file)`);
+console.log(`sections on demand: ok (${SCREENS.length} files, their styles stay in the start file)`);

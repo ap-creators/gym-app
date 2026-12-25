@@ -1,0 +1,2814 @@
+/* A workout: the plan, the running session, exercise cards and their sheets, the result. */
+
+
+.replace-modal{max-height:min(88dvh,760px);overflow:auto}
+
+.program-exercise-state {
+  min-height: 100px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.program-exercise-state.error {
+  background: #f3e9e7;
+  color: #8b3930;
+}
+
+.program-exercise-state.error {
+  flex-direction: column;
+}
+
+.program-exercise-state.error button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+}
+
+.program-exercise-picker-phone .program-exercise-state.error button {
+  font-size: var(--text-body,14px);
+  line-height: var(--lh-body,20px);
+}
+
+.workout-session-phone {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+/* .phone is the scroll container of this screen. Instant scrolling keeps the jump to a
+   focused field from racing the keyboard animation; no browser pull-to-refresh mid-workout. */
+.phone.workout-session-phone {
+  scroll-behavior: auto;
+  overscroll-behavior-y: contain;
+}
+html:has(.workout-session-phone) {
+  overscroll-behavior-y: none;
+}
+
+@media (pointer: coarse) {
+  /* The on-screen keyboard covers the screen without shrinking it, so the last fields need
+   extra room to be scrolled above it, and the fixed footer must not lie over them.
+   Both return after a delay: a tap that blurs a field must not move what is under the finger. */
+  .phone.workout-session-phone {
+      transition: padding-bottom 0s linear .3s;
+    }
+  .phone.workout-session-phone .workout-session-footer {
+      transition: visibility 0s linear .3s;
+    }
+  .phone.workout-session-phone:has(input:focus, textarea:focus) {
+      padding-bottom: 50dvh;
+      transition-delay: 0s;
+    }
+  .phone.workout-session-phone:has(input:focus, textarea:focus) .workout-session-footer {
+      visibility: hidden;
+      transition-delay: 0s;
+    }
+}
+
+.workout-session-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  min-height: 58px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+}
+
+.workout-session-header button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.workout-session-header svg { width: 21px; height: 21px; }
+.workout-session-header strong { text-align: center; font-size: 14px; }
+
+.workout-session-content { padding: 22px 18px 42px; }
+
+/* With the 96px of .phone this clears the footer with a running rest timer, its usual tallest. */
+.workout-session-content.active { padding-bottom: calc(128px + env(safe-area-inset-bottom)); }
+
+.workout-session-hero,
+.workout-complete-hero {
+  margin-bottom: 22px;
+}
+
+.workout-session-hero > span,
+.workout-complete-hero > span,
+.workout-active-head > div > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workout-session-hero h1,
+.workout-active-head h1,
+.workout-complete-hero h1 {
+  margin: 6px 0 7px;
+  font-size: 20px;
+  line-height: 1.08;
+  letter-spacing: -.8px;
+}
+
+.workout-session-hero p,
+.workout-complete-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.workout-plan-list,
+.workout-execution-list {
+  display: grid;
+  gap: 12px;
+}
+
+.workout-plan-card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr);
+  gap: 12px;
+}
+
+/* Issue 276: the number is a small mark beside the name, not a tile of its own. */
+.workout-plan-number {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workout-plan-main > span,
+.workout-exercise-title > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workout-plan-main h2,
+.workout-exercise-title h2 {
+  margin: 4px 0 10px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.workout-plan-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workout-plan-sets span {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workout-active-head {
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.workout-active-head > div:first-child { min-width: 0; }
+.workout-active-head > div > span { color: color-mix(in srgb, var(--surface) 62%, transparent); }
+.workout-active-head h1 { margin-bottom: 0; font-size: 20px; }
+
+.workout-timer {
+  flex: 0 0 auto;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .4px;
+}
+
+.workout-exercise-card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.set-type-toggle {
+  min-height: 38px;
+  border: 1px solid #deded8;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.set-type-toggle {
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workout-session-footer {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 35;
+  width: min(100vw, 430px);
+  transform: translateX(-50%);
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.workout-session-footer button {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.workout-session-footer button:disabled { opacity: .45; }
+
+.workout-session-error {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid #e8caca;
+  border-radius: 13px;
+  background: #fff4f4;
+  color: #943333;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.workout-session-error.standalone,
+.workout-session-loading { margin: 24px 18px; }
+.workout-session-loading { color: var(--muted); font-size: 12px; }
+
+.workout-complete-hero { text-align: center; padding-top: 22px; }
+.workout-complete-mark {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+}
+.workout-complete-mark svg { width: 28px; height: 28px; }
+
+.workout-result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.workout-result-grid > div {
+  min-height: 82px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.workout-result-grid span { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: none; }
+.workout-result-grid strong { font-size: 16px; }
+
+.workout-active-tools {
+  margin: -6px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.weight-unit-toggle {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: inline-flex;
+}
+
+.weight-unit-toggle button {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.weight-unit-toggle button.active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.rest-timer {
+  min-height: 38px;
+  padding: 6px 7px 6px 10px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rest-timer span {
+  color: rgba(255,255,255,.62);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.rest-timer strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-timer button {
+  min-height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.exercise-order-buttons {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 5px;
+}
+
+.exercise-order-buttons button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.exercise-order-buttons button:disabled { opacity: .28; }
+
+.exercise-secondary-actions {
+  margin: 0 0 12px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+}
+
+.exercise-secondary-actions button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fafaf7;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workout-modal-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.workout-modal-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgba(0,0,0,.42);
+}
+
+.workout-modal-card {
+  position: relative;
+  z-index: 1;
+  width: min(100vw, 430px);
+  max-height: 78dvh;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 -12px 40px rgba(0,0,0,.13);
+}
+
+.workout-modal-head {
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.workout-modal-head > div > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workout-modal-head h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.workout-modal-head > button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.history-best-card {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  display: grid;
+  gap: 4px;
+}
+
+.history-best-card span,
+.history-best-card small {
+  color: color-mix(in srgb, var(--surface) 62%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.history-best-card strong { font-size: 16px; }
+
+.history-empty { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.replace-exercise-search {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 10px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.replace-exercise-list { display: grid; gap: 7px; }
+
+.replace-exercise-list > button {
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  display: grid;
+  gap: 3px;
+}
+
+.replace-exercise-list strong { font-size: 12px; }
+.replace-exercise-list span { color: var(--muted); font-size: 12px; text-transform: none; }
+
+.workout-session-footer-dual {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+
+.workout-session-footer-dual .workout-pause-button {
+  border: 1px solid color-mix(in srgb, var(--workout-danger) 30%, var(--surface));
+  background: var(--surface);
+  color: var(--workout-danger);
+  font-size: 12px;
+}
+
+.workout-completed-expanded {
+  padding-bottom: 130px;
+}
+
+.workout-result-grid-expanded {
+  grid-template-columns: 1fr 1fr;
+}
+
+.workout-progress-section {
+  margin-top: 24px;
+}
+
+.workout-progress-heading {
+  margin-bottom: 11px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workout-progress-heading > div:first-child > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.workout-progress-heading h2 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.18;
+}
+
+.workout-progress-balance {
+  display: flex;
+  gap: 6px;
+}
+
+.workout-progress-balance span {
+  min-width: 34px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.workout-progress-balance .up { background: #edf7ed; color: #347245; }
+.workout-progress-balance .down { background: #fff0f0; color: #963f3f; }
+
+.workout-progress-loading {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.workout-progress-card {
+  margin-top: 9px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+
+.workout-progress-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.workout-progress-card-head > strong {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.workout-progress-chip {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.workout-progress-chip.up { background: #edf7ed; color: #347245; }
+.workout-progress-chip.down { background: #fff0f0; color: #963f3f; }
+.workout-progress-chip.same { background: #f0f0ec; color: var(--muted); }
+.workout-progress-chip.new { background: var(--accent-soft); color: var(--ink); }
+
+.workout-new-record {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.workout-progress-values {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.workout-progress-values > div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f7f7f3;
+  display: grid;
+  gap: 4px;
+}
+
+.workout-progress-values span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.workout-progress-values strong {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.workout-progress-values small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.workout-complete-hero.abandoned .workout-abandoned-mark {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: #8d4646;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.workout-abandoned-note {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid #e3d4d4;
+  border-radius: 14px;
+  background: #fff8f8;
+  color: #785151;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* «Тренажёр» and «Настройки выполнения» of an exercise in an active workout (issue #149).
+   In the card they are a short memo without captions (the machine with its own settings, and how
+   the exercise is done); everything else is in a bottom sheet built on the shared .workout-modal-card, like «История» and «Прошлые заметки». Nothing
+   unfolds inside the card.
+   One type scale from design-system.css: a machine's characteristics in the list 10/13, captions and
+   messages 12/16, names, buttons and field values 14/20, the sheet title 20/24. Field values are under 16px at the owner's
+   request: the app's viewport has maximum-scale=1, which is what keeps iOS from zooming in on them.
+   Theme tokens only, so the line and the sheet follow the dark theme. */
+/* In the card: a memo without captions or fills, everything at the left edge, in one size of type.
+   The machine's name, its own settings in grey under it, then how the exercise is done; a thin line
+   parts the memo from the sets. A long line wraps instead of being cut: it is there to be read.
+   An exercise with nothing to set has no memo. */
+.exercise-execution-settings {
+  margin: var(--space-2) 0 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.exercise-execution-settings:empty {
+  display: none;
+}
+
+/* The sheet. Its head names the exercise in sentence case, as the «К тренировке» sheet does. */
+.execution-settings-sheet .workout-modal-head > div {
+  min-width: 0;
+}
+
+.execution-settings-sheet .workout-modal-head > div > span {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.execution-settings-sheet .workout-modal-head h3 {
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-bold);
+}
+
+/* #223: changing the order of the workouts of a running program. The sheets «Что делаем
+   сегодня?» and «Пропустить», the message with «Вернуть» and the ⇄ button of the home card.
+   Used by the home screen and the «График» tab. Colours come from the theme tokens. */
+.workout-order-shell{
+  position:fixed;inset:0;z-index:90;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.workout-order-scrim{position:absolute;inset:0;width:100%;border:0;background:rgba(17,17,17,.42)}
+.workout-order-sheet{
+  --order-danger:#9a3f35;
+  position:relative;width:min(100%,430px);max-height:86dvh;box-sizing:border-box;overflow-y:auto;
+  display:grid;gap:var(--space-2);
+  padding:var(--space-5) var(--page-x) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius:var(--radius-xl) var(--radius-xl) 0 0;outline:none;
+  background:var(--surface);color:var(--ink);
+}
+html[data-theme='dark'] .workout-order-sheet{--order-danger:#e9958a}
+.workout-order-sheet h2{
+  margin:0;font-size:var(--gym-type-l);line-height:var(--lh-h2);font-weight:var(--weight-bold);
+  overflow-wrap:anywhere;
+}
+.workout-order-sheet p{margin:0 0 var(--space-1);color:var(--muted);font-size:var(--gym-type-s);line-height:var(--lh-body)}
+.workout-order-option{
+  width:100%;min-height:56px;box-sizing:border-box;
+  display:grid;gap:2px;align-content:center;
+  padding:10px 14px;border:1px solid var(--line);border-radius:14px;
+  background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+}
+.workout-order-option strong{
+  font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);overflow-wrap:anywhere;
+}
+.workout-order-option span{color:var(--muted);font-size:var(--gym-type-xs);line-height:var(--lh-caption)}
+.workout-order-option[aria-pressed='true']{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* Issue 291: a choice of «Пропустить» is one line, at the height of a button of the app. */
+.workout-order-option.plain{
+  min-height:var(--control-button);padding:var(--space-2) 14px;border-radius:var(--radius-sm);
+  justify-items:center;text-align:center;
+}
+.workout-order-submit{
+  min-height:var(--control-h);border:0;border-radius:var(--radius-md);
+  padding:var(--space-2) var(--space-4);
+  background:var(--ink);color:var(--surface);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-bold);overflow-wrap:anywhere;cursor:pointer;
+}
+
+/* #293: «Сейчас идёт…» — back to the workout going on, under «Завершить». */
+.workout-order-back{
+  min-height:var(--control-h);padding:var(--space-2) var(--space-4);
+  border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);overflow-wrap:anywhere;cursor:pointer;
+}
+.workout-order-quiet{
+  min-height:44px;border:0;background:transparent;color:var(--order-danger);
+  font:inherit;font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-semibold);
+  overflow-wrap:anywhere;cursor:pointer;
+}
+.workout-order-sheet button:disabled{opacity:.5;cursor:default}
+.workout-order-error{
+  padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);
+  background:color-mix(in srgb,var(--order-danger) 12%,var(--surface));color:var(--order-danger);
+  font-size:var(--gym-type-xs);line-height:var(--lh-caption);
+}
+
+/* The message stands above the button bar of a program. On the home screen it is at the top:
+   below it would cover «Начать», which is what one presses right after choosing a workout.
+   It is dark in both themes, like the home card. */
+.workout-order-notice{
+  position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);z-index:60;
+  width:min(calc(100vw - 36px),394px);box-sizing:border-box;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+  padding:6px 6px 6px 14px;border-radius:14px;
+  background:#2b2b2b;color:#fff;box-shadow:var(--shadow-float);
+  font-size:var(--gym-type-xs);line-height:var(--lh-caption);
+}
+.workout-order-notice span{min-width:0;overflow-wrap:anywhere}
+.workout-order-notice button{
+  flex:none;min-height:44px;padding:0 var(--space-3);border:0;background:transparent;color:#fff;
+  font:inherit;font-size:var(--gym-type-s);font-weight:var(--weight-bold);cursor:pointer;
+}
+html[data-theme='dark'] .workout-order-notice{background:#3a3a38}
+.workout-order-notice.top{top:calc(env(safe-area-inset-top) + 14px);bottom:auto}
+
+.my-program-status.paused {
+  background: #f4f0e7;
+}
+
+.standalone-workout-launcher {
+  margin: 10px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.standalone-workout-trigger,
+.standalone-current-workout {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.standalone-workout-trigger > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.standalone-workout-trigger > span > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.standalone-workout-trigger > strong {
+  font: inherit;
+}
+
+.standalone-current-workout {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.standalone-workout-trigger:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.standalone-workout-launcher [role="alert"] {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: #8a3029;
+  font-size: var(--text-caption);
+}
+
+/* Adding exercises to any active workout: src/workout-exercise-adder.css (issue #61). */
+.standalone-remove-exercise {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  margin-top: 6px;
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: #8a3029;
+}
+
+.statistics-comparison-grid strong.up { color: #246b3f; }
+.statistics-comparison-grid strong.down { color: #9b4038; }
+
+.workout-session-phone.completed-reference-mode {
+  background: var(--bg);
+}
+
+.completed-reference-screen {
+  min-height: 100dvh;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.completed-reference-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.completed-reference-header h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.completed-reference-done {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.035);
+}
+
+.completed-reference-done:active {
+  transform: scale(.97);
+}
+
+.completed-result-card {
+  padding: 20px 18px 16px;
+  border-radius: var(--r-xl);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-strong);
+}
+
+.completed-result-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.completed-result-card-top span {
+  color: rgba(255, 255, 255, .58);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.completed-result-brand {
+  flex: 0 0 auto;
+  min-height: 25px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: .4px;
+}
+
+.completed-result-card h2 {
+  margin: 12px 0 0;
+  font-size: 20px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -.7px;
+}
+
+.completed-result-date {
+  margin: 7px 0 0;
+  color: rgba(255, 255, 255, .52);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.completed-result-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 17px;
+  color: #fff;
+}
+
+.completed-result-meta span {
+  min-width: 0;
+  min-height: 50px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .08);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.completed-result-meta svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  opacity: .68;
+}
+
+.completed-result-table {
+  margin-top: 20px;
+}
+
+.completed-result-table-head,
+.completed-result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(112px, .85fr);
+  gap: 12px;
+}
+
+.completed-result-table-head {
+  padding: 0 2px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .42);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.completed-result-table-head span:last-child {
+  text-align: left;
+}
+
+.completed-result-row {
+  min-height: 56px;
+  align-items: center;
+  padding: 12px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+
+.completed-result-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.completed-result-exercise {
+  min-width: 0;
+  color: rgba(255, 255, 255, .88);
+  font-size: 14px;
+  line-height: 1.28;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.completed-result-best {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.completed-result-trophy {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.completed-result-empty {
+  padding: 22px 2px 8px;
+  color: rgba(255, 255, 255, .5);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.completed-share-section {
+  margin-top: 14px;
+  padding: 20px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  text-align: left;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .035);
+}
+
+.completed-share-section h3 {
+  max-width: 330px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -.55px;
+}
+
+.completed-share-button {
+  width: 100%;
+  min-height: 54px;
+  margin: 18px 0 0;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .1);
+}
+
+.completed-share-button:active {
+  transform: scale(.985);
+}
+
+.completed-share-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.completed-share-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.completed-share-button > span:last-child {
+  font-size: inherit;
+  line-height: 1.2;
+}
+
+@media (max-width: 390px) {
+  .completed-reference-screen {
+      padding-left: 15px;
+      padding-right: 15px;
+    }
+  .completed-reference-header h1 {
+      font-size: 20px;
+    }
+  .completed-result-card {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+  .completed-result-table-head,
+    .completed-result-row {
+      grid-template-columns: minmax(0, 1.25fr) minmax(102px, .75fr);
+      gap: 9px;
+    }
+  .completed-result-exercise,
+    .completed-result-best {
+      font-size: 14px;
+    }
+  .completed-share-section {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+  .completed-share-section h3 {
+      font-size: 16px;
+    }
+}
+
+/* Completion layout hardening for long content and narrow iPhones. */
+.completed-reference-screen {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.completed-reference-screen > .completed-result-card + .completed-result-card,
+.completed-reference-screen > .completed-share-section {
+  margin-top: 14px;
+}
+
+.completed-result-card,
+.completed-share-section,
+.completed-result-table,
+.completed-result-row,
+.completed-result-meta {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.completed-result-card h2,
+.completed-result-card h3,
+.completed-result-card p,
+.completed-result-row :where(strong,span),
+.completed-share-section h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.completed-result-best {
+  white-space: normal;
+  justify-content: flex-start;
+}
+
+.completed-result-meta span {
+  height: auto;
+  min-height: 50px;
+  overflow-wrap: anywhere;
+}
+
+.completed-share-icon svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 360px) {
+  .completed-result-meta {
+      grid-template-columns: 1fr;
+    }
+  .completed-result-table-head,
+    .completed-result-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  .completed-result-table-head span:last-child {
+      display: none;
+    }
+  .completed-result-best {
+      margin-top: 4px;
+    }
+}
+
+/* «Заменить упражнение» (#202, #279, #281): the way back to the exercise that was replaced and the
+   switch between the stand-ins and the whole base.
+   Design source: docs/design-system.md, «Замена упражнения». */
+.replace-previous {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.replace-previous-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.replace-previous-copy span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+.replace-previous-copy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.replace-previous > button {
+  height: var(--control-button);
+  min-height: var(--control-button);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.replace-previous > button:disabled { opacity: .55; }
+
+/* The name of the exercise being replaced stands over the heading; a long one takes two lines. */
+.replace-modal .workout-modal-head > div { min-width: 0; }
+.replace-modal .workout-modal-head > div > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* «Настройки тренировки» (issue #255): a bottom sheet on the shared .workout-modal-card, opened by the
+   gear in the header of a running workout. Two rows with a switch each: the machine line and the
+   «как выполняю» line of every exercise card. The whole row is the switch, so it is easy to hit.
+   Type scale: the caption and the hints 12px, the row titles 14px; the head is the shared sheet head.
+   Theme tokens only, so the sheet follows the dark theme. */
+.workout-settings-caption {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-settings-list {
+  display: grid;
+}
+
+.workout-settings-row {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font: inherit;
+  text-align: left;
+}
+
+.workout-settings-row:last-child {
+  border-bottom: 0;
+}
+
+.workout-settings-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.workout-settings-text strong {
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-settings-text small {
+  color: var(--muted);
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+}
+
+/* The switch: a 44 × 26 track, the knob on the right when the line is shown. */
+.workout-settings-switch {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 45%, var(--surface-2));
+  display: flex;
+  align-items: center;
+  transition: background-color .2s ease;
+}
+
+.workout-settings-switch > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+  transition: transform .2s ease, background-color .2s ease;
+}
+
+.workout-settings-row.on .workout-settings-switch {
+  background: var(--ink);
+}
+
+.workout-settings-row.on .workout-settings-switch > span {
+  background: var(--surface);
+  transform: translateX(18px);
+}
+
+.workout-settings-row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-settings-switch,
+    .workout-settings-switch > span {
+      transition: none;
+    }
+}
+
+/* «Добавить упражнение» under the last exercise card of an active workout (issue #61).
+   Theme tokens only, so the button follows the dark theme like the cards above it. */
+.workout-exercise-adder {
+  min-width: 0;
+  margin-top: var(--card-gap);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.workout-add-exercise {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.workout-add-exercise svg { flex: 0 0 auto; width: 18px; height: 18px; }
+.workout-add-exercise:disabled { opacity: .55; cursor: default; }
+
+/* Issue #248: «Добавить суперсет» stands under «Добавить упражнение» and looks the same.
+   Its library is the one of «Добавить упражнение» with ticks; «Дальше» stays at the bottom of the
+   sheet while the list scrolls. The sheet's own padding is 18px, so the bar reaches its edges. */
+.workout-add-superset-footer {
+  position: sticky;
+  bottom: calc(-18px - env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: var(--space-3) -18px calc(-18px - env(safe-area-inset-bottom));
+  padding: var(--space-3) 18px calc(18px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.workout-add-superset-next {
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: var(--ink);
+  color: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+.workout-add-superset-next:disabled { opacity: .38; cursor: default; }
+
+/* «Новый суперсет»: the exercises in the order they are done, then the rounds and the rest
+   with the controls of the superset screen of a program (create-program-superset.css). */
+.workout-add-superset-members {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: superset-member;
+  display: grid;
+  gap: var(--space-2);
+}
+.workout-add-superset-members li {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  counter-increment: superset-member;
+}
+.workout-add-superset-members li::before {
+  content: counter(superset-member);
+  height: 24px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-size: var(--gym-type-xs);
+  line-height: 1;
+  font-weight: var(--weight-bold);
+}
+.workout-add-superset-settings {
+  margin: var(--space-3) 0 var(--space-1);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.workout-add-superset-card > .primary { margin-top: var(--space-3); }
+
+/* Only a workout without exercises (usually a standalone one) explains what to do first. */
+.workout-exercise-adder-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+}
+
+.workout-exercise-adder-busy {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-align: center;
+}
+
+/* The same light pink box as the other workout errors: readable on both themes. */
+/* «Куда добавить упражнение?» opens over the exercise picker (.workout-modal-shell, z-index 90).
+   Two classes: .reorder-scope-shell alone (z-index 70) is loaded later and would win. */
+.reorder-scope-shell.workout-add-scope { z-index: 100; }
+
+.workout-exercise-adder-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8caca;
+  border-radius: var(--radius-sm);
+  background: #fff4f4;
+  color: #943333;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+.workout-modal-card .workout-exercise-adder-error { margin-bottom: var(--space-3); }
+
+/* «К тренировке» on a workout that has not started: a bottom sheet with «Начать» and
+   «Отметить выполненной», then the completion date (#66). The sheet itself is the shared
+   .workout-modal-card; colours come only from the tokens the dark theme redefines. */
+.workout-start-choice .workout-modal-head > div > span {
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.workout-start-choice .workout-modal-head h3 {
+  font-size: var(--gym-type-l);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.workout-start-options,
+.workout-start-complete {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Issue 277: two ordinary buttons of the app, a word each and no caption under it. */
+.workout-start-options > button {
+  min-height: var(--control-button);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-start-options > button.primary {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.workout-start-complete p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+}
+
+.workout-start-date {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.workout-start-date span {
+  color: var(--muted);
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+/* 16px keeps iOS from zooming in when the field gets focus. */
+.workout-start-date input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h);
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--gym-type-m);
+  line-height: var(--lh-h3);
+  text-align: left;
+  outline: none;
+}
+
+.workout-start-date input:focus {
+  border-color: var(--ink);
+}
+
+.workout-start-complete > button {
+  min-height: var(--control-h);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--gym-type-s);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-bold);
+}
+
+.workout-start-complete > button.primary {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.workout-start-options > button:disabled,
+.workout-start-complete > button:disabled,
+.workout-start-date input:disabled {
+  opacity: .45;
+}
+
+.workout-active-tools.v2 {
+  justify-content: flex-end;
+}
+
+.exercise-actions-shell,
+.reorder-scope-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px;
+}
+
+.exercise-actions-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0,0,0,.38);
+  backdrop-filter: blur(2px);
+}
+
+.exercise-actions-popup,
+.reorder-scope-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 394px);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 18px 60px rgba(0,0,0,.2);
+  padding: 16px;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.exercise-actions-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 12px;
+}
+
+.exercise-actions-heading span { display: block; font-size: 12px; text-transform: none; letter-spacing: 0; color: color-mix(in srgb, var(--muted) 85%, var(--surface)); font-weight: 700; }
+.exercise-actions-heading strong { display: block; margin-top: 3px; font-size: 16px; }
+.exercise-actions-heading > button { width: 34px; height: 34px; border: 0; border-radius: 11px; background: var(--surface-2); font-size: 20px; }
+
+.exercise-action-row {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.exercise-action-row svg { width: 11px; height: 11px; opacity: .42; }
+
+.exercise-unit-row {
+  min-height: 60px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.exercise-unit-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.exercise-unit-toggle button { min-width: 46px; height: 31px; border: 0; border-radius: 9px; background: transparent; font-size: 12px; font-weight: 700; }
+.exercise-unit-toggle button.active { background: var(--ink); color: var(--surface); }
+
+.exercise-info-screen,
+.exercise-reorder-screen {
+  background: var(--bg);
+}
+
+/* A layer over the workout with a scroll of its own. The exercise information is not one:
+   it is a screen of the workout and scrolls with .phone (src/workout-exercise-info-screen.css). */
+.exercise-reorder-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  margin: 0 auto;
+  width: min(100vw, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.exercise-info-screen > header,
+.exercise-reorder-screen > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 66px;
+  padding: 10px 16px;
+  background: var(--bg);
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+.exercise-info-screen > header > button,
+.exercise-reorder-screen > header > button { width: 42px; height: 42px; border: 0; border-radius: 14px; background: var(--surface); display: grid; place-items: center; }
+.exercise-info-screen > header svg,
+.exercise-reorder-screen > header svg { width: 20px; height: 20px; }
+.exercise-info-screen > header strong,
+.exercise-reorder-screen > header strong { text-align: center; font-size: 16px; }
+.exercise-info-screen > main { padding: 0 18px calc(32px + env(safe-area-inset-bottom)); }
+
+.exercise-info-video { overflow: hidden; border-radius: 24px; background: #171717; }
+.exercise-video-placeholder { min-height: 210px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: radial-gradient(circle at 30% 20%, #484845 0, #242423 45%, #141414 100%); }
+.exercise-video-placeholder > span { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; padding-left: 3px; }
+.exercise-video-placeholder strong { font-size: 16px; }
+.exercise-video-placeholder small { color: rgba(255,255,255,.58); }
+.exercise-info-hero { padding: 20px 2px 14px; }
+.exercise-info-hero > span { font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 700; }
+.exercise-info-hero h1 { margin: 5px 0 0; font-size: 20px; line-height: 1.05; letter-spacing: -.9px; }
+.exercise-info-loading { padding: 24px 2px; color: var(--muted); }
+.exercise-info-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.exercise-info-meta > div { min-height: 86px; padding: 13px; border-radius: 17px; background: var(--surface); border: 1px solid var(--line); }
+.exercise-info-meta span, .exercise-info-copy > span { display: block; font-size: 12px; text-transform: none; letter-spacing: 0; color: color-mix(in srgb, var(--muted) 90%, var(--surface)); font-weight: 700; }
+.exercise-info-meta strong { display: block; margin-top: 7px; font-size: 14px; line-height: 1.3; }
+.exercise-info-copy { margin-top: 12px; padding: 16px; border-radius: 19px; background: var(--surface); border: 1px solid var(--line); }
+.exercise-info-copy p { margin: 9px 0 0; white-space: pre-line; font-size: 14px; line-height: 1.55; color: color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+.exercise-info-placeholder { margin-top: 9px; padding: 13px; border-radius: 13px; background: var(--surface-2); color: color-mix(in srgb, var(--muted) 87%, var(--surface)); font-size: 14px; line-height: 1.45; }
+
+.exercise-reorder-screen { display: flex; flex-direction: column; overflow: hidden; }
+.exercise-reorder-screen > main { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 104px; }
+.exercise-reorder-intro { padding: 10px 2px 16px; }
+.exercise-reorder-intro > span { font-size: 16px; font-weight: 700; }
+.exercise-reorder-intro p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+.exercise-reorder-list { display: grid; gap: 8px; }
+.exercise-reorder-row { min-height: 62px; padding: 8px 10px; border-radius: 17px; background: var(--surface); border: 1px solid var(--line); display: grid; grid-template-columns: 34px 1fr 44px; align-items: center; gap: 8px; user-select: none; -webkit-user-select: none; transition: transform .12s ease, box-shadow .12s ease; }
+.exercise-reorder-row.focused { border-color: color-mix(in srgb, var(--muted) 50%, var(--surface)); }
+
+.exercise-reorder-number { width: 28px; height: 28px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.exercise-reorder-row strong { font-size: 14px; line-height: 1.25; }
+
+/* Only the handle starts a drag: the rest of the row has to leave the list scrollable. */
+.exercise-reorder-grip { align-self: stretch; min-height: 44px; display: grid; place-items: center; color: color-mix(in srgb, var(--muted) 75%, var(--surface)); cursor: grab; touch-action: none; }
+.exercise-reorder-grip svg { width: 20px; height: 20px; }
+.exercise-reorder-screen > footer { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 22%); }
+.exercise-reorder-screen > footer > button { width: 100%; height: 52px; border: 0; border-radius: 16px; background: var(--ink); color: var(--surface); font-weight: 700; }
+.exercise-reorder-screen > footer > button:disabled { opacity: .38; }
+
+.reorder-scope-card > span { font-size: 12px; text-transform: none; letter-spacing: 0; color: color-mix(in srgb, var(--muted) 90%, var(--surface)); font-weight: 700; }
+.reorder-scope-card h3 { margin: 5px 0 0; font-size: 20px; letter-spacing: -.5px; }
+.reorder-scope-card p { margin: 7px 0 14px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.reorder-scope-card > button { width: 100%; min-height: 48px; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 12px; font-weight: 700; }
+.reorder-scope-card > button.primary { background: var(--ink); color: var(--surface); }
+.reorder-scope-card > button.cancel { background: transparent; color: var(--muted); }
+
+@media (max-width: 360px) {
+  .exercise-unit-row { align-items: flex-start; flex-direction: column; padding: 12px 0; }
+}
+
+.workout-session-content.active.v3 {
+  padding-top: 12px;
+  min-width: 0;
+  /* Not hidden: that would turn this block into a second scroll container inside .phone. */
+  overflow-x: clip;
+}
+
+/* The exercise list must never size itself from a long child (for example an exercise name). */
+.workout-session-content.active.v3 .workout-execution-list {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workout-session-content.active.v3 .workout-execution-list > *,
+.workout-exercise-card.v3 {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* The rest timer sits in the footer, across both of its button columns. */
+.rest-countdown,
+.rest-timer-idle {
+  grid-column: 1 / -1;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.rest-countdown {
+  overflow: hidden;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.rest-countdown.finished { background:color-mix(in srgb, var(--ink) 90%, var(--surface)); }
+.rest-countdown-copy { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.rest-countdown-copy span { flex:1 1 auto; min-width:0; font-size:12px; color:color-mix(in srgb, var(--surface) 65%, transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rest-countdown-copy strong { flex:0 0 auto; max-width:42%; font-size:20px; line-height:1; letter-spacing:-.6px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rest-countdown-track { width:100%; min-width:0; height:4px; margin-top:6px; border-radius:999px; background:color-mix(in srgb, var(--surface) 14%, transparent); overflow:hidden; }
+.rest-countdown-track span { display:block; width:100%; height:100%; transform-origin:left; background:var(--surface); transition:transform .45s linear, background-color .3s ease; }
+
+/* Last 15 seconds (#63): only the bar turns red, a quiet hint that it is time to go back to the machine. */
+.rest-countdown.ending .rest-countdown-track span { background:var(--workout-rest-ending); }
+.rest-countdown-actions { min-width:0; margin-top:8px; display:flex; gap:6px; }
+
+/* Idle row (#106): a stopwatch, "Timer" with its mode under it, the "Auto" mark and the start button with the rest time.
+   The two text lines are 20 + 16px, so the row keeps the 36px of its buttons and the footer does not grow. */
+.rest-timer-idle { display:flex; align-items:center; gap:8px; min-height:36px; }
+.rest-timer-idle > svg { flex:0 0 20px; width:20px; height:20px; color:var(--ink); }
+.rest-timer-idle-copy { flex:1 1 0; min-width:0; display:grid; }
+.rest-timer-idle-copy strong { color:var(--ink); font-size:var(--text-body); line-height:var(--lh-body); font-weight:var(--weight-bold); }
+.rest-timer-idle-copy span { color:var(--muted); font-size:var(--text-caption); line-height:var(--lh-caption); font-weight:var(--weight-medium); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rest-timer-idle-actions { flex:0 0 auto; display:flex; gap:6px; }
+.workout-session-footer .rest-countdown-actions button,
+.workout-session-footer .rest-timer-idle-actions button { width:auto; min-width:0; min-height:36px; padding:0 11px; border:0; border-radius:10px; font-size:12px; font-weight:700; white-space:nowrap; }
+
+/* One row even at 320px: a second one would make the footer cover the end of the list. */
+.workout-session-footer .rest-countdown-actions button { flex:0 0 auto; min-width:72px; padding:0 12px; background:color-mix(in srgb, var(--surface) 12%, transparent); color:var(--surface); }
+
+/* Stopping the rest is a red cross at the right end of the row (#105), apart from the two compact time buttons on the left.
+   The red is the one of the last seconds: it is mixed for the --ink plate, which inverts with the theme. */
+.workout-session-footer .rest-countdown-actions .rest-countdown-stop { flex:0 0 44px; min-width:44px; margin-left:auto; padding:0; display:grid; place-items:center; color:var(--workout-rest-ending); }
+.rest-countdown-stop svg { width:16px; height:16px; }
+.workout-session-footer .rest-timer-idle-actions button { display:inline-flex; align-items:center; border-radius:12px; }
+
+/* "Auto" is a quiet outline while the timer waits for a manual start, and a framed mark with a tick while every set starts it. */
+.workout-session-footer .rest-timer-idle-actions .rest-timer-auto { gap:5px; padding:0 10px; border:1px solid var(--line); background:transparent; color:var(--muted); font-size:var(--text-caption); font-weight:var(--weight-bold); }
+.workout-session-footer .rest-timer-idle-actions .rest-timer-auto.active { border-color:var(--ink); background:var(--surface); color:var(--ink); }
+.rest-timer-auto svg { width:13px; height:13px; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+
+/* The start button carries the rest time, so the row does not repeat it. */
+.workout-session-footer .rest-timer-idle-actions .rest-timer-start { gap:6px; padding:0 12px 0 10px; background:var(--surface-2); color:var(--ink); font-size:var(--text-body); font-weight:var(--weight-extra); font-variant-numeric:tabular-nums; }
+.rest-timer-start svg { width:12px; height:12px; }
+
+@media (max-width: 374px) {
+  /* Narrow phones: the mode line needs the room more than the stopwatch does. */
+  .rest-timer-idle > svg { display:none; }
+}
+
+.exercise-rest-settings {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 2px;
+}
+.exercise-rest-settings > span { display:block; margin-bottom:8px; font-size:14px; font-weight:700; }
+.exercise-rest-settings > div { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.exercise-rest-settings button { height:34px; border:0; border-radius:10px; background:var(--surface-2); font-size:12px; font-weight:700; }
+.exercise-rest-settings button.active { background:var(--ink); color:var(--surface); }
+
+.workout-exercise-card.v3 {
+  scroll-margin-top: 80px;
+}
+
+@media (max-width: 360px) {
+  .exercise-rest-settings > div { grid-template-columns:1fr 1fr; }
+  .rest-countdown-copy strong { max-width:36%; font-size:20px; }
+}
+
+.exercise-actions-popup .exercise-action-row.danger {
+  color: var(--workout-danger);
+}
+
+/* Exercise card in an active workout (issues #56, #57).
+   One type scale from design-system.css, 32px controls, and theme tokens only,
+   so the card follows the dark theme as well. */
+.workout-exercise-card.v3 {
+  padding: var(--space-4);
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Head: eyebrow, name with the info icon, actions menu. */
+.exercise-card-head {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.exercise-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+}
+.exercise-card-eyebrow {
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.exercise-card-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--weight-bold);
+  letter-spacing: -.2px;
+}
+
+/* The name opens the exercise information, so the info icon belongs here. */
+.exercise-card-name svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  vertical-align: -3px;
+  color: var(--muted);
+}
+.exercise-card-more {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.exercise-card-more svg { width: 18px; height: 18px; }
+
+.workout-exercise-card.v3 .workout-exercise-prescription { margin: var(--space-1) 0 0; }
+
+/* Sets: the head and every row share one column grid. */
+.exercise-set-head,
+.exercise-set-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 32px 28px;
+  gap: 6px;
+  align-items: center;
+}
+.exercise-set-head {
+  margin-top: var(--space-3);
+  padding: 0 4px 4px;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+}
+.exercise-set-list {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Each exercise renders its set head just once. */
+/* An exercise added during the workout starts without sets (#61): no column head over nothing. */
+.exercise-set-head:has(+ .exercise-set-list:empty) { display: none; }
+
+.exercise-set-row {
+  min-height: 40px;
+  padding: 4px;
+  border-radius: 12px;
+  transition: background 120ms ease;
+}
+
+/* Warm-up sets come first in the markup itself (src/lib/setOrder.js), for both kinds of rows. */
+.exercise-set-row.done { background: color-mix(in srgb, #2e9e57 13%, var(--surface)); }
+.exercise-set-number {
+  text-align: center;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-set-row.warmup .exercise-set-number { color: var(--muted); }
+.exercise-set-row input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  outline: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  /* 16px keeps iOS from zooming in on focus. */
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.exercise-set-row input::placeholder { color: var(--muted); font-weight: var(--weight-medium); opacity: .75; }
+.exercise-set-row input:focus { border-color: var(--ink); }
+.exercise-set-row.done input { background: var(--surface); }
+.exercise-set-check,
+.exercise-set-delete {
+  height: 32px;
+  padding: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.exercise-set-check {
+  width: 32px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.exercise-set-row.done .exercise-set-check {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.exercise-set-delete {
+  width: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.exercise-set-check svg,
+.exercise-set-delete svg { width: 16px; height: 16px; }
+.exercise-set-row button:disabled { opacity: .45; }
+
+/* One row of equal, plain buttons: add a set, add a warm-up, open the history. */
+.exercise-card-actions {
+  margin-top: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.exercise-card-actions button {
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.exercise-card-history svg { flex: 0 0 auto; width: 14px; height: 14px; }
+.exercise-card-history:disabled { opacity: .55; }
+
+/* The note: a short caption and one line with an ellipsis until it is used. */
+.exercise-card-note-field {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-1);
+}
+.exercise-card-note-field > span {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.exercise-card-note {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  max-height: 140px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+.exercise-card-note::placeholder { color: var(--muted); }
+.exercise-card-note:focus,
+.exercise-card-note:not(:placeholder-shown) { min-height: 56px; }
+.exercise-card-note:focus { border-color: var(--ink); }
+
+/* Issue #60: moving sets inside an exercise card of an active workout.
+   The set number is the handle: hold it, then drag the row up or down. */
+.exercise-set-number {
+  /* The finger on the number belongs to the drag, not to page scrolling or text selection. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.exercise-set-row.dragging:not(.done) { background: var(--surface); }
+.exercise-set-list.reordering,
+.exercise-set-list.reordering .exercise-set-number { cursor: grabbing; }
+
+/* Issue #100: an empty cell of a set row shows what the same set held in the previous workout,
+   light grey and lighter in weight than a typed value.
+   Only theme tokens, so the hint follows the dark theme. Typing replaces it. */
+.workout-exercise-card.v3 .exercise-set-row input::placeholder {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  opacity: .75;
+}
+
+/* Issue #123: switching «кг» ↔ «lbs» asks «Пересчитать прошлые тренировки?». The question itself is
+   the shared .reorder-scope-card; this file styles only what «Нет» leaves on the exercise card.
+   Last time's weight kept in another unit names it («40 кг» in a column of lbs). It is set smaller than
+   the other grey values: a weight cell is 75px wide inside on a 375px phone, and «134.99 lbs» at the
+   cell's 16px would not fit. Colour and weight come from workout-previous-hints.css. */
+.workout-exercise-card.v3 .exercise-set-row input[data-past-unit]::placeholder {
+  font-size: var(--text-body);
+}
+
+/* Issue #124: the empty note field shows the note of the last workout in grey; since December 2026 all past
+   notes stand in «История», each under its workout (workout-exercise-history.css).
+   The grey note is an element laid over the field, not the field's placeholder: a textarea cannot
+   end its placeholder in an ellipsis, and a long note would be cut mid-letter or make the field grow. */
+/* The note field, under the sets and above the buttons of the card. */
+.exercise-card-note-row {
+  position: relative;
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+.exercise-card-note-row .exercise-card-note-field { margin-top: 0; }
+
+/* The last note over the empty field is a hint, like last time's weight in a set row (#100): one
+   grey line that ends in an ellipsis when it does not fit, so the field keeps its height. It sits
+   exactly where the field's own text starts (1px border, 7px and 12px padding, under the caption and
+   its gap), in the field's 16px, and lets every tap through to the field. The sheet has the note in full. */
+.exercise-card-note-last {
+  position: absolute;
+  top: calc(var(--lh-micro) + var(--space-1) + 8px);
+  left: 13px;
+  right: 13px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: .75;
+  pointer-events: none;
+}
+
+/* The field's own «…» gives way to it. */
+.exercise-card-note-row:has(.exercise-card-note-last) .exercise-card-note::placeholder { color: transparent; }
+
+/* A long name takes two lines at most, or it would push the table out of the sheet. */
+.history-modal .workout-modal-head h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.history-modal .history-best-card {
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.history-modal .history-best-card span {
+  flex: 0 0 auto;
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+
+/* «помощь 45 кг × 8 · 17 декабря» is longer than a small phone has room for: it takes a second line, uncut. */
+.history-modal .history-best-card strong {
+  min-width: 0;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  text-align: right;
+}
+
+/* What the numbers are, once: the cells carry no unit. */
+.history-caption {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+}
+
+.history-log {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.history-log-row {
+  min-height: 42px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 70px repeat(var(--history-sets, 3), minmax(0, 1fr));
+  column-gap: 2px;
+  align-items: center;
+}
+.history-log-workout:last-child > :last-child { border-bottom: 0; }
+
+/* The note written in that workout, under its results. Two lines; a tap opens it whole. */
+.history-log-workout.noted .history-log-row { border-bottom: 0; }
+.history-log-note {
+  width: 100%;
+  padding: 0 10px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.history-log-note span {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.history-log-note i {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-style: normal;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.history-log-note.open i { display: block; }
+.history-log-row > span {
+  min-width: 0;
+  overflow: hidden;
+  display: grid;
+  white-space: nowrap;
+}
+
+.history-log-date {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+/* The top row is the previous workout. */
+.history-log-row.latest .history-log-date {
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+.history-log-row small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+}
+.history-log-date small {
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+.history-log-row strong {
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-bold);
+}
+.history-log-row .grew strong { color: var(--workout-progress); }
+.history-log-row strong i {
+  margin-left: 3px;
+  font-style: normal;
+}
+
+/* Five sets and more: smaller type; from six the date column narrows and green alone marks growth. */
+.history-log[data-density] .history-log-row strong {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+.history-log[data-density] .history-log-row small {
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+}
+.history-log[data-density='tight'] .history-log-row,
+.history-log[data-density='packed'] .history-log-row {
+  padding: 0 var(--space-2);
+  grid-template-columns: 54px repeat(var(--history-sets, 6), minmax(0, 1fr));
+}
+.history-log[data-density='tight'] .history-log-row strong i,
+.history-log[data-density='packed'] .history-log-row strong i { display: none; }
+.history-log[data-density='packed'] .history-log-row strong { font-size: 12px; }
+
+/* Older and newer workouts. The sheet is anchored to the bottom, so the buttons stay under the thumb. */
+.history-pager {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.history-pager button {
+  min-width: 96px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.history-pager button:disabled {
+  color: color-mix(in srgb, var(--muted) 45%, var(--surface-2));
+  cursor: default;
+}
+.history-pager span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Issue #179: a set that did not reach the server shows it in its own row, without text:
+   a pale red plate and ↻ in place of ✓. --workout-danger is mixed into --ink, so it reads on both themes. */
+.exercise-set-row.unsaved {
+  background: color-mix(in srgb, var(--workout-danger) 10%, var(--surface));
+}
+
+.exercise-set-row.unsaved input {
+  background: var(--surface);
+}
+
+/* Also over the filled ✓ of a recorded set whose new values were not saved. */
+.exercise-set-row.unsaved .exercise-set-check {
+  border-color: var(--workout-danger);
+  background: var(--surface);
+  color: var(--workout-danger);
+}
+
+/* Issue #289: ✓ on a set with nothing to record (no value typed and none in grey from last time) marks
+   the row itself, without text: the pale red plate of a set that did not reach the server (#179).
+   ✓ stays ✓: there is nothing to repeat. Typing into the row takes the mark off.
+   --workout-danger is mixed into --ink, so it reads on both themes. */
+.exercise-set-row.unfilled {
+  background: color-mix(in srgb, var(--workout-danger) 10%, var(--surface));
+}
+
+/* As on a recorded row: the fields keep their outline on the tinted plate. */
+.exercise-set-row.unfilled input {
+  background: var(--surface);
+}
+
+/* Issue #168: a superset in an active workout: one card, its members on top, the sets by rounds.
+   It keeps the type scale and the 32px controls of the exercise card (workout-exercise-card.css). */
+.workout-superset-card { border: 1.5px solid var(--ink) !important; }
+.superset-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.superset-card-head strong {
+  font-size: var(--gym-type-xxs);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.superset-card-head span {
+  font-size: var(--gym-type-xs);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+}
+.superset-member + .superset-member { margin-top: var(--space-3); }
+.superset-round { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+
+/* Issue #255: one clear line parts the members from their rounds. The last member's memo line stood
+   12px above the first round's line, which read as a double stripe; it goes, and the first round's
+   line is darker and thicker than the lines between rounds. */
+.superset-member:has(+ .superset-round) .exercise-execution-settings { padding-bottom: 0; border-bottom: 0; }
+.superset-member + .superset-round { border-top: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.superset-round h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--gym-type-xxs);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+/* What to do next: the first set not done yet, round by round. */
+.superset-round-row { border-radius: 12px; }
+.superset-round-row.next { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.workout-superset-card .exercise-set-number { font-size: var(--gym-type-xs); touch-action: auto; cursor: default; }
+.workout-superset-card .exercise-card-actions { margin-top: var(--space-3); }
+
+/* The report after the workout: a superset member carries its mark above the name. */
+.completed-result-superset { display: block; font-size: var(--gym-type-xxs); line-height: var(--lh-micro); font-weight: var(--weight-bold); letter-spacing: 0; text-transform: none; color: var(--muted); }
+
+/* Exercise information during a workout (#65).
+   It is a screen of the workout, not a layer over it: .phone stays the only scroll container,
+   the same one the exercise list scrolls in, and the footer stays under it with the rest timer. */
+.exercise-info-screen {
+  width: 100%;
+  min-width: 0;
+}
+
+/* While it is open the workout header and the exercise list are hidden; ActiveWorkout
+   scrolls .phone to the top and puts the list back where it was on return. */
+.phone.workout-session-phone:has(> .exercise-info-screen) > .workout-session-header,
+.phone.workout-session-phone:has(> .exercise-info-screen) > .workout-session-content {
+  display: none;
+}
+
+/* The footer keeps only the rest timer: pause and finish stay on the workout screen. */
+.phone.workout-session-phone:has(> .exercise-info-screen) .workout-session-footer > button {
+  display: none;
+}
+
+/* With the 96px of .phone this clears the footer with a running rest timer. */
+.phone.workout-session-phone > .exercise-info-screen > main {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+}
+
+/* Match the catalog exercise information layout inside the workout's scroll flow. */
+.exercise-info-screen > main.training-exercise-page-content {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--page-x) calc(56px + env(safe-area-inset-bottom));
+}
+
+/* Align the workout information header with Training → Exercises. */
+.exercise-info-screen > header {
+  height: auto;
+  min-height: calc(55px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--page-x) 6px;
+  border-bottom: 1px solid var(--line);
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: var(--space-2);
+  z-index: 5;
+}
+.exercise-info-screen > header > button {
+  background: transparent;
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+}
+.exercise-info-screen > header strong {
+  color: var(--ink);
+  font-size: var(--gym-type-m);
+  line-height: var(--lh-h3);
+  font-weight: var(--weight-semibold);
+}
+
+.exercise-info-video > video,
+.exercise-info-video > iframe {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #171717;
+  object-fit: contain;
+}
+
+.exercise-video-link {
+  min-height: 210px;
+  padding: 24px;
+  color: #fff;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  background: radial-gradient(circle at 30% 20%, #484845 0, #242423 45%, #141414 100%);
+}
+
+.exercise-video-link > span {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.14);
+  display: grid;
+  place-items: center;
+  padding-left: 3px;
+}
+
+.exercise-video-link strong {
+  font-size: 16px;
+}
+
+.exercise-video-link small {
+  color: rgba(255,255,255,.58);
+}
+
+.workout-interrupt-confirm {
+  padding-bottom: 18px;
+}
+
+.workout-interrupt-confirm > p {
+  margin: 2px 2px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.workout-interrupt-confirm-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.workout-interrupt-confirm-actions > button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.workout-interrupt-confirm-actions > button.primary {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.workout-lifecycle-screen{padding-bottom:28px}.workout-lifecycle-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 18px 10px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg,#f3f3f0) 94%,transparent);backdrop-filter:blur(16px)}.workout-lifecycle-header>button{width:44px;height:44px;border:0;border-radius:15px;background:var(--surface,#fff);color:var(--ink,#171717);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.05)}.workout-lifecycle-header svg{width:22px;height:22px}.workout-lifecycle-header strong{text-align:center;font-size:16px}.workout-lifecycle-content{padding:28px 18px}.workout-lifecycle-card{display:grid;gap:16px;background:var(--surface,#fff);border-radius:28px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.06)}.workout-lifecycle-card>span{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--muted,#777772)}.workout-lifecycle-card h1{margin:0;font-size:20px;line-height:1.05}.workout-lifecycle-card p{margin:0;color:var(--muted,#777772);font-size:14px;line-height:1.5}.workout-lifecycle-card>button{width:100%;border:0;border-radius:17px;padding:15px 16px;background:var(--ink,#171717);color:var(--surface,#fff);font:inherit;font-weight:700}.workout-lifecycle-card>button.secondary{background:var(--surface-2,#ecece8);color:var(--ink,#171717)}.workout-lifecycle-card>button:disabled{opacity:.45}.workout-lifecycle-card.paused{background:var(--ink,#171717);color:var(--surface,#fff)}.workout-lifecycle-card.paused>span,.workout-lifecycle-card.paused p{color:inherit;opacity:.62}.workout-lifecycle-card.paused>button{background:var(--surface,#fff);color:var(--ink,#171717)}.workout-lifecycle-card.paused>button.secondary{background:rgba(255,255,255,.1);color:var(--surface,#fff)}.workout-lifecycle-loading{padding:120px 24px;text-align:center;color:var(--muted,#777772);font-weight:700}.workout-lifecycle-error{padding:12px 14px;border-radius:15px;background:#fdeceb;color:#a63232;font-size:12px;line-height:1.4}.workout-date-move-options{display:grid;gap:10px}.workout-date-move-options>button{display:grid;gap:6px;text-align:left;border:0;border-radius:18px;padding:16px;background:var(--surface-2,#ecece8);color:var(--ink,#171717);font:inherit}.workout-date-move-options>button.primary{background:var(--ink,#171717);color:var(--surface,#fff)}.workout-date-move-options strong{font-size:14px}.workout-date-move-options span{font-size:12px;line-height:1.4;opacity:.62}.workout-date-move-options button:disabled{opacity:.45}html[data-theme='dark'] .workout-lifecycle-screen{background:var(--bg);color:var(--ink)}html[data-theme='dark'] .workout-lifecycle-card{background:var(--surface);color:var(--ink)}html[data-theme='dark'] .workout-lifecycle-card.paused{background:var(--ink);color:var(--surface)}.workout-interrupt-confirm>.workout-lifecycle-error{margin-bottom:12px}.workout-footer-error{grid-column:1/-1;margin:0}.workout-session-recovery{display:grid;gap:8px;margin-top:12px}.workout-session-recovery button{width:100%;min-height:44px;border:0;border-radius:14px;background:var(--ink,#171717);color:var(--surface,#fff);font:inherit;font-weight:700}.workout-session-recovery button.secondary{background:var(--surface-2,#ecece8);color:var(--ink,#171717)}.workout-session-recovery button:disabled{opacity:.45}
+
+.workout-plan-prescription {
+  margin: 10px 0 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-2, #eaeae6);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.workout-plan-prescription span {
+  color: var(--muted, #777772);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.workout-plan-prescription strong {
+  color: var(--ink, #171717);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.workout-session-phone{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.workout-session-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+.workout-session-hero h1, .workout-active-head h1, .workout-complete-hero h1{font-size:var(--text-h1);line-height:var(--lh-h1);font-weight:var(--weight-bold);letter-spacing:-.65px}
+
+.workout-session-header{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small);gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px)}
+
+/* The long workout list scrolls under this bar: re-blurring it every frame is costly on phones. */
+.workout-session-header{background:var(--bg);backdrop-filter:none}
+.workout-session-header>strong{font-size:16px;line-height:22px;font-weight:var(--weight-bold);letter-spacing:-.2px;text-align:center}
+.workout-session-header button{width:var(--topbar-control)!important;height:var(--topbar-control)!important;min-height:var(--topbar-control)!important;border-radius:14px;background:var(--surface)!important;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+
+.workout-plan-card{border-radius:var(--radius-lg);padding:var(--card-pad);box-shadow:var(--shadow-card)!important}
+.workout-plan-card{border-color:var(--line)}
+
+/* Workout */
+.workout-session-content{padding-top:var(--space-5)}
+.workout-session-content.active.v3{padding-top:var(--space-3)!important}
+.workout-session-hero,.workout-complete-hero{margin-bottom:var(--section-gap)!important}
+.workout-plan-list,.workout-execution-list{gap:var(--card-gap)!important}
+.workout-plan-card{border-radius:20px}
+.rest-countdown{border-radius:var(--radius-md)}
+.rest-countdown-copy span{font-size:var(--text-caption);line-height:var(--lh-caption)}
+.rest-countdown-copy strong{font-size:20px;line-height:28px;font-weight:var(--weight-bold)}
+.rest-countdown-actions button,.exercise-rest-settings button,.weight-unit-toggle button{font-size:var(--text-caption)!important;font-weight:var(--weight-semibold)!important}
+
+/* Completed workout */
+.completed-reference-screen{padding:calc(16px + env(safe-area-inset-top)) var(--page-x) calc(32px + env(safe-area-inset-bottom))}
+.completed-reference-header{gap:var(--space-4)!important;margin-bottom:var(--space-5)!important}
+.completed-reference-header h1{font-size:var(--text-h1);line-height:var(--lh-h1);font-weight:var(--weight-bold);letter-spacing:-.65px}
+.completed-reference-done{min-height:44px!important;border-radius:var(--radius-md);font-size:var(--text-caption);font-weight:var(--weight-semibold)}
+.completed-result-card{padding:var(--card-pad);border-radius:var(--radius-xl);box-shadow:var(--shadow-float)}
+.completed-result-card-top span,.completed-result-table-head{font-size:var(--text-micro);line-height:var(--lh-micro);font-weight:var(--weight-bold)}
+.completed-result-card h2,.completed-share-section h3{font-size:var(--text-h2);line-height:var(--lh-h2);font-weight:var(--weight-bold);letter-spacing:-.25px}
+.completed-result-date,.completed-result-meta span,.completed-result-empty{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-medium)!important}
+.completed-result-exercise,.completed-result-best{font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
+.completed-share-section{margin-top:var(--space-4)!important;padding:var(--card-pad);border-radius:var(--radius-xl);box-shadow:var(--shadow-card)}
+
+.exercise-card-head,
+.exercise-actions-heading,
+.workout-active-head {
+  min-width: 0;
+}
+
+.exercise-card-name,
+.workout-active-head h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.completed-result-date {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.completed-result-card-top,
+.completed-result-meta,
+.workout-date-move-options,
+.workout-date-move-options > button {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.completed-result-card h2,
+.completed-result-date,
+.workout-date-move-options :where(strong,span) {
+  overflow-wrap: anywhere;
+}
+
+.my-program-status-corner.paused{color:var(--ink)}
+
+/* Completed workout history: editable date and recorded exercise results */
+.completed-results-editor{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.completed-results-edit-button,.completed-results-save-button{min-height:42px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--text-body);font-weight:var(--weight-semibold)}
+.completed-results-save-button{background:var(--ink);color:var(--surface)}
+.completed-results-edit-fields{display:grid;gap:14px;margin-top:14px}
+.completed-results-date{display:grid;gap:6px;font-size:var(--text-caption)}
+.completed-results-date input,.completed-editor-set input{min-height:42px;min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:var(--text-body)}
+.completed-editor-exercise{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.completed-editor-exercise>strong{font-size:var(--text-body)}
+.completed-editor-set{display:grid;grid-template-columns:58px repeat(2,minmax(0,1fr));gap:7px;align-items:end}
+.completed-editor-set>span{font-size:var(--text-caption)}
+.completed-editor-set label{min-width:0;display:grid;gap:5px;font-size:var(--text-caption);color:var(--muted)}
+.completed-editor-notice{font-size:var(--text-caption);color:var(--muted)}
+
+/* Explicit completion status for saved sets in the completed workout editor.
+   Override the default 42px-wide editor input rules only for this checkbox. */
+.completed-editor-set .completed-editor-completion {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 7px 2px 0;
+  color: var(--ink);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.completed-editor-set .completed-editor-completion input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  border-radius: 5px;
+  accent-color: var(--ink);
+}
+.completed-editor-set .completed-editor-completion:has(input:disabled) { opacity: .6; cursor: default; }
+
+.completed-resume-action { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+
+/* A superset in «Изменить дату и веса»: its members, then round by round, as in the workout. */
+.completed-editor-superset-members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-body); font-weight: var(--weight-semibold); }
+.completed-editor-superset-members li { display: flex; gap: var(--space-2); align-items: baseline; min-width: 0; }
+.completed-editor-superset-members small { flex: none; min-width: 22px; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-bold); }
+.completed-editor-round { display: grid; gap: 10px; }
+.completed-editor-round-title { color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-bold); }
+.completed-editor-superset .completed-editor-set > span { font-weight: var(--weight-bold); }
+
+.program-status-icon.paused { background: var(--accent-soft); color: var(--ink); }

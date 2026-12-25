@@ -7,14 +7,14 @@ import fs from 'node:fs';
 // #fff on --ink, and «Первая тренировка» sits on --accent-soft, which the dark theme does not redefine.
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
-const css = read('src/join-program-dark.css');
-const base = read('src/create-program.css');
-const join = read('src/join-ready-program.css');
-const schedule = read('src/create-program-schedule.css');
-const scheduleList = read('src/program-schedule-list.css');
+const css = ['program', 'create-program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const base = ['base', 'create-program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const join = read('src/styles/program.css');
+const schedule = ['base', 'create-program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const scheduleList = read('src/styles/program.css');
 const main = read('src/main.jsx');
 const screen = read('src/components/JoinReadyProgramScreen.jsx');
-const settings = read('src/settings-screen.css');
+const settings = ['base', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const pkg = read('package.json');
 
 // --- Why the override is needed: the base rules are literal, and the dark theme keeps --accent-soft. ---
@@ -29,7 +29,32 @@ assert.match(darkTokens, /--surface:/);
 assert.doesNotMatch(darkTokens, /--accent-soft:/, 'If the dark theme starts defining --accent-soft, revisit «Первая тренировка».');
 
 // --- Only the dark theme and only this screen are touched: the light theme cannot change. ---
-const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+// The sheet of a screen holds many features (issue #210): the rules whose selector names this one,
+// as they are written, a rule inside @media with its @media.
+function rulesOf(sheet, feature) {
+  const text = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const found = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    let depth = 1;
+    let close = open + 1;
+    for (; close < text.length && depth; close += 1) {
+      if (text[close] === '{') depth += 1;
+      else if (text[close] === '}') depth -= 1;
+    }
+    const prelude = text.slice(index, open).trim();
+    const start = open - text.slice(index, open).trimStart().length;
+    if (/^@(media|supports)/.test(prelude)) {
+      const inner = rulesOf(text.slice(open + 1, close - 1), feature);
+      if (inner) found.push(`${text.slice(start, open + 1)}\n${inner}\n}`);
+    } else if (feature.test(prelude)) found.push(text.slice(start, close));
+    index = close;
+  }
+  return found.join('\n');
+}
+const rules = rulesOf(css, /html\[data-theme='dark'\] \.ready-program-join-phone/);
 const selectors = rules.split('}').map((rule) => rule.split('{')[0].trim()).filter(Boolean)
   .flatMap((group) => group.split(',').map((selector) => selector.trim()));
 assert.ok(selectors.length >= 7);
@@ -59,8 +84,24 @@ assert.match(rules, /html\[data-theme='dark'\] \.ready-program-join-phone \.prog
   'The save error is a dark red-tinted plate instead of a near-white one.');
 
 // --- The stylesheet is loaded after the global layers, and the screen still uses these blocks. ---
-assert.ok(main.includes("import './join-program-dark.css';"));
-assert.ok(main.indexOf("import './join-program-dark.css';") > main.indexOf("import './training-program-polish.css';"));
+assert.ok(main.includes("import './styles/index.js';"));
+assert.doesNotMatch(screen, /import '[^']*\.css';/, 'The screen imports no sheet of its own.');
+// Each dark rule stands below the rule it overrides: in the same sheet, or in a later sheet of the list.
+const sheetOrder = [...read('src/styles/index.js').matchAll(/^import '\.\/([\w-]+)\.css';$/gm)].map((line) => line[1]);
+const DARK_JOIN = "html[data-theme='dark'] .ready-program-join-phone ";
+for (const [lightSheet, light, darkSheet, dark] of [
+  ['program', '\n.ready-program-join-phone .ready-program-date-preview {', 'program', `${DARK_JOIN}.ready-program-date-preview {`],
+  ['program', '\n.ready-program-join-phone .ready-program-date-error {', 'program', `${DARK_JOIN}.ready-program-date-error {`],
+  ['base', '\n.program-schedule-error {', 'program', `${DARK_JOIN}.program-schedule-error {`],
+  ['create-program', '\n.create-program-next {', 'create-program', `${DARK_JOIN}.create-program-next {`],
+  ['create-program', '\n.create-program-next:disabled {', 'create-program', `${DARK_JOIN}.create-program-next:disabled {`],
+]) {
+  const lightCss = read(`src/styles/${lightSheet}.css`);
+  const darkCss = read(`src/styles/${darkSheet}.css`);
+  assert.ok(lightCss.includes(light) && darkCss.includes(dark), `${dark} and the rule it overrides are in place.`);
+  if (lightSheet === darkSheet) assert.ok(lightCss.lastIndexOf(light) < darkCss.indexOf(dark), `${dark} comes after the light rule.`);
+  else assert.ok(sheetOrder.indexOf(lightSheet) >= 0 && sheetOrder.indexOf(lightSheet) < sheetOrder.indexOf(darkSheet), `${darkSheet}.css comes after ${lightSheet}.css.`);
+}
 assert.match(screen, /<div className="phone create-program-phone ready-program-join-phone">/);
 assert.match(screen, /<footer className="create-program-footer ready-program-join-footer">\s*<button className="create-program-next"/);
 assert.match(screen, /<div className="ready-program-date-preview">/);

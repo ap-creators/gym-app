@@ -176,7 +176,7 @@ assert.deepEqual(filterOptions(result.mine), [...mainGroups, 'Вращатели
 const picker = read('../src/components/ExerciseLibraryPicker.jsx');
 const form = read('../src/components/CustomExerciseForm.jsx');
 const field = read('../src/components/MuscleGroupField.jsx');
-const styles = read('../src/exercise-library-picker.css');
+const styles = ['base', 'exercises', 'workout'].map((sheet) => read(`../src/styles/${sheet}.css`)).join('\n');
 assert.match(form, /<MuscleGroupField muscleGroup=\{draft\.muscleGroup\} customMuscleGroup=\{draft\.customMuscleGroup\}/);
 assert.match(form, /exercise-library-secondary-muscles/);
 assert.match(form, /Дополнительная группа мышц /);

@@ -215,8 +215,23 @@ const editor = read('src/components/ExerciseConfigurationEditor.jsx');
 const picker = read('src/components/EquipmentInstancePicker.jsx');
 const fields = read('src/components/ExecutionSettingFields.jsx');
 const workout = workoutPart('ActiveWorkout.jsx');
-const css = read('src/workout-execution-settings.css');
-const activeCss = read('src/workout-session-active-v3.css');
+// The rules of the block after #210: the line of the card and the head of the sheet stand together in the
+// sheet of the workout, the rows, the machines and the fields in the sheet of the exercises (the same
+// fields are used in «Мои упражнения»). The checks below are about these rules only.
+const part = (source, start, end) => {
+  const from = source.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = source.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return source.slice(from, to);
+};
+const workoutSheet = read('src/styles/workout.css');
+const css = [
+  part(workoutSheet, '/* «Тренажёр» and «Настройки выполнения» of an exercise in an active workout (issue #149).', '/* #223: changing the order of the workouts of a running program.'),
+  part(read('src/styles/exercises.css'), '\n.execution-settings-row {', '\n.my-exercises {'),
+].join('\n');
+// The rules of the active workout itself: from its list to the rules of the exercise card.
+const activeCss = part(workoutSheet, '.workout-session-content.active.v3 {\n  padding-top: 12px;', '/* Exercise card in an active workout (issues #56, #57).');
 const mock = read('tests/ui/workout-mock-services.js');
 
 // One entity: no separately saved settings anywhere in the block.
@@ -354,7 +369,11 @@ assert.match(workout, /const pick = \(settings, keys\) => Object\.fromEntries\(O
 // Choosing, creating or changing a machine leaves the exercise's own settings alone.
 assert.match(workout, /chooseMachine\(exercise, machine\.id\);/);
 assert.match(workout, /onEquipmentChange=\{\(equipmentInstanceId\) => chooseMachine\(settingsExercise, equipmentInstanceId\)\}/);
-assert.match(workout, /import '\.\.\/\.\.\/workout-execution-settings\.css';/);
+// The screen imports no sheet of its own (#210): the rules of the block are in the sheets read above.
+assert.doesNotMatch(workout, /import '[^']+\.css';/);
+assert.match(css, /\.exercise-execution-settings \{/);
+assert.match(css, /\.execution-settings-row \{/);
+assert.match(css, /\.execution-settings-load-error > button \{\s*flex: 0 0 auto;/);
 
 // One stylesheet and one type scale, from the tokens only. No field has a hint inside it.
 assert.doesNotMatch(activeCss, /exercise-execution-settings|exercise-configuration|execution-settings/);
@@ -365,7 +384,7 @@ assert.doesNotMatch(css, /placeholder/);
 // Field values are 14px. That overrides the 16px guard for phones, which stays for every other field of
 // the app, and relies on the viewport not scaling, or iOS would zoom in on focus.
 assert.match(css, /\.execution-settings-sheet input,\n\.execution-settings-sheet select \{[^}]*height: 36px;[^}]*font-size: var\(--text-body\) !important;[^}]*line-height: var\(--lh-body\);/);
-assert.match(read('src/design-system.css'), /@media \(max-width: 599px\) \{\s*input,\s*select,\s*textarea \{\s*font-size: 16px !important;/);
+assert.match(read('src/styles/base.css').replace(/\/\*[\s\S]*?\*\//g, ''), /@media \(max-width: 599px\) \{\s*input,\s*select,\s*textarea \{\s*font-size: 16px !important;/);
 assert.match(read('index.html'), /<meta name="viewport" content="[^"]*maximum-scale=1[^"]*"/);
 // Nothing touches: rows 12px apart, paired fields and buttons 8px. Characteristics stand two in a row,
 // a single field takes the row, and a caption that wraps does not push its field out of line.

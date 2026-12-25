@@ -5,8 +5,8 @@ const read = p => fs.readFileSync(p, 'utf8');
 const screen = read('src/components/ExercisesScreen.jsx');
 const browser = read('src/components/TrainingExerciseBrowser.jsx');
 const detail = read('src/components/ExerciseDetailsContent.jsx');
-const css = read('src/training-exercise-browser.css');
-const programsCss = read('src/november-card-navigation-refinements.css');
+const css = ['base', 'app', 'exercises'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const programsCss = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const form = read('src/components/CustomExerciseForm.jsx');
 const docs = read('AGENTS.md');
 const faq = read('src/components/MenuScreens.jsx');
@@ -46,15 +46,15 @@ assert.doesNotMatch(browser, /catalog-filter-pills|aria-pressed=\{(?:muscleGroup
 assert.match(browser, /\{movementTypes.map\(value => <option key=\{value\} value=\{value\}>\{value\}<\/option>\)\}/);
 assert.match(browser, /className="training-create-compact training-exercise-create"/);
 assert.match(css, /\.training-exercise-tools-row\.training-toolbar-row \{[\s\S]*?display: flex;/);
-assert.match(css, /\.training-exercise-filter-panel \.training-exercise-filter-field > span \{[\s\S]*?font-size: var\(--gym-type-s\) !important/);
-assert.match(css, /\.training-exercise-filter-panel \.training-exercise-filter-field select \{[\s\S]*?font-size: var\(--gym-type-xs\) !important/);
+assert.match(css, /\.training-exercise-filter-panel \.training-exercise-filter-field > span \{[\s\S]*?font-size: var\(--gym-type-s\)(?: !important)?/);
+assert.match(css, /\.training-exercise-filter-panel \.training-exercise-filter-field select \{[\s\S]*?font-size: var\(--gym-type-xs\)(?: !important)?/);
 assert.match(css, /\.training-exercise-filter-panel \.training-exercise-filter-field select:focus-visible \{/);
 assert.match(css, /\.training-exercise-tools-row \.training-exercise-create \{[\s\S]*?height: 40px/);
 assert.match(browser, /<span className="exercise-library-row-copy">/);
 assert.match(browser, /<ExerciseMuscleTagLine exercise=\{exercise\} \/>/);
 assert.match(read('src/components/ExerciseLibraryPicker.jsx'), /<ExerciseMuscleTagLine exercise=\{exercise\} \/>/);
 assert.match(read('src/components/ExerciseMuscleTagLine.jsx'), /className="exercise-library-row-tags"/);
-assert.match(read('src/exercise-library-picker.css'), /\.exercise-library-row-tags \{/);
+assert.match(['base', 'exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), /\.exercise-library-row-tags \{/);
 // Issue #178: a row that stands for the cards of one movement names every implement behind it.
 assert.match(read('src/components/ExerciseMuscleTagLine.jsx'), /\(exercise\.implementLabels \?\? exerciseEquipmentTags\(exercise\)\)\.map/);
 assert.match(detail, /exerciseEquipmentTags\(exercise, variation.selection\).map/);
@@ -63,7 +63,7 @@ assert.match(form, /additionalMuscleGroups/);
 
 assert.doesNotMatch(browser, /exercise-library-row-chevron/);
 assert.match(browser, /<button className="exercise-library-row-info"/);
-assert.match(css, /\.training-library-browser \.exercise-library-row-info \{[\s\S]*?background: transparent !important/);
+assert.match(css, /\.training-library-browser \.exercise-library-row-info \{[\s\S]*?background: transparent(?: !important)?/);
 assert.match(browser, /function ExerciseDetails\(/);
 assert.match(browser, /<ExerciseDetailsContent exercise=\{exercise\} \/>/);
 assert.match(browser, /<ExercisePage title="Информация"/);
@@ -93,8 +93,8 @@ assert.match(css, /\.training-exercise-detail-video\.is-empty \{[\s\S]*?border: 
 assert.match(css, /\.training-exercise-variation-options button.active \{/);
 assert.match(detail, /Видео выбранной вариации пока не добавлено/);
 assert.doesNotMatch(detail, /<span>Упражнение<\/span>/);
-assert.match(read('src/exercise-library-picker.css'), /\.exercise-library-row-copy \.exercise-library-row-tags > span \{[\s\S]*?border:0;/);
-const sharedRowCss = read('src/exercise-library-picker.css');
+assert.match(['base', 'exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), /\.exercise-library-row-copy \.exercise-library-row-tags > span \{[\s\S]*?border:0;/);
+const sharedRowCss = ['base', 'exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 assert.match(sharedRowCss, /\.exercise-library-row-copy > strong \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal;/,
   'Exercise names wrap to two lines instead of single-line truncation');
 assert.match(sharedRowCss, /\.exercise-library-row-copy small\.exercise-library-row-tags \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal;/,
@@ -128,11 +128,11 @@ assert.doesNotMatch(form, /<span>Мои упражнения<\/span><h3>/);
 assert.match(form, /<small>Обязательные поля отмечены \*<\/small>/);
 assert.match(css, /\.training-exercise-page-header > strong \{[\s\S]*?font-size: var\(--gym-type-l\)/);
 assert.match(css, /\.training-exercise-detail-heading > h1 \{[\s\S]*?font-size: var\(--gym-type-m\) !important/);
-assert.match(css, /\.training-exercise-detail-tags > span \{[\s\S]*?font-size: var\(--gym-type-xxs\) !important/);
+assert.match(css, /\.training-exercise-detail-tags > span \{[\s\S]*?font-size: var\(--gym-type-xxs\)(?: !important)?/);
 assert.match(css, /\.training-exercise-detail-description \.exercise-technique h4 \{[\s\S]*?font-size: var\(--gym-type-m\) !important/);
 assert.match(css, /\.training-exercise-detail-description \.exercise-technique p,[\s\S]*?font-size: var\(--gym-type-s\) !important/);
 assert.doesNotMatch(css, /\.training-exercise-editor-page \.exercise-library-create-form-head > small \{/);
-assert.match(css, /\.training-exercise-editor-page \.exercise-library-video-divider \{[\s\S]*?font-size: var\(--gym-type-xxs\) !important/);
+assert.match(css, /\.training-exercise-editor-page \.exercise-library-video-divider \{[\s\S]*?font-size: var\(--gym-type-xxs\)(?: !important)?/);
 assert.match(faq, /«Тренировки» → «Упражнения» → «Мои упражнения»/);
 assert.match(docs, /Exercises.*Base.*My/);
 

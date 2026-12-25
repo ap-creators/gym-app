@@ -15,8 +15,6 @@ import { ExerciseMuscleTagLine } from './ExerciseMuscleTagLine.jsx';
 import { ClassicExerciseMark, ClassicExerciseToggle } from './ClassicExerciseMark.jsx';
 import { appPoint } from '../lib/portraitLock.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../exercise-library-picker.css';
-import '../training-exercise-browser.css';
 
 function BackIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>;

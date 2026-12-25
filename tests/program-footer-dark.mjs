@@ -7,12 +7,38 @@ import fs from 'node:fs';
 // button sits on --accent-soft, which the dark theme does not redefine.
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
-const css = read('src/program-footer-dark.css');
-const base = read('src/program-detail.css');
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+const sheets = [...read('src/styles/index.js').matchAll(/^import '\.\/([a-z-]+)\.css';$/gm)].map((match) => match[1]);
+const program = read('src/styles/program.css');
+// What the dark theme says about the bar and its buttons, in every sheet of the app.
+const barClasses = /\.program-detail-(?:footer|start-button|edit-button)\b/;
+const darkBar = (sheet) => rulesOf(read(`src/styles/${sheet}.css`), /data-theme='dark'/).filter((rule) => barClasses.test(rule.split('{')[0]));
+const css = darkBar('program').join('\n\n');
+const base = ['base', 'training', 'program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const main = read('src/main.jsx');
 const owned = read('src/components/ProgramDetailScreen.jsx');
 const catalog = read('src/components/CatalogProgramsPanel.jsx');
-const settings = read('src/settings-screen.css');
+const settings = ['base', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const pkg = read('package.json');
 
 // --- Why the override is needed: the base rules are literal, and the dark theme keeps --accent-soft. ---
@@ -25,6 +51,10 @@ assert.doesNotMatch(darkTokens, /--accent-soft:/, 'If the dark theme starts defi
 
 // --- Only the dark theme is touched: the light theme cannot change. ---
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+assert.equal(darkBar('program').length, 3, 'The dark bar has its three rules.');
+for (const sheet of sheets.filter((name) => name !== 'program')) {
+  assert.deepEqual(darkBar(sheet), [], `${sheet}: the dark bar is styled in program.css only`);
+}
 const selectors = rules.split('}').map((rule) => rule.split('{')[0].trim()).filter(Boolean)
   .flatMap((group) => group.split(',').map((selector) => selector.trim()));
 assert.ok(selectors.length >= 4);
@@ -43,8 +73,12 @@ assert.match(rules, /html\[data-theme='dark'\] \.program-detail-footer\.two-acti
   'The secondary button is a dimmed --ink plate with light text.');
 
 // --- The stylesheet is loaded after the global layers, and both screens still use the bar. ---
-assert.ok(main.includes("import './program-footer-dark.css';"));
-assert.ok(main.indexOf("import './program-footer-dark.css';") > main.indexOf("import './training-program-polish.css';"));
+assert.ok(main.includes("import './styles/index.js';") && sheets.includes('program'));
+const lastLightBarRule = Math.max(...rulesOf(program, barClasses).filter((rule) => !rule.includes("data-theme='dark'")).map((rule) => program.lastIndexOf(rule)));
+assert.ok(lastLightBarRule > 0);
+for (const rule of darkBar('program')) {
+  assert.ok(program.indexOf(rule) > lastLightBarRule, 'The dark rules come after every rule of the bar they override.');
+}
 assert.match(owned, /<footer className=\{`program-detail-footer\$\{canStart && canEditProgram \? ' two-actions' : ''\}`\}>/);
 assert.match(owned, /<button className="program-detail-start-button"/);
 assert.match(owned, /<button className="program-detail-edit-button"/);

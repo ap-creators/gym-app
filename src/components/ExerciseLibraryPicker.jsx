@@ -10,7 +10,6 @@ import {
 import { replacementSuggestions } from '../lib/exerciseReplacement.js';
 import { implementFamilyOf } from '../lib/exerciseImplements.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../exercise-library-picker.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
 import { ExerciseInfoModal } from './ExerciseInfoModal.jsx';
 import { ExerciseMuscleTagLine } from './ExerciseMuscleTagLine.jsx';

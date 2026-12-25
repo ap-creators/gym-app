@@ -1,5 +1,4 @@
 import { weightUnitLabel } from '../../lib/weightUnits.js';
-import '../../workout-unit-question.css';
 
 // Issue #123: the unit of an exercise changes only after this question is answered. «Да» shows past
 // workouts in the new unit, «Нет» leaves them in the one they were done in; «Отмена» keeps the old unit.

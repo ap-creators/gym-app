@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage } from '../../lib/exerciseHistoryTable.js';
 import { resultText } from '../../lib/setResult.js';
 import { pastWeightUnit, weightUnitLabel } from '../../lib/weightUnits.js';
-import '../../workout-exercise-history.css';
 
 // Issue #160: «История» is one table that never scrolls. It starts with this many workouts and gives up
 // its oldest row while the sheet would have to scroll, down to the minimum.

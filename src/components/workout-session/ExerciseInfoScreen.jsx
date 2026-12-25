@@ -1,6 +1,5 @@
 import { ExerciseDetailsContent } from '../ExerciseDetailsContent.jsx';
 import { BackIcon } from './WorkoutIcons.jsx';
-import '../../workout-exercise-info-screen.css';
 
 export function ExerciseInfoScreen({ exercise, details, configuration, loading, onClose }) {
   // The workout shares exactly the same content as Training → Exercises.

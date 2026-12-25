@@ -11,7 +11,7 @@ const programCard = read('src/components/ProgramListCard.jsx');
 const statusIcon = read('src/components/ProgramStatusIcon.jsx');
 const intro = read('src/components/ProgramOverview.jsx');
 const share = read('src/components/ShareProgramButton.jsx');
-const css = read('src/november-card-navigation-refinements.css');
+const css = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
 assert.equal(CATEGORY_OPTIONS.length, 5);
 assert.match(catalog, /<ProgramWorkoutBlock/);

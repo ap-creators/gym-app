@@ -4,15 +4,7 @@ import { WorkoutSessionScreen } from '../../src/components/WorkoutSessionScreen.
 import { PullToRefresh } from '../../src/components/PullToRefresh.jsx';
 import { useSwipeBackNavigation } from '../../src/lib/swipeBackNavigation.js';
 // Same order as src/main.jsx: the cascade decides which scroll rules win.
-import '../../src/styles.css';
-import '../../src/workout-session-figma.css';
-import '../../src/design-system.css';
-import '../../src/design-system-audit.css';
-import '../../src/bottom-navigation.css';
-import '../../src/ui-layout-audit.css';
-import '../../src/program-ui-refresh.css';
-import '../../src/type-scale.css';
-import '../../src/control-sizes.css';
+import '../../src/styles/index.js';
 
 function Fixture() {
   useSwipeBackNavigation();

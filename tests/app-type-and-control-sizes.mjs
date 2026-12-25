@@ -4,14 +4,14 @@ const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 // One type scale and two heights of controls for the whole app, chosen by the owner (December 2026).
 // Before it the styles held over twenty font sizes, from 6.5 to 32, and icons of eight sizes.
-const tokens = read('src/design-system.css');
+const tokens = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const value = (name) => tokens.match(new RegExp(`${name}:(\\d+)px`))?.[1];
 assert.deepEqual(['--text-h1', '--text-h3', '--text-body', '--text-caption', '--text-micro'].map(value), ['20', '16', '14', '12', '12']);
 assert.deepEqual(['--control-button', '--control-small'].map(value), ['38', '32']);
 
 // --- Every stylesheet: only 20, 16, 14 and 12; 10 for the five labels of the bottom navigation.
-for (const file of readdirSync('src').filter((name) => name.endsWith('.css'))) {
-  const css = read(`src/${file}`).replace(/\/\*[\s\S]*?\*\//g, '');
+for (const file of readdirSync('src/styles').filter((name) => name.endsWith('.css'))) {
+  const css = read(`src/styles/${file}`).replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, selector, body] of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const where = `${file}: ${selector.trim().slice(0, 90)}`;
     for (const [, size] of body.matchAll(/font-size:\s*([\d.]+)px/g)) {
@@ -24,11 +24,14 @@ for (const file of readdirSync('src').filter((name) => name.endsWith('.css'))) {
   }
 }
 
-// --- The last word belongs to the two layers, in the app and on the workout stand.
-const order = (path) => [...read(path).matchAll(/import '([^']+\.css)';/g)].map((match) => match[1].split('/').pop());
-for (const path of ['src/main.jsx', 'tests/ui/workout-main.jsx']) assert.deepEqual(order(path).slice(-2), ['type-scale.css', 'control-sizes.css'], path);
+// --- The last word belongs to the two layers: they close the one list of the sheets, which the app
+// and the stands import.
+const order = [...read('src/styles/index.js').matchAll(/import '([^']+\.css)';/g)].map((match) => match[1].split('/').pop());
+assert.deepEqual(order.slice(-2), ['type-scale.css', 'control-sizes.css']);
+assert.match(read('src/main.jsx'), /import '\.\/styles\/index\.js';/);
+for (const path of ['tests/ui/main.jsx', 'tests/ui/workout-main.jsx']) assert.match(read(path), /import '\.\.\/\.\.\/src\/styles\/index\.js';/, path);
 
-const controls = read('src/control-sizes.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const controls = read('src/styles/control-sizes.css').replace(/\/\*[\s\S]*?\*\//g, '');
 for (const [, size] of controls.matchAll(/(?:^|[\s;])(?:min-|max-)?height:\s*([^;!]+)/g)) {
   assert.match(size.trim(), /^(var\(--control-(button|small)\)|auto|0|30px|18px)$/, `height ${size} in control-sizes.css`);
 }

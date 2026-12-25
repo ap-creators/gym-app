@@ -12,8 +12,33 @@ const screen = read('src/components/ProgramDetailScreen.jsx');
 const list = read('src/components/ProgramScheduleList.jsx');
 const order = read('src/components/WorkoutOrder.jsx');
 const controls = read('src/lib/scheduledWorkoutControls.js');
-const listCss = read('src/program-schedule-list.css');
-const orderCss = read('src/workout-order.css');
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+const listRules = rulesOf(read('src/styles/program.css'), /\.owned-schedule-/);
+const orderRules = ['home', 'workout'].flatMap((sheet) => rulesOf(read(`src/styles/${sheet}.css`), /\.workout-order-|\.summary-col\.workout\.(?:has-order|ahead)\b/));
+assert.equal(listRules.length, 49, 'The list of the schedule has its rules.');
+assert.equal(orderRules.length, 27, 'The sheet of the order has its rules.');
+const listCss = listRules.join('\n');
+const orderCss = orderRules.join('\n');
 const migration = read('supabase/migrations/20261216180000_flexible_workout_order.sql');
 const pkg = read('package.json');
 

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import '../account-screen.css';
 
 const ACTIVITY_LABELS = { low: 'Низкий', light: 'Лёгкая активность', moderate: 'Средняя активность', high: 'Высокая активность', very_high: 'Очень высокая активность' };
 const SEX_LABELS = { male: 'Мужской', female: 'Женский', other: 'Другой' };

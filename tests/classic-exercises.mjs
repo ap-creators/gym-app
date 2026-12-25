@@ -154,14 +154,41 @@ assert.match(picker, /<\/div>\s*\{hasClassics && <ClassicExerciseToggle[^\n]*\n\
 assert.match(picker, /const filterConfig = useMemo\(\(\) => \(\{ query, muscleGroup, equipment, classicOnly \}\)/);
 
 // ---- The look: tokens only, 38px as a button with a word, 12px as a small button.
-const css = read('src/classic-exercises.css');
+const css = ['design-system', 'exercises'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 assert.match(css, /\.classic-exercise-toggle \{[^}]*height: var\(--control-button\);[^}]*border-radius: var\(--radius-sm\);/);
 assert.match(css, /:is\(#root, body\) \.classic-exercise-toggle,\s*:is\(#root, body\) \.classic-exercise-toggle > span \{[^}]*font-size: var\(--text-caption\) !important;/);
 assert.match(css, /\.classic-exercise-toggle\.active \{ border-color: var\(--ink\); background: var\(--ink\); color: var\(--surface\); \}/);
 assert.match(css, /html\[data-theme='dark'\] \{ --classic-star: /, 'the star has its dark-theme colour');
 assert.match(css, /\.classic-exercise-mark \{[^}]*color: var\(--classic-star\);/);
 assert.match(css, /\.exercise-library-top > \.classic-exercise-toggle \{ justify-self: start; \}/);
-assert.doesNotMatch(css, /font-size:\s*\d/, 'no size of its own: the tokens of the scale');
+// The sheet of the exercises holds many features (issue #210): the rules whose selector names the star or its button.
+function rulesOf(sheet, feature) {
+  const text = sheet.replace(/\/\*[^]*?\*\//g, '');
+  const found = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    let depth = 1;
+    let close = open + 1;
+    for (; close < text.length && depth; close += 1) {
+      if (text[close] === '{') depth += 1;
+      else if (text[close] === '}') depth -= 1;
+    }
+    const prelude = text.slice(index, open).trim();
+    const start = open - text.slice(index, open).trimStart().length;
+    if (/^@(media|supports)/.test(prelude)) {
+      const inner = rulesOf(text.slice(open + 1, close - 1), feature);
+      if (inner) found.push(`${text.slice(start, open + 1)}\n${inner}\n}`);
+    } else if (feature.test(prelude)) found.push(text.slice(start, close));
+    index = close;
+  }
+  return found.join('\n');
+}
+const classicCss = rulesOf(css, /classic-exercise/);
+assert.match(classicCss, /\.classic-exercise-toggle \{/);
+assert.match(classicCss, /\.classic-exercise-mark \{/);
+assert.doesNotMatch(classicCss, /font-size:\s*\d/, 'no size of its own: the tokens of the scale');
 // A long classic name is not clamped to two lines: the clamp would cut the star off with the third line.
 assert.match(css, /\.exercise-library-row-copy > strong:has\(\.classic-exercise-mark\) \{[^}]*display: block;[^}]*-webkit-line-clamp: unset;[^}]*overflow: visible;/);
 

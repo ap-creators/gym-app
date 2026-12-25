@@ -1,6 +1,3 @@
-import '../create-program-schedule.css';
-import '../create-program-cycle-schedule.css';
-import '../join-ready-program.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 import { TRAINING_WEEKDAYS, normalizeTrainingWeekdays, resizeTrainingWeekdays } from '../lib/readyProgramSchedule.js';
 

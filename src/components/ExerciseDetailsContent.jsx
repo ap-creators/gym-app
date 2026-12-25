@@ -9,7 +9,6 @@ import { implementChoices, implementFamilyOf, implementStartSettings, IMPLEMENT_
 import { getExerciseDetails } from '../lib/workoutSessionExperience.js';
 import { useAppTheme } from '../lib/useAppTheme.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../training-exercise-browser.css';
 
 function isDirectVideo(url) {
   return /\.(mp4|webm|mov)(?:$|[?#])/i.test(String(url || ''))

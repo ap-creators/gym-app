@@ -5,9 +5,6 @@ import { addSessionExercise, addSessionSuperset, loadWorkoutSession } from '../l
 import { DEFAULT_SUPERSET_REST_SECONDS, DEFAULT_SUPERSET_ROUNDS, MAX_SUPERSET_ROUNDS } from '../lib/programSupersets.js';
 import { flushPendingSetEdits } from '../lib/resultDraftGuard.js';
 import { appBox, appHeight } from '../lib/portraitLock.js';
-import '../exercise-library-picker.css';
-import '../create-program-superset.css';
-import '../workout-exercise-adder.css';
 
 function PlusIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;

@@ -194,7 +194,8 @@ assert.equal(formatHistoryDay('2025-10-28T11:00:00+00:00', now), '28.10.2025');
 
 // --- The sheet.
 const screen = workoutPart('HistoryModal.jsx', 'WeightUnitQuestion.jsx', 'ActiveWorkout.jsx');
-assert.match(screen, /import '\.\.\/\.\.\/workout-exercise-history\.css';/);
+// The screen imports no sheet of its own (#210): the rules of the sheet are checked below, where they live now.
+assert.doesNotMatch(screen, /import '[^']+\.css';/);
 assert.match(screen, /import \{ buildHistoryRows, formatHistoryDay, formatHistoryShortDate, historyCaption, historyPage \} from '\.\.\/\.\.\/lib\/exerciseHistoryTable\.js';/);
 const modal = screen.slice(screen.indexOf('function HistoryModal('), screen.indexOf('function WeightUnitQuestion('));
 assert.match(modal, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);\n {2}const page = historyPage\(rows, offset, size\);/);
@@ -226,7 +227,29 @@ assert.match(screen, /const historyDensity = \(columns\) => \(columns <= 4 \? un
 assert.match(screen, /\{history && <HistoryModal data=\{history\.data\} /);
 
 // --- Styles: the type scale and theme tokens; one fixed row height, which the fitting relies on.
-const css = read('src/workout-exercise-history.css').replace(/\/\*[\s\S]*?\*\//g, '');
+// The rules of the sheet after #210: the token is with the other tokens, the head of the table is in the
+// sheet of «Создать программу», the rest stand together in the sheet of the workout, between the rules of
+// the past notes and those of a set that was not saved. The checks are about these rules only.
+const sheetNames = [...read('src/styles/index.js').matchAll(/^import '\.\/([\w-]+\.css)';$/gm)].map((match) => match[1]);
+assert.ok(sheetNames.indexOf('design-system.css') === 0 && sheetNames.includes('create-program.css') && sheetNames.includes('workout.css'));
+const taken = (source, pattern, name) => {
+  const found = source.match(pattern)?.[0];
+  assert.ok(found, `missing ${name}`);
+  return found;
+};
+const part = (source, start, end) => {
+  const from = source.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = source.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return source.slice(from, to);
+};
+const css = [
+  taken(read('src/styles/design-system.css'), /:root \{\s*--workout-progress:[^}]*\}/, 'the token of growth'),
+  part(read('src/styles/workout.css'), '/* A long name takes two lines at most, or it would push the table out of the sheet. */', '/* Issue #179: a set that did not reach the server'),
+  taken(read('src/styles/create-program.css'), /\.history-log-row\.head \{[^}]*\}/, 'the head of the table'),
+].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+assert.match(css, /\.history-log-row\.head \{\s*min-height: 28px;\s*color: var\(--muted\);/);
 assert.match(css, /:root \{\s*--workout-progress: color-mix\(in srgb, #2e9e57 75%, var\(--ink\)\);\s*\}/, 'green mixed into --ink reads on both themes');
 assert.doesNotMatch(css.replace(/:root \{[^}]*\}/, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens elsewhere, so the dark theme needs no rule of its own');
 assert.match(css, /\.history-log-row \{\s*min-height: 42px;[^}]*grid-template-columns: 70px repeat\(var\(--history-sets, 3\), minmax\(0, 1fr\)\);/);
@@ -238,10 +261,11 @@ assert.match(css, /\.history-log\[data-density='tight'\] \.history-log-row stron
 assert.match(css, /\.history-pager button \{[^}]*height: 32px;[^}]*background: var\(--surface-2\);\s*color: var\(--ink\);/);
 assert.doesNotMatch(css, /overflow(-y)?: (auto|scroll)/);
 const darkTheme = read('tests/workout-dark-theme.mjs');
-assert.match(darkTheme, /'src\/workout-exercise-history\.css',/, 'the dark theme check reads the new rules');
+assert.match(darkTheme, /src\/styles\/workout\.css|'workout'/, 'the dark theme check reads the new rules');
+assert.match(darkTheme, /\|history-\|/, 'and takes the rules of the history sheet');
 assert.match(darkTheme, /'--workout-progress'/);
 // The rules of the old «Предыдущий результат» block went with it.
-for (const file of ['src/workout-session-figma.css', 'src/workout-session-active-v2.css', 'src/ui-layout-audit.css']) {
+for (const file of sheetNames.map((name) => `src/styles/${name}`)) {
   assert.doesNotMatch(read(file), /\.history-(table|row|date|section-title|warmup-label)\b/, file);
 }
 

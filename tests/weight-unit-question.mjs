@@ -85,8 +85,33 @@ assert.equal(workoutScreen().match(/previousUnit=\{previousUnitOf\(previous\)\}/
 assert.match(screen, /const weightHint=hints\.weight!==''\?withUnitIfOther\(toDisplayWeight\(hints\.weight,previousUnit\),previousUnit,unit\):'—';/);
 // A grey value that names its unit is marked, and set smaller so that «134.99 lbs» fits a weight cell.
 assert.match(screen, /placeholder=\{weightHint\} data-past-unit=\{hints\.weight!==''&&previousUnit!==unit\?previousUnit:undefined\}/);
-assert.match(screen, /import '\.\.\/\.\.\/workout-unit-question\.css';/);
-const css = read('src/workout-unit-question.css').replace(/\/\*[\s\S]*?\*\//g, '');
+assert.doesNotMatch(screen, /\.css['"]/);
+assert.match(read('src/styles/index.js'), /import '\.\/workout\.css';/);
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+// The rule of the question inside the sheet of the workout (#210).
+const unitRules = rulesOf(read('src/styles/workout.css'), /\[data-past-unit\]/);
+assert.equal(unitRules.length, 1);
+const css = unitRules.join('\n');
 assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input\[data-past-unit\]::placeholder \{\s*font-size: var\(--text-body\);\s*\}/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens, so the dark theme needs no rule of its own');
 assert.match(screen, /const unitAt = \(doneAt\) => pastWeightUnit\(pastUnits, doneAt, unit\);/);

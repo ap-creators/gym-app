@@ -1,0 +1,109 @@
+/* Two heights for the whole app, chosen by the owner; loaded last.
+   38, corner 12 — every button with a word outside an exercise card, the main ones included;
+   32, corner 10 — icons, the small buttons of cards and every field. */
+
+/* Buttons. */
+:is(#root#root#root, body) :is(
+  .workout-session-footer > button, .create-program-next, .create-program-footer > button, .nutrition-calc-button, .nutrition-save, .nutrition-reset,
+  .workout-add-exercise, .workout-add-superset-next, .workout-add-scope .reorder-scope-card > button, .statistics-primary-action, .settings-primary, .settings-secondary, .menu-primary, .auth-primary, .auth-submit,
+  .account-save-button, .account-confirm-primary, .account-delete-confirm, .account-logout-button, .account-keep-button, .account-final-delete, .account-delete-button,
+  .home-schedule-primary, .home-error-retry, .workout-order-submit, .program-detail-start-button, .program-share-primary, .program-save-later, .received-program-open,
+  .completed-share-button, .completed-results-save-button, .completed-results-edit-button, .completed-reference-done, .sportpit-info-done,
+  .workout-lifecycle-card > button, .workout-session-recovery > button, .workout-interrupt-confirm-actions > button, .exercise-library-create-actions > button,
+  .execution-settings-actions > button, .program-detail-delete-buttons > button, .program-complete-actions > button, .program-resume-actions > button, .program-cover-crop-actions > button
+) {
+  min-height: var(--control-button) !important;
+  height: auto;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  border-radius: 12px !important;
+  font-size: var(--text-body) !important;
+  line-height: var(--lh-body) !important;
+  font-weight: var(--weight-semibold) !important;
+}
+:is(#root#root#root, body) :is(
+  .statistics-tabs > button, .statistics-period-type > button, .nutrition-segment > button, .nutrition-goals > button, .auth-tab,
+  .statistics-favorites-toolbar > button, .statistics-favorites-empty > button, .program-category-list > button,
+  .training-create-compact, .standalone-workout-trigger, .workout-btn, .training-exercise-variation-options > button,
+  .rest-timer-auto, .rest-timer-start, .owned-schedule-action, .program-workout-add-exercise, .program-add-workout, .catalog-filters-reset
+) {
+  min-height: var(--control-button) !important;
+  height: var(--control-button);
+  border-radius: 12px !important;
+}
+:is(#root#root#root, body) .workout-session-footer .rest-timer-idle-actions button { font-size: var(--text-body) !important; font-weight: var(--weight-semibold) !important; }
+/* A segment lies inside its 4px frame. */
+:is(#root#root#root, body) :is(.statistics-tabs, .statistics-period-type, .nutrition-segment, .auth-tabs) > button { border-radius: 10px !important; }
+
+/* Icons. */
+:is(#root#root#root, body) :is(
+  .icon-btn, .profile-btn, .close-button, .account-icon-btn, .settings-icon, .menu-screen-back, .recipe-detail-back, .create-program-back, .account-pencil,
+  .sportpit-detail-topbar > button, .program-detail-topline > button, .program-detail-header > button, .workout-session-header > button, .training-exercise-page-header > button, .exercise-info-screen > header > button,
+  .program-participation-action, .program-detail-delete-trigger, .program-share-trigger, .catalog-tool-button, .training-tools > button,
+  .month-row > button, .statistics-period-nav > button:not(.statistics-period-label), .catalog-card-favorite, .home-edit-day, .statistics-favorite-button,
+  .home-schedule-close, .sportpit-info-close, .workout-modal-head > button, .exercise-card-more, .rest-countdown-stop, .meal-plan-step-nav > button
+) {
+  flex: 0 0 var(--control-small);
+  width: var(--control-small) !important;
+  min-width: var(--control-small) !important;
+  max-width: var(--control-small) !important;
+  height: var(--control-small) !important;
+  min-height: var(--control-small) !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+}
+/* The finger gets 44px around the icons that stand alone, the picture stays 32. */
+:is(#root#root#root, body) :is(.icon-btn, .profile-btn, .close-button, .account-icon-btn, .settings-icon, .menu-screen-back, .recipe-detail-back, .create-program-back,
+  .sportpit-detail-topbar > button, .program-detail-topline > button, .program-detail-header > button, .workout-session-header > button, .training-exercise-page-header > button, .exercise-info-screen > header > button,
+  .month-row > button, .statistics-period-nav > button:not(.statistics-period-label), .workout-modal-head > button) { position: relative; }
+:is(#root#root#root, body) :is(.icon-btn, .profile-btn, .close-button, .account-icon-btn, .settings-icon, .menu-screen-back, .recipe-detail-back, .create-program-back,
+  .sportpit-detail-topbar > button, .program-detail-topline > button, .program-detail-header > button, .workout-session-header > button, .training-exercise-page-header > button, .exercise-info-screen > header > button,
+  .month-row > button, .statistics-period-nav > button:not(.statistics-period-label), .workout-modal-head > button)::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+:is(#root#root#root, body) :is(.icon-btn, .profile-btn, .account-icon-btn, .settings-icon, .menu-screen-back, .recipe-detail-back, .create-program-back, .workout-session-header > button, .catalog-tool-button, .training-tools > button) svg { width: 18px; height: 18px; }
+
+/* Small buttons of an exercise card. */
+:is(#root#root#root, body) .workout-exercise-card.v3 .exercise-set-row button,
+:is(#root#root#root, body) .exercise-card-actions > button { min-height: var(--control-small) !important; height: var(--control-small) !important; border-radius: 10px !important; }
+
+/* Fields. */
+:is(#root#root#root, body) input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']),
+:is(#root#root#root, body) select:not(.program-select-control select),
+:is(#root#root#root, body) .exercise-card-note {
+  min-height: var(--control-small) !important;
+  height: var(--control-small) !important;
+  border-radius: 10px !important;
+  font-size: var(--text-body) !important;
+  line-height: 18px !important;
+}
+/* A date field (#292). iOS draws a native date control as its own pill, sized as a content box and
+   wider than its card; without the native look it obeys the box model like every other field.
+   The date under «Другое» of the home sheet is invisible and keeps its own size. */
+:is(#root#root#root, body) input[type='date']:not(.home-schedule-other input) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 10px !important;
+  overflow: hidden;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+:is(#root#root#root, body) input[type='date']::-webkit-date-and-time-value { min-width: 0; margin: 0; text-align: left; }
+:is(#root#root#root, body) input[type='date']::-webkit-calendar-picker-indicator { margin-left: auto; }
+:is(#root#root#root, body) :is(.auth-field, .account-form-field, .settings-password, .settings-select, .support-form, .nutrition-grid, .nutrition-field, .statistics-field, .execution-settings-field) :is(input:not([type='checkbox'], [type='radio']), select) { padding: 0 10px !important; }
+:is(#root#root#root, body) :is(.support-form textarea, .completed-results-edit-fields textarea) { border-radius: 10px !important; }
+:is(#root#root#root, body) .exercise-card-note { padding-top: 6px; padding-bottom: 6px; }
+:is(#root#root#root, body) .exercise-card-note-last { top: calc(var(--lh-caption) + var(--space-1) + 7px); line-height: 18px; }
+/* A search field: the frame is the field. */
+:is(#root#root#root, body) :is(.exercise-search, .exercise-library-search, .sportpit-search) { min-height: var(--control-small) !important; height: var(--control-small) !important; border-radius: 10px !important; }
+:is(#root#root#root, body) :is(.exercise-search, .exercise-library-search, .sportpit-search) input { height: 30px !important; min-height: 0 !important; }
+
+/* A caption over a field is one word or two and never wraps. */
+:is(#root#root#root, body) .exercise-set-head span { white-space: nowrap; justify-self: center; }

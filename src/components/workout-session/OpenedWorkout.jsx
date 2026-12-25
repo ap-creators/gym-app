@@ -16,9 +16,6 @@ import { WorkoutCheckFailed } from './WorkoutCheckFailed.jsx';
 import { WorkoutDateMove, WorkoutDateMoveDialog } from './WorkoutDateMove.jsx';
 import { BackIcon } from './WorkoutIcons.jsx';
 import { useWorkoutLifecycle } from './useWorkoutLifecycle.js';
-import '../../exercise-library-picker.css';
-import '../../workout-exercise-info-media.css';
-import '../../workout-session-lifecycle.css';
 
 const ACTION_DEADLINE_MS = 20_000;
 

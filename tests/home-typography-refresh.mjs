@@ -3,18 +3,18 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const home = read('src/components/HomeScreen.jsx');
 const app = read('src/App.jsx');
-const styles = read('src/styles.css');
-const design = read('src/design-system.css');
-const summary = read('src/home-summary.css');
-const modal = read('src/home-schedule-edit.css');
-const nav = read('src/bottom-navigation.css');
+const styles = ['design-system', 'base', 'app', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const summary = read('src/styles/home.css');
+const modal = read('src/styles/home.css');
+const nav = ['app', 'training', 'statistics', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
-assert.match(design, /\.month\{font-size:20px!important;/);
+assert.match(design, /\.month\{font-size:20px(?: ?!important)?;/);
 assert.match(styles, /\.weekdays\s*\{\s*font-size: 12px;/);
-assert.match(summary, /\.summary-col \.summary-label\s*\{[^}]*text-transform: none !important;/);
-assert.match(summary, /\.summary-col\.workout > h3\s*\{[^}]*font-size: var\(--workout-title-size, var\(--text-h3\)\) !important;/);
-assert.match(summary, /\.summary-col\.food > h3,\s*\.summary-col \.home-empty-copy h3\s*\{[^}]*font-size: var\(--text-h3\) !important;/);
-assert.match(summary, /\.summary-col\.food \.food-stat span\s*\{[^}]*font-size: var\(--text-caption\) !important;/);
+assert.match(summary, /\.summary-col \.summary-label\s*\{[^}]*text-transform: none(?: ?!important)?;/);
+assert.match(summary, /\.summary-col\.workout > h3\s*\{[^}]*font-size: var\(--workout-title-size, var\(--text-h3\)\)(?: ?!important)?;/);
+assert.match(summary, /\.summary-col\.food > h3,\s*\.summary-col \.home-empty-copy h3\s*\{[^}]*font-size: var\(--text-h3\)(?: ?!important)?;/);
+assert.match(summary, /\.summary-col\.food \.food-stat span\s*\{[^}]*font-size: var\(--text-caption\)(?: ?!important)?;/);
 assert.match(summary, /\.summary-col\.food \.food-stat\s*\{[^}]*flex-direction: row;/);
 assert.match(summary, /\.summary-col\.food \.food-stat\s*\{[^}]*white-space: nowrap;/);
 

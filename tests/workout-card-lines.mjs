@@ -59,7 +59,7 @@ assert.equal((active.match(/\{cardLines\.execution && <ExecutionSettingsRow /g) 
 assert.equal((active.match(/<MachineRow /g) || []).length, 2, 'no machine line without its switch');
 assert.equal((active.match(/<ExecutionSettingsRow /g) || []).length, 2, 'no «как выполняю» line without its switch');
 // With both lines hidden the memo box takes no room: it is empty, and empty it is not displayed.
-assert.match(read('src/workout-execution-settings.css'), /\.exercise-execution-settings:empty \{\s*display: none;/);
+assert.match(['exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), /\.exercise-execution-settings:empty \{\s*display: none;/);
 // Hiding is only hiding: what a set records does not depend on the switches.
 const recorded = between(active, 'const effectiveExecution = useMemo(', 'function getExecutionSettings(');
 assert.doesNotMatch(recorded, /cardLines/, 'the machine and the grip are carried in whatever the card shows');
@@ -67,7 +67,8 @@ assert.equal((active.match(/cardLines/g) || []).length, 5, 'the switches are rea
 
 // --- The sheet ------------------------------------------------------------------------------------------
 const sheet = read('src/components/WorkoutSettingsSheet.jsx');
-assert.match(sheet, /import '\.\.\/workout-settings-sheet\.css';/);
+assert.doesNotMatch(sheet, /\.css['"]/);
+assert.match(read('src/styles/index.js'), /import '\.\/workout\.css';/);
 assert.match(sheet, /<div className="workout-modal-shell" role="dialog" aria-modal="true" aria-label="Настройки тренировки">/);
 assert.match(sheet, /<button className="workout-modal-scrim" type="button" aria-label="Закрыть" onClick=\{onClose\} \/>/);
 assert.match(sheet, /<section className="workout-modal-card workout-settings-sheet">/, 'the shared bottom sheet of the workout');
@@ -79,7 +80,32 @@ assert.match(sheet, /\{ key: 'execution', title: 'Как выполняю', hint
 assert.match(sheet, /<button key=\{key\} type="button" role="switch" aria-checked=\{lines\[key\]\} className=\{`workout-settings-row\$\{lines\[key\] \? ' on' : ''\}`\} onClick=\{\(\) => onChange\(\{ \.\.\.lines, \[key\]: !lines\[key\] \}\)\}>/);
 
 // --- Its look -------------------------------------------------------------------------------------------
-const css = read('src/workout-settings-sheet.css');
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+// The rules of the sheet inside the sheet of the workout (#210), the one for reduced motion with its query.
+const workoutCss = read('src/styles/workout.css');
+const settingsRules = rulesOf(workoutCss, /\.workout-settings-/);
+assert.equal(settingsRules.length, 13, 'the sheet of the settings has its rules');
+const css = settingsRules.join('\n') + '\n' + (workoutCss.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.workout-settings-[^{]*\{[^}]*\}\s*\}/)?.[0] ?? '');
 assert.doesNotMatch(css, /font-size:\s*\d/, 'type sizes come from the approved scale tokens');
 assert.match(css, /\.workout-settings-caption \{[^}]*font-size: var\(--gym-type-xs\);/, 'the caption is 12px');
 assert.match(css, /\.workout-settings-text strong \{[^}]*font-size: var\(--gym-type-s\);/, 'a row title is 14px');

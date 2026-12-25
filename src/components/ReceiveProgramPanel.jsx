@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { acceptProgramShare, extractProgramShareCode, incomingProgramShareCode, previewProgramShare } from '../lib/programSharing.js';
-import '../program-sharing.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 
 export function ReceiveProgramPanel({onAccepted}) {

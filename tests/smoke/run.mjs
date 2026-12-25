@@ -12,6 +12,8 @@
 //   node tests/smoke/run.mjs --jobs 3         three parts walked side by side, each with its own browser,
 //                                             stands and server («--jobs auto»: by the processors of the machine)
 //   node tests/smoke/run.mjs --shots          a picture of the screen after every step (.smoke-artifacts/steps)
+//   node tests/smoke/run.mjs --styles <folder> the style of every element of every screen, in both themes,
+//                                             for style-compare.mjs: a change of the sheets that changes no look
 //
 // The scenarios run on the stands of tests/ui (real screens, test data, no login, no network).
 // The journeys (journeys.mjs) are the paths of a real person from docs/user-journeys.md: a new
@@ -26,6 +28,7 @@ import { journeys } from './journeys.mjs';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
+import { StyleRecorder } from './style-probe.mjs';
 import { MAP_FILE, changedLines, changedSince, helperSources, markOf, reachedOnServer, readMap, relevant } from './relevance.mjs';
 
 const scenarios = [...screens, ...journeys];
@@ -68,6 +71,8 @@ if (part !== null) {
   chosen = scenarios.filter((scenario) => names.has(scenario.name));
 }
 const recording = mapping || args.includes('--record');
+const stylesTo = valueOf('--styles') ? path.resolve(valueOf('--styles')) : null;
+const styles = stylesTo ? new StyleRecorder(stylesTo, part) : null;
 
 if (args.includes('--list')) {
   for (const scenario of scenarios) console.log(`${scenario.stand.padEnd(9)} ${scenario.name}`);
@@ -104,7 +109,7 @@ if (jobs > 1) {
     const names = path.join(dir, `names-${number}.json`);
     const result = path.join(dir, `result-${number}.json`);
     writeFileSync(names, JSON.stringify(chosen.filter((_, index) => index % jobs === number).map((scenario) => scenario.name)));
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--part', String(number), '--names', names, '--result', result, ...(mapping ? ['--record'] : []), ...(args.includes('--shots') ? ['--shots'] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--part', String(number), '--names', names, '--result', result, ...(mapping ? ['--record'] : []), ...(args.includes('--shots') ? ['--shots'] : []), ...(stylesTo ? ['--styles', stylesTo] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
     child.on('exit', (code) => { let data = null; try { data = JSON.parse(readFileSync(result, 'utf8')); } catch {} resolve({ code, data }); });
   })));
   rmSync(dir, { recursive: true, force: true });
@@ -120,7 +125,8 @@ if (jobs > 1) {
 }
 
 const ARTIFACTS = path.join(root, '.smoke-artifacts');
-const SCENARIO_LIMIT = 120000;
+// Reading the look of a new screen stops the walk for a moment, many times a scenario.
+const SCENARIO_LIMIT = stylesTo ? 1500000 : 120000;
 const servers = new Map();
 
 async function standOrigin(name) {
@@ -174,9 +180,11 @@ async function attempt(browser, scenario, origin, shot, shotsOf = null, record =
   if (record) await page.record();
   const server = serverOf(scenario.stand);
   const steps = [];
+  const watched = (on) => Object.assign(on, { styles, stand: scenario.stand, where: () => `${scenario.name} / ${steps.at(-1) ?? 'opening'}` });
+  watched(page);
   // One more phone of the journey: its own storage, the same server.
   const phones = [];
-  const phone = async () => { const other = await browser.newPage(); phones.push(other); return other; };
+  const phone = async () => { const other = watched(await browser.newPage()); phones.push(other); return other; };
   // Each step is named, so a failure says where the walk stopped.
   // With --shots every step leaves a picture: where the scenario says «look», or at its end.
   let pictured = false;
@@ -254,6 +262,7 @@ try {
   for (const { server } of servers.values()) await server.close().catch(() => {});
 }
 
+if (styles) console.log(`The look of ${styles.states.size} screens is kept in ${path.relative(root, styles.write())} (${styles.spent / 1000 | 0}s of reading${styles.failed ? `, ${styles.failed} not read: ${styles.lastError}` : ''}).`);
 if (part !== null) {
   // The run that started this part counts and reports.
   writeFileSync(valueOf('--result'), JSON.stringify({ failed: failures.length, touched: Object.fromEntries([...touched].map(([name, walked]) => [name, { ...walked, classes: [...walked.classes] }])) }));

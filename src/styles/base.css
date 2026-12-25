@@ -1,0 +1,718 @@
+/* What every screen shares: the page, the phone frame, common buttons, fields, cards and sheets. */
+
+
+.exercise-library-info-card{position:relative;z-index:1;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;background:var(--bg);padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -18px 60px rgba(0,0,0,.16)}
+.exercise-library-info-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.exercise-library-info-card header span{display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:0;text-transform:none}
+.exercise-library-info-card header h3{margin:4px 0 0;font-size:20px;line-height:1.08;letter-spacing:-.6px}
+.exercise-library-info-card header button{width:38px;height:38px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);font-size:20px;line-height:1}
+
+.exercise-library-info-description{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:14px}
+.exercise-library-info-description>span{display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;margin-bottom:8px}
+.exercise-library-info-description p{margin:0;color:var(--ink);font-size:14px;line-height:1.55;white-space:pre-wrap}
+.exercise-library-info-description div{color:var(--muted);font-size:12px}
+
+.training-exercise-page-content {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--page-x) calc(36px + env(safe-area-inset-bottom));
+}
+
+.program-week-list {
+  display: grid;
+  gap: 10px;
+}
+
+.program-schedule-summary {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.program-schedule-summary > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.program-schedule-summary span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.program-schedule-summary > div:first-child strong {
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.program-selected-rhythm {
+  min-height: 58px;
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.program-selected-rhythm strong {
+  font-size: 12px;
+}
+
+.program-selected-rhythm span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.program-schedule-list {
+  display: grid;
+  gap: 10px;
+}
+
+.program-schedule-error {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid #e8caca;
+  border-radius: 14px;
+  background: #fff6f6;
+  color: #8f3030;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.create-program-header {
+  min-height: 72px;
+  padding: 14px 18px 10px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(243, 243, 240, 0.94);
+  backdrop-filter: blur(14px);
+}
+
+.create-program-header > strong {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.catalog-filters {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  display: grid;
+  gap: 13px;
+}
+
+.catalog-program-category {
+  max-width: 100%;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.program-detail-content {
+  padding: 16px 18px 34px;
+}
+
+.program-detail-section-head > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.program-detail-section-head {
+  margin: 0 2px 11px;
+}
+
+.program-detail-section-head h2 {
+  margin: 5px 0 0;
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: -0.45px;
+}
+
+.program-detail-schedule {
+  display: grid;
+  gap: 9px;
+}
+
+.program-detail-schedule article {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.program-detail-day {
+  min-width: 56px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.program-detail-workout-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.program-detail-workout-copy small,
+.program-detail-workout-copy span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.program-detail-workout-copy strong {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.program-detail-rest {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.program-detail-week-workout {
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.program-detail-week-workout + .program-detail-week-workout {
+  border-top: 1px solid var(--line);
+}
+
+.program-detail-week-workout strong {
+  font-size: 12px;
+}
+
+.program-detail-week-workout span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.exercise-eyebrow {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.exercise-detail-content {
+  padding: 4px 18px 34px;
+}
+
+.my-program-copy {
+  min-width: 0;
+  padding: 11px 10px 11px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+.my-program-copy > strong {
+  font-size: 14px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.drawer-profile{display:none!important}
+
+.nutrition-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 10px;background:color-mix(in srgb,var(--bg,#f3f3f0) 94%,transparent);backdrop-filter:blur(16px)}.nutrition-brand{font-size:20px;font-weight:700}
+
+.recipe-catalog-head{display:flex;align-items:end;justify-content:space-between;padding:8px 2px 2px}.recipe-catalog-head span{display:block;color:var(--muted,#777772);font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.recipe-catalog-head h1{margin:2px 0 0;font-size:20px}.recipe-catalog-head>strong{font-size:14px;color:var(--muted,#777772);background:var(--surface,#fff);border-radius:999px;padding:7px 10px}
+
+.meal-plan-catalog-head{display:flex;align-items:end;justify-content:space-between;padding:8px 2px 2px}.meal-plan-catalog-head span{display:block;color:var(--muted,#777772);font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.meal-plan-catalog-head h1{margin:2px 0 0;font-size:20px;line-height:1.05}.meal-plan-catalog-head>strong{font-size:14px;color:var(--muted,#777772);background:var(--surface,#fff);border-radius:999px;padding:7px 10px}
+
+html[data-theme='dark'] .phone{background:var(--bg);color:var(--ink)}
+
+.sportpit-appbar{padding:calc(env(safe-area-inset-top) + 16px) 18px 8px}.sportpit-appbar span,.sportpit-catalog-head span,.sportpit-detail-title>span{display:block;color:var(--muted,#777772);font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.sportpit-appbar h1{margin:3px 0 0;font-size:20px}
+
+.sportpit-catalog-head{display:flex;align-items:end;justify-content:space-between;padding:3px 2px}.sportpit-catalog-head h2{margin:3px 0 0;font-size:20px}.sportpit-catalog-head>strong{font-size:12px;color:var(--muted,#777772);background:var(--surface,#fff);padding:7px 10px;border-radius:999px}
+
+.sportpit-detail-title{padding:0 2px}.sportpit-detail-title h1{margin:6px 0 10px;font-size:20px;line-height:1.04}.sportpit-detail-title p{margin:0;color:var(--muted,#777772);font-size:14px;line-height:1.5}
+
+.statistics-appbar {
+  padding: 18px 20px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.statistics-appbar > div > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.statistics-appbar h1 {
+  margin: 3px 0 0;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: -.8px;
+}
+
+.exercise-detail-content { padding-top: 4px; }
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+html {
+  min-height: 100dvh;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+#root {
+  min-height: 100dvh;
+}
+
+html,
+body {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+#root {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.phone {
+  position: relative;
+  width: min(100vw, 430px);
+  min-height: 100dvh;
+  height: 100dvh;
+  background: var(--bg);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+/* Основной контент */
+.content {
+  padding: 0 18px calc(126px + env(safe-area-inset-bottom));
+}
+
+.month {
+  font-size: 16px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.edit-icon {
+  width: 19px;
+  height: 19px;
+  color: var(--muted);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 12px;
+}
+
+.summary h3 {
+  margin: 10px 0 0;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: -0.7px;
+}
+
+.summary p {
+  margin: 11px 0 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+/* Боковое меню */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 2px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-profile strong {
+  display: block;
+  font-size: 16px;
+}
+
+.drawer-profile span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.version {
+  margin-top: auto;
+  padding: 16px 12px 0;
+  color: #a3a39e;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 600px) {
+  body {
+      padding: 24px 0;
+      background: var(--bg);
+    }
+  .phone {
+      min-height: 844px;
+      height: calc(100dvh - 48px);
+      max-height: 900px;
+      border-radius: 34px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.16);
+    }
+}
+
+@media (max-height: 760px) {
+  .phone {
+      overflow-y: auto;
+    }
+}
+
+.catalog-about-section {
+  margin-top: 20px;
+}
+
+.catalog-info-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+
+.catalog-program-facts-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--space-2);
+}
+.catalog-program-facts-grid > div{
+  display:grid;align-content:center;gap:var(--space-2);
+  min-width:0;min-height:82px;
+  padding:var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  background:var(--surface);
+}
+.catalog-program-facts-grid span{
+  color:var(--muted);
+  font-size:var(--text-caption);line-height:var(--lh-caption);
+}
+.catalog-program-facts-grid strong{
+  color:var(--ink);
+  font-size:var(--text-body);line-height:var(--lh-body);
+  overflow-wrap:anywhere;
+}
+
+html,body,#root,button,input,select,textarea{font-family:var(--font-sans)!important}
+body{font-size:var(--text-body);line-height:var(--lh-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,select,textarea{font-size:var(--text-body)}
+button{touch-action:manipulation}
+input,select,textarea{border-radius:var(--radius-md)!important}
+
+/* Shared mobile page geometry */
+.phone{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.content, .program-detail-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+.statistics-appbar h1, .recipe-catalog-head h1, .meal-plan-catalog-head h1, .sportpit-appbar h1, .sportpit-detail-title h1{font-size:var(--text-h1);line-height:var(--lh-h1);font-weight:var(--weight-bold);letter-spacing:-.65px}
+.sportpit-catalog-head h2{font-size:var(--text-h2);line-height:var(--lh-h2);font-weight:var(--weight-bold);letter-spacing:-.25px}
+.my-program-copy>strong{font-size:var(--text-h3);line-height:var(--lh-h3);font-weight:var(--weight-semibold)}
+.exercise-eyebrow, .statistics-appbar>div>span, .recipe-catalog-head span, .meal-plan-catalog-head span, .sportpit-appbar span, .sportpit-catalog-head span, .sportpit-detail-title>span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold);letter-spacing:0;text-transform:none}
+.sportpit-detail-title p{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-medium)!important}
+
+.create-program-header{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small);gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px)}
+
+.create-program-header>strong{font-size:16px;line-height:22px;font-weight:var(--weight-bold);letter-spacing:-.2px;text-align:center}
+
+.statistics-appbar, .sportpit-appbar{padding:calc(env(safe-area-inset-top) + 16px) var(--page-x) 12px!important}
+.nutrition-topbar{padding:calc(env(safe-area-inset-top) + 16px) var(--page-x) 12px!important}
+.nutrition-brand{font-size:var(--text-h2)!important;line-height:var(--lh-h2)!important;font-weight:var(--weight-bold)!important}
+
+.recipe-catalog-head,.meal-plan-catalog-head,.sportpit-catalog-head{padding:8px 2px 2px!important;align-items:flex-end!important}
+.recipe-catalog-head h1,.meal-plan-catalog-head h1{margin:2px 0 0!important}
+
+/* Primary/secondary actions */
+.auth-primary{min-height:var(--control-h)!important;border-radius:var(--radius-md);padding:0 16px;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
+
+.content{padding-bottom:calc(126px + env(safe-area-inset-bottom))}
+
+.month{font-size:20px;line-height:24px;font-weight:var(--weight-bold);letter-spacing:-.3px}
+
+.summary{gap:var(--space-3)!important}
+
+.summary h3{font-size:var(--text-h2);line-height:var(--lh-h2);font-weight:var(--weight-bold);letter-spacing:-.35px}
+.summary p{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important}
+
+.program-week-list{gap:var(--card-gap)!important}
+
+.program-detail-content{padding-top:var(--space-4)}
+
+.my-program-copy{padding:12px!important;gap:6px!important}
+
+/* Focus + motion */
+:where(button,input,select,textarea):focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px!important}
+
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+@media (max-width: 599px) {
+  /* iOS focus zoom guard: keep form controls at Safari's 16px threshold on mobile. */
+  input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  button,
+    a,
+    input,
+    select,
+    textarea,
+    label {
+      touch-action: manipulation;
+    }
+}
+
+.exercise-library-info-card header span, .exercise-library-info-description>span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold)!important;letter-spacing:.05em}
+
+.exercise-library-info-card header h3{font-size:var(--text-h3);line-height:var(--lh-h3);font-weight:var(--weight-semibold);letter-spacing:-.2px}
+
+.exercise-library-info-description div{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-medium)}
+
+.exercise-library-info-card{border-radius:var(--radius-xl) var(--radius-xl) 0 0!important;padding:var(--card-pad) var(--page-x) calc(22px + env(safe-area-inset-bottom))!important}
+.exercise-library-info-description{border-radius:var(--radius-md)!important;padding:var(--space-4)!important}
+.exercise-library-info-description p{font-size:var(--text-body)!important;line-height:var(--lh-body)!important}
+
+.catalog-about-section{margin-top:var(--section-gap)!important}
+.catalog-info-card{border-radius:var(--radius-lg)!important;box-shadow:var(--shadow-card)!important}
+
+/* Program schedule / rhythm */
+.program-schedule-summary{margin-bottom:var(--space-5)!important;padding:var(--card-pad);border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+.program-schedule-summary span{font-size:var(--text-micro)!important;line-height:var(--lh-micro);font-weight:var(--weight-bold);letter-spacing:.05em}
+.program-schedule-summary>div:first-child strong{font-size:var(--text-h3)!important;line-height:var(--lh-h3)!important;font-weight:var(--weight-semibold)}
+
+.program-selected-rhythm strong{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+.program-selected-rhythm span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-medium)!important}
+.program-selected-rhythm{border-radius:var(--radius-md)!important;padding:var(--space-3) var(--space-4)!important}
+.program-schedule-list{gap:var(--card-gap)!important}
+
+/* Shared geometry for compact date/day badges. */
+.program-detail-day {
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding: 7px 9px;
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.program-detail-schedule article {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+}
+
+.program-selected-rhythm {
+  min-width: 0;
+}
+
+.program-selected-rhythm strong,
+.program-selected-rhythm span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-program-copy {
+  min-width: 0;
+}
+
+.days {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* Root horizontal overflow should be prevented by sizing, not clipping. */
+img,
+video,
+iframe,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 370px) {
+  .summary {
+      grid-template-columns: 1fr;
+    }
+  .program-detail-schedule article {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+  .program-detail-day {
+      justify-self: start;
+    }
+  .program-detail-rest {
+      grid-column: 1;
+    }
+}
+
+.program-detail-content [role="tabpanel"]{min-width:0}
+
+.program-detail-delete-overlay{position:fixed;inset:0;z-index:2147483050;display:grid;place-items:center;padding:var(--page-x)}
+.program-detail-delete-scrim{position:absolute;inset:0;width:100%;border:0;background:rgba(0,0,0,.45)}
+.program-detail-delete-dialog{
+  position:relative;z-index:1;width:min(100%,390px);
+  padding:var(--space-5);border-radius:var(--radius-lg);
+  background:var(--surface);color:var(--ink);box-shadow:0 18px 45px rgba(0,0,0,.2);
+}
+.program-detail-delete-dialog h2{margin:0 0 var(--space-3);font-size:var(--text-h2)}
+.program-detail-delete-dialog p{margin:0 0 var(--space-3);color:var(--muted);font-size:var(--text-body);line-height:var(--lh-body)}
+.program-detail-delete-dialog .program-detail-delete-error{color:#a63232}
+.program-detail-delete-buttons{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.program-detail-delete-buttons button{
+  min-height:var(--control-h);border:1px solid var(--line);
+  border-radius:var(--radius-md);background:var(--surface);color:var(--ink);
+  font:inherit;font-size:var(--text-body);font-weight:var(--weight-semibold);cursor:pointer;
+}
+.program-detail-delete-buttons button.danger{border-color:#a63232;background:#a63232;color:#fff}
+.program-detail-delete-buttons button:disabled{opacity:.45;cursor:not-allowed}
+
+.workout-exercise-prescription{
+  margin:0 0 var(--space-2);
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  color:var(--muted);
+}
+
+.program-detail-topline{height:42px;display:flex;align-items:center;justify-content:flex-start}
+
+.program-schedule-summary{
+  display:flex;flex-wrap:wrap;gap:var(--space-2);
+  align-items:center;justify-content:space-between;margin:var(--space-3) 0;
+}
+.program-schedule-summary strong{font-size:var(--text-h3)}
+.program-schedule-summary span{font-size:var(--text-caption);color:var(--muted)}
+
+.my-programs-segment{margin-top:16px}
+.my-programs-segment+.my-programs-segment{margin-top:22px}
+.my-programs-segment h2{font-size:var(--text-h2);line-height:var(--lh-h2);margin:0 0 12px}
+
+.my-program-copy{justify-content:center!important;align-self:center!important}
+.my-program-copy>strong{margin-top:0!important}
+.my-program-status-corner{position:absolute;top:8px;right:8px;z-index:2;display:grid;place-items:center;min-width:27px;height:27px;padding:0 5px;border-radius:50%;background:var(--accent-soft);color:var(--muted);font-size:16px;font-weight:var(--weight-bold)}
+.my-program-status-corner.active{color:var(--ink)}
+.my-program-status-corner.completed{background:var(--ink);color:var(--surface)}
+
+.catalog-program-category{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-semibold)!important;padding:8px!important;text-transform:none!important}
+
+.completed-editor-error{font-size:var(--text-caption);color:#9a3434}
+
+/* Completed workouts can always be revisited; pending workouts can be marked done. */
+.program-detail-completed-links{margin-top:18px;display:grid;gap:9px}
+.program-detail-completed-links h2{margin:0;font-size:var(--text-h2)}
+.program-detail-completed-links button{
+  display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:var(--text-caption);cursor:pointer
+}
+.program-detail-completed-links small{color:var(--muted);font-size:var(--text-caption)}

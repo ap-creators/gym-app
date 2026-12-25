@@ -143,8 +143,18 @@ assert.deepEqual(rowHints(null, 10), { weight: '', reps: '10' }, 'without last t
 assert.deepEqual(rowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');
 
 // --- Light grey, from theme tokens only.
-assert.match(screen, /import '\.\.\/\.\.\/workout-previous-hints\.css';/);
-const css = read('src/workout-previous-hints.css').replace(/\/\*[\s\S]*?\*\//g, '');
+// The screen imports no sheet of its own (#210). The rule of the grey values stands in the sheet of the
+// workout under its own heading, up to the heading of #123: the checks are about that part only.
+assert.doesNotMatch(screen, /import '[^']+\.css';/);
+const sheet = read('src/styles/workout.css');
+const part = (start, end) => {
+  const from = sheet.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = sheet.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return sheet.slice(from, to);
+};
+const css = part('/* Issue #100: an empty cell of a set row shows what the same set held in the previous workout,', '/* Issue #123: switching').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.workout-exercise-card\.v3 \.exercise-set-row input::placeholder \{[^}]*color: var\(--muted\);[^}]*opacity: \.75;/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'no literal colours, so the dark theme applies');
 

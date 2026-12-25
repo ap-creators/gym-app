@@ -4,7 +4,18 @@ import { workoutPart, workoutScreen } from './workout-screen-source.mjs';
 // Windows checkouts get CRLF: the multi-line selectors below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
-const css = read('src/workout-exercise-card.css');
+const sheet = read('src/styles/workout.css');
+// The card's rules stand together in the sheet of the workout (#210): from the card's own heading to the
+// heading of what came after it. The checks below are about these rules, as they were about the card's file.
+const part = (source, start, end) => {
+  const from = source.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = source.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return source.slice(from, to);
+};
+const css = part(sheet, '/* Exercise card in an active workout (issues #56, #57).', '/* Issue #60: moving sets inside an exercise card');
+const sheetNames = [...read('src/styles/index.js').matchAll(/^import '\.\/([\w-]+\.css)';$/gm)].map((match) => match[1]);
 const between = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(end, text.indexOf(start)));
 const card = between(screen, '<article className="workout-exercise-card v3"', '</article>');
 const setRow = between(screen, 'function SetRow(', 'function ActiveWorkout(');
@@ -15,7 +26,10 @@ const rule = (source, selector) => {
 };
 
 // Issues #56 and #57: the exercise card of an active workout is recomposed, smaller and with less text.
-assert.match(screen, /import '\.\.\/\.\.\/workout-exercise-card\.css';/);
+// The screen imports no sheet of its own (#210): the card's rules are in the sheet of the workout.
+assert.doesNotMatch(workoutScreen(), /import '[^']+\.css';/);
+assert.ok(sheetNames.includes('workout.css'), 'the sheet of the workout is in the list of sheets');
+assert.match(css, /\.workout-exercise-card\.v3 \{/);
 assert.ok(card.length > 0, 'the card markup is found');
 assert.doesNotMatch(card, /workout-exercise-prescription/, 'Active exercise cards should not show the planned prescription.');
 
@@ -60,7 +74,7 @@ assert.match(setRow, /aria-label=\{amountFieldName\(exercise\)\} data-reps-set-i
 assert.match(setRow, /aria-label="Удалить подход"/);
 
 // Smaller controls: every field and button of a set row is 32px high.
-assert.match(rule(css, '.exercise-set-row input'), /height: 32px;[\s\S]*border-radius: 10px !important;/);
+assert.match(rule(css, '.exercise-set-row input'), /height: 32px;[\s\S]*border-radius: 10px(?: !important)?;/);
 assert.match(rule(css, '.exercise-set-check,\n.exercise-set-delete'), /height: 32px;/);
 assert.match(rule(css, '.exercise-card-actions button'), /height: 32px;/);
 assert.match(rule(css, '.exercise-card-more'), /width: 32px;\s*height: 32px;/);
@@ -90,7 +104,8 @@ assert.match(setRow, /\$\{set\.warmup\?' warmup':''\}/);
 assert.match(rule(css, '.exercise-set-row.warmup .exercise-set-number'), /color: var\(--muted\);/);
 
 // The old card markup and its styles are gone from every stylesheet.
-for (const file of ['src/workout-session.css', 'src/workout-session-active-v2.css', 'src/workout-session-active-v3.css', 'src/workout-session-figma.css', 'src/ui-layout-audit.css']) {
+assert.ok(sheetNames.length > 1);
+for (const file of sheetNames.map((name) => `src/styles/${name}`)) {
   assert.doesNotMatch(read(file), /\.(previous-result-button|previous-result-icon|performed-set-row|performed-set-head|add-set-button|exercise-note-field|workout-exercise-name-link)\b/, `${file} still styles the old card`);
 }
 

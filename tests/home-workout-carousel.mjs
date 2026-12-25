@@ -15,7 +15,33 @@ const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 const home = read('src/components/HomeScreen.jsx');
-const css = stripComments(read('src/home-workout-carousel.css'));
+const homeCss = stripComments(read('src/styles/home.css'));
+// The sheet of a screen holds many features (issue #210): the rules whose selector names this one,
+// as they are written, a rule inside @media with its @media.
+function rulesOf(sheet, feature) {
+  const text = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const found = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    let depth = 1;
+    let close = open + 1;
+    for (; close < text.length && depth; close += 1) {
+      if (text[close] === '{') depth += 1;
+      else if (text[close] === '}') depth -= 1;
+    }
+    const prelude = text.slice(index, open).trim();
+    const start = open - text.slice(index, open).trimStart().length;
+    if (/^@(media|supports)/.test(prelude)) {
+      const inner = rulesOf(text.slice(open + 1, close - 1), feature);
+      if (inner) found.push(`${text.slice(start, open + 1)}\n${inner}\n}`);
+    } else if (feature.test(prelude)) found.push(text.slice(start, close));
+    index = close;
+  }
+  return found.join('\n');
+}
+const css = rulesOf(homeCss, /workout-carousel/);
 const main = read('src/main.jsx');
 
 const done = (id) => ({ id, status: 'completed', completed: true, active: false });
@@ -181,6 +207,8 @@ assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*transition
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'No literal colours: the dots follow the theme.');
 
 // Loaded after the cards it wraps.
-assert.match(main, /import '\.\/home-workout-done\.css';\nimport '\.\/home-workout-carousel\.css';/);
+assert.match(main, /import '\.\/styles\/index\.js';/);
+assert.match(homeCss, /\.summary-col\.workout-done \.workout-btn \{[^}]*\}\s*\.workout-carousel \{/, 'Right after the rules of the done card.');
+assert.ok(homeCss.indexOf('\n.summary-col.workout.workout-done {') < homeCss.indexOf('\n.workout-carousel {'));
 
 console.log('Home workout carousel contracts passed.');

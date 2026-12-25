@@ -1,8 +1,8 @@
 # Gym App design system
 
-Status: active app-wide UI contract. `src/design-system.css` defines shared tokens; `src/design-system-audit.css` and `src/ui-layout-audit.css` are loaded after it to normalize legacy surfaces and mobile layout edge cases.
+Status: active app-wide UI contract. `src/styles/design-system.css` defines shared tokens; `src/styles/base.css` and `src/styles/home.css` are loaded after it to normalize legacy surfaces and mobile layout edge cases.
 
-This file is the source-of-truth companion to `src/design-system.css`. New screens should reuse these tokens rather than introduce one-off dimensions.
+This file is the source-of-truth companion to `src/styles/design-system.css`. New screens should reuse these tokens rather than introduce one-off dimensions.
 
 ## Layout
 - Mobile canvas: max 430px.
@@ -23,14 +23,22 @@ Single UI family: **Inter**, Arial fallback. The owner chose four sizes after a 
 - 10px is left only to the five labels of the bottom navigation: a larger one does not fit a fifth of a phone.
 - Labels are written as sentences, never in forced capitals; text is never justified; the heaviest weight is 700.
 - `--gym-type-*`, `--text-display`, `--text-h2` and `--text-micro` are kept as aliases for existing styles.
-- `src/type-scale.css` is loaded last but one. Sizes named in the older sections below are history where they differ.
+- `src/styles/type-scale.css` is the last sheet but one of `src/styles/index.js`. Sizes named in the older sections below are history where they differ.
 
 ## Controls — two heights (December 2026)
 - **38px**, corner 12: every button with a word outside an exercise card, the main ones included. Main buttons are 14/600, the others 12/600.
 - **32px**, corner 10: icons, the small buttons of cards and every field (sets, notes, forms, search).
 - An icon that stands alone (back, menu, profile, arrows, close) keeps a 44px area for the finger through `::after`; the picture stays 32.
 - Not buttons in this sense: the 72px section tiles, list rows, switches, the bottom navigation, multi-line text.
-- Tokens `--control-button` and `--control-small`; rules in `src/control-sizes.css`, loaded last. Check: `tests/app-type-and-control-sizes.mjs` (`test:ui-audit`) reads every stylesheet.
+- Tokens `--control-button` and `--control-small`; rules in `src/styles/control-sizes.css`, the last sheet of `src/styles/index.js`. Check: `tests/app-type-and-control-sizes.mjs` (`test:ui-audit`) reads every stylesheet.
+
+## Style sheets: one per screen (#210)
+
+- Every rule of the app lies in `src/styles/`: `design-system.css` (the tokens of both themes), `base.css` (what the screens share), then a sheet per screen — `app`, `auth`, `exercises`, `home`, `training`, `program`, `create-program`, `workout`, `statistics`, `nutrition`, `sportpit`, `menu` — and the two standards that have the last word, `type-scale.css` and `control-sizes.css`.
+- `src/styles/index.js` lists them in the order of the cascade and is the **only** file that imports a sheet; `src/main.jsx` and the stands import the list. A script never imports a `.css`: such a sheet would take its place in the built file by the order of the scripts.
+- A class has one home: its rules stand in the sheet of the screen that draws it, a rule of the dark theme beside the light rule it changes. There are no patch sheets (`*-fixes`, `*-polish`, `*-v2`, `*-dark`) and none is added: a new rule goes into the sheet of its screen, **after** the rules it changes, and wins by its place, not by `!important`.
+- `!important` stays where it decides something: 723 declarations, 1376 before. `tests/style-sheets-layout.mjs` (`test:ui-audit`) keeps the list, the single import and the number, which may only go down.
+- The look is kept by the tester: `node tests/smoke/run.mjs --styles <folder>` records, on every screen a walk reaches and in both themes, the style the browser computed for each element; `node tests/smoke/style-compare.mjs <before> <after>` names every element whose look differs. A change that only moves rules is checked this way before a deploy: the two walks must agree.
 
 ## Exercise card and the fields of a set (December 2026)
 - Order: name, machine and settings, sets, the note in full width, then «+ Подход», «+ Разминка», «История». The card has no button for past notes.
@@ -57,7 +65,7 @@ Single UI family: **Inter**, Arial fallback. The owner chose four sizes after a 
 | Filter option pills (Все, Силовой etc.) | 12px |
 | Filter reset button | 12px |
 
-Rules are implemented in `src/training-catalog-standards.css`, imported after other style sheets in `src/main.jsx`. Matching regression assertions live in `tests/training-typography-standard.mjs`.
+Rules are implemented in `src/styles/training.css`. Matching regression assertions live in `tests/training-typography-standard.mjs`.
 
 ### Training → Exercises — unified Base / My catalog
 
@@ -70,7 +78,7 @@ Rules are implemented in `src/training-catalog-standards.css`, imported after ot
 - Details: eyebrow **«Упражнение» 16px**, not uppercase; exercise title **14px**; muscle/equipment tags **12px**; **«Описание» 16px**; description/technique text **14px**. Existing photos, videos and long-form technique remain accessible.
 - Creation and editing use a standalone full-height screen with a back arrow. The standalone form has **no enclosing layout block** (`display: contents`, native form semantics retained). The screen title is **20px**, field labels **16px**, and “Отмена” / “Создать” actions **14px**. The redundant **«Новое упражнение»** heading and **«Обязательные поля отмечены *»** note are hidden on this page; required field asterisks remain. Video-divider **«или»** stays **10px**.
 - Owner-only edit/delete actions remain on the detail screen; deletion still safeguards exercises used in programs and workout history. The library picker in the workout editor is intentionally separate and continues to support multi-selection.
-- Source files: `src/components/TrainingExerciseBrowser.jsx`, `src/training-exercise-browser.css`; checks: `tests/training-exercise-browser.mjs`.
+- Source files: `src/components/TrainingExerciseBrowser.jsx`, `src/styles/exercises.css`; checks: `tests/training-exercise-browser.mjs`.
 
 ### Bottom navigation
 Five equal-sized buttons, from left to right: **Главная → Тренировки → Статистика → Питание → Спортпит**. No raised or outlined central icon. The active section uses an **inset radial gradient** fading from stronger center color to transparent outer edges, with room between the highlight and outer dock border. Preserve this effect; do not substitute a solid block. On the dark theme the glow is a dimmed `--ink` (see “Active section highlight on the dark theme”).
@@ -167,7 +175,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 ## Nutrition: standardizing the three tabs
 - Preserve one root screen title “Питание” and the three navigation tabs. Remove all repeated calculator headings/eyebrows and introductory copy below the tabs; the tab label “Калькулятор КБЖУ” remains for navigation.
 - “Рецепты” and “Готовые рационы” start directly with catalog filters and favorites controls. Remove the duplicated “Каталог” / “Избранное” eyebrow, section heading, and item-count pill; **do not** remove navigation labels, favorites filtering, results or empty states.
-- `src/nutrition-standard.css` is the final scoped typography and spacing layer for nutrition, loaded after shared style audits. It reuses the tokens in `src/design-system.css` for the calculator, catalogs, recipe details and meal-plan details.
+- `src/styles/nutrition.css` is the final scoped typography and spacing layer for nutrition, loaded after shared style audits. It reuses the tokens in `src/styles/design-system.css` for the calculator, catalogs, recipe details and meal-plan details.
 - Typography: H1 **28/32** bold, H2 **20/24** bold, catalog item titles **16/21** semibold, regular text **14/20**, labels/captions **12/16**, micro tags **10/13**. Tab labels follow the established **11/14** compact navigation standard.
 - Spacing: page inset **18px** (small screen adaptation is in shared styles), subview/content sections **16px**, lists **12px**, card padding **18px**, form label/input spacing **8px**, calculator controls **50px** tall, card radius **24px**.
 
@@ -229,7 +237,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Deleting requires confirmation and archives a user-owned program, preserving historic sessions and honoring existing foreign keys. An active or paused program must be completed first. Refresh the list after successful archival.
 
 ## Restore compact program fact cards and hide main navigation
-- The program-detail stats (“Этапы”, “Тренировок”, “Упражнений”, “Циклов”, etc.) again use their original compact 3-column card geometry from `src/program-detail.css` (67px minimum height).
+- The program-detail stats (“Этапы”, “Тренировок”, “Упражнений”, “Циклов”, etc.) again use their original compact 3-column card geometry from `src/styles/program.css` (67px minimum height).
 - “Место”, “Оборудование” and “Уровень” again appear in the original single metadata card with horizontal rows (52px minimum height), including “Нет данных” fallback where applicable.
 - Do not show the common 5-item bottom app navigation on either personal or catalog program detail (`body:has(.program-detail-phone) .app-bottom-nav`). The dedicated program action footer remains accessible.
 
@@ -273,7 +281,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Browser notifications require user permission and an active browser subscription; install the PWA to enable supported mobile push (iOS requires Home Screen installation). The user can enable push under Настройки → Уведомления. Delivery for a particular device must be verified on that device.
 
 ## Exercise card in an active workout — November 2026
-- One stylesheet, `src/workout-exercise-card.css`, owns the card; the old card rules were removed from `workout-session.css`, `workout-session-active-v2.css`, `-v3.css` and `-figma.css`.
+- One stylesheet, `src/styles/workout.css`, owns the card; the old card rules were removed from `workout-session.css`, `workout-session-active-v2.css`, `-v3.css` and `-figma.css`.
 - Order: eyebrow «N · muscle group» → exercise name with an **info icon** (tapping the name opens the exercise information, so the icon belongs there) → prescription, if any → column head → set rows → one row of three equal buttons **«+ Подход» · «+ Разминка» · «История»** → «Заметка» and the note field.
 - «История» opens the history sheet: the best set and one table of past workouts (#160, below). Its icon is a clock turning back, never the info icon.
 - Type scale, nothing else: eyebrow and column head 10/13 (700/600, uppercase), buttons 12/16 600, set number 14/20 700, name 16/21 700. Inputs and the note stay at 16px so iOS does not zoom on focus.
@@ -288,7 +296,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - «+ Разминка» adds the warm-up under the last warm-up, above the working sets, on either kind of row. The order is also stored on the server, so the history and the next load agree with the screen.
 - The set number is the drag handle: hold it for 250 ms, then drag the row up or down. A swipe that starts on the number moves nothing (the number has `touch-action: none`, the rest of the row scrolls as before). The lifted row gets a shadow and `--surface`, numbers update while dragging. A warm-up cannot go below a working set, and a working set cannot go above a warm-up.
 - Releasing saves the whole order with one call (`reorder_performed_sets`), so it is never half-saved. If the save fails, the rows return to where they were and the footer shows «Не удалось сохранить порядок подходов.». A set that is still being created cannot be dragged.
-- Styles: `src/workout-set-order.css`. Checks: `tests/workout-set-order.mjs` (`test:ui-audit`), `tests/set-order-db.mjs` (`test:lifecycle`).
+- Styles: `src/styles/workout.css`. Checks: `tests/workout-set-order.mjs` (`test:ui-audit`), `tests/set-order-db.mjs` (`test:lifecycle`).
 
 ## Machine and execution settings of an exercise — November 2026 (#149)
 - Two separate things, never mixed. **«Тренажёр»** is the one entity the user creates, with its own **characteristics**: «Положение сиденья», «Положение спинки», «Положение упора для ног», and for cables «Рукоять» and «Положение рукояти». **«Настройки выполнения»** is how the exercise itself is done, whether or not there is a machine: the grip (width and kind), the stance (width, toes in or out, toes up or down, height on a platform, heels) and the bench angle. Which of them an exercise has is in `src/lib/executionSettingFields.js`: by the catalog key for exercises on machines, by the muscle group for the rest. There are no separately saved settings and no word «набор» anywhere. A machine is known by its name only: no manufacturer or model.
@@ -304,7 +312,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A machine belongs to the exercise it was created in and is listed only there (#183, see the next section); its characteristics are stored with it for that exercise. New sets are recorded with the chosen machine, its current characteristics and the exercise's settings; recorded sets keep theirs. The next workout opens the exercise on the machine and with the settings of its last one (since #290 the settings only in a workout of a program, see «What a new workout remembers»).
 - Type scale: a machine's characteristics in the list 10/13 400, the memo, captions and messages 12/16, names, buttons and field values 14/20, the sheet title 20/24 700. Field values are 14px at the owner's request, so the sheet overrides the 16px guard for phones in `design-system.css` with `!important`; the viewport's `maximum-scale=1` is what keeps iOS from zooming in on them, so it must stay. If an iPhone still zooms in on a tap, keep 16px and shrink the field with `transform: scale()` instead. No field has a hint inside it.
 - Sizes in the sheet: fields 36px with a 10px radius on `--surface`, buttons 40px with `--radius-sm`, a row of the list at least 52px. Rows are 12px apart, paired fields and buttons 8px, a caption and its field 4px. A caption too long for half a narrow sheet wraps; its field stays in line with its neighbour.
-- Styles: `src/workout-execution-settings.css`. Checks: `tests/workout-machine-block.mjs` (`test:ui-audit`), `tests/exercise-configuration.mjs` and `tests/exercise-catalog-v2-db.mjs` (`test:catalog-db`). The four new columns come with `supabase/migrations/20261129160000_machine_characteristics.sql`.
+- Styles: `src/styles/exercises.css`. Checks: `tests/workout-machine-block.mjs` (`test:ui-audit`), `tests/exercise-configuration.mjs` and `tests/exercise-catalog-v2-db.mjs` (`test:catalog-db`). The four new columns come with `supabase/migrations/20261129160000_machine_characteristics.sql`.
 
 ## A machine belongs to its exercise — December 2026 (#183)
 - Before, «Тренажёр» listed every machine of the user that is loaded the same way as the exercise, so a machine created in «Разгибание ног» also stood in «Отведение ног». The owner's rule: a machine is tied to the exercise it was created in and never appears in another one.
@@ -332,7 +340,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A failure goes back to the picker («Не удалось добавить упражнение.») so the user can try again; closing the picker dismisses it.
 - After adding, the sheet closes and the new card is scrolled fully between the top bar and the footer. A card whose last set was deleted hides the «кг / Повт.» column head.
 - An exercise added only to this workout has no program exercise behind it, so while the workout holds one, «Переместить упражнение» offers only «Только в этой тренировке». One added to the program can be moved in all such workouts too.
-- Styles: `src/workout-exercise-adder.css`; the question raises `.reorder-scope-shell` above the picker (z-index 100 over 90). Checks: `tests/workout-add-exercise.mjs` (`test:ui-audit`), `tests/session-exercise-add-db.mjs` (`test:lifecycle`).
+- Styles: `src/styles/workout.css`; the question raises `.reorder-scope-shell` above the picker (z-index 100 over 90). Checks: `tests/workout-add-exercise.mjs` (`test:ui-audit`), `tests/session-exercise-add-db.mjs` (`test:lifecycle`).
 
 ## Dark theme of the active workout — November 2026
 - Outside the exercise cards, the active workout takes its colours only from the tokens that the dark theme redefines: `--bg`, `--surface`, `--surface-2`, `--ink`, `--muted`, `--line`. `--accent`, `--accent-soft` and `--muted-2` keep their light values on the dark theme, so these blocks do not use them.
@@ -367,7 +375,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The start button stands at the right end and does not move when «Авто» changes its width.
 - Narrow phones: the buttons keep their size and the mode line gives way. Below 375px the stopwatch is hidden so that «Запуск после подхода» fits at 360px; at 320px the line ends with an ellipsis.
 - The running countdown (#63, #105) is unchanged and takes the place of the row. The same row is in the footer of the exercise information screen.
-- Markup: `RestTimerDock` in `src/components/workout-session/RestTimerDock.jsx`; styles: `src/workout-session-active-v3.css`. Checks: `tests/workout-timers.mjs` (`test:workout-ui`) and `tests/workout-dark-theme.mjs` (`test:ui-audit`).
+- Markup: `RestTimerDock` in `src/components/workout-session/RestTimerDock.jsx`; styles: `src/styles/workout.css`. Checks: `tests/workout-timers.mjs` (`test:workout-ui`) and `tests/workout-dark-theme.mjs` (`test:ui-audit`).
 
 ## Saving a set over a lost connection — November 2026 (#64)
 - The second kind of set row this section described, with ✓ as the only way to save, «Отменить» and an error under the row, is gone since December 2026 (#206, «One format of a set»). What a failed save looks like now: «A set that failed to save is marked in its row» (#179).
@@ -381,7 +389,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The end of the description clears a running countdown: `main` keeps `calc(56px + env(safe-area-inset-bottom))` below it, in addition to the 96px of `.phone`.
 - Tapping «Назад» while the description is still loading no longer reopens the screen when it arrives.
 - A failed load (#104) leaves the name, muscle group and equipment from the workout on screen and shows «Не удалось загрузить информацию об упражнении.» in the footer, above the rest timer. Opening the information again clears that message before the new load starts, so it never stays next to information that has loaded; before #104 it stayed until a set was saved. Only the latest request may show a failure or end «Загружаем информацию…»: a slow failure of an earlier one does not land on the exercise opened after it. On the active workout stand `&info=fail` makes the first load fail and the next ones succeed.
-- Styles: `src/workout-exercise-info-screen.css`; the exercise order (`.exercise-reorder-screen`) stays a fixed layer with its own scroll in `src/workout-session-active-v2.css`. Check: `tests/workout-exercise-info-screen.mjs` (`test:ui-audit`).
+- Styles: `src/styles/workout.css`; the exercise order (`.exercise-reorder-screen`) stays a fixed layer with its own scroll in `src/styles/workout.css`. Check: `tests/workout-exercise-info-screen.mjs` (`test:ui-audit`).
 
 ## Starting or marking a workout done — November 2026 (#66)
 - A workout that has not started ends with **«К тренировке»** instead of «Начать тренировку». It opens a bottom sheet (the shared `.workout-modal-card`) with the date as the caption, the workout name as the title (20/24 700) and two buttons: **«Начать»** (`--ink`) and **«Отметить выполненной»** (`--surface-2`). Since #277 they are ordinary buttons of the app, 38px (`--control-button`) with a 12px corner and a 14/20 600 word in the middle, with no caption under it.
@@ -389,7 +397,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - «Отметить выполненной» turns the sheet into «Отметить выполненной?»: the same note as on the home screen (weights and reps come from the previous workout, results stay editable), «Дата выполнения» (the planned date if it has passed, otherwise today; never later than today), then «Отметить выполненной» and «Назад». Saving uses `mark_scheduled_workout_completed`, the RPC behind the home screen and the program schedule, and opens the saved result, as the program schedule does.
 - Server refusals read in Russian in all three places (another active workout, already completed, skipped, a future workout, a date after today, an inactive program); before #66 they showed the server's English text. A save whose answer was lost is recognised by reading the workout back.
 - The sheet's caption is 12/16 sentence case: the 8px uppercase caption of the other workout sheets is not in the type scale. The date field is 16px so iOS does not zoom in. Colours come only from the dark theme tokens.
-- Both not-started screens use the sheet: the first one (`src/components/workout-session/PlannedWorkout.jsx`) and the one after «Перенести на сегодня» (`src/components/workout-session/PlannedWorkoutAfterMove.jsx`). Component: `src/components/WorkoutStartChoice.jsx`; styles: `src/workout-start-choice.css`. Check: `tests/workout-start-choice.mjs` (`test:ui-audit`). On the active workout stand, `&planned=1` opens the workout before its start and `&mark=fail` makes marking it done fail.
+- Both not-started screens use the sheet: the first one (`src/components/workout-session/PlannedWorkout.jsx`) and the one after «Перенести на сегодня» (`src/components/workout-session/PlannedWorkoutAfterMove.jsx`). Component: `src/components/WorkoutStartChoice.jsx`; styles: `src/styles/workout.css`. Check: `tests/workout-start-choice.mjs` (`test:ui-audit`). On the active workout stand, `&planned=1` opens the workout before its start and `&mark=fail` makes marking it done fail.
 
 ## Home daily summary — November 2026 (#74)
 - The workout title in the «Тренировка» card keeps its words whole. Before #74 it wrapped anywhere, so «Домашняя оздоровительная» read «Домашняя / оздоровительна / я». Now, when one word is wider than the card, the whole title gets smaller, 1px at a time, from 20px (`--text-h2`) down to 14px (`--text-body`), with a line height of 1.2 of the size. On a 393pt iPhone «Домашняя оздоровительная» is 16px, on 375px 15px; titles that fit, such as «Ноги и ягодицы», stay at 20/24. On phones narrower than 370px the two cards stack and the title has room at 20px.
@@ -397,11 +405,11 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - `WorkoutTitle` in `src/components/HomeScreen.jsx` measures the title before paint, again when the web font arrives and when the card changes width, and sets `--workout-title-size`.
 - «Питание» shows «Белки», «Жиры» and «Углеводы» as the rows of one list: label 10/13 in `--muted` on the left, value 12/16 600 on the right. A three-column grid left 27px per macro, and the labels slid under the values.
 - Carbs are back on the home card (#94); since September they had been hidden with `.summary-col.food .food-stat:last-child{display:none}`. The rows have no plates: 6px above and below, no side padding, a 1px hairline `color-mix(in srgb, var(--ink) 10%, transparent)` between rows. With the plates' 8px side padding «Углеводы» (47px) and «420 г» (31px) needed 102px, while the card's content is 93px wide on a 375px phone and 101px on 393px; without it a row fits from 371px, the narrowest two-column width, even with «1000 г». The hairline comes from `--ink`, so it shows on `--accent-soft` and on the dark `--surface` without a dark-theme rule. The card is 196px high on a 375px phone, 14px more than with two plated rows.
-- Styles: `src/home-summary.css`, imported in `src/main.jsx` after `design-system.css` and `ui-layout-audit.css`. Check: `tests/home-summary-fit.mjs` (`test:ui-audit`).
+- Styles: `src/styles/home.css`. Check: `tests/home-summary-fit.mjs` (`test:ui-audit`).
 
 ## Theme «Как в системе» — November 2026
 - `<html data-theme>` is only ever `light` or `dark`. «Как в системе» (`system`) is resolved to the phone's current mode and follows it while the app is open, so every `html[data-theme='dark']` rule serves it too. Write dark rules for `html[data-theme='dark']` only; there is no `data-theme='system'` rule to keep in step.
-- Before, `system` reached `<html>` as is. Only the colour tokens followed the phone (a `prefers-color-scheme` block in `src/settings-screen.css`), while the component rules for the dark theme did not apply: on a phone in dark mode the home «Питание» card stayed `--accent-soft` under light text, and «2105» could not be read.
+- Before, `system` reached `<html>` as is. Only the colour tokens followed the phone (a `prefers-color-scheme` block in `src/styles/menu.css`), while the component rules for the dark theme did not apply: on a phone in dark mode the home «Питание» card stayed `--accent-soft` under light text, and «2105» could not be read.
 - The settings and `localStorage` keep the chosen value, `system`; only `<html>` gets the resolved one. Explicit «Светлая» and «Тёмная» ignore the phone.
 - Code: `applyTheme` in `src/lib/appearance.js`, called from `App.jsx` (cached settings at start) and `SettingsScreen.jsx` (choice). Check: `tests/system-theme.mjs` (`test:ui-audit`): it switches a fake phone between modes and fails if anything else sets `data-theme` or a stylesheet targets `data-theme='system'`.
 
@@ -413,7 +421,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
   - workout dots and the dot under the selected day: `--ink`; the today ring and its digits: `--ink`; the focus outline: `--ink`;
   - the selected day inverts like the other accent blocks: an `--ink` circle with `--surface` digits, without the shadow.
 - The light theme is unchanged, pixel for pixel: every rule is scoped to `html[data-theme='dark'] .calendar-card`.
-- Styles: `src/home-calendar-dark.css`, imported in `src/main.jsx` after the global layers. Check: `tests/home-calendar-dark.mjs` (`test:ui-audit`): it fails on a literal colour, on a token the dark theme does not redefine, or on a rule outside the dark theme.
+- Styles: `src/styles/home.css`. Check: `tests/home-calendar-dark.mjs` (`test:ui-audit`): it fails on a literal colour, on a token the dark theme does not redefine, or on a rule outside the dark theme.
 
 ## Statistics: per-workout averages without outliers — November 2026 (#77)
 - A workout whose timer was never stopped is saved as completed with a duration of many hours. One such session made «Средние показатели → Одна тренировка» show 17 h 20 min for a month of four workouts.
@@ -430,7 +438,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The 6-second countdown restarts after every change and waits while a finger is on the banner, so a slide the user has just opened is not replaced at once.
 - The slide fills the whole card: the card takes the 800 × 385 ratio of the artwork, so nothing is cropped and no card background shows. On a 375px phone the card is 339 × 163px.
 - The dots stay 12px above the lower edge of the card.
-- Code: `PromoBanner` in `src/components/HomeScreen.jsx`, the swipe rule in `src/lib/carouselSwipe.js`, styles in `src/home-banner-swipe.css` (imported in `src/main.jsx` after the global layers). Check: `tests/home-banner-swipe.mjs` (`test:ui-audit`): it fails if arrows or gutters come back, the slide stops filling the card, or the swipe rule changes.
+- Code: `PromoBanner` in `src/components/HomeScreen.jsx`, the swipe rule in `src/lib/carouselSwipe.js`, styles in `src/styles/home.css`. Check: `tests/home-banner-swipe.mjs` (`test:ui-audit`): it fails if arrows or gutters come back, the slide stops filling the card, or the swipe rule changes.
 
 ## Active section highlight on the dark theme — November 2026 (#96)
 - On the dark theme the active section was highlighted too brightly. The bottom navigation glow is built from `--accent-soft`, which the dark theme does not redefine, so it stayed a near-white spot on the dark dock. The active tile of the Training slider is filled with `--ink`, which the dark theme turns into a near-white plate, and the active Training icons are drawn white, so the icon vanished on it.
@@ -439,13 +447,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
   - Training slider: the active tile is `color-mix(in srgb, var(--ink) 18%, var(--surface))` with a `color-mix(in srgb, var(--ink) 45%, var(--surface))` outline; the white icon reads on it;
   - Nutrition slider, the same 72px tiles: the same fill and outline (an inset 1px shadow), with an `--ink` icon.
 - The light theme is unchanged: every rule is scoped to `html[data-theme='dark']`.
-- Styles: `src/navigation-dark-highlight.css`, imported in `src/main.jsx` after the global layers. Check: `tests/navigation-dark-highlight.mjs` (`test:ui-audit`): it fails on a literal colour, on a token the dark theme does not redefine (such as `--accent-soft`), on a rule outside the dark theme, or on a glow stronger than 14% `--ink`.
+- Styles: `src/styles/app.css`. Check: `tests/navigation-dark-highlight.mjs` (`test:ui-audit`): it fails on a literal colour, on a token the dark theme does not redefine (such as `--accent-soft`), on a rule outside the dark theme, or on a glow stronger than 14% `--ink`.
 
 ## Last workout's values in empty set cells — November 2026 (#100)
 - In an active workout, an empty cell of a set row shows, in light grey, the value the same set had in the previous workout, the weight and the amount alike. Typing replaces the hint; the hint is only a placeholder and is never saved by itself.
 - «Previous workout» is the latest completed workout with this exercise (the top row of the «История» table, when a working set was done in it); only its completed sets count. The Nth warm-up takes the Nth warm-up of last time, the Nth working set the Nth working set. A set that had no counterpart, or a field that was empty last time, keeps the dash and the planned reps.
 - An exercise asks for the same two numbers every time, so last time's are offered as they were recorded.
-- The grey is `--muted` at 75 % opacity, weight 500, the same as the weight × reps rows already used for their placeholders, so it follows the dark theme. Styles: `src/workout-previous-hints.css`.
+- The grey is `--muted` at 75 % opacity, weight 500, the same as the weight × reps rows already used for their placeholders, so it follows the dark theme. Styles: `src/styles/workout.css`.
 - One batch for the whole workout (`getPreviousWorkoutSets` in `src/lib/workoutSessions.js`): the 40 latest completed workouts, their exercises, then the completed sets of the latest one per exercise — three requests however many exercises there are. It reloads when an exercise is added or replaced. On a failure the cells simply stay empty, without an error.
 - Logic: `src/lib/previousWorkoutHints.js`. Check: `tests/workout-previous-hints.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives every exercise a previous workout; `&contract=bodyweight` turns the second exercise into pull-ups with «доп. кг».
 
@@ -464,7 +472,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The sets of the open workout are fields under a column head that names one unit, so they are converted on screen whatever the answer. Nothing stored changes in either case: weights stay in kilograms.
 - The unit now belongs to the exercise, not to its card in one workout: the next workout with the exercise opens in the chosen unit. Before, every new workout started in «кг» again. A unit chosen earlier for a card of an open workout still counts.
 - The answer is kept on the phone (`localStorage`, `gym-exercise-past-weight-units-v1`), per exercise, as the moments «Нет» was said: `[{ until, unit }]`. A set done before `until` is shown in `unit`; «Да» clears the list. Another phone knows nothing of it and shows past workouts in its own unit.
-- The question is the shared `.reorder-scope-card` (as «Куда добавить упражнение?»), so it needs no rules of its own in either theme. Logic: `pastWeightUnit`, `pastUnitPeriodsAfterSwitch` and `withUnitIfOther` in `src/lib/weightUnits.js`; styles: `src/workout-unit-question.css`. Check: `tests/weight-unit-question.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives «История» the same previous workout as the grey values.
+- The question is the shared `.reorder-scope-card` (as «Куда добавить упражнение?»), so it needs no rules of its own in either theme. Logic: `pastWeightUnit`, `pastUnitPeriodsAfterSwitch` and `withUnitIfOther` in `src/lib/weightUnits.js`; styles: `src/styles/workout.css`. Check: `tests/weight-unit-question.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives «История» the same previous workout as the grey values.
 
 ## Portrait only: the app stays upright — November 2026 (#102)
 - The app is always drawn upright. When the phone is turned on its side the app does not turn with it: every screen looks and scrolls exactly as before, as if the phone had ignored the turn. Both sides work, and turning the phone back changes nothing on screen.
@@ -474,7 +482,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - An iPhone reports the turn late (#181, December 2026): in a Home Screen app the events of the turn (`orientationchange`, `resize`) can come while the page still has its upright size, and the size, `100vw` and `100dvh` change a moment later with no event of their own. Checked only at the events, the lock could then stay off and leave the app sideways, on any screen. So after each event the lock looks again on every frame for 1.5 s, once a second besides, and when the app returns from the background (`pageshow`, `visibilitychange`). The turned `<body>` is sized and placed by the size measured at that moment (`--portrait-lock-width` and `--portrait-lock-height` on `<html>`), not by the units. The system's own turn animation cannot be stopped from a web page: the app still turns with the phone for a moment and then stands upright again.
 - While the lock is on, `<body>` takes the place of the screen: `position: fixed` layers hang on it, and `#root` scrolls instead of the page. The stylesheets' `vh`/`vw` lengths and `width`/`height` media queries are re-pointed to the turned app for that time and put back after it, so no screen needs rules of its own for the lock.
 - For new code: keep `vh`/`vw` lengths in stylesheets, never in inline styles or scripts; do not write `orientation` or `aspect-ratio` media queries; a gesture reads the finger through `appPoint()`, an edge through `appBox()` and the screen height through `appHeight()` of `src/lib/portraitLock.js`, not through `clientX`/`clientY`, `getBoundingClientRect()` and `window.innerHeight`.
-- Logic: `src/lib/portraitLock.js`, `src/portrait-lock.css`. Check: `tests/portrait-lock.mjs` (`test:mobile`).
+- Logic: `src/lib/portraitLock.js`, `src/styles/app.css`. Check: `tests/portrait-lock.mjs` (`test:mobile`).
 
 ## Leaving a running workout without a pause — November 2026 (#103)
 - «Назад» on a running workout (the arrow or the swipe from the left edge) opens the sheet «Выйти из тренировки?» with three actions, top to bottom: «Остаться в тренировке», «Поставить на паузу», «Выйти без паузы». The last one is the primary button (`--ink` plate): the arrow means leaving, and the pause has its own button on the screen.
@@ -493,7 +501,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The button swaps colours with the card (`--ink` plate, `--surface` text) and reads «Результат»; its `aria-label` is still «Посмотреть результат». It opens the result screen as before.
 - The totals are read with the card: the latest completed session of the workout gives the time, its completed sets the tonnage (`tonnageFromSetRows`, the rules of the result screen). If that reading fails, the card shows without rows instead of the error card.
 - A workout that is running again («Активная тренировка») keeps the black card.
-- Styles: `src/home-workout-done.css`, imported in `src/main.jsx` after `home-summary.css`. Wording: `src/lib/completedWorkoutFacts.js`. Check: `tests/home-workout-done.mjs` (`test:ui-audit`).
+- Styles: `src/styles/home.css`. Wording: `src/lib/completedWorkoutFacts.js`. Check: `tests/home-workout-done.mjs` (`test:ui-audit`).
 
 ## Skipped workout stays skipped — November 2026 (#117)
 - On today's home card, «Пропущенная тренировка» with «Перенести на сегодня» offers only the earliest past workout that is still `scheduled`: a day the user simply did not train. A workout skipped on purpose («Пропустить» → «Да, пропустить» in the program schedule) is settled: it no longer comes back to the home screen; before #117 it did, so skipping looked as if it had no effect.
@@ -525,7 +533,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The pencil of the date row belongs to the workout on the page in view: it is active on a planned or skipped workout and off on a finished one.
 - The pages out of view are `inert` and `aria-hidden`: their buttons take no taps and no focus. The track has a clone of the last page before the first and of the first after the last, as the banner has, so the loop is continuous.
 - If the one-off workouts cannot be read, the card shows the program workouts without them; a failure of the program reading gives the error card as before.
-- Code: `WorkoutCarousel`, `DailySummary` and `loadDayWorkoutCards` in `src/components/HomeScreen.jsx`; the rules of the first page and of the autoplay in `src/lib/homeWorkoutCarousel.js`; styles in `src/home-workout-carousel.css`, imported in `src/main.jsx` after `home-workout-done.css`. Check: `tests/home-workout-carousel.mjs` (`test:ui-audit`).
+- Code: `WorkoutCarousel`, `DailySummary` and `loadDayWorkoutCards` in `src/components/HomeScreen.jsx`; the rules of the first page and of the autoplay in `src/lib/homeWorkoutCarousel.js`; styles in `src/styles/home.css`.css`. Check: `tests/home-workout-carousel.mjs` (`test:ui-audit`).
 
 ## The way back to a one-off workout — December 2026 (#221)
 - A one-off workout that is running or paused has a page on the home «Тренировка» card, today and on its own date, and the card opens on it. Before #221 the card read only workouts of programs, so the only way back was «+ Разовая тренировка», which looks like starting a new one.
@@ -539,7 +547,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A row is 64px high: a 44px date tile (day over short month), the workout name, and one caption line «status · Цикл N / Этап N · N упражнений». The line never wraps: a part that does not fit is dropped whole, so a 375px phone may lose the exercise count on a long status.
 - Status is read twice, by the tile and by the word. Done: filled tile (`--ink`) and «Выполнена». Overdue: warm tile and «Просрочена». Skipped and cancelled: the row at 60% opacity with «Пропущена» / «Отменена». A workout planned for today or later has a neutral tile (`--surface-2`) and no status word: its date says it.
 - Actions live under the row and open by tapping it (chevron, `aria-expanded`), one row at a time. No row is open from the start. A planned or overdue row: «Сделать сегодня» (not on today's) and «Пропустить» side by side, then «Перенести на другую дату» and «Отметить выполненной»; a done row: «Посмотреть / изменить веса»; a skipped row: «Вернуть на сегодня» and «Отметить выполненной». Cancelled rows do not open. «Перенести на другую дату» replaces the buttons inside the same row with the date and then the question of what moves (#292, see below), «Пропустить» opens a sheet (#223).
-- Buttons are 44px high. Colours are theme tokens, so the list follows the dark theme; the only literals are the `--schedule-*` warm and danger tones in `src/program-schedule-list.css`, with dark values under `html[data-theme='dark']`.
+- Buttons are 44px high. Colours are theme tokens, so the list follows the dark theme; the only literals are the `--schedule-*` warm and danger tones in `src/styles/program.css`, with dark values under `html[data-theme='dark']`.
 - Class names start with `owned-schedule-`: `program-schedule-list` and `program-schedule-error` belong to the create-program schedule screens.
 - Check: `tests/program-schedule-single-list.mjs` (`test:ui-audit`).
 
@@ -551,7 +559,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - «График»: every workout from today on has a grip that is always visible. A dragged row is inserted, the rows between shift by one, and the date tiles show the result while the finger is still down. The arrow keys move a row by one place. Done and skipped rows are folded into «Выполненные и пропущенные: N» above the plan.
 - The message is dark in both themes and goes after 10 seconds. On the home screen it stands at the top: at the bottom it would cover «Начать».
 - A skipped workout takes no day: it neither blocks a move nor shifts the dates when the program is saved. Since #293 the plan changes during a running workout too; only that workout keeps its day (see below).
-- Code: `src/components/WorkoutOrder.jsx`, `src/lib/workoutOrder.js`, `src/workout-order.css`, migration `20261216180000_flexible_workout_order.sql`. Checks: `tests/program-schedule-order.mjs` (`test:ui-audit`), `tests/flexible-workout-order-db.mjs` (`test:lifecycle`).
+- Code: `src/components/WorkoutOrder.jsx`, `src/lib/workoutOrder.js`, `src/styles/workout.css`, migration `20261216180000_flexible_workout_order.sql`. Checks: `tests/program-schedule-order.mjs` (`test:ui-audit`), `tests/flexible-workout-order-db.mjs` (`test:lifecycle`).
 
 ## The plan during a running workout — December 2026 (#293)
 - An error report from a phone: «Сделать сегодня» on a later day was refused by the server while another workout of the program went on («Cannot change the schedule during an active workout»), and so was every change of the plan: the pencil on the home card, «Перенести», «Пропустить», dragging in «График», «Вернуть».
@@ -560,10 +568,10 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The sheet of the pencil, step one: the workout card, «Новая дата» (14px 600) and one row of three equal choices, «Сегодня» / «Завтра» / «Другое», 44px, 14px 600 (12px below 341px, so «30 сентября» fits). The chosen one is filled with `--ink`; «Другое» holds the phone's date picker under its label and then shows the chosen day («26 декабря») instead of its icon; a choice equal to the current date is disabled. «Продолжить» waits for a new date. «✓ Отметить выполненной» is the outlined button under it, only for today's or a past workout.
 - Step two «Что именно подвинуть?»: the card reads «23 декабря 2026 → 22 декабря 2026»; «Только эту тренировку» and «Эту и все оставшиеся» have no descriptions, and no helper text is left in either step. «← Изменить дату» is one 44px text line (it was squeezed into the 32px icon size of `control-sizes.css`).
 - The sheet takes the colours of the theme (`--surface`, `--bg`, `--ink`, `--line`, `--muted`).
-- Code: `src/components/WorkoutOrder.jsx` (`RunningSheet`, `finishFirst`), `discardUnrecordedWorkout` in `src/lib/workoutSessions.js`, `ScheduleEditModal` in `src/components/HomeScreen.jsx`, `src/home-schedule-edit.css`, migration `20261221120000_edit_plan_during_workout.sql`. Checks: `tests/plan-during-workout.mjs` (`test:ui-audit`), `tests/edit-plan-during-workout-db.mjs` (`test:lifecycle`), journeys Г5 and Г7 of the tester.
+- Code: `src/components/WorkoutOrder.jsx` (`RunningSheet`, `finishFirst`), `discardUnrecordedWorkout` in `src/lib/workoutSessions.js`, `ScheduleEditModal` in `src/components/HomeScreen.jsx`, `src/styles/home.css`, migration `20261221120000_edit_plan_during_workout.sql`. Checks: `tests/plan-during-workout.mjs` (`test:ui-audit`), `tests/edit-plan-during-workout-db.mjs` (`test:lifecycle`), journeys Г5 and Г7 of the tester.
 
 ## Date fields and the move to another date — December 2026 (#292)
-- A date field is an ordinary field: 32px high, corner 10, 14px, as wide as what holds it and never wider. On an iPhone the native control was its own pill, sized as a content box, and stuck out of its panel («Новая дата» of «График»). One rule in `src/control-sizes.css` drops the native look for every `input[type='date']`; the phone still opens its own calendar. The only exception is the invisible field under «Другое» of the home sheet. A new date field needs no styles of its own.
+- A date field is an ordinary field: 32px high, corner 10, 14px, as wide as what holds it and never wider. On an iPhone the native control was its own pill, sized as a content box, and stuck out of its panel («Новая дата» of «График»). One rule in `src/styles/control-sizes.css` drops the native look for every `input[type='date']`; the phone still opens its own calendar. The only exception is the invisible field under «Другое» of the home sheet. A new date field needs no styles of its own.
 - «График» → «Перенести на другую дату», step one: «Новая дата», the field, «Отмена» and «Продолжить». The date alone moves nothing, and «Продолжить» waits for a date other than the current one. No helper text.
 - Step two: «Что подвинуть на 30 декабря?», then «Только эту тренировку» and «Эту и все оставшиеся», one line each with nothing under them, and the text button «← Изменить дату». The last workout of the plan has nothing after it: step one ends with «Сохранить» and there is no question.
 - «Только эту тренировку» moves that workout alone to any day from today on. It steps over the workouts it passes and they keep their dates; two workouts on one day stay in the order they had. The same holds for «Только эту тренировку» of the home pencil sheet, which used to refuse a date after the next workout.
@@ -575,7 +583,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 ## Program detail bottom bar on the dark theme — November 2026
 - The fixed bar under a program («Редактировать программу», «Начать программу», and «Присоединиться к программе» in the catalog) was a white strip with an unreadable label on the dark theme: the bar is a literal white, its filled buttons write `#fff` on `--ink`, and the secondary button sits on `--accent-soft`, which the dark theme does not redefine.
 - On the dark theme the bar is `--surface` at 96% over the blur. A filled button stays an `--ink` plate and writes `--surface`. With two actions, «Редактировать программу» is the secondary one: `--ink` at 14% over `--surface` with `--ink` text, the same dimmed plate as the active tiles of #96.
-- Only the dark theme is overridden, in `src/program-footer-dark.css` (imported in `main.jsx`); the light theme is unchanged.
+- Only the dark theme is overridden, in `src/styles/program.css`; the light theme is unchanged.
 - Check: `tests/program-footer-dark.mjs` (`test:ui-audit`).
 
 ## Notes from earlier workouts in an active workout — November 2026 (#124)
@@ -587,7 +595,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The grey note is one line: a longer one, or one with line breaks, ends in an ellipsis, so the empty field keeps its 36px and the card its height. The sheet always has the note in full. A field being typed in grows as before.
 - The grey note is an element laid over the field (`.exercise-card-note-last`), not the field's placeholder: a textarea cannot end its placeholder in an ellipsis. It starts where the field's own text starts, is `--muted` at 75 % opacity and weight 500 like the grey weights, in the field's 16px, and lets taps through; the field's «…» is transparent under it.
 - One request for the whole workout (`getPastExerciseNotes` in `src/lib/workoutSessions.js`), reloaded when an exercise is added or replaced. On a failure the field keeps «…» without an error; a tap on the button then asks again and shows «Не удалось загрузить прошлые заметки.» if that fails too.
-- Styles: `src/workout-past-notes.css`, type scale and theme tokens only. Check: `tests/workout-past-notes.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives the first exercise three past notes and the second a long one; `&notes=fail` makes every load fail until `window.__notesOnline = true` is set.
+- Styles: `src/styles/workout.css`, type scale and theme tokens only. Check: `tests/workout-past-notes.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives the first exercise three past notes and the second a long one; `&notes=fail` makes every load fail until `window.__notesOnline = true` is set.
 
 ## «История» of an exercise: one table of past workouts — December 2026 (#160)
 - «История» used to show the best set and the previous workout only. It is now one table of the completed workouts with the exercise: a row is a workout, newest first; a column is a working set; a cell is the weight (14/20 700) over the reps (12/16, `--muted`). Warm-ups are not listed. The «Предыдущий результат» block is gone: the previous workout is the top row, its date in `--ink` 700.
@@ -599,7 +607,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Up to four sets a workout the cells are roomy. Five: 12px type. Six and seven: also a 54px date column and no arrows, green alone. Eight and more: 11px.
 - A workout without a completed working set has no row. An exercise never done in a completed workout shows «Это упражнение ещё не выполнялось в завершённой тренировке.»
 - No extra request: `getExerciseHistorySummary` in `src/lib/workoutSessions.js` already loads the completed sets of every completed workout to find the best one, and now returns them as `workouts` beside `best`.
-- Logic: `src/lib/exerciseHistoryTable.js`. Styles: `src/workout-exercise-history.css`; the rules of the old block were removed. Check: `tests/workout-exercise-history.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives every exercise twelve past workouts; `&earlier=N` and `&historysets=N` change their number and length.
+- Logic: `src/lib/exerciseHistoryTable.js`. Styles: `src/styles/workout.css`; the rules of the old block were removed. Check: `tests/workout-exercise-history.mjs` (`test:ui-audit`). On the active workout stand, `&previous=1` gives every exercise twelve past workouts; `&earlier=N` and `&historysets=N` change their number and length.
 
 ## Workout result opens at its top — November 2026 (#125)
 - After «Завершить тренировку» the result («Вы сделали это!») used to open scrolled down: the last rows of the exercise table, «Изменить дату и веса» and «Поделиться», with the title, the date, the time and the tonnage out of sight above.
@@ -611,21 +619,21 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 ## Exercise list: separators in the muscle line — November 2026 (#127)
 - Under an exercise name in «Упражнения» → «База» (and in every exercise picker that shares `ExerciseMuscleTagLine`: the program constructor, «Добавить упражнение» and «Заменить» in a workout) the groups and the equipment were separated by a middle dot drawn by CSS at the start of each tag, so it stuck to the word before it: «Трицепс· Грудные· Передняя дельта· Свой вес».
 - Now the muscle groups are a comma list, and a thin vertical line (1px, `--muted` at 50 % over the surface, 7px on each side) stands between the muscles and the equipment: «Трицепс, Грудные, Передняя дельта | Свой вес». A second implement from the default variation follows the first after a comma: «Свой вес, Штанга». An own exercise without equipment shows only its groups, with no line.
-- The separators are still drawn by CSS in `src/exercise-library-picker.css` from the tag classes (`is-secondary`, `is-equipment`, `is-equipment-extra`); the component writes no separator characters, so the two-line clamp and the aria-label are unchanged.
+- The separators are still drawn by CSS in `src/styles/exercises.css` from the tag classes (`is-secondary`, `is-equipment`, `is-equipment-extra`); the component writes no separator characters, so the two-line clamp and the aria-label are unchanged.
 - Check: `tests/exercise-tag-separators.mjs` (`test:ui-audit`).
 
 ## «Подключение программы»: the start date field fits its card — November 2026 (#138)
 - On an iPhone the «Дата начала» field in «Дата первой тренировки» was wider than its card: it started level with «Первая тренировка» and ended about 8px past the card's right edge.
 - Cause: iOS draws `input[type="date"]` as its own pill and sizes it as a content box, so `width: 100%` plus the 12px side padding is wider than the card. Desktop browsers and Android keep the border box, so the stand looked right.
 - Rule for a date field inside a card: drop the native appearance (`-webkit-appearance: none; appearance: none`), keep `box-sizing: border-box`, `width: 100%`, `min-width: 0`, `max-width: 100%`, and give the grid around it a `minmax(0,1fr)` column. The field keeps its own look from the tokens: 48px high, `--surface-2`, `--line` border, `--radius-md`. `display: flex` with `align-items: center` keeps the date vertically centred, and `::-webkit-date-and-time-value` is left-aligned with no margin, so the date starts where the «Первая тренировка» text starts (iOS centres it by default).
-- The rules live in `src/join-ready-program.css`. Step 3 of the program constructor has had the same fix since August (`src/create-program-schedule-scroll-fix.css`).
+- The rules live in `src/styles/program.css`. Step 3 of the program constructor has had the same fix since August (`src/styles/create-program.css`).
 - Check: `tests/join-date-field-fit.mjs` (`test:ui-audit`). The overflow itself shows only on an iPhone.
 
 ## «Подключение программы» on the dark theme — November 2026
 - On the dark theme the screen had light blocks with unreadable text: the bottom bar was a light strip and «Подключить программу» had no visible label, «Первая тренировка» was a light block with light text, the save error was a near-white box, and the weekday hint under the date was a dark red on a dark card.
 - Cause: the bar is a literal light grey and its button writes `#fff` on `--ink`, a disabled button is a literal `#d7d7d2`, «Первая тренировка» sits on `--accent-soft`, which the dark theme does not redefine, and both error messages use literal reds meant for a white card.
 - On the dark theme the bar is `--surface` at 96% over the blur, and «Подключить программу» stays an `--ink` plate and writes `--surface`, as on the program detail bar. The quiet plates are `--ink` at 14% over `--surface`: «Первая тренировка» with `--ink` text, a disabled button with `--muted` text. Errors use the dark red of the program schedule list (`#e9958a`, kept in `--join-danger`): the hint under the date as text, the save error as text on a plate tinted 14% with a 40% border.
-- Only the dark theme and only this screen are overridden, in `src/join-program-dark.css` (imported in `main.jsx`); the light theme is unchanged. The steps of the program constructor use the same bar and still show it light on the dark theme.
+- Only the dark theme and only this screen are overridden, in `src/styles/program.css`; the light theme is unchanged. The steps of the program constructor use the same bar and still show it light on the dark theme.
 - Check: `tests/join-program-dark.mjs` (`test:ui-audit`).
 ## Unsaved sets — November 2026 (#147), gone in December 2026 (#206)
 - There is no unconfirmed set any more, no «Не записан подход…» and no «Отменить» under a row: every set is saved as it is typed (the owner's decision). Finishing, pausing, leaving, adding or replacing an exercise first sends what was typed last (`flushPendingSetEdits` in `src/lib/resultDraftGuard.js`) and stops only when a save fails (#179).
@@ -637,7 +645,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The mark stays until the set is saved or deleted; other actions on the screen do not wipe it. A ✓ that failed is not considered saved when only the values get through after it.
 - When the connection comes back, the app returns to the screen, or the workout is paused or finished, everything unsaved is sent again, a failed ✓ included; this does not start the rest timer.
 - Words are left for two cases. Finishing, adding or replacing an exercise over unsaved sets names them: «Не сохранён подход 3 в упражнении «…». Нет связи с сервером. Проверьте интернет и повторите.», several: «Не сохранены подходы: «…» — 1, 3; «…» — 2.» Values the server refuses show «Не сохранён подход 2 в упражнении «…». Проверьте вес и повторы: значение вне допустимого диапазона.» in the footer, because repeating them cannot help. In a superset the number is that of the round.
-- Logic: `src/lib/setSaveFailures.js`; styles: `src/workout-set-save-error.css`. Check: `tests/workout-set-save-error.mjs` (`test:ui-audit`). On the active workout stand: `&save=fail`, then `window.__saveOnline = true`.
+- Logic: `src/lib/setSaveFailures.js`; styles: `src/styles/workout.css`. Check: `tests/workout-set-save-error.mjs` (`test:ui-audit`). On the active workout stand: `&save=fail`, then `window.__saveOnline = true`.
 
 ## ✓ on an empty set: last time's values, or a mark in the row — December 2026 (#289)
 - ✓ on a set whose reps were empty wrote «Укажите количество повторений перед завершением подхода.» in the footer, far from the row, although the row showed last time's weight and reps in grey (#100).
@@ -645,7 +653,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The weight is carried in kilograms, as it is stored, and shown in the unit of the exercise: a hint «40 кг» in a column of lbs becomes 88.18.
 - Only a set with no reps to record is refused: nothing typed and nothing in grey (a set added with «+ Подход» that last time did not have), or a typed 0. The row itself shows it, without text (`.exercise-set-row.unfilled`): the plate tinted 10% with `--workout-danger` of a set that did not reach the server (#179), fields on `--surface`. ✓ stays ✓, in its usual colours: there is nothing to repeat. The footer says nothing. Typing into the row takes the mark off. Screen readers get «Подход пуст: введите повторы» («секунды», «шаги» by the exercise) on ✓ and `aria-invalid` on the reps field.
 - A ✓ that then fails to save keeps the filled values in the row and gets ↻ of #179.
-- Logic: `fillEmptyFromHints`, `rowHints` in `src/lib/previousWorkoutHints.js`; row: `src/components/workout-session/SetRow.jsx`; styles: `src/workout-set-unfilled.css`. Check: `tests/workout-set-unfilled.mjs` (`test:ui-audit`); the tester's scenario «галочка без ввода» and path Т28 of the main journey. On the active workout stand: `&previous=1&sets=5`.
+- Logic: `fillEmptyFromHints`, `rowHints` in `src/lib/previousWorkoutHints.js`; row: `src/components/workout-session/SetRow.jsx`; styles: `src/styles/workout.css`. Check: `tests/workout-set-unfilled.mjs` (`test:ui-audit`); the tester's scenario «галочка без ввода» and path Т28 of the main journey. On the active workout stand: `&previous=1&sets=5`.
 
 ## Rest timer: sound signals — November 2026 (#148), heard through music — December 2026 (#159)
 - A running rest gives two sound signals. When the display reaches «0:15», the moment the bar turns red (#63): one tone, 1760 Hz for 0.32 s. At «0:00», together with the vibration: three rising tones, 1760, 2093 and 2637 Hz, 0.98 s in all. One against three, so they are told apart without looking at the phone.
@@ -687,13 +695,13 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Elsewhere: the plan before the start and the report after the workout mark members «Суперсет A1»; the program screen shows a superset as one numbered row with its members under «Суперсет · 3 круга · отдых …».
 - Data: `superset_group`, `superset_rest_seconds` and `configuration` on `program_workout_exercises`, `scheduled_workout_exercises` and `workout_session_exercises`; a trigger copies them down when a workout is planned and started, so sharing, editing a running program and the catalog carry them. Members of a group must stand next to each other and be at least two. A program without supersets is saved and read as before.
 - Import from the trainers' sheet: `scripts/import-supersets.mjs` reads the CSV exports of «Импорт — суперсеты» and «Импорт — упражнения» and a dump of `catalog_programs`, and writes a report and an SQL file; it applies nothing. A superset is loaded only when every member is «Готово» and has an exercise of the base.
-- Logic: `src/lib/programSupersets.js`, `src/lib/workoutSupersets.js`; screens: `src/components/ProgramSupersetEditor.jsx`, `CreateProgramCycleScreen.jsx`, `workout-session/ActiveWorkout.jsx`, `ProgramWorkoutBlock.jsx`; styles: `src/create-program-superset.css`, `src/workout-superset.css`. Checks: `tests/supersets-db.mjs` (`test:lifecycle`), `tests/supersets-helpers.mjs` and `tests/supersets-ui.mjs` (`test:ui-audit`). On the active workout stand open `&superset=1&contract=1&previous=1`.
+- Logic: `src/lib/programSupersets.js`, `src/lib/workoutSupersets.js`; screens: `src/components/ProgramSupersetEditor.jsx`, `CreateProgramCycleScreen.jsx`, `workout-session/ActiveWorkout.jsx`, `ProgramWorkoutBlock.jsx`; styles: `src/styles/create-program.css`, `src/styles/workout.css`. Checks: `tests/supersets-db.mjs` (`test:lifecycle`), `tests/supersets-helpers.mjs` and `tests/supersets-ui.mjs` (`test:ui-audit`). On the active workout stand open `&superset=1&contract=1&previous=1`.
 
 ## Program builder on the dark theme — December 2026 (found with #168)
 - The screens of «Создать программу» (the steps, the workout editor, the exercise pickers, the superset screen) kept light pieces on the dark theme: the bottom bar was a white strip with an unreadable button, the sets table of an exercise was a white block inside a dark card, and the numbers of workouts and exercises, «Открыть», the summary tags, the cover icon and the small plates of the exercise library were light plates with light text.
 - Now the bar takes `--surface`, filled controls (the bar's button, the plus of «Добавить упражнение», «Добавить суперсет» and «Создать упражнение») write `--surface` on `--ink`, a disabled button and the quiet plates are `--ink` at 14% over `--surface`, and the sets table is `--ink` at 5% over `--surface`. The same recipe as the program detail bar and the join screen.
 - Only `html[data-theme='dark'] .create-program-phone …` rules: the light theme is unchanged. No literal colours.
-- Styles: `src/create-program-dark.css`, imported in `main.jsx` after the global layers. Check: `tests/create-program-dark.mjs` (`test:ui-audit`).
+- Styles: `src/styles/create-program.css`. Check: `tests/create-program-dark.mjs` (`test:ui-audit`).
 
 ## Exercise search: names and tags, whole words — December 2026 (#172)
 - The search field of the exercise lists («Упражнения» → «База» and «Мои», the exercise pickers of the program constructor, «Добавить упражнение» and «Заменить» in a workout) finds an exercise by three things only: its name, its hidden search names (`exercise_aliases`: «скаллкрашер», «leg press») and its tags, the muscles and the equipment written under the name.
@@ -781,7 +789,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - In a superset one line parts the members from «Круг 1»: 2px, `--ink` at 30%, darker than the 1px `--line` between rounds. The memo of the last member has no line of its own, because with it the two lines stood 12px apart and read as a double stripe (the owner asked for one clearer line). The memo line of an earlier member still parts it from the next one.
 - Both lines are on until the user turns one off. The choice stays on this device (`localStorage`, `gym-workout-card-lines-v1`, `src/lib/workoutCardLines.js`), like «Авто» of the rest timer; a damaged or blocked record shows both lines.
 - Hiding is only hiding. The machine and the grip of the last workout are still carried into this one and known to its card (`workout_session_exercises.configuration`), so «История», the grey hints and the next workout are as before. To change the machine, turn its line on again.
-- Code: `src/components/WorkoutSettingsSheet.jsx`, `src/workout-settings-sheet.css`, the header in `src/components/workout-session/LoadedWorkout.jsx` and the two memos in `src/components/workout-session/ActiveWorkout.jsx`. Check: `tests/workout-card-lines.mjs` (`test:ui-audit`).
+- Code: `src/components/WorkoutSettingsSheet.jsx`, `src/styles/workout.css`, the header in `src/components/workout-session/LoadedWorkout.jsx` and the two memos in `src/components/workout-session/ActiveWorkout.jsx`. Check: `tests/workout-card-lines.mjs` (`test:ui-audit`).
 
 ## Old-catalogue exercises show the clip of their new card — December 2026 (#189)
 - Programs built before the base was rebuilt from the sheets still hold exercises of the previous catalogue (`exercise_catalog_v2`, now `status = 'retired'`), for example «Разгибание ног сидя в тренажёре». The clips are bound to the new cards only, so the «Информация» page of such an exercise in a workout showed «Видео пока нет».
@@ -846,10 +854,10 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A failure goes back to the library («Не удалось добавить суперсет.») with the ticks kept.
 - Dark theme: a ticked row of the library inside a workout sheet takes `--surface-2` and its tick `--surface`; the info button and the section counters take the mix the program builder uses. Before, the row stayed on the light `--accent-soft` under near-white text.
 - Data: `add_session_superset(p_session_id, p_exercise_ids, p_rounds, p_rest_seconds, p_scope)` in `supabase/migrations/20261218120000_add_session_superset.sql`; it returns the ids of the new session exercises.
-- Code: `src/components/WorkoutExerciseAdder.jsx`, `addSessionSuperset` in `src/lib/workoutSessions.js`, styles in `src/workout-exercise-adder.css`. Checks: `tests/workout-add-superset.mjs` (`test:ui-audit`), `tests/session-superset-add-db.mjs` (`test:lifecycle`). Stand: `tests/ui/README.md`, «Добавить суперсет».
+- Code: `src/components/WorkoutExerciseAdder.jsx`, `addSessionSuperset` in `src/lib/workoutSessions.js`, styles in `src/styles/workout.css`. Checks: `tests/workout-add-superset.mjs` (`test:ui-audit`), `tests/session-superset-add-db.mjs` (`test:lifecycle`). Stand: `tests/ui/README.md`, «Добавить суперсет».
 
 ## «Что-то пошло не так» and error reports — December 2026 (#213)
-- An error while a screen rendered left a white screen, and the developer learned of it from a screenshot. Now `AppErrorBoundary` (`src/components/AppErrorBoundary.jsx`) shows a message instead: a 32px outlined mark in `--muted`, **«Что-то пошло не так»** (20px), «Сообщение об ошибке уйдёт разработчику само. Перезагрузите приложение, чтобы продолжить.» (14px, `--muted`, 300px wide at most) and **«Перезагрузить»** — the app's 38px button with a 12px corner, `--ink` on `--bg`, so it turns over on the dark theme by itself. Styles: `src/app-error.css`, tokens only.
+- An error while a screen rendered left a white screen, and the developer learned of it from a screenshot. Now `AppErrorBoundary` (`src/components/AppErrorBoundary.jsx`) shows a message instead: a 32px outlined mark in `--muted`, **«Что-то пошло не так»** (20px), «Сообщение об ошибке уйдёт разработчику само. Перезагрузите приложение, чтобы продолжить.» (14px, `--muted`, 300px wide at most) and **«Перезагрузить»** — the app's 38px button with a 12px corner, `--ink` on `--bg`, so it turns over on the dark theme by itself. Styles: `src/styles/app.css`, tokens only.
 - Two boundaries. One around a screen (`App.jsx`): the bottom navigation of a root tab stays, and opening another screen shows it instead of the message. One around the whole app (`main.jsx`) for everything else, the sign-in screen included.
 - `src/lib/errorReports.js` sends a report for a render error, a script error and an unhandled promise rejection. A report holds the text and the stack of the error, the component stack, the name of the screen, the build (the commit of the deploy), the user agent, the window size, whether the app is opened from the Home Screen, the language and whether the phone was online.
 - **No personal data**: no account, no page address. Before leaving the phone the text loses e-mails, sign-in tokens, ids, long keys, phone numbers and the query and fragment of every address; `details` of a database error is not sent, because it can quote a row.
@@ -927,7 +935,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - The button works with the other filters and stands above the linked three (#254): with it on, «Группа мышц», «Оборудование» and «Тип движения» offer only what the classic exercises have, and a choice they do not have goes back to «Все». No way through the filters ends in an empty list.
 - «Сбросить фильтры» of the count line turns the button off together with the search and the lists; «Сбросить фильтры» inside the panel clears only its three lists. The «Фильтры» icon is marked by its own lists only.
 - A list without classic exercises has no button: «Мои упражнения» and the stands with fixtures.
-- Code: `src/components/ClassicExerciseMark.jsx`, `src/classic-exercises.css`. Checks: `tests/classic-exercises.mjs` (`test:ui-audit`) and the journey «У8» of the tester.
+- Code: `src/components/ClassicExerciseMark.jsx`, `src/styles/exercises.css`. Checks: `tests/classic-exercises.mjs` (`test:ui-audit`) and the journey «У8» of the tester.
 
 ## Small view fixes — December 2026 (#276, #277, #284, #288, #291)
 
@@ -966,9 +974,9 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 ## Statistics: month arrows, the tonnage chart, the photo limit, unloaded workouts — December 2026 (#325, #326, #327)
 - **One press of ‹ or › moves the period by exactly one month or year on any day.** The day the period is counted from is kept when the new month has it and becomes its last day when it does not (31 December ‹ is 30 November, not 1 December). Code: `shiftPeriod` in `src/lib/statisticsPeriods.js`.
 - **«Тоннаж по тренировкам» is a bar a workout, each over its own date.** The bars and the dates share one grid of as many columns as there are workouts (`--statistics-volume-columns`, up to eight), so they fill the width together; the dates stand inside the chart's grid, under the plot. A bar and its grey track are at most 44px wide and centred in their column. Up to six dates stand side by side; with seven or eight bars every second bar is dated, counted from the last workout, which always has its date. A tap on any bar still shows its full date.
-- **The scale starts at zero** and ends at a round number at or above the heaviest workout, with two to five evenly spaced round marks, so a bar is as tall as its tonnage. The marks are numbers without «кг»: the unit stands once, in «Тоннаж, кг» over the scale. Code: `volumeScale`, `barHasDate` in `src/lib/statisticsVolumeChart.js`; styles in `src/statistics-interactive-chart.css`. The line charts of «Замеры» keep their own scale: a body weight is not drawn from zero.
+- **The scale starts at zero** and ends at a round number at or above the heaviest workout, with two to five evenly spaced round marks, so a bar is as tall as its tonnage. The marks are numbers without «кг»: the unit stands once, in «Тоннаж, кг» over the scale. Code: `volumeScale`, `barHasDate` in `src/lib/statisticsVolumeChart.js`; styles in `src/styles/statistics.css`. The line charts of «Замеры» keep their own scale: a body weight is not drawn from zero.
 - **Progress photos have no limit** (owner's decision of 24 December 2026, replacing the limit of 30 with «Заменить старое» of #327): since #204 they are files of the storage, not text in the memory of the phone. A new photo is added, a photo of the same day and angle is replaced; nothing is offered and no photo is dropped. The list of photos is read from the server whole, page by page (`everyRow` in `src/lib/statisticsCloudSync.js`).
-- **The card «Три одинаковых ракурса» is readable in both themes.** It is drawn in `--ink` with text in `--surface`, so in the dark theme it is light; its quiet tones, lines and fills are shades of `--surface` (`color-mix`), never white, the red of «Удалить» and of the error is `#ffb6b6` on the dark card and `#b42318` on the light one, and the date field follows the scheme of the card. Styles: `src/statistics-photo-uploader.css`, loaded after the other sheets of the screen.
+- **The card «Три одинаковых ракурса» is readable in both themes.** It is drawn in `--ink` with text in `--surface`, so in the dark theme it is light; its quiet tones, lines and fills are shades of `--surface` (`color-mix`), never white, the red of «Удалить» and of the error is `#ffb6b6` on the dark card and `#b42318` on the light one, and the date field follows the scheme of the card. Styles: `src/styles/statistics.css`, loaded after the other sheets of the screen.
 - **Workouts that did not load are never shown as zeros.** While the workouts load, or when they did not load, «Избранное» draws no card that is counted from them: one card says «Собираем статистику…» or «Не удалось загрузить статистику» with «Повторить» (`LoadErrorCard`, the same card as on «Тренировки»). The measurements chosen for «Избранное» are kept on the phone and stay on the screen.
 - Checks: `tests/statistics-period-chart-photos.mjs` (`test:core`), the paths С2, С4, С6 and С10 of the tester.
 
@@ -996,7 +1004,7 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - Sets already entered stay as they are on a replacement and on a return, as before.
 - No «Заменить» in the program editor: the owner left the replacement in the workout only.
 - Data: `workout_session_exercises.replaced_from` (jsonb: the exercise that stood in the row just before, with its plan, note and settings and with its own `replaced_from` inside; null when nothing was replaced) and the function `performed_exercise_ids()`, migration `20261224160000_exercise_replacement.sql`.
-- Code: `src/lib/exerciseReplacement.js` (`replacementSuggestions`), `ReplaceExerciseDialog.jsx`, the `replacing` prop of `ExerciseLibraryPicker.jsx`, `replaceSessionExercise` / `restoreSessionExercise` / `listPerformedExerciseIds` in `src/lib/workoutSessions.js`, `src/replace-exercise.css`. Checks: `tests/exercise-replacement.mjs` (`test:workout-ui`), `tests/exercise-replacement-db.mjs` (`test:lifecycle`), the scenario of the exercise card and the journeys «Т11», «Т30» of the tester.
+- Code: `src/lib/exerciseReplacement.js` (`replacementSuggestions`), `ReplaceExerciseDialog.jsx`, the `replacing` prop of `ExerciseLibraryPicker.jsx`, `replaceSessionExercise` / `restoreSessionExercise` / `listPerformedExerciseIds` in `src/lib/workoutSessions.js`, `src/styles/workout.css`. Checks: `tests/exercise-replacement.mjs` (`test:workout-ui`), `tests/exercise-replacement-db.mjs` (`test:lifecycle`), the scenario of the exercise card and the journeys «Т11», «Т30» of the tester.
 
 ## Sections loaded on demand — December 2026 (#212)
 - The whole app used to be one file of 1154 KB (335 KB packed) that a phone loaded before the first screen. The start file now holds what a person opens every day, «Главная», «Тренировки» and the running workout: 955 KB (278 KB packed), 17 % less. «Статистика», «Питание», «Спортпит», the program editor, «Профиль», «Настройки» and the screens of the menu («Подписка», «Политика конфиденциальности», «Поддержка», «Частые вопросы») are seven files of their own, 12–52 KB each.
@@ -1005,8 +1013,8 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - A file that did not arrive is **«Раздел не загрузился»** (16px) with «Проверьте интернет и повторите.» (14px) and the button **«Повторить»** (38px, corner 12, 14px). It is not «Что-то пошло не так»: nothing is reported as an error, the rest of the app works, and the section opens as soon as the request passes.
 - When a new version was published, the files of the version on the phone are gone from the site. A second failure in a row with the site in reach (it answers `version.json`) therefore opens the app anew, which brings the new files.
 - No `React.lazy`: it remembers a failed request for good and hands a failure to the error screen. `onDemand` in `src/lib/onDemandSection.jsx` keeps one request for all askers and forgets a failed one.
-- The stylesheets of the seven files stay in the start file, in the order they always had: each screen has a `<Screen>.styles.js` beside it that lists them, imported by `App.jsx` where the screen was imported. Loaded with the section, they would come after `type-scale.css` and `control-sizes.css` and win over them. The built stylesheet was compared with the one before the change: byte for byte the same, plus the new block. A stylesheet added to a screen loaded on demand goes into its `.styles.js`; the test prints the list.
-- Code: `src/lib/onDemandSection.jsx`, `src/components/SectionLoadState.jsx`, `src/section-on-demand.css`, `src/App.jsx`. Checks: `tests/on-demand-sections.mjs` (`test:mobile`) and the journey «М23» of the tester, which holds the file of a section, drops it and lets it through.
+- The styles of the seven files stay in the start file. Since #210 every sheet is in the one list `src/styles/index.js` and no screen imports a `.css` (before it each screen had a `<Screen>.styles.js` that listed its sheets). Loaded with the section, a sheet would come after `type-scale.css` and `control-sizes.css` and win over them.
+- Code: `src/lib/onDemandSection.jsx`, `src/components/SectionLoadState.jsx`, `src/styles/app.css`, `src/App.jsx`. Checks: `tests/on-demand-sections.mjs` (`test:mobile`) and the journey «М23» of the tester, which holds the file of a section, drops it and lets it through.
 
 ## Progress photos in Supabase Storage — December 2026 (#204)
 - A progress photo used to be one long line of text: whole in a row of `user_statistics_photos` and whole in the `localStorage` of the phone. Every opening of «Статистика» read all of them through the table, and the phone had room for thirty. A photo is now a **file**: on the server in the private bucket `progress-photos`, in the folder named by the id of its person; the row keeps the day, the angle and the place of the file (`image_path`).
@@ -1060,7 +1068,7 @@ The first of two parts. The second, a workout done wholly without a network with
 - **Pictures and fonts.** The animations and pictures of `assets/` and the fonts are answered from what is kept and renewed behind the answer; at most 300 pictures are kept. A clip nobody opened with a network is not there without one.
 - **What the server answered is kept too** (`src/lib/offlineReads.js`, IndexedDB `gym-offline`): every successful reading, for the person who asked. Without a network the same question gets the kept answer; a question never asked before fails at once with the usual «не удалось загрузить» of its screen and «Повторить». The last 800 answers are kept. Signing out forgets them all. Nothing of one person is ever answered to another.
 - **The person stays signed in.** With a session stored on the phone and no server, «Главная» opens at once from what is kept; the sign-in form and «Нет связи с сервером» are not shown. The server confirms the session when it is back.
-- **«Нет сети».** A crossed cloud and the words at the top centre of the app column (`src/components/OfflineNotice.jsx`, `src/offline-notice.css`): 12px text in `--ink`, **no plate behind it** (the owner's decision, 25 December 2026), no taps. A glow of the page colour keeps it readable over a card that scrolls under it. It stands while the screens hold kept data and goes away by itself. It lies in the free middle of the top bars; the root tabs without a top bar (Тренировки, Статистика, Питание, СпортПит) move down 16px while it shows, so it never covers their tiles.
+- **«Нет сети».** A crossed cloud and the words at the top centre of the app column (`src/components/OfflineNotice.jsx`, `src/styles/app.css`): 12px text in `--ink`, **no plate behind it** (the owner's decision, 25 December 2026), no taps. A glow of the page colour keeps it readable over a card that scrolls under it. It stands while the screens hold kept data and goes away by itself. It lies in the free middle of the top bars; the root tabs without a top bar (Тренировки, Статистика, Питание, СпортПит) move down 16px while it shows, so it never covers their tiles.
 - **When the network is back** the app notices by itself (the phone's «online», a return to the tab, a look every 15 seconds; `src/lib/connection.js`) and the open root screen loads again, as after a pull down.
 - Not kept: the signed links of a person's own photos, and anything that was not opened with a network before.
 - Regression tests: `tests/offline-shell.mjs` (the rules of the worker), `tests/offline-reads.mjs` (the kept answers, on the real Supabase client), `tests/offline-shell-browser.mjs` (the built app in a browser with its server taken away, run by the deploy), and the paths А5, М21, С6 of the tester.

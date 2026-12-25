@@ -13,7 +13,7 @@ import {
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
 const home = read('src/components/HomeScreen.jsx');
-const css = read('src/home-workout-done.css');
+const css = read('src/styles/home.css');
 const main = read('src/main.jsx');
 
 // --- The card of a finished workout is its own markup, not a relabelled button. ---
@@ -73,7 +73,33 @@ assert.equal(tonnageFromSetRows([
 assert.equal(tonnageFromSetRows(null), 0);
 
 // --- Styles: a light card in both themes, from tokens only. ---
-assert.match(main, /import '\.\/home-summary\.css';\nimport '\.\/home-workout-done\.css';/, 'Imported right after home-summary.css.');
+// The sheet of a screen holds many features (issue #210): the rules whose selector names this one,
+// as they are written, a rule inside @media with its @media.
+function rulesOf(sheet, feature) {
+  const text = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const found = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    let depth = 1;
+    let close = open + 1;
+    for (; close < text.length && depth; close += 1) {
+      if (text[close] === '{') depth += 1;
+      else if (text[close] === '}') depth -= 1;
+    }
+    const prelude = text.slice(index, open).trim();
+    const start = open - text.slice(index, open).trimStart().length;
+    if (/^@(media|supports)/.test(prelude)) {
+      const inner = rulesOf(text.slice(open + 1, close - 1), feature);
+      if (inner) found.push(`${text.slice(start, open + 1)}\n${inner}\n}`);
+    } else if (feature.test(prelude)) found.push(text.slice(start, close));
+    index = close;
+  }
+  return found.join('\n');
+}
+assert.match(main, /import '\.\/styles\/index\.js';/);
+assert.match(css.replace(/\/\*[\s\S]*?\*\//g, ''), /\.summary-col\.food \.food-stat span \{[^}]*\}\s*\.summary-col\.workout\.workout-done \{/, 'Right after the rules of the summary (once home-summary.css).');
 const cardRule = css.match(/\.summary-col\.workout\.workout-done \{([^}]*)\}/);
 assert.ok(cardRule, 'home-workout-done.css styles the done card.');
 assert.match(cardRule[1], /background: var\(--surface\);/);
@@ -84,7 +110,10 @@ assert.match(css, /\.summary-col\.workout-done \.workout-btn \{[^}]*background: 
   'The button swaps colours with the card.');
 assert.match(css, /\.workout-done-facts > div \{[^}]*justify-content: space-between;[^}]*white-space: nowrap;/);
 assert.match(css, /\.workout-done-facts > div \+ div \{\s*border-top: 1px solid color-mix\(in srgb, var\(--ink\) 10%, transparent\);/);
-assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b|rgba?\(/,
+const doneCss = rulesOf(css, /workout-done/);
+assert.match(doneCss, /\.summary-col\.workout\.workout-done \{/);
+assert.match(doneCss, /\.workout-done-facts > div \{/);
+assert.doesNotMatch(doneCss, /#[0-9a-fA-F]{3,8}\b|rgba?\(/,
   'No fixed colours: the card must follow the theme.');
 
 console.log('Home completed workout card contracts passed.');

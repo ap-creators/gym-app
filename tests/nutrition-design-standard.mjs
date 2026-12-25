@@ -4,9 +4,9 @@ import { NUTRITION_SORT_OPTIONS, sortNutritionCatalog } from '../src/lib/nutriti
 
 const read = (path) => fs.readFileSync(path, 'utf8');
 const ui = read('src/components/NutritionScreen.jsx');
-const styles = read('src/nutrition-standard.css');
+const styles = ['app', 'nutrition'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const main = read('src/main.jsx');
-const design = read('src/design-system.css');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const sportpit = read('src/components/SportPitScreen.jsx');
 const docs = read('docs/design-system.md');
 
@@ -23,8 +23,15 @@ assert.match(ui, /sortedRecipes\.map\(\(recipe\)/);
 assert.match(ui, /sortedMealPlans\.map\(\(plan\)/);
 assert.match(ui, /label: 'Рецепты'/);
 assert.match(ui, /label: 'Готовые рационы'/);
-assert.match(main, /import '\.\/nutrition-standard\.css';/);
-assert.ok(main.indexOf("import './nutrition-standard.css'") > main.indexOf("import './ui-layout-audit.css'"), 'Nutrition CSS should be loaded after shared audits');
+// The standard is a part of the sheet of the screen (issue #210): below the older rules of the screen it overrides.
+const nutritionCss = read('src/styles/nutrition.css').replace(/\r\n/g, '\n');
+assert.match(main, /import '\.\/styles\/index\.js';/);
+assert.doesNotMatch(ui, /import '[^']*\.css';/, 'The screen imports no sheet of its own.');
+const standardAt = nutritionCss.indexOf('\n.nutrition-screen .nutrition-content{');
+assert.ok(standardAt >= 0, 'nutrition.css holds the standard of the screen');
+assert.ok(nutritionCss.indexOf('.nutrition-content{display:grid;gap:18px;padding:8px 18px 28px}') >= 0 && nutritionCss.indexOf('.nutrition-content{display:grid;gap:18px;padding:8px 18px 28px}') < standardAt, 'Nutrition CSS should be loaded after the older rules of the screen');
+const sharedGap = '\n.nutrition-content, .recipe-detail-content, .meal-plan-detail-content{gap:var(--space-4)';
+assert.ok(nutritionCss.indexOf(sharedGap) >= 0 && nutritionCss.indexOf(sharedGap) < standardAt, 'Nutrition CSS should be loaded after shared audits');
 assert.match(styles, /\.nutrition-screen \.nutrition-card h2/);
 assert.match(styles, /font-size:var\(--text-h2\)/);
 assert.match(styles, /font-size:var\(--text-body\)/);
@@ -35,14 +42,18 @@ assert.match(styles, /min-height:var\(--control-h\)/);
 assert.match(styles, /\.nutrition-screen \.recipe-detail-content/);
 assert.match(styles, /\.nutrition-screen \.meal-plan-detail-content/);
 assert.match(docs, /Nutrition: standardizing the three tabs/);
-assert.match(design, /\.root-section-header \+ \.nutrition-content,\s*\.root-section-header \+ \.sportpit-content\s*\{padding-top:var\(--space-2\)!important\}/);
-assert.match(styles, /\.nutrition-screen \.nutrition-tabs\s*\{[\s\S]*?padding:0 0 var\(--space-2\) !important/);
+// The rule of the two sections is split by screen (issue #210): each sheet has its own copy.
+assert.match(nutritionCss, /\.root-section-header \+ \.nutrition-content\s*\{padding-top:var\(--space-2\)(?: ?!important)?\}/);
+assert.match(read('src/styles/sportpit.css'), /\.root-section-header \+ \.sportpit-content\s*\{padding-top:var\(--space-2\)(?: ?!important)?\}/);
+assert.match(styles, /\.nutrition-screen \.nutrition-tabs\s*\{[\s\S]*?padding:0 0 var\(--space-2\)(?: ?!important)?;/);
 assert.match(ui, /<RootSectionHeader title="Питание" \/>/);
 assert.match(sportpit, /<RootSectionHeader title="СпортПит" \/>/);
 assert.match(docs, /8px below the shared header boundary/);
-const catalogCardCss = read('src/nutrition-card-alignment.css');
-assert.match(main,/import '\.\/nutrition-card-alignment\.css';/);
-assert.ok(main.indexOf("import './nutrition-card-alignment.css'") > main.indexOf("import './november-card-navigation-refinements.css'"));
+const catalogCardCss = read('src/styles/nutrition.css');
+const alignmentAt = nutritionCss.indexOf('\n.nutrition-screen .catalog-sort-panel {');
+assert.ok(alignmentAt >= 0, 'nutrition.css holds the alignment of the catalog cards');
+assert.ok(alignmentAt > nutritionCss.lastIndexOf('\n.nutrition-screen .nutrition-card h2{'), 'The alignment comes after the standard of the screen');
+assert.ok(alignmentAt > standardAt);
 assert.match(ui,/function SortIcon\(\)/);
 assert.match(ui,/function CatalogSortOptions\(/);
 const toolbarSource = ui.slice(ui.indexOf('function CatalogToolbar('),ui.indexOf('function CatalogSortOptions('));
@@ -57,8 +68,8 @@ assert.match(ui,/sortNutritionCatalog\(filteredMealPlans, planSortMode, 'calorie
 assert.match(catalogCardCss,/\.nutrition-screen \.recipe-card-copy > strong/);
 assert.match(catalogCardCss,/-webkit-line-clamp: 2/);
 assert.match(catalogCardCss,/text-overflow: ellipsis/);
-assert.match(catalogCardCss,/padding: 0 44px 0 0 !important/);
-assert.match(catalogCardCss,/\.nutrition-screen \.meal-plan-card-shell \.meal-plan-card \{\s*align-items: start !important/);
+assert.match(catalogCardCss,/padding: 0 44px 0 0(?: ?!important)?;/);
+assert.match(catalogCardCss,/\.nutrition-screen \.meal-plan-card-shell \.meal-plan-card \{\s*align-items: start(?: ?!important)?;/);
 assert.match(catalogCardCss,/\.nutrition-screen \.recipe-tags,/);
 assert.equal(NUTRITION_SORT_OPTIONS.length,5);
 const sample = [

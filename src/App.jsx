@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import './components/AccountScreen.styles.js';
 import { AuthScreen } from './components/AuthScreen.jsx';
-import './components/CreateProgramScreen.styles.js';
 import { ExercisesScreen } from './components/ExercisesScreen.jsx';
 import { HomeScreen } from './components/HomeScreen.jsx';
-import './components/MenuScreens.styles.js';
-import './components/NutritionScreen.styles.js';
-import './components/SettingsScreen.styles.js';
-import './components/SportPitScreen.styles.js';
-import './components/StatisticsScreen.styles.js';
 import { WorkoutSessionScreen } from './components/WorkoutSessionScreen.jsx';
 import { BottomNavigation } from './components/BottomNavigation.jsx';
 import { PullToRefresh } from './components/PullToRefresh.jsx';
@@ -26,7 +19,6 @@ import { useChanged } from './lib/useChanged.js';
 import { programDraftKey, readProgramDraft, clearProgramDraft, hasProgramDraftProgress } from './lib/programDraft.js';
 import { applyTheme } from './lib/appearance.js';
 import { onDemand, preloadWhenIdle } from './lib/onDemandSection.jsx';
-import './program-create-choice.css';
 
 // Issue #212: the start file holds «Главная», «Тренировки» and the running workout. These sections come
 // as their own files when first opened, and in the background once the app has started. Their

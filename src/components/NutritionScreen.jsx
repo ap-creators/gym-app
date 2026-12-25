@@ -6,8 +6,6 @@ import { NUTRITION_SORT_OPTIONS, sortNutritionCatalog } from '../lib/nutritionCa
 import { supabase } from '../lib/supabase.js';
 import { appBox, appPoint } from '../lib/portraitLock.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../nutrition-screen.css';
-import '../meal-plans.css';
 
 const TABS = [
   { id: 'calculator', label: 'Калькулятор КБЖУ', icon: 'calculator' },

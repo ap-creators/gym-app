@@ -7,7 +7,7 @@ import { carouselSwipeIndex } from '../src/lib/carouselSwipe.js';
 // slide; the gutters showed as dark fields around the artwork.)
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const css = stripComments(read('src/home-banner-swipe.css'));
+const css = stripComments(read('src/styles/home.css'));
 const main = read('src/main.jsx');
 const home = read('src/components/HomeScreen.jsx');
 
@@ -23,8 +23,10 @@ assert.equal(carouselSwipeIndex(0, 1, -200, 0), 0, 'A single slide has nowhere t
 
 // No arrows anywhere: not in the markup and not in any stylesheet.
 assert.doesNotMatch(home, /carousel-arrow|CarouselArrowIcon|Предыдущий баннер|Следующий баннер/, 'The banner has no arrow buttons.');
-for (const file of fs.readdirSync('src').filter((name) => name.endsWith('.css'))) {
-  assert.doesNotMatch(stripComments(read(`src/${file}`)), /carousel-arrow|--banner-arrow-gutter/, `${file} has no arrow or gutter rules.`);
+const sheetFiles = fs.readdirSync('src/styles').filter((name) => name.endsWith('.css'));
+assert.ok(sheetFiles.length >= 16, 'Every sheet of the app is looked through.');
+for (const file of sheetFiles) {
+  assert.doesNotMatch(stripComments(read(`src/styles/${file}`)), /carousel-arrow|--banner-arrow-gutter/, `${file} has no arrow or gutter rules.`);
 }
 assert.ok(!fs.existsSync('src/home-banner-arrows.css'), 'The gutter layout of #78 is removed.');
 
@@ -43,7 +45,7 @@ assert.match(home, /window\.setTimeout\(\(\) => showNextSlide\(\), BANNER_AUTOPL
 assert.match(home, /\}, \[activeSlide, held, snapping\]\);/);
 assert.match(home, /className="banner-dot-indicator"/);
 assert.match(home, /activeSlide \* 16/);
-const motion = read('src/home-banner-swipe.css');
+const motion = read('src/styles/home.css');
 assert.match(motion, /\.banner-wrap \.banner-slide-track \{[\s\S]*?transition: transform 750ms cubic-bezier/);
 assert.match(motion, /\.banner-wrap \.banner-dot-indicator \{[\s\S]*?transition: transform 750ms cubic-bezier/);
 assert.match(motion, /\.banner-wrap \.dots \.dot.active::before \{ opacity: 0; \}/);
@@ -53,7 +55,14 @@ assert.match(motion, /transition: transform 750ms cubic-bezier\(\.4, 0, \.2, 1\)
 assert.match(motion, /@media \(prefers-reduced-motion: reduce\)/);
 
 // The slide fills the card: the card takes the ratio of the artwork, no gutters, no padding.
-const rules = Object.fromEntries([...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]));
+// The swipe rules are the last part of the home sheet about the banner (issue #210): from the rule
+// of the card that takes the swipe to the rule of reduced motion.
+const swipeStart = css.lastIndexOf('\n.banner-wrap {');
+const swipeEnd = css.indexOf('@media (prefers-reduced-motion: reduce)', swipeStart);
+assert.ok(swipeStart >= 0 && swipeEnd > swipeStart, 'home.css holds the swipe rules of the banner.');
+const swipeCss = css.slice(swipeStart, css.indexOf('\n}', swipeEnd) + 2);
+assert.match(swipeCss, /^\n\.banner-wrap \{\s*touch-action: pan-y;/);
+const rules = Object.fromEntries([...swipeCss.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]));
 const bodyOf = (selector) => {
   assert.ok(rules[selector], `home-banner-swipe.css has a rule for ${selector}.`);
   return rules[selector];
@@ -69,11 +78,16 @@ assert.match(bodyOf('.banner-wrap .banner-slide'), /height: 100%;/);
 for (const n of [1, 2, 3]) {
   assert.match(read(`public/assets/home-slider-hq-${n}.svg`), /viewBox="0 0 800 385"/, `Slide ${n} still has the 800 × 385 artwork.`);
 }
-assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'No literal colours.');
+assert.doesNotMatch(swipeCss, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'No literal colours.');
 
-// Loaded after the global layers and after home-dynamic.css (imported through App → HomeScreen).
-assert.match(main, /import '\.\/home-banner-swipe\.css';/);
-assert.ok(main.indexOf("import App from './App.jsx';") < main.indexOf("import './home-banner-swipe.css';"));
-assert.ok(main.indexOf("import './design-system.css';") < main.indexOf("import './home-banner-swipe.css';"));
+// Loaded after the global layers and after the older rules of the banner (once home-dynamic.css).
+assert.match(main, /import '\.\/styles\/index\.js';/);
+assert.doesNotMatch(home, /import '[^']*\.css';/, 'The home screen imports no sheet of its own.');
+const sheetList = read('src/styles/index.js');
+assert.ok(sheetList.indexOf("import './design-system.css';") < sheetList.indexOf("import './home.css';"));
+assert.ok(sheetList.indexOf("import './base.css';") < sheetList.indexOf("import './home.css';"));
+for (const older of ['\n.banner-slides {', '\n.banner-wrap .dots {', '\n.banner-wrap{border-radius:', '\n.dots {']) {
+  assert.ok(css.includes(older) && css.indexOf(older) < swipeStart, `The swipe rules come after «${older.trim()}».`);
+}
 
 console.log('home-banner-swipe: ok');

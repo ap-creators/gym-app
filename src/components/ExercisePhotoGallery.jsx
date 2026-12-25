@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { appPoint } from '../lib/portraitLock.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../exercise-photo-gallery.css';
 
 /** Swipe only for a clearly horizontal gesture; vertical scroll stays native. */
 function gallerySwipeIndex(current, count, deltaX, deltaY) {

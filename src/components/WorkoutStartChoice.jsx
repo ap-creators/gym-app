@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { getWorkoutEntry, markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { localDateKey } from '../lib/workoutLifecycle.js';
-import '../workout-start-choice.css';
 
 function formatDate(value) {
   if (!value) return '';

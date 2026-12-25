@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { localToday } from '../lib/programSchedule.js';
 import { displacedDate, planDate, planDay, plannedIdsByName, plannedNames, singleSkipEffect, todayChoices } from '../lib/workoutOrder.js';
-import '../workout-order.css';
 
 // #223: changing the order of the workouts of a running program, shared by the home card and
 // the «График» tab: the sheets «Что делаем сегодня?» and «Пропустить», and the message after

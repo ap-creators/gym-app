@@ -12,7 +12,7 @@ const catalog = read('src/lib/catalogPrograms.js');
 const catalogUI = read('src/components/CatalogProgramsPanel.jsx');
 const overview = read('src/components/ProgramOverview.jsx');
 const supplement = read('src/components/SportPitScreen.jsx');
-const css = read('src/november-card-navigation-refinements.css');
+const css = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
 assert.deepEqual(CATEGORY_OPTIONS,['Силовой','Функционал','Растяжка','Кардио','Свой вес']);
 assert.deepEqual(LEVEL_OPTIONS,['Новичок','Средний','Уверенный','Продвинутый','Эксперт']);

@@ -5,8 +5,8 @@ const read = (path) => fs.readFileSync(path, 'utf8');
 const app = read('src/App.jsx');
 const html = read('index.html');
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
-const styles = read('src/styles.css');
-const design = read('src/design-system.css');
+const styles = ['design-system', 'base', 'app', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
 // «Спортпит» is loaded on demand (#212).
 assert.match(app, /const SportPitScreen = onDemand\(\(\) => import\('\.\/components\/SportPitScreen\.jsx'\)/);

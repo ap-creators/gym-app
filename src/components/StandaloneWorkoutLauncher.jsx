@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { startStandaloneWorkout } from '../lib/workoutSessions.js';
-import '../standalone-workout.css';
 
 export function StandaloneWorkoutLauncher({ onOpenWorkout }) {
   const [active, setActive] = useState(null);

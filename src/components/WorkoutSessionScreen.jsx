@@ -1,4 +1,3 @@
-import '../workout-session-completed-reference.css';
 import { useEffect, useState } from 'react';
 import { useChanged } from '../lib/useChanged.js';
 import { getWorkoutEntry } from '../lib/workoutSessions.js';
@@ -8,7 +7,6 @@ import { PlannedWorkout } from './workout-session/PlannedWorkout.jsx';
 import { AnotherWorkoutChoice } from './workout-session/AnotherWorkoutChoice.jsx';
 import { BackIcon } from './workout-session/WorkoutIcons.jsx';
 import { useWorkoutStart } from './workout-session/useWorkoutStart.js';
-import '../workout-session-report-fixes.css';
 
 // The workout screen. It reads the workout and shows the plan with «Начать»; a workout already started, and one
 // planned for a day ahead, goes to `OpenedWorkout`, which mounts at that moment and is dropped with another workout.

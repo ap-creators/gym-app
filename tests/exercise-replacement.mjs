@@ -135,11 +135,16 @@ assert.match(migration, /add column if not exists replaced_from jsonb;/);
 assert.match(migration, /create or replace function public\.performed_exercise_ids\(\)[\s\S]*security invoker[\s\S]*ws\.user_id = \(select auth\.uid\(\)\)[\s\S]*ps\.completed/);
 assert.match(migration, /grant execute on function public\.performed_exercise_ids\(\) to authenticated;/);
 
-const css = read('src/replace-exercise.css');
+const css = ['exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 assert.match(css, /\.replace-previous > button \{[^}]*height: var\(--control-button\);[^}]*font-size: var\(--text-body\);/, 'A 38px button with a word');
 assert.match(css, /\.replace-previous-copy span \{[^}]*font-size: var\(--text-caption\);/);
 assert.match(css, /\.exercise-library-tabs button \{[^}]*min-height: var\(--control-small\);[^}]*padding: 0 4px 4px;[^}]*font-size: var\(--text-body\);/, 'The switch of «База / Мои упражнения»');
-assert.match(dialog, /import '\.\.\/\.\.\/replace-exercise\.css';/);
+// The rules of the sheet are in the sheet of the workout (issue #210); the dialog imports no sheet of its own.
+const workoutCss = read('src/styles/workout.css');
+assert.match(workoutCss, /\n\.replace-previous \{/);
+assert.match(workoutCss, /\n\.replace-modal \.workout-modal-head > div \{ min-width: 0; \}/);
+assert.doesNotMatch(dialog, /import '[^']*\.css';/);
+assert.match(read('src/styles/index.js'), /import '\.\/workout\.css';/);
 
 // The stand of the workout plays the replacement and the way back.
 const stand = read('tests/ui/workout-mock-services.js');

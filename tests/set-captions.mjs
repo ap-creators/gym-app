@@ -52,9 +52,9 @@ assert.match(read('src/components/CompletedWorkoutEditor.jsx'), /\{field === 'we
 // --- Short enough for half of a set row of a 320px phone, and never wrapped or cut.
 const captions = ['кг', 'lb'].flatMap((unit) => ['Штанга', 'Свой вес', 'Гравитрон'].map((equipment) => weightCaption({ equipment }, unit)));
 for (const caption of [...captions, 'lbs/шт.', 'повт.', 'шаги', 'сек']) assert.ok(caption.length <= 11, caption);
-const sizes = read('src/control-sizes.css');
+const sizes = read('src/styles/control-sizes.css');
 assert.match(sizes, /\.exercise-set-head span \{ white-space: nowrap; justify-self: center; \}/);
-for (const path of ['src/workout-exercise-card.css', 'src/workout-session-active-v3.css', 'src/control-sizes.css']) {
+for (const path of ['src/styles/workout.css', 'src/styles/workout.css', 'src/styles/control-sizes.css']) {
   for (const [, selector, body] of read(path).matchAll(/([^{}]*set-head[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /ellipsis/, `${path}: ${selector.trim()}`);
 }
 

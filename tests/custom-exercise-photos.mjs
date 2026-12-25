@@ -6,9 +6,9 @@ const lib = read('src/lib/exerciseLibrary.js');
 const form = read('src/components/CustomExerciseForm.jsx');
 const card = read('src/components/ExerciseInfoModal.jsx');
 const gallery = read('src/components/ExercisePhotoGallery.jsx');
-const galleryCss = read('src/exercise-photo-gallery.css');
-const pickerCss = read('src/exercise-library-picker.css');
-const programStyles = read('src/training-program-polish.css');
+const galleryCss = read('src/styles/exercises.css');
+const pickerCss = ['base', 'exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const programStyles = ['base', 'app', 'training', 'program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const schema = read('supabase/schema/exercise-photo-storage.sql');
 const migration = read('supabase/migrations/20261104102500_custom_exercise_photo_gallery.sql');
 

@@ -1,0 +1,827 @@
+/* The shell of the app: the bottom navigation, loading and error screens, the update notice, pull to refresh. */
+
+
+body:has(.training-exercise-page) .app-bottom-nav {
+  display: none !important;
+}
+
+.exercise-bottom-nav .nav-item.home {
+  color: #aaa9a3;
+}
+
+.exercise-bottom-nav .nav-item.home .home-circle {
+  width: auto;
+  height: auto;
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #aaa9a3;
+  box-shadow: none;
+}
+
+.exercise-bottom-nav .nav-item.home svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.exercise-bottom-nav .nav-item.home span:last-child {
+  color: inherit;
+  font-weight: 400;
+}
+
+/* The root navigation is intentionally absent on the product subpage. */
+body:has(.sportpit-detail-screen) .app-bottom-nav{display:none!important}
+
+.section-placeholder-phone {
+}
+
+.placeholder-appbar {
+  padding: 20px 18px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.placeholder-appbar > div > span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.placeholder-appbar h1 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: -1.2px;
+}
+
+.placeholder-content {
+  padding: 0 18px calc(126px + env(safe-area-inset-bottom));
+}
+
+.placeholder-card {
+  min-height: 310px;
+  padding: 30px;
+  border: 1px dashed #d9d9d4;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.placeholder-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--muted-2);
+  font-size: 20px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.035);
+}
+
+.placeholder-card h2 {
+  margin: 16px 0 0;
+  font-size: 16px;
+}
+
+.placeholder-card p {
+  max-width: 280px;
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.placeholder-bottom-nav .placeholder-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.placeholder-bottom-nav .nav-item.home {
+  color: #aaa9a3;
+}
+
+.placeholder-bottom-nav .nav-item.home .home-circle {
+  width: auto;
+  height: auto;
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #aaa9a3;
+  box-shadow: none;
+}
+
+.placeholder-bottom-nav .nav-item.home svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.placeholder-bottom-nav .nav-item.home span:last-child {
+  color: inherit;
+  font-weight: 400;
+}
+
+/* Global touch pull-to-refresh, only after a deliberate 150px downward drag. */
+.pull-refresh-indicator{
+  position:fixed;
+  top:env(safe-area-inset-top,0px);
+  left:50%;
+  z-index:2147483000;
+  display:flex;
+  align-items:center;
+  gap:var(--space-2);
+  min-width:112px;
+  height:44px;
+  padding:var(--space-2) var(--space-3);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-card);
+  pointer-events:none;
+  will-change:transform,opacity;
+  transition:none;
+}
+.pull-refresh-wheel{
+  flex:none;
+  width:18px;
+  height:18px;
+  border:2.5px solid var(--muted);
+  border-top-color:transparent;
+  border-radius:50%;
+}
+.pull-refresh-label{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold);white-space:nowrap}
+.pull-refresh-indicator.refreshing .pull-refresh-wheel{animation:pull-refresh-spin 650ms linear infinite}
+@keyframes pull-refresh-spin{to{transform:rotate(360deg)}}
+
+@media (prefers-reduced-motion:reduce) {
+  .pull-refresh-indicator{transition:none}
+  .pull-refresh-indicator.refreshing .pull-refresh-wheel{animation-duration:1200ms}
+}
+
+/* Keep the active page offset on an ancestor that persists across React remounts.
+   The bottom navigation stays fixed and the status panel is always above it. */
+html.gym-pull-active #root > :not(.app-bottom-nav):not(.pull-refresh-indicator) {
+  transform:translate3d(0,var(--gym-pull-offset,0px),0);
+  transition:transform var(--gym-pull-transition,0ms) cubic-bezier(.22,.8,.2,1) !important;
+  will-change:transform;
+  overscroll-behavior-y:contain;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html.gym-pull-active #root > :not(.app-bottom-nav):not(.pull-refresh-indicator) {
+      transition-duration:0ms !important;
+    }
+}
+
+/* Only release transitions animate. Touch tracking uses raw rAF-coalesced transforms. */
+.pull-refresh-indicator.is-settling{
+  transition:transform 320ms cubic-bezier(.22,1,.36,1), opacity 320ms ease-out;
+}
+
+/* New version available: a small round icon in the top-right corner of the app column (issue #49).
+   On screens with a top bar it takes the bar's empty right slot or sits just left of the control there.
+   Root tabs without a top bar do not show it at all (rule at the end); the corner position below is
+   only a fallback for any other screen without a known top bar. */
+.app-update-notice{
+  --update-size:36px;
+  --update-top:4px;
+  --update-right:4px;
+  position:fixed;
+  z-index:2147483050;
+  top:calc(env(safe-area-inset-top) + var(--update-top));
+  /* On wide screens the 430px app column is centred: stay at its edge, not the window's. */
+  right:max(var(--update-right), calc((100vw - 430px) / 2 + var(--update-right)));
+  width:var(--update-size);
+  height:var(--update-size);
+}
+.app-update-notice-status{
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.app-update-notice button{
+  position:relative;
+  width:100%;
+  height:100%;
+  min-height:0;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:var(--ink);
+  color:var(--surface);
+  box-shadow:var(--shadow-float);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  animation:app-update-notice-in .24s ease-out both;
+}
+.app-update-notice button:active{transform:scale(.94)}
+.app-update-notice button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.app-update-notice-icon{width:22px;height:22px}
+.app-update-notice-mark{stroke-width:2.2}
+.app-update-notice button.is-reloading{cursor:progress}
+.app-update-notice button.is-reloading .app-update-notice-arrows{
+  /* Centre of the arrows ring, which sits up and left to leave the corner for the «!». */
+  transform-origin:10.5px 10.5px;
+  animation:app-update-notice-spin .9s linear infinite;
+}
+@keyframes app-update-notice-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes app-update-notice-spin{to{transform:rotate(360deg)}}
+
+/* Nested top bars (same list as design-system.css): 44px right slot, empty on these screens.
+   Bar padding is safe area + 10px, so the 36px icon is centred at safe area + 14px. */
+body:has(:is(.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header)) .app-update-notice{
+  --update-top:14px;
+  --update-right:calc(var(--page-x) + 4px);
+}
+
+/* Program details: the back button row is 42px tall under a 7px top padding. */
+body:has(.program-detail-header-stacked) .app-update-notice{--update-top:10px}
+
+/* The right slot already holds a control (home profile, account settings): sit just left of it. */
+body:has(.account-topbar > button:last-child) .app-update-notice{--update-right:calc(var(--page-x) + 54px)}
+body:has(.appbar > button:last-child) .app-update-notice{
+  --update-top:16px;
+  --update-right:calc(var(--page-x) + 54px);
+}
+
+/* Inside a top bar the slot around the icon is free, so the touch target can be the usual 44px. */
+body:has(:is(.appbar,.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header)) .app-update-notice button::after{
+  content:'';
+  position:absolute;
+  inset:-4px;
+  border-radius:50%;
+}
+
+/* Workout result: «Готово» occupies the corner and the result is already saved; the icon returns on the next screen. */
+body:has(.completed-reference-header) .app-update-notice{display:none}
+
+/* Root tabs without a top bar (Тренировки, Статистика, Питание, СпортПит): no icon at all.
+   The bottom navigation marks a root tab; home has its .appbar, and details opened inside a tab
+   (program, recipe, meal plan, sports nutrition item) bring one of the nested top bars. */
+body:has(.app-bottom-nav):not(:has(:is(.appbar,.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header))) .app-update-notice{display:none}
+
+/* «Нет сети» (#207): shown while the screens hold what the phone kept instead of the server's data.
+   A crossed cloud and the words at the top centre of the app column, in the colour of the text and
+   without a plate (the owner's decision). It takes no taps and lies in the free middle of every
+   top bar: the 16px titles of the bars start lower. */
+.offline-notice{
+  position:fixed;
+  z-index:2147483040;
+  top:calc(env(safe-area-inset-top) + 1px);
+  left:50%;
+  transform:translateX(-50%);
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  height:18px;
+  color:var(--ink);
+  font-size:var(--text-caption);
+  font-weight:600;
+  line-height:18px;
+  white-space:nowrap;
+  pointer-events:none;
+  /* No plate: a glow of the page colour, unseen on the page itself, keeps the words readable
+     while a card scrolls under them. */
+  text-shadow:0 0 2px var(--bg),0 0 5px var(--bg),0 0 8px var(--bg);
+}
+.offline-notice-icon{width:14px;height:14px;flex:none;filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 4px var(--bg))}
+
+/* Root tabs without a top bar (Тренировки, Статистика, Питание, СпортПит; the same test as in
+   for the «new version» icon above) begin at the very top edge. There the notice gets a row of its own,
+   so it never lies on the tiles of the section. */
+body:has(.offline-notice):has(.app-bottom-nav):not(:has(:is(.appbar,.account-topbar,.settings-topbar,.menu-screen-topbar,.recipe-detail-topbar,.sportpit-detail-topbar,.program-detail-header,.create-program-header,.workout-session-header))) :is(.exercise-phone,.statistics-phone,.nutrition-screen,.sportpit-screen){
+  margin-top:16px;
+}
+
+/* «Что-то пошло не так» (issue #213): shown in place of a screen that failed to render, or of
+   the whole app. One column of the app's width, centred; under a root tab the bottom navigation
+   stays, so the message keeps clear of it. */
+.app-error-screen{
+  width:min(100vw,430px);
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:var(--space-2);
+  padding:calc(env(safe-area-inset-top) + var(--space-8)) var(--space-8) calc(env(safe-area-inset-bottom) + 96px);
+  background:var(--bg);
+  color:var(--ink);
+  text-align:center;
+}
+.app-error-icon{
+  width:32px;
+  height:32px;
+  margin-bottom:var(--space-2);
+  color:var(--muted);
+}
+.app-error-screen h1{
+  margin:0;
+  font-size:var(--gym-type-l);
+  line-height:var(--lh-h2);
+  font-weight:var(--weight-bold);
+  letter-spacing:0;
+}
+.app-error-screen p{
+  max-width:300px;
+  margin:0;
+  color:var(--muted);
+  font-size:var(--gym-type-s);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+}
+.app-error-reload{
+  min-height:var(--control-button);
+  margin-top:var(--space-4);
+  padding:8px var(--space-6);
+  border:0;
+  border-radius:var(--radius-sm);
+  background:var(--ink);
+  color:var(--bg);
+  font-size:var(--gym-type-s);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-error-reload:active{transform:scale(.985)}
+
+/* A section loaded on demand (#212): what stands in its place until its file arrives. One column
+   of the app's width, centred; the bottom navigation stays, so the content keeps clear of it.
+   «Раздел не загрузился» looks like the error screen (app-error.css) but is not one: the person
+   repeats the request, and the tester does not take it for «Что-то пошло не так». */
+.section-loading,
+.section-load-failed{
+  width:min(100vw,430px);
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:var(--space-3);
+  padding:calc(env(safe-area-inset-top) + var(--space-8)) var(--space-8) calc(env(safe-area-inset-bottom) + 96px);
+  background:var(--bg);
+  color:var(--ink);
+  text-align:center;
+}
+.section-loading{
+  color:var(--muted);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+  /* The file usually arrives at once: the spinner appears only when the wait is felt. */
+  animation:section-loading-appear .2s ease .25s both;
+}
+.section-loading-spinner{
+  width:24px;
+  height:24px;
+  border:2px solid color-mix(in srgb,var(--ink) 16%,transparent);
+  border-top-color:var(--ink);
+  border-radius:50%;
+  animation:section-loading-spin .8s linear infinite;
+}
+.section-load-failed{gap:var(--space-2)}
+.section-load-failed-icon{
+  width:32px;
+  height:32px;
+  margin-bottom:var(--space-2);
+  color:var(--muted);
+}
+.section-load-failed h1{
+  margin:0;
+  font-size:var(--text-h3);
+  line-height:var(--lh-h2);
+  font-weight:var(--weight-bold);
+  letter-spacing:0;
+}
+.section-load-failed p{
+  max-width:300px;
+  margin:0;
+  color:var(--muted);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+}
+.section-load-retry{
+  min-height:var(--control-button);
+  margin-top:var(--space-4);
+  padding:8px var(--space-6);
+  border:0;
+  border-radius:var(--radius-sm);
+  background:var(--ink);
+  color:var(--bg);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-semibold);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.section-load-retry:active{transform:scale(.985)}
+.section-load-retry:disabled{opacity:.55}
+@keyframes section-loading-appear{from{opacity:0}to{opacity:1}}
+@keyframes section-loading-spin{to{transform:rotate(360deg)}}
+
+@media (prefers-reduced-motion:reduce) {
+  .section-loading{animation-duration:.01s}
+  .section-loading-spinner{animation-duration:2.4s}
+}
+
+/* Saved-program continuation sheet, consistent with monochrome Gym design. */
+.program-draft-choice-overlay{
+  position:fixed;inset:0;z-index:2147483020;display:grid;
+  place-items:center;padding:var(--page-x);
+}
+.program-draft-choice-scrim{position:absolute;inset:0;width:100%;border:0;background:rgba(0,0,0,.43)}
+.program-draft-choice-dialog{
+  position:relative;z-index:1;width:min(100%,394px);max-height:85dvh;
+  overflow-y:auto;padding:var(--space-5);border-radius:var(--radius-lg);
+  background:var(--surface);color:var(--ink);box-shadow:0 18px 46px rgba(0,0,0,.19);
+}
+.program-draft-choice-dialog h2{
+  font-size:var(--text-h2);line-height:var(--lh-h2);
+  font-weight:var(--weight-bold);margin:0 0 var(--space-3);
+}
+.program-draft-choice-dialog p{
+  margin:0 0 var(--space-4);font-size:var(--text-body);
+  line-height:var(--lh-body);color:var(--muted)
+}
+.program-draft-choice-dialog .program-draft-choice-error{color:#a63232}
+.program-draft-choice-actions{display:grid;gap:var(--space-2)}
+.program-draft-choice-actions button{
+  min-height:var(--control-h);padding:var(--space-3);
+  border-radius:var(--radius-md);font:inherit;font-size:var(--text-body);
+  line-height:var(--lh-body);font-weight:var(--weight-semibold);cursor:pointer;
+}
+.program-draft-choice-actions .primary{background:var(--ink);color:var(--surface);border:1px solid var(--ink)}
+.program-draft-choice-actions .secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.program-draft-choice-actions .cancel{min-height:42px;background:transparent;color:var(--muted);border:0}
+
+@media (prefers-reduced-motion:reduce) {
+  .program-draft-choice-dialog{scroll-behavior:auto}
+}
+
+/* Закреплённое нижнее меню */
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(calc(100vw - 36px), 394px);
+  height: 68px;
+  margin: 0;
+  padding: 0 7px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.10);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  z-index: 8;
+}
+
+.nav-item {
+  height: 60px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #aaa9a3;
+  font-size: 10px;
+  padding: 0;
+  cursor: default;
+}
+
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.nav-item.home {
+  color: #171717;
+}
+
+.nav-item.home .home-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: #171717;
+  color: white;
+  display: grid;
+  place-items: center;
+  margin-top: -10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.nav-item.home svg {
+  width: 23px;
+  height: 23px;
+  stroke: white;
+}
+
+.nav-item.home span:last-child {
+  font-weight: 700;
+  color: #171717;
+}
+
+@media (min-width: 600px) {
+  .bottom-nav {
+      bottom: 42px;
+    }
+}
+
+.auth-loading {
+  width: min(100vw, 430px);
+  min-height: 100vh;
+  padding: max(28px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-loading {
+  flex-direction: column;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.auth-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #d8d8d2;
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (min-width: 600px) {
+  .auth-loading {
+      min-height: calc(100vh - 48px);
+      margin: 24px 0;
+      border-radius: 34px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.16);
+    }
+}
+
+.section-placeholder-phone{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.placeholder-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+.placeholder-appbar h1{font-size:var(--text-h1);line-height:var(--lh-h1);font-weight:var(--weight-bold);letter-spacing:-.65px}
+
+.placeholder-appbar>div>span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold);letter-spacing:0;text-transform:none}
+
+.placeholder-appbar{padding:calc(env(safe-area-inset-top) + 16px) var(--page-x) 12px!important}
+
+/* Bottom navigation */
+.bottom-nav{width:min(calc(100vw - 36px),394px)!important;height:72px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;padding:0 8px!important;border-radius:22px!important;box-shadow:var(--shadow-float)!important}
+.nav-item{height:64px!important;gap:4px!important;font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-semibold)!important}
+.nav-item svg{width:24px!important;height:24px!important}.nav-item.home .home-circle{width:44px!important;height:44px!important;border-radius:14px!important}.nav-item.home svg{width:24px!important;height:24px!important}
+.placeholder-bottom-nav .nav-item.home .home-circle{width:auto!important;height:auto!important}
+
+/* One fixed navigation component for every root section. */
+body .bottom-nav:not(.app-bottom-nav) {
+  display: none !important;
+}
+
+.app-bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 55;
+  width: min(calc(100vw - 36px), 394px);
+  height: 72px;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(16px);
+  overflow: visible;
+}
+
+.app-nav-item {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 72px;
+  padding: 8px 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  grid-template-rows: 34px 14px;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-nav-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: inherit;
+  background: transparent;
+  transition: background-color .14s ease, color .14s ease;
+}
+
+.app-nav-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-nav-label {
+  min-width: 0;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.app-nav-item.active {
+  color: var(--ink);
+}
+
+.app-nav-item.active .app-nav-icon {
+  background: transparent;
+  color: var(--ink);
+}
+
+.app-nav-item.active .app-nav-label {
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+
+.app-nav-item:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+@media (max-width: 370px) {
+  .app-bottom-nav {
+      width: calc(100vw - 24px);
+      padding-inline: 5px;
+    }
+  .app-nav-label { font-size: 10px; }
+}
+
+/* Nested recipe / meal-plan detail pages never show the root navigation.
+   Keep enough bottom breathing room for the last card and pagination controls. */
+body:has(.recipe-detail-screen) .app-bottom-nav,
+body:has(.meal-plan-detail-screen) .app-bottom-nav {display:none!important}
+
+/* Nested program detail pages do not display the five-item root navigation.
+   The program's own Start/Edit/Join actions are separate and stay available. */
+body:has(.program-detail-phone) .app-bottom-nav {
+  display: none !important;
+}
+
+.app-nav-item.active:not(.home)::before{
+  content:"";position:absolute;inset:4px 3px;
+  border-radius:15px;background:var(--accent-soft);z-index:-1;
+}
+.app-nav-item.home.active{background:var(--accent-soft);border-radius:16px}
+
+/* The active root item uses an actual pale surface (not a negative z-index layer). */
+.app-nav-item.active:not(.home){background:var(--accent-soft);border-radius:15px}
+.app-nav-item.active:not(.home)::before{content:none}
+
+/* Active navigation highlight is an INSET, fading glow — never a solid
+   full-height/full-width tile. The five buttons (including Home) are equal. */
+.app-bottom-nav .app-nav-item.active {
+  background: transparent;
+  isolation: isolate;
+}
+.app-bottom-nav .app-nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset: 6px 4px;
+  z-index: 0;
+  border-radius: 15px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 60% at center,
+    color-mix(in srgb, var(--accent-soft) 90%, var(--ink) 10%) 0%,
+    color-mix(in srgb, var(--accent-soft) 78%, transparent) 46%,
+    color-mix(in srgb, var(--accent-soft) 30%, transparent) 76%,
+    color-mix(in srgb, var(--accent-soft) 8%, transparent) 90%,
+    transparent 100%);
+}
+.app-bottom-nav .app-nav-item.active .app-nav-icon,
+.app-bottom-nav .app-nav-item.active .app-nav-label {
+  position: relative;
+  z-index: 1;
+}
+
+/* Active section highlight on the dark theme (#96).
+   The bottom navigation glow is built from --accent-soft, a token the dark theme does not
+   redefine, so on the dark dock it stayed a near-white light spot. The active tile of the
+   Training and Nutrition icon sliders is filled with --ink, which the dark theme turns into a
+   near-white plate: the white Training icons vanished on it.
+   On the dark theme both highlights are a dimmed --ink over --surface instead: the active tile is
+   a grey plate with an --ink outline and a light icon, and the bottom glow is --ink at 14% in the
+   centre. Only the dark theme is overridden; the light theme is unchanged.
+   Imported in main.jsx after the global layers that style the navigation. */
+/* Bottom navigation: the same inset radial glow, from --ink at 14% to transparent. */
+html[data-theme='dark'] .app-bottom-nav .app-nav-item.active::before {
+  background: radial-gradient(ellipse 62% 60% at center,
+    color-mix(in srgb, var(--ink) 14%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 10%, transparent) 46%,
+    color-mix(in srgb, var(--ink) 4%, transparent) 76%,
+    color-mix(in srgb, var(--ink) 1%, transparent) 90%,
+    transparent 100%);
+}
+
+/* The app stays upright when the phone is turned on its side (#102).
+   `lib/portraitLock.js` sets <html data-portrait-lock> to the quarter turn of the page, "90" or
+   "270", only on a phone whose system did turn the page. <body> is then turned back by it and
+   takes the place of the screen: fixed layers hang on it, and #root scrolls instead of the page.
+   The size of the turned page comes from the script, `--portrait-lock-width` and `-height`: on an
+   iPhone `100vw` and `100dvh` keep their upright values for a moment after the turn (#181). */
+html[data-portrait-lock] {
+  /* One hundredth of the app's width and height: the stylesheets' vw and vh while the lock is on. */
+  --portrait-lock-vw: calc(var(--portrait-lock-height, 100dvh) / 100);
+  --portrait-lock-vh: calc((var(--portrait-lock-width, 100vw) - var(--portrait-lock-top)) / 100);
+  overflow: hidden;
+}
+
+/* The top of the phone, with its camera cutout, is the left side of the turned page, or the right. */
+html[data-portrait-lock="90"] {
+  --portrait-lock-top: env(safe-area-inset-left, 0px);
+}
+html[data-portrait-lock="270"] {
+  --portrait-lock-top: env(safe-area-inset-right, 0px);
+}
+
+html[data-portrait-lock] body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: calc(100 * var(--portrait-lock-vw));
+  height: calc(100 * var(--portrait-lock-vh));
+  min-height: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+html[data-portrait-lock="90"] body {
+  transform: translate(var(--portrait-lock-top), var(--portrait-lock-height, 100dvh)) rotate(-90deg);
+}
+html[data-portrait-lock="270"] body {
+  transform: translate(calc(var(--portrait-lock-width, 100vw) - var(--portrait-lock-top)), 0) rotate(90deg);
+}
+
+/* The page cannot scroll under a turned <body>, so #root scrolls in its place. Screens keep their
+   own height (`flex-start`): stretched to #root they would let long content run past their background. */
+html[data-portrait-lock] #root {
+  height: 100%;
+  min-height: 0;
+  align-items: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Sheets that stop the page from scrolling do it through <body>. */
+html[data-portrait-lock] body[style*="overflow: hidden"] #root {
+  overflow-y: hidden;
+}

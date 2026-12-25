@@ -16,9 +16,9 @@ const order = read('src/components/WorkoutOrder.jsx');
 const controls = read('src/lib/scheduledWorkoutControls.js');
 const sessions = read('src/lib/workoutSessions.js');
 const home = read('src/components/HomeScreen.jsx');
-const sheetCss = read('src/home-schedule-edit.css');
-const orderCss = read('src/workout-order.css');
-const sizes = read('src/control-sizes.css');
+const sheetCss = read('src/styles/home.css');
+const orderCss = ['home', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const sizes = read('src/styles/control-sizes.css');
 const migration = read('supabase/migrations/20261221120000_edit_plan_during_workout.sql');
 const journeys = read('tests/smoke/journeys/home.mjs');
 const list = read('docs/user-journeys.md');
@@ -68,7 +68,7 @@ assert.doesNotMatch(modal, /Удобно, если пропущен|Распис
 assert.doesNotMatch(modal, /'Другая дата'/);
 assert.match(sheetCss, /\.home-schedule-dates \{ display:grid; grid-template-columns:repeat\(3, minmax\(0, 1fr\)\);/);
 assert.match(sheetCss, /\.home-schedule-other \{\n[^}]*font-size: var\(--gym-type-s, 14px\);/, 'The choices are 14px.');
-assert.match(sheetCss, /@media \(max-width: 340px\) \{ \.home-schedule-dates > button, \.home-schedule-other \{ font-size: var\(--gym-type-xs, 12px\); \} \}/);
+assert.match(sheetCss, /@media \(max-width: 340px\) \{\s*(?:\/\*[^*]*\*\/\s*)?\.home-schedule-dates > button, \.home-schedule-other \{ font-size: var\(--gym-type-xs, 12px\); \}\s*\}/);
 assert.doesNotMatch(sheetCss, /\.home-schedule-option span/, 'The options have no descriptions.');
 assert.doesNotMatch(sizes, /\.home-schedule-back/, '«← Изменить дату» is a text button, not a square icon: it wrapped into three lines.');
 

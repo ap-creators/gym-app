@@ -10,10 +10,6 @@ import {
   removeSuperset, removeSupersetMember, replaceSupersetMembers, setSupersetRest, setSupersetRounds, supersetMembers,
   supersetRestSeconds, supersetRounds, supersetSummary,
 } from '../lib/programSupersets.js';
-import '../workout-session.css';
-import '../workout-session-figma.css';
-import '../workout-execution-settings.css';
-import '../create-program-superset.css';
 
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const BackIcon = () => <Icon d="m15 5-7 7 7 7" />;

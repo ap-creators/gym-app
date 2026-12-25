@@ -1,5 +1,4 @@
 import { useOffline } from '../lib/connection.js';
-import '../offline-notice.css';
 
 function NoConnectionIcon() {
   return <svg className="offline-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

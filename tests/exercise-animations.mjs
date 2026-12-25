@@ -393,7 +393,7 @@ assert.match(screen, /<img key=\{video\} src=\{video\} className=\{animation \? 
 const hook = read('src/lib/useAppTheme.js');
 assert.match(hook, /document\.documentElement\.getAttribute\('data-theme'\) === 'dark' \? 'dark' : 'light'/);
 assert.match(hook, /attributeFilter:\['data-theme'\]/, 'the picture follows a change of the theme while the screen is open');
-const css = read('src/training-exercise-browser.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = ['base', 'app', 'exercises'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 assert.match(css, /\.training-exercise-detail-video img\.is-generated \{ aspect-ratio: 4 \/ 3; \}/);
 assert.match(css, /\.training-exercise-detail-video \{[^}]*background: var\(--surface\)/, 'the animation is drawn on the card colour');
 
@@ -403,8 +403,8 @@ assert.match(generator, /'dark': \{\s*'stage': \(27, 28, 25\)/, 'dark stage is -
 assert.match(generator, /'light': \{\s*'stage': \(255, 255, 255\)/, 'light stage is --surface #ffffff');
 assert.match(read('scripts/exercise-gifs/blender/compose.py'), /STAGE = \{'light': \(255, 255, 255\), 'dark': \(27, 28, 25\)\}/,
   'the files of the app are composed on the same two colours');
-assert.match(read('src/styles.css'), /--surface:\s*#ffffff/i);
-assert.match(read('src/settings-screen.css'), /--surface:\s*#1b1c19/i);
+assert.match(['design-system', 'base', 'app', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), /--surface:\s*#ffffff/i);
+assert.match(['base', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'), /--surface:\s*#1b1c19/i);
 
 assert.match(read('docs/design-system.md'), /## Technique animations of the legs exercises — December 2026 \(#116\)/);
 assert.match(read('docs/design-system.md'), /## Technique animations of the chest exercises — December 2026 \(#170\)/);

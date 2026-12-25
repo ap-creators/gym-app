@@ -8,8 +8,6 @@ import { ProgramDetailScreen } from './ProgramDetailScreen.jsx';
 import { ReceiveProgramPanel } from './ReceiveProgramPanel.jsx';
 import { EMPTY_PROGRAM_FILTERS, matchesProgramFilters } from '../lib/programFilters.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../exercise-catalog.css';
-import '../program-list.css';
 
 const TRAINING_TABS = [
   { id: 'recommendations', label: 'Рекомендации' },
