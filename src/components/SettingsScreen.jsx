@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { disablePushForUser, enablePushForUser, hasPushSubscription } from '../lib/pushNotifications.js';
 import { applyTheme } from '../lib/appearance.js';
-import '../settings-screen.css';
 
 function BackIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m15 5-7 7 7 7"/></svg>}
 function ArrowIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m9 5 7 7-7 7"/></svg>}

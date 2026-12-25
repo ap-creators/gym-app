@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildProgramShareUrl, createProgramShare, listProgramShares, revokeProgramShare } from '../lib/programSharing.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../program-sharing.css';
 
 function ShareIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.5-4.4m-7.5 6.8 7.5 4.4"/></svg>;

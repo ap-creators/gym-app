@@ -5,7 +5,6 @@ import { appBox, appHeight, appPoint } from '../lib/portraitLock.js';
 import { hasLaterHistory, isAllowedStartDate, localToday, scheduleRowStatus, startDateHint } from '../lib/programSchedule.js';
 import { moveInQueue, planDate, workoutQueue } from '../lib/workoutOrder.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../program-schedule-list.css';
 
 const DAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' });
 const MONTH_FORMAT = new Intl.DateTimeFormat('ru-RU', { month: 'short' });

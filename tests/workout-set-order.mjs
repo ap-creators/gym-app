@@ -9,8 +9,21 @@ import { workoutPart } from './workout-screen-source.mjs';
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
 const sessions = read('src/lib/workoutSessions.js');
-const css = read('src/workout-set-order.css');
-const cardCss = read('src/workout-exercise-card.css');
+// The rules of moving a set after #210: they stand together in the sheet of the workout, from their own
+// heading to the heading of #100, right after the rules of the exercise card; the lifted row is in the
+// sheet of the program, beside the lifted row of the exercise order. The checks are about these rules only.
+const sheetPart = (source, start, end) => {
+  const from = source.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = source.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return source.slice(from, to);
+};
+const workoutSheet = read('src/styles/workout.css');
+const liftedRow = read('src/styles/program.css').match(/\.exercise-set-row\.dragging \{[^}]*\}/)?.[0];
+assert.ok(liftedRow, 'missing rule .exercise-set-row.dragging');
+const css = [sheetPart(workoutSheet, '/* Issue #60: moving sets inside an exercise card', '/* Issue #100: an empty cell of a set row'), liftedRow].join('\n');
+const cardCss = sheetPart(workoutSheet, '/* Exercise card in an active workout (issues #56, #57).', '/* Issue #60: moving sets inside an exercise card');
 const migration = read('supabase/migrations/20261109161041_reorder_performed_sets.sql');
 const between = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(end, text.indexOf(start)));
 const rule = (source, selector) => {

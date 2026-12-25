@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { loadPlanCatalog } from '../lib/subscription.js';
 import { requestSubscriptionCancellation, startCheckout } from '../lib/billing.js';
-import '../menu-screens.css';
 
 function BackIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>}
 

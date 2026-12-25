@@ -1,0 +1,1704 @@
+/* «Тренировки»: the tabs, the lists of programs and the catalog. */
+
+
+.catalog-results-head {
+  margin: 2px 2px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-results-head strong {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-filter-group {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.catalog-filter-group > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.catalog-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-filter-pills button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fafaf7;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-filter-pills button.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.catalog-filters-reset {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8e4f4f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-program-list {
+  display: grid;
+  gap: 9px;
+}
+
+.catalog-program-card {
+  width: 100%;
+  min-height: 112px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 11px;
+}
+
+.catalog-program-cover {
+  width: 82px;
+  height: 90px;
+  padding: 10px;
+  border-radius: 15px;
+  background: linear-gradient(150deg, var(--accent-soft), #efefe9);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.catalog-program-cover > span {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+}
+
+.catalog-program-cover small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.catalog-program-card-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.catalog-program-card-copy > strong {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.catalog-program-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.catalog-program-card-meta > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-program-card-arrow {
+  width: 24px;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.catalog-program-card-arrow svg {
+  width: 17px;
+  height: 17px;
+}
+
+.catalog-empty {
+  min-height: 130px;
+  padding: 24px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  color: var(--muted);
+  text-align: center;
+  display: grid;
+  place-content: center;
+  gap: 5px;
+}
+
+.catalog-empty strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.catalog-empty span {
+  font-size: 12px;
+}
+
+.catalog-detail-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.catalog-detail-phone {
+  position: relative;
+  width: min(100vw, 430px);
+  height: 100dvh;
+  background: var(--bg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.catalog-detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: 58px;
+  padding: env(safe-area-inset-top) 14px 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(14px);
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+}
+
+.catalog-detail-header > button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.catalog-detail-header svg {
+  width: 20px;
+  height: 20px;
+}
+
+.catalog-detail-header strong {
+  text-align: center;
+  font-size: 12px;
+}
+
+.catalog-detail-content {
+  padding: 18px 16px calc(44px + env(safe-area-inset-bottom));
+}
+
+.catalog-detail-state {
+  padding: 40px 20px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.catalog-detail-state.error { color: #8f3030; }
+
+.catalog-detail-hero {
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.catalog-detail-kicker {
+  color: rgba(255,255,255,.62);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.catalog-detail-hero h1 {
+  margin: 8px 0 13px;
+  font-size: 20px;
+  line-height: 1.08;
+  letter-spacing: -.7px;
+}
+
+.catalog-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-detail-tags > span {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.82);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-detail-hero p {
+  margin: 14px 0 0;
+  color: rgba(255,255,255,.72);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.catalog-detail-section {
+  margin-top: 22px;
+}
+
+.catalog-detail-section-head {
+  margin: 0 2px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+
+.catalog-detail-section-head > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.catalog-detail-section-head > strong {
+  font-size: 12px;
+}
+
+.catalog-detail-category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-detail-category-list > span {
+  padding: 7px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-workout-list {
+  display: grid;
+  gap: 9px;
+}
+
+.catalog-source-note {
+  margin-top: 16px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Tab icon: a person above a dumbbell, next to the shared exercise library's dumbbell. */
+.exercise-catalog-content .training-tabs button[data-training-tab="my-exercises"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='6.5' r='3'/%3E%3Cpath d='M4 15v4M7 13.5v7M17 13.5v7M20 15v4M7 17h10'/%3E%3C/svg%3E");
+}
+.exercise-catalog-content .training-tabs button[data-training-tab="my-exercises"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='6.5' r='3'/%3E%3Cpath d='M4 15v4M7 13.5v7M17 13.5v7M20 15v4M7 17h10'/%3E%3C/svg%3E");
+}
+
+.catalog-results-filter-status {margin:var(--space-2) 0;color:var(--muted);font-size:var(--text-caption)}
+
+.program-detail-section {
+  margin-top: 24px;
+}
+
+.exercise-phone {
+  background: var(--bg);
+}
+
+.exercise-catalog-content {
+  padding: 0 18px calc(126px + env(safe-area-inset-bottom));
+}
+
+.training-tabs {
+  display: flex;
+  gap: 22px;
+  margin: 15px -18px 0;
+  padding: 0 18px 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.training-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.training-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.training-tabs button.active {
+  color: var(--ink);
+}
+
+.training-tabs button.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--ink);
+}
+
+.my-programs-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.my-program-card {
+  width: 100%;
+  min-height: 112px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 32px;
+  align-items: stretch;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.my-program-card:active {
+  transform: scale(0.99);
+}
+
+.my-program-cover {
+  min-height: 112px;
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.my-program-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.my-program-cover span {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.my-program-status {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #f2f2ee;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.my-program-status.active,
+.my-program-status.scheduled {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.my-program-status.completed {
+  background: #eef3ee;
+}
+
+.my-program-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.my-program-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.my-program-tags span {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #fafaf8;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.my-program-arrow {
+  align-self: center;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.my-programs-state {
+  min-height: 150px;
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.my-programs-state.error {
+  color: #8a3029;
+}
+
+.my-programs-state button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.program-list-filters {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--card, #fff);
+  border-radius: 18px;
+}
+.program-list-filters label { display: grid; gap: 6px; font-size: 12px; }
+.program-list-filters select, .program-list-filters button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.program-list-filters button:disabled { opacity: .45; }
+
+.training-tabs {
+  gap: 12px;
+  margin: 14px -18px 0;
+  padding: 0 18px 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.training-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.training-tabs button {
+  position: relative;
+  flex: 0 0 92px;
+  min-height: 92px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  text-align: center;
+  white-space: normal;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.16;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.training-tabs button::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background-color: var(--surface);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 23px 23px;
+  box-shadow: 0 5px 17px rgba(0, 0, 0, 0.035);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.training-tabs button:active::before {
+  transform: scale(0.96);
+}
+
+.training-tabs button.active {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.training-tabs button.active::before {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.training-tabs button.active::after {
+  display: none;
+}
+
+/* Рекомендации */
+.training-tabs button[data-training-tab="recommendations"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 1.35 4.1L17.5 8.5l-4.15 1.4L12 14l-1.35-4.1L6.5 8.5l4.15-1.4L12 3Z'/%3E%3Cpath d='m18.5 14 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z'/%3E%3C/svg%3E");
+}
+
+.training-tabs button[data-training-tab="recommendations"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 1.35 4.1L17.5 8.5l-4.15 1.4L12 14l-1.35-4.1L6.5 8.5l4.15-1.4L12 3Z'/%3E%3Cpath d='m18.5 14 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z'/%3E%3C/svg%3E");
+}
+
+/* Каталог программ */
+.training-tabs button[data-training-tab="catalog"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='4' width='6' height='6' rx='1.5'/%3E%3Crect x='4' y='14' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='14' width='6' height='6' rx='1.5'/%3E%3C/svg%3E");
+}
+
+.training-tabs button[data-training-tab="catalog"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='4' width='6' height='6' rx='1.5'/%3E%3Crect x='4' y='14' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='14' width='6' height='6' rx='1.5'/%3E%3C/svg%3E");
+}
+
+/* Ваши программы */
+.training-tabs button[data-training-tab="your-programs"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4.5h9.5A2.5 2.5 0 0 1 18 7v12.5l-5-3-5 3V6.5A2 2 0 0 0 6 4.5Z'/%3E%3Cpath d='M6 4.5A2 2 0 0 0 4 6.5v11'/%3E%3C/svg%3E");
+}
+
+.training-tabs button[data-training-tab="your-programs"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4.5h9.5A2.5 2.5 0 0 1 18 7v12.5l-5-3-5 3V6.5A2 2 0 0 0 6 4.5Z'/%3E%3Cpath d='M6 4.5A2 2 0 0 0 4 6.5v11'/%3E%3C/svg%3E");
+}
+
+/* Пройденные программы */
+.training-tabs button[data-training-tab="completed"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='m8.5 12 2.2 2.2 4.8-5'/%3E%3C/svg%3E");
+}
+
+.training-tabs button[data-training-tab="completed"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='m8.5 12 2.2 2.2 4.8-5'/%3E%3C/svg%3E");
+}
+
+/* Создать свою программу */
+.training-tabs button[data-training-tab="create"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='4'/%3E%3Cpath d='M12 8v8M8 12h8'/%3E%3C/svg%3E");
+}
+
+.training-tabs button[data-training-tab="create"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='4'/%3E%3Cpath d='M12 8v8M8 12h8'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 360px) {
+  .training-tabs button {
+      flex-basis: 86px;
+    }
+}
+
+/* Download-to-tray: Получить программу. Bound by semantic ID, never tab order. */
+.training-tabs button[data-training-tab="received"]::before {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-4-4 4 4 4-4'/%3E%3Cpath d='M4 16v4h16v-4'/%3E%3C/svg%3E");}
+.training-tabs button[data-training-tab="received"].active::before {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-4-4 4 4 4-4'/%3E%3Cpath d='M4 16v4h16v-4'/%3E%3C/svg%3E");}
+
+/*
+  Ручная настройка скролл-меню раздела «Тренировки».
+  Меняйте только значения переменных ниже.
+*/
+.exercise-catalog-content .training-tabs {
+  /*
+    КРАЙНИЕ ПОЛОЖЕНИЯ СКРОЛЛА.
+    Теперь эти значения означают расстояние именно от края экрана
+    до ВИДИМОГО края фонового блока крайней иконки.
+  */
+  --scroll-left-stop: 18px;
+  --scroll-right-stop: 36px;
+
+  /* положение всего скролл-меню по вертикали */
+  --menu-top: 14px;
+
+  /* сдвиг ВСЕГО пункта: фон + иконка + весь текст */
+  --item-x: 0px;
+
+  /* дополнительный сдвиг фоновых блоков всех иконок */
+  --icon-x: 18px;
+
+  /* сдвиг рисунка иконки внутри фонового блока */
+  --icon-image-x: 0px;
+
+  /* сдвиг ВСЕГО текста, включая вторую и следующие строки */
+  --text-x: 18px;
+
+  /* технические размеры, обычно их менять не нужно */
+  --training-tab-width: 92px;
+  --training-icon-block-width: 65px;
+
+  /*
+    Фон иконки центрирован внутри пункта.
+    Поэтому между краем пункта и краем фона есть половина разницы ширин.
+    Для 92px и 65px это 13.5px.
+  */
+  --training-edge-inset: calc(
+    (var(--training-tab-width) - var(--training-icon-block-width)) / 2
+  );
+
+  margin-top: var(--menu-top);
+
+  /*
+    Из желаемого видимого отступа автоматически вычитается внутренний
+    отступ фонового блока внутри 92px-пункта.
+
+    Например: 18px - 13.5px = 4.5px фактического padding контейнера.
+    Поэтому край 65px-фона оказывается ровно в 18px от края экрана.
+  */
+  padding-left: max(0px, calc(var(--scroll-left-stop) - var(--training-edge-inset)));
+  padding-right: max(0px, calc(var(--scroll-right-stop) - var(--training-edge-inset)));
+
+  /* Те же точки используются при фиксации после отпускания скролла. */
+  scroll-padding-left: max(0px, calc(var(--scroll-left-stop) - var(--training-edge-inset)));
+  scroll-padding-right: max(0px, calc(var(--scroll-right-stop) - var(--training-edge-inset)));
+}
+
+.exercise-catalog-content .training-tabs button {
+  flex: 0 0 var(--training-tab-width);
+  min-width: var(--training-tab-width);
+  max-width: var(--training-tab-width);
+  min-height: 108px;
+  padding: 0;
+  gap: 10px;
+  white-space: normal;
+
+  /*
+    Двигает весь пункт на --item-x.
+    Дополнительно двигает весь текст на --text-x.
+    Фон ниже получает обратную компенсацию --text-x,
+    поэтому text-x не затрагивает иконку.
+  */
+  transform: translateX(calc(var(--item-x) + var(--text-x)));
+}
+
+.exercise-catalog-content .training-tabs button::before {
+  width: var(--training-icon-block-width);
+  height: var(--training-icon-block-width);
+  border-radius: 21px;
+  background-size: 40px 40px;
+
+  /*
+    Двигает фон вместе с иконкой на --icon-x.
+    - var(--text-x) компенсирует сдвиг текста на родительском button.
+    В результате --item-x двигает всё, а --text-x — только весь текст.
+  */
+  transform: translateX(calc(var(--icon-x) - var(--text-x)));
+
+  /* Двигает только рисунок иконки внутри фона. */
+  background-position:
+    calc(50% + var(--icon-image-x))
+    50%;
+}
+
+.exercise-catalog-content .training-tabs button:active::before {
+  transform: translateX(calc(var(--icon-x) - var(--text-x))) scale(0.96);
+}
+
+@media (max-width: 360px) {
+  .exercise-catalog-content .training-tabs {
+      --training-tab-width: 86px;
+    }
+}
+
+.catalog-program-placeholder {
+  position: relative;
+  overflow: hidden;
+  background: #ecece7 !important;
+}
+
+.catalog-program-placeholder::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255,255,255,.45), transparent 58%);
+}
+
+.catalog-placeholder-icon {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #c9c9c2;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.catalog-placeholder-icon::before {
+  content: '';
+}
+
+.catalog-placeholder-icon::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  width: 14px;
+  height: 8px;
+  border-left: 1.5px solid #c9c9c2;
+  border-top: 1.5px solid #c9c9c2;
+  transform: rotate(42deg) skew(-8deg);
+}
+
+.catalog-program-cover.catalog-program-placeholder {
+  padding: 0;
+  display: block;
+}
+
+.catalog-detail-tabs {
+  position: sticky;
+  top: calc(58px + env(safe-area-inset-top));
+  z-index: 9;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  backdrop-filter: blur(14px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.catalog-detail-tabs button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-detail-tabs button.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.catalog-detail-content.has-footer {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+
+.catalog-detail-cover-placeholder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  margin-bottom: 12px;
+  border-radius: 20px;
+}
+
+.catalog-detail-cover-placeholder .catalog-placeholder-icon {
+  width: 34px;
+  height: 26px;
+}
+
+.catalog-detail-hero.catalog-detail-hero-light {
+  padding: 6px 2px 2px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.catalog-detail-hero.catalog-detail-hero-light .catalog-detail-kicker {
+  color: var(--muted);
+}
+
+.catalog-detail-hero.catalog-detail-hero-light h1 {
+  margin: 7px 0 0;
+  font-size: 20px;
+}
+
+.catalog-info-row {
+  min-height: 54px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.catalog-info-row:last-child {
+  border-bottom: 0;
+}
+
+.catalog-info-row > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  line-height: 1.3;
+}
+
+.catalog-info-row > strong {
+  min-width: 0;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.catalog-info-row > strong.empty {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.catalog-description-card,
+.catalog-detail-empty-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.catalog-description-card.empty,
+.catalog-detail-empty-card {
+  color: var(--muted);
+}
+
+.catalog-workouts-tab-section {
+  margin-top: 2px;
+}
+
+.catalog-detail-footer {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 85;
+  width: min(100vw, 430px);
+  transform: translateX(-50%);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.catalog-detail-footer button {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.catalog-detail-footer button:disabled {
+  opacity: .5;
+}
+
+.catalog-join-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8eaea;
+  color: #903535;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Illustration supplied by the app's existing locally hosted fitness-club banner. */
+.catalog-program-cover.catalog-program-cover-image{
+  display:block;
+  padding:0;
+  background:var(--surface);
+}
+.catalog-program-cover-image img{
+  width:100%;height:100%;display:block;
+  object-fit:cover;object-position:center;
+}
+
+/* Complete showcase metadata follows shared 12/16, 14/20 and 16px rhythm. */
+.catalog-program-facts{
+  margin-top:var(--space-4);
+  display:grid;
+  gap:var(--space-3);
+}
+
+.catalog-program-facts-tips{
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  padding:var(--space-3) var(--space-4);
+  background:var(--surface);
+  display:grid;gap:var(--space-2);
+}
+.catalog-program-facts-tips p{
+  margin:0;color:var(--muted);
+  font-size:var(--text-body);line-height:var(--lh-body);
+}
+.catalog-program-facts-tips strong{color:var(--ink)}
+
+.exercise-phone{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.exercise-catalog-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+/* The four root tabs share a single title and identical geometry. */
+.root-section-header{
+  display:flex;
+  align-items:center;
+  padding:calc(env(safe-area-inset-top) + var(--space-4)) var(--page-x) var(--space-3);
+}
+.root-section-header h1{
+  margin:0!important;
+  font-size:var(--text-h1)!important;
+  line-height:var(--lh-h1)!important;
+  font-weight:var(--weight-bold)!important;
+  letter-spacing:-.65px!important;
+}
+.root-section-header + main{padding-top:var(--space-2)!important}
+
+.my-programs-list{gap:var(--card-gap)!important}
+.my-program-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+
+.my-program-tags span, .my-program-status{font-size:var(--text-micro);line-height:var(--lh-micro);font-weight:var(--weight-semibold);padding:5px 8px}
+
+/* Training visual tabs */
+.training-tabs{gap:var(--space-3)!important;border-bottom-color:var(--line)}
+.training-tabs button{font-size:12px;line-height:16px;font-weight:var(--weight-semibold)!important;gap:8px!important}
+.exercise-catalog-content .training-tabs{--training-icon-block-width:72px;--training-tab-width:96px;--icon-x:18px;--text-x:18px}
+.exercise-catalog-content .training-tabs button{min-height:112px!important}
+.exercise-catalog-content .training-tabs button::before{width:72px;height:72px;border-radius:22px;background-size:40px 40px;box-shadow:var(--shadow-card)!important}
+
+.my-program-card{grid-template-columns:96px minmax(0,1fr) 32px;min-height:112px!important}
+
+@media (max-width:370px) {
+  .exercise-catalog-content .training-tabs{--training-icon-block-width:68px;--training-tab-width:90px}
+  .exercise-catalog-content .training-tabs button::before{width:68px!important;height:68px!important}
+}
+
+/* Program catalog detail */
+.catalog-detail-tabs{padding:10px var(--page-x)!important;gap:var(--space-2)!important}
+.catalog-detail-tabs button{min-height:42px!important;border-radius:var(--radius-sm)!important;font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-semibold)!important}
+.catalog-detail-cover-placeholder{border-radius:var(--radius-lg)!important;margin-bottom:var(--space-4)!important}
+.catalog-detail-hero.catalog-detail-hero-light h1{font-size:var(--text-h1)!important;line-height:var(--lh-h1)!important;font-weight:var(--weight-bold)!important;letter-spacing:-.65px!important}
+
+.catalog-info-row{min-height:56px!important;padding:12px var(--space-4)!important}
+.catalog-info-row>span{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold)!important}
+.catalog-info-row>strong{font-size:var(--text-body)!important;line-height:var(--lh-body)!important;font-weight:var(--weight-semibold)!important}
+.catalog-description-card,.catalog-detail-empty-card{padding:var(--card-pad)!important;border-radius:var(--radius-lg)!important;font-size:var(--text-body)!important;line-height:var(--lh-body)!important;box-shadow:var(--shadow-card)!important}
+
+.catalog-detail-footer{padding:10px var(--page-x) calc(10px + env(safe-area-inset-bottom))!important}
+.catalog-detail-footer button{min-height:50px!important;border-radius:var(--radius-md)!important;font-size:var(--text-body)!important;line-height:var(--lh-body)!important;font-weight:var(--weight-semibold)!important}
+
+/* Root sections reserve space for the single fixed panel. */
+#root:has(> .app-bottom-nav) .exercise-catalog-content {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+
+.my-program-card {
+  align-items: center;
+}
+
+/* All program list covers match Recipe / Meal Plan square geometry.
+   Absolutely positioned imagery cannot stretch grid tracks or shift the card. */
+.exercise-catalog-content .my-program-card,
+.exercise-catalog-content .catalog-program-card {
+  display:grid;
+  grid-template-columns:104px minmax(0,1fr) 18px;
+  align-items:center;
+  gap:var(--space-3)!important;
+  min-width:0;
+  min-height:128px;
+  padding:var(--space-3);
+  border-radius:var(--radius-lg);
+}
+.exercise-catalog-content .my-program-cover,
+.exercise-catalog-content .catalog-program-cover {
+  width:104px!important;
+  height:104px!important;
+  min-width:104px;
+  min-height:104px!important;
+  max-height:104px;
+  aspect-ratio:1;
+  overflow:hidden!important;
+  padding:0;
+  border-radius:18px;
+  position:relative;
+  align-self:center;
+  background:var(--surface-2);
+}
+.exercise-catalog-content .my-program-cover img,
+.exercise-catalog-content .catalog-program-cover img {
+  position:absolute!important;
+  inset:0;
+  display:block!important;
+  width:100%;
+  height:100%!important;
+  max-width:100%;
+  max-height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.exercise-catalog-content .my-program-copy {padding:0!important;min-width:0!important}
+.exercise-catalog-content .catalog-program-card-copy {min-width:0}
+.exercise-catalog-content .my-programs-list,
+.exercise-catalog-content .catalog-program-list {gap:var(--card-gap)!important}
+
+.catalog-unified-detail{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+
+@media (max-width:370px) {
+  .exercise-catalog-content .my-program-card,
+    .exercise-catalog-content .catalog-program-card {
+      grid-template-columns:88px minmax(0,1fr) 16px!important;
+      gap:var(--space-2)!important;
+    }
+  .exercise-catalog-content .my-program-cover,
+    .exercise-catalog-content .catalog-program-cover {
+      width:88px!important;height:88px!important;
+      min-width:88px!important;min-height:88px!important;max-height:88px!important;
+    }
+}
+
+.program-detail-content [role="tabpanel"] > .program-detail-section:first-child{margin-top:0}
+.catalog-training-section{margin-top:0}
+
+.program-detail-phone .program-detail-section{margin-top:var(--space-5)}
+
+/* Compact status text (no “Активна” card, in line with the user's layout request). */
+.program-detail-status-text{
+  margin:var(--space-3) 0 0;
+  padding:0;
+  border:0;
+  background:transparent;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  color:var(--muted);
+}
+.program-detail-status-text strong{color:var(--ink);font-weight:var(--weight-semibold)}
+
+/* User-owned program workouts use the same concise detail behavior as catalog. */
+.program-detail-workout-accordion{display:block!important}
+.program-detail-workout-accordion > summary{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--space-2);
+  cursor:pointer;
+  list-style:none;
+}
+.program-detail-workout-accordion > summary::-webkit-details-marker{display:none}
+.program-detail-workout-accordion > summary > span{
+  font-size:var(--text-body)!important;
+  line-height:var(--lh-body)!important;
+  color:var(--muted);
+}
+.program-workout-exercise-summaries{
+  display:grid;gap:0;margin-top:var(--space-3);
+  border-top:1px solid var(--line);
+}
+.program-workout-exercise-summaries > div{
+  display:grid;gap:var(--space-2);
+  padding:var(--space-3) 0;
+  border-bottom:1px solid var(--line);
+}
+.program-workout-exercise-summaries > div:last-child{border-bottom:0}
+.program-workout-exercise-summaries strong{font-size:var(--text-body);line-height:var(--lh-body)}
+.program-workout-exercise-summaries span{
+  font-size:var(--text-caption);line-height:var(--lh-caption);color:var(--muted);
+}
+
+.exercise-catalog-content{padding-top:var(--space-2)!important}
+
+/* Training navigation, catalog and personal program lists */
+.exercise-catalog-content .training-search{height:42px!important;min-height:42px!important;padding:0 12px;border-radius:13px}
+.exercise-catalog-content .training-search input{padding:8px 0;font-size:14px;line-height:20px}
+.exercise-catalog-content .training-tabs{gap:8px!important;margin:10px -18px 0!important;padding:0 18px 6px;border:0}
+.exercise-catalog-content .training-tabs button{flex:0 0 72px;min-height:68px!important;gap:5px!important;white-space:nowrap;font-size:12px;line-height:16px}
+.exercise-catalog-content .training-tabs button::before{width:40px!important;height:40px!important;border-radius:13px;background-size:21px 21px}
+.exercise-catalog-content .training-tabs button.active::after{display:none}
+.compact-training-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 12px!important}
+
+.compact-training-toolbar .training-create-compact{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:var(--text-caption);font-weight:var(--weight-semibold);cursor:pointer}
+
+.compact-training-toolbar svg{width:18px;height:18px}
+.training-sort-picker{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.training-sort-picker button{min-height:36px;border:1px solid var(--line);padding:8px 12px;border-radius:12px;background:var(--surface);color:var(--muted);font-size:var(--text-caption)}
+.training-sort-picker button.active{background:var(--ink);color:#fff}
+
+.my-programs-segment .my-programs-list{margin-top:0}
+.my-programs-segment-empty{margin:0;padding:16px;border:1px solid var(--line);border-radius:18px;color:var(--muted);font-size:var(--text-body);background:var(--surface)}
+.my-program-card{position:relative}
+
+.catalog-program-card{border-radius:24px;padding:12px;gap:12px!important}
+.catalog-program-cover{border-radius:18px}
+.catalog-program-card-copy>strong{font-size:var(--text-body)!important;line-height:var(--lh-body)!important}
+
+.catalog-program-card-meta>span{font-size:var(--text-caption);line-height:var(--lh-caption)}
+
+/* Compact tabs remain one line without overlapping adjacent labels. */
+.exercise-catalog-content .training-tabs button{
+  flex:0 0 auto;min-width:76px;
+  width:max-content!important;padding-inline:8px;
+  white-space:nowrap;
+}
+
+/* November 2026: shared program, nutrition, supplement and navigation refinements.
+   Loaded last so the visual contracts remain identical across the mobile sections. */
+/* Training categories have the same 78px square icon blocks as Nutrition. */
+.exercise-catalog-content .training-tabs {
+  gap: 12px !important;
+  margin: 10px calc(-1 * var(--page-x)) 0 !important;
+  padding: 0 var(--page-x) 8px;
+  scroll-padding-inline: var(--page-x);
+  border: 0;
+}
+.exercise-catalog-content .training-tabs button {
+  flex: 0 0 92px;
+  width: 92px !important;
+  min-width: 92px;
+  max-width: 92px;
+  min-height: 112px !important;
+  gap: 8px !important;
+  transform: none;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.exercise-catalog-content .training-tabs button::before {
+  width: 78px !important;
+  height: 78px !important;
+  border-radius: 22px;
+  background-size: 38px 38px;
+  transform: none !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.06);
+}
+.exercise-catalog-content .training-tabs button:active::before { transform: scale(.97) !important; }
+
+/* Filter + two-direction sort buttons stay grouped at the left. */
+.exercise-catalog-content .compact-training-toolbar { justify-content: space-between !important; }
+
+/* Match Base / My Exercises: same switcher gutters, button height and underline.
+   The Create toolbar already supplies the 12px gap above the switcher. */
+.my-programs-section { margin-top: var(--space-3); }
+.my-programs-switcher {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.my-programs-switcher button {
+  position: relative;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 4px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.my-programs-switcher button.active { color: var(--ink); }
+.my-programs-switcher button::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+.my-programs-switcher button.active::after { background: var(--ink); }
+.my-programs-section .my-programs-list { margin-top: 0; }
+
+/* Program names start on the top edge of the photo, not vertically centered. */
+.exercise-catalog-content .catalog-program-card,
+.exercise-catalog-content .my-program-card { align-items: start !important; }
+.exercise-catalog-content .catalog-program-cover,
+.exercise-catalog-content .my-program-cover { align-self: start; }
+.exercise-catalog-content .catalog-program-card-copy,
+.exercise-catalog-content .my-program-copy {
+  align-self: start;
+  justify-content: flex-start !important;
+  margin-top: 0;
+  padding-top: 0;
+}
+.exercise-catalog-content .catalog-program-card-copy { gap: 8px !important; }
+.exercise-catalog-content .catalog-program-card-copy > strong { margin: 0 !important; }
+.exercise-catalog-content .my-program-status-corner svg { width: 17px; height: 17px; }
+.exercise-catalog-content .my-program-status-corner {
+  top: 9px;
+  right: 9px;
+  min-width: 29px;
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+}
+.exercise-catalog-content .catalog-program-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.exercise-catalog-content .catalog-program-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  max-width: 100%;
+  width: fit-content;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted) !important;
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exercise-catalog-content .catalog-program-workouts {
+  background: var(--ink);
+  color: var(--surface) !important;
+}
+.exercise-catalog-content .catalog-program-difficulty {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 21px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.exercise-catalog-content .catalog-program-difficulty i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.exercise-catalog-content .catalog-program-difficulty i.filled { background: var(--ink); }
+
+/* Catalog program cards have two columns only and no trailing arrow. */
+.exercise-catalog-content .catalog-program-card {
+  grid-template-columns: 104px minmax(0, 1fr) !important;
+}
+
+@media (max-width: 370px) {
+  .exercise-catalog-content .catalog-program-card {
+      grid-template-columns: 88px minmax(0, 1fr) !important;
+    }
+}
+
+/* Level backgrounds are soft; filled points use saturated level colors. */
+.exercise-catalog-content .catalog-program-difficulty { border: 1px solid transparent; }
+.exercise-catalog-content .catalog-program-difficulty.level-1 { background: #e6f5e9; color: #219653; }
+.exercise-catalog-content .catalog-program-difficulty.level-2 { background: #fff4d2; color: #d29b09; }
+.exercise-catalog-content .catalog-program-difficulty.level-3 { background: #ffe6d2; color: #e97519; }
+.exercise-catalog-content .catalog-program-difficulty.level-4 { background: #ffe0df; color: #d83f3f; }
+.exercise-catalog-content .catalog-program-difficulty.level-5 { background: #f2dce4; color: #7e1e45; }
+.exercise-catalog-content .catalog-program-difficulty i { background: color-mix(in srgb, currentColor 20%, transparent); }
+.exercise-catalog-content .catalog-program-difficulty i.filled { background: currentColor; }
+
+@media (max-width: 370px) {
+  .exercise-catalog-content .training-tabs button {
+      width: 92px !important;
+      min-width: 92px !important;
+      max-width: 92px !important;
+    }
+}
+
+/* Full exercise library tab uses the existing training menu geometry. */
+.exercise-catalog-content .training-tabs button[data-training-tab="exercises"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777772' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8v8M7 6v12M17 6v12M20 8v8M7 12h10'/%3E%3C/svg%3E");
+}
+.exercise-catalog-content .training-tabs button[data-training-tab="exercises"].active::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8v8M7 6v12M17 6v12M20 8v8M7 12h10'/%3E%3C/svg%3E");
+}
+.exercise-catalog-content .training-exercise-browser {
+  min-width: 0;
+  margin-top: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+/* Training: the category scroller comes before its search input. */
+.exercise-catalog-content .training-tabs {
+  margin-top: 0 !important;
+}
+.exercise-catalog-content .training-search {
+  margin-top: 4px;
+  width: 100%;
+}
+
+/* Keep the exercise browser search on the same baseline as the shared
+   Recommendations / Catalog search, directly below the tab carousel. */
+.exercise-catalog-content .training-exercise-browser {
+  margin-top: 0;
+}
+
+/* Nov 05: compact program actions, consistent statuses and descriptions. */
+.exercise-catalog-content .my-programs-create-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.exercise-catalog-content .my-programs-create-row .training-create-compact {
+  flex: 0 0 auto;
+  min-height: 40px;
+  /* Use the same compact outlined button style as the main Training toolbar. */
+}
+
+/* The personal program card uses its activity icon, not inline status text. */
+.exercise-catalog-content .my-program-status-corner {
+  pointer-events: none;
+}
+
+/* Nov 05: equal Nutrition/Training icon blocks, shared program cards and action row. */
+/* Nutrition uses 72px icons, or 68px on narrow devices. Keep Training equal. */
+.exercise-catalog-content .training-tabs button {
+  min-height: 100px !important;
+}
+.exercise-catalog-content .training-tabs button::before {
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 22px;
+  background-size: 34px 34px;
+}
+
+@media (max-width: 370px) {
+  .exercise-catalog-content .training-tabs button {
+      min-height: 96px !important;
+    }
+  .exercise-catalog-content .training-tabs button::before {
+      width: 68px !important;
+      height: 68px !important;
+      border-radius: 22px !important;
+      background-size: 34px 34px !important;
+    }
+}
+
+/* Catalog, Active and My Program cards share one geometry and content layout. */
+.exercise-catalog-content .program-list-unified-card {
+  grid-template-columns: 104px minmax(0,1fr) !important;
+  align-items: start !important;
+  gap: var(--space-3) !important;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.exercise-catalog-content .program-list-unified-card .catalog-program-cover {
+  width: 104px !important;
+  height: 104px !important;
+  min-width: 104px !important;
+  max-width: 104px;
+  min-height: 104px !important;
+  max-height: 104px !important;
+}
+.exercise-catalog-content .program-list-unified-card .catalog-program-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start !important;
+  align-self: start;
+  min-width: 0;
+  width: 100%;
+  gap: 9px !important;
+  padding: 0;
+}
+.exercise-catalog-content .program-list-card-heading {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.exercise-catalog-content .program-list-card-heading > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+.exercise-catalog-content .program-list-tag-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 0 0 2px;
+  box-sizing: border-box;
+}
+.exercise-catalog-content .program-list-tag-scroll::-webkit-scrollbar { display: none; }
+.exercise-catalog-content .program-list-tag-scroll .catalog-program-tag {
+  max-width: none;
+  min-width: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  text-overflow: clip;
+}
+
+@media (max-width: 370px) {
+  .exercise-catalog-content .program-list-unified-card {
+      grid-template-columns: 88px minmax(0,1fr) !important;
+    }
+  .exercise-catalog-content .program-list-unified-card .catalog-program-cover {
+      width: 88px !important;
+      min-width: 88px !important;
+      max-width: 88px !important;
+      height: 88px !important;
+      min-height: 88px !important;
+      max-height: 88px !important;
+    }
+}
+
+/* A program card is no longer a button containing its own scroll area.
+   The accessible full-card button stays below the independent swipeable tag rail. */
+.exercise-catalog-content .program-list-unified-card {
+  position: relative;
+  isolation: isolate;
+}
+.exercise-catalog-content .program-list-unified-card .program-list-card-open {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.exercise-catalog-content .program-list-unified-card .program-list-card-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+.exercise-catalog-content .program-list-unified-card .catalog-program-cover,
+.exercise-catalog-content .program-list-unified-card .catalog-program-card-copy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* The rail takes its own presses to scroll; a tap on it opens the program in ProgramListCard (#272). */
+.exercise-catalog-content .program-list-unified-card .program-list-tag-scroll {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: scroll !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+}
+.exercise-catalog-content .program-list-unified-card .program-list-tag-scroll:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+.exercise-catalog-content .program-list-tag-key {
+  background: var(--ink);
+  color: var(--surface) !important;
+  border: 1px solid var(--ink);
+}
+.exercise-catalog-content .program-list-unified-card .catalog-program-difficulty {
+  min-width: fit-content;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+/* Difficulty belongs on its own second row; the top tag strip stays swipeable. */
+.exercise-catalog-content .program-list-difficulty-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  min-width: 0;
+  min-height: 22px;
+  margin-top: 1px;
+  pointer-events: none;
+}
+.exercise-catalog-content .program-list-difficulty-row .catalog-program-tag {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.exercise-catalog-content .program-list-difficulty-row .catalog-program-difficulty {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+
+/*
+ * GYM APP Training / Recommendations / Catalog text-size contract.
+ * Source: AGENTS.md and docs/design-system.md.
+ * This must load AFTER legacy training styles, in src/main.jsx.
+ * All sizes are six-step shared design tokens (24/20/16/14/12/10).
+ */
+/* Visual navigation for all training sub-sections. */
+.exercise-catalog-content .training-tabs button {
+  font-size: var(--gym-type-xxs); /* 10px */
+  line-height: var(--lh-micro);
+}
+
+/* Catalog list: the program title stays 14px, compact tags are 10px. */
+.exercise-catalog-content .program-list-card-heading > strong {
+  font-size: var(--gym-type-s) !important; /* 14px */
+  line-height: var(--lh-body);
+}
+.exercise-catalog-content .program-list-unified-card .catalog-program-tag {
+  font-size: var(--gym-type-xxs); /* 10px */
+  line-height: var(--lh-micro);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Catalog filters. No all-caps headings, even if legacy CSS asks for them. */
+.exercise-catalog-content .catalog-filter-group > span {
+  font-size: var(--gym-type-s); /* 14px */
+  line-height: var(--lh-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.exercise-catalog-content .catalog-filter-pills button {
+  font-size: var(--gym-type-xs); /* 12px */
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.exercise-catalog-content .catalog-filters-reset {
+  font-size: var(--gym-type-xs); /* 12px */
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+}
+
+/* Catalog empty state. Keep its explanatory caption intentionally compact. */
+.exercise-catalog-content .catalog-empty > span {
+  font-size: var(--gym-type-xxs); /* 10px */
+  line-height: var(--lh-micro);
+}
+
+/* Training slider: a grey plate with an --ink outline; the light icon stays readable on it. */
+html[data-theme='dark'] .exercise-catalog-content .training-tabs button.active::before {
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--surface));
+  background-color: color-mix(in srgb, var(--ink) 18%, var(--surface));
+}

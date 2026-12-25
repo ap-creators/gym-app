@@ -4,13 +4,21 @@ import { workoutPart } from './workout-screen-source.mjs';
 
 const read=(p)=>fs.readFileSync(p,'utf8');
 const home=read('src/components/HomeScreen.jsx');
-const styles=read('src/styles.css');
+const styles=['design-system', 'base', 'app', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const workout=workoutPart('ExerciseActionsPopup.jsx', 'useSecondTick.js', 'SetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const lib=read('src/lib/workoutSessions.js');
 const editor=read('src/components/ExerciseConfigurationEditor.jsx');
 const picker=read('src/components/EquipmentInstancePicker.jsx');
-const activeCss=read('src/workout-session-active-v3.css');
-const completedCss=read('src/workout-session-completed-reference.css');
+const activeCss=read('src/styles/workout.css');
+// The rules of the completed workout stand together in the sheet of the workout (#210): from the first of
+// them to the heading of «Заменить упражнение». The checks of the result are about these rules only.
+const completedCss=(()=>{
+  const sheet=read('src/styles/workout.css').replace(/\r\n/g,'\n');
+  const from=sheet.indexOf('.workout-session-phone.completed-reference-mode {\n  background: var(--bg);');
+  const to=sheet.indexOf('/* «Заменить упражнение» (#202, #279, #281)',from);
+  assert.ok(from>=0&&to>from,'the rules of the completed workout are found');
+  return sheet.slice(from,to);
+})();
 const standalone=read('src/components/WorkoutExerciseAdder.jsx');
 
 assert.match(home,/workout_sessions/);
@@ -43,7 +51,7 @@ assert.match(editor,/else setDraft\(next\);/);
 assert.match(workout,/loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
 assert.doesNotMatch(editor,/loadExerciseEquipment|supabase/);
 assert.doesNotMatch(picker,/loadExerciseEquipment|useEffect|supabase/);
-assert.match(read('src/workout-execution-settings.css'),/\.execution-settings-row \{/);
+assert.match(['exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n'),/\.execution-settings-row \{/);
 
 assert.match(workout,/Удалить упражнение/);
 assert.match(workout,/deleteSessionExercise/);

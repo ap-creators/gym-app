@@ -1,11 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ExerciseLibraryPicker } from './ExerciseLibraryPicker.jsx';
-import '../create-program-step2.css';
-import '../create-program-step2-fixes.css';
-import '../create-program-workout-draft.css';
-import '../create-program-cycle.css';
-import '../exercise-library-picker.css';
-import '../create-program-cycle-standards.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 import { ExerciseHowRow, ProgramSupersetEditor, SupersetFoldedCard, SupersetPicker } from './ProgramSupersetEditor.jsx';
 import { createSupersetMembers, dissolveSmallSupersets, groupWorkoutExercises } from '../lib/programSupersets.js';

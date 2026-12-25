@@ -26,25 +26,27 @@ assert.match(form,/choice === 'Свой вариант'/);
 assert.match(form,/program-select-custom-input/);
 assert.match(form,/setCustomSelected\(true\)/);
 assert.match(form,/value=\{value \|\| ''\}/);
-const cycleStandards = read('src/create-program-cycle-standards.css');
+const cycleStandards = ['exercises', 'create-program', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const cycleScreen = read('src/components/CreateProgramCycleScreen.jsx');
-assert.match(cycleScreen,/create-program-cycle-standards\.css/);
+// The standards of the cycle builder are in the sheets of the app (#210); the screen imports no sheet.
+assert.doesNotMatch(cycleScreen, /\.css['"]/);
+assert.match(read('src/styles/index.js'), /import '\.\/create-program\.css';/);
 const cyclePage = cycleScreen.slice(cycleScreen.indexOf('return <div className="phone create-program-phone create-program-step2-phone cycle-builder-phone">'));
 const workoutEditor = cycleScreen.slice(cycleScreen.indexOf('function WorkoutEditor('),cycleScreen.indexOf('export function CreateProgramCycleScreen('));
 assert.doesNotMatch(workoutEditor, /<span>Один цикл<\/span>|Добавьте упражнения и задайте подходы\./);
 assert.match(workoutEditor, /<label className="program-workout-name-field"><span>Название тренировки<\/span><input className="cycle-workout-name-input"/);
 const workoutFontChecks = [
   ['name label', /\.program-workout-editor-phone \.program-workout-name-field > span \{[^}]*font-size: var\(--text-h3,16px\) !important/],
-  ['name input', /\.program-workout-editor-phone \.program-workout-name-field \.cycle-workout-name-input:focus-visible \{[^}]*font-size: var\(--text-body,14px\) !important/],
-  ['exercise title', /\.program-workout-editor-phone \.program-workout-exercise-head strong \{[^}]*font-size: var\(--text-body,14px\) !important/],
+  ['name input', /\.program-workout-editor-phone \.program-workout-name-field \.cycle-workout-name-input:focus-visible \{[^}]*font-size: var\(--text-body,14px\)(?: !important)?/],
+  ['exercise title', /\.program-workout-editor-phone \.program-workout-exercise-head strong \{[^}]*font-size: var\(--text-body,14px\)(?: !important)?/],
   ['exercise caption', /\.program-workout-editor-phone \.program-workout-exercise-head small,[^}]*font-size: var\(--text-caption,12px\) !important/],
-  ['action buttons', /\.program-workout-editor-phone \.create-program-next \{[^}]*font-size: var\(--text-body,14px\) !important/]
+  ['action buttons', /\.program-workout-editor-phone \.create-program-next \{[^}]*font-size: var\(--text-body,14px\)(?: !important)?/]
 ];
 for (const [label, re] of workoutFontChecks) assert.match(cycleStandards,re,label);
 assert.doesNotMatch(workoutEditor, /<span>Упражнения<\/span>/);
 assert.doesNotMatch(workoutEditor, /Недавние, мои и вся база/);
 assert.match(workoutEditor, /<h2>\{formatRussianCount\(draft\.exercises\.length/);
-assert.match(cycleStandards,/\.program-workout-editor-phone \.program-workout-editor-section-head h2 \{\s*font-size: var\(--text-h3,16px\) !important/);
+assert.match(cycleStandards,/\.program-workout-editor-phone \.program-workout-editor-section-head h2 \{\s*font-size: var\(--text-h3,16px\)(?: !important)?/);
 assert.match(cycleStandards,/\.program-workout-editor-phone \.program-workout-set-columns > span \{[^}]*font-size: var\(--text-caption,12px\) !important/);
 assert.match(cycleStandards,/text-transform: none !important;/);
 assert.match(cycleStandards,/\.program-workout-editor-phone \.program-workout-add-set > span \{\s*font-size: var\(--text-caption,12px\) !important/);
@@ -67,13 +69,13 @@ for(const removed of [
 assert.match(cyclePage, /<strong>\{programName\}<\/strong>/);
 assert.match(cyclePage, /cycle-workout-list/);
 assert.match(cyclePage, /onClick=\{addWorkout\}/);
-assert.match(cycleStandards,/\.cycle-builder-phone \.program-step2-summary > div:first-child > strong \{\s*font-size: var\(--text-body,14px\) !important;/);
-assert.match(cycleStandards,/\.cycle-builder-phone \.cycle-workout-card \.program-workout-copy strong \{\s*font-size: var\(--text-body,14px\) !important;/);
+assert.match(cycleStandards,/\.cycle-builder-phone \.program-step2-summary > div:first-child > strong \{\s*font-size: var\(--text-body,14px\)(?: !important)?;/);
+assert.match(cycleStandards,/\.cycle-builder-phone \.cycle-workout-card \.program-workout-copy strong \{\s*font-size: var\(--text-body,14px\)(?: !important)?;/);
 for(const size of [12,14,16,20,24]) {
   assert.match(cycleStandards,new RegExp('(?:'+size+'px|--text-[a-z0-9-]+,?'+size+'px)'),'Cycle standards should offer '+size+'px');
 }
 assert.doesNotMatch(cycleStandards,/font-size:\s*(?:8|9|10|11|13|15|17|18|19|21|22|23|25|26|27|28|29|30)px/);
-const creatorCss = read('src/create-program.css');
+const creatorCss = ['base', 'create-program'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 assert.match(form,/h2>Дополнительно<\/h2>/);
 assert.doesNotMatch(form,/h2>Характеристики программы<\/h2>/);
 assert.equal((form.match(/className="program-select-card"/g) || []).length,1,'All program selectors share one card on step one');
@@ -81,7 +83,7 @@ assert.ok(form.indexOf('label="Место тренировок"') < form.indexOf
 assert.match(creatorCss,/\.create-program-step1-phone \.create-program-form-card \.program-field \.program-auto-textarea:focus-visible/);
 assert.match(creatorCss,/border-radius: 0 !important/);
 assert.match(creatorCss,/\.create-program-step1-phone \.program-select-control select:focus-visible/);
-assert.match(creatorCss,/font-size: var\(--text-micro\) !important/);
+assert.match(creatorCss,/font-size: var\(--text-micro\)(?: !important)?/);
 assert.match(form,/useLayoutEffect\(\(\) => \{/);
 assert.match(form,/readProgramDraftCover\(draftKey\)/);
 assert.match(form,/writeProgramDraftCover\(draftKey, file\)/);
@@ -94,7 +96,7 @@ assert.match(form,/resizeTextArea\(descriptionInputRef\.current\)/);
 assert.match(form,/ref=\{descriptionInputRef\}/);
 assert.match(form,/className="program-auto-textarea program-description-textarea"/);
 assert.match(creatorCss,/\.create-program-step1-phone \.create-program-form-card \.program-description-textarea/);
-assert.match(creatorCss,/text-align: left !important/);assert.doesNotMatch(creatorCss,/justify !important/);
+assert.match(creatorCss,/text-align: left(?: !important)?/);assert.doesNotMatch(creatorCss,/justify !important/);
 assert.match(form,/<ProgramCoverCropEditor imageUrl=\{coverCropSource\.url\}/);
 assert.doesNotMatch(form,/program-cover-edit-framing/);
 assert.match(form,/className="program-cover-pencil"/);
@@ -119,7 +121,7 @@ assert.match(cropper,/OUTPUT_WIDTH = 1200/);
 assert.match(cropper,/OUTPUT_HEIGHT = 675/);
 assert.match(cropper,/canvas\.toBlob\(resolve, 'image\/webp'/);
 assert.match(cropper,/onApply\(file\)/);
-const cropCss = read('src/program-cover-crop.css');
+const cropCss = read('src/styles/create-program.css');
 assert.match(cropCss,/aspect-ratio: 16 \/ 9/);
 assert.match(cropCss,/touch-action: none/);
 assert.match(creatorCss,/\.create-program-step1-phone \.create-program-form-card \.program-field:first-child/);
@@ -128,15 +130,15 @@ assert.match(creatorCss,/\.create-program-step1-phone \.program-cover-actions/);
 assert.match(creatorCss,/\.create-program-step1-phone \.program-cover-pencil/);
 assert.match(creatorCss,/\.create-program-step1-phone \.program-cover-action-menu/);
 const fontRules = [
-  ['header', /\.create-program-step1-phone \.create-program-header > strong \{[\s\S]*?font-size: 20px !important/],
-  ['section titles', /\.create-program-step1-phone \.create-program-section-head h2 \{[\s\S]*?font-size: 20px !important/],
-  ['input labels', /\.create-program-step1-phone \.create-program-form-card \.program-field > span \{[\s\S]*?font-size: 16px !important/],
+  ['header', /\.create-program-step1-phone \.create-program-header > strong \{[\s\S]*?font-size: 20px(?: !important)?/],
+  ['section titles', /\.create-program-step1-phone \.create-program-section-head h2 \{[\s\S]*?font-size: 20px(?: !important)?/],
+  ['input labels', /\.create-program-step1-phone \.create-program-form-card \.program-field > span \{[\s\S]*?font-size: 16px(?: !important)?/],
   ['input fields', /\.create-program-step1-phone \.create-program-form-card \.program-field \.program-auto-textarea:focus-visible \{[\s\S]*?font-size: 14px !important/],
   ['categories', /\.create-program-step1-phone \.program-category-list button \{[\s\S]*?font-size: 12px !important/],
   ['select labels', /\.create-program-step1-phone \.program-select-row-label \{[\s\S]*?font-size: 14px !important/],
   ['select values', /\.create-program-step1-phone \.program-select-control select option \{[\s\S]*?font-size: 12px !important/],
   ['cover captions', /\.create-program-step1-phone \.create-program-section-head small \{[\s\S]*?font-size: 12px !important/],
-  ['next button', /\.create-program-step1-phone \.create-program-next \{[\s\S]*?font-size: 14px !important/],
+  ['next button', /\.create-program-step1-phone \.create-program-next \{[\s\S]*?font-size: 14px(?: !important)?/],
 ];
 for(const [label,re] of fontRules) assert.match(creatorCss,re,label);
 assert.match(form,/setDetails\(launchOnly \? joinDetails : program\.details \?\? \{\}\)/);

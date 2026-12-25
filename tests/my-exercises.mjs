@@ -297,7 +297,7 @@ const training = read('../src/components/ExercisesScreen.jsx');
 const panel = read('../src/components/MyExercisesPanel.jsx');
 const browser = read('../src/components/TrainingExerciseBrowser.jsx');
 const picker = read('../src/components/ExerciseLibraryPicker.jsx');
-const styles = read('../src/my-exercises.css');
+const styles = ['exercises', 'training'].map((sheet) => read(`../src/styles/${sheet}.css`)).join('\n');
 const faq = read('../src/components/MenuScreens.jsx');
 assert.doesNotMatch(training, /\{ id: 'my-exercises', label: 'Мои упражнения' \}/);
 assert.match(training, /activeTab === 'exercises' && <section[^\n]*<TrainingExerciseBrowser refreshKey=\{refreshKey\}/);

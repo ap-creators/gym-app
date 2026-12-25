@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { appPoint } from '../lib/portraitLock.js';
-import '../program-cover-crop.css';
 
 const OUTPUT_WIDTH = 1200;
 const OUTPUT_HEIGHT = 675; // The program detail cover is 16:9.

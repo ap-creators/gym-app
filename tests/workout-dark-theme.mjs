@@ -4,20 +4,20 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 // The dark theme redefines these tokens; any other token (--accent, --muted-2…) keeps its light value.
-const settings = read('src/settings-screen.css');
+const settings = ['base', 'home', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const darkTokens = settings.match(/html\[data-theme='dark'\],html\[data-theme='dark'\] body\{([^}]*)\}/)?.[1] ?? '';
 const flipped = [...darkTokens.matchAll(/(--[a-z0-9-]+):/g)].map((match) => match[1]);
 for (const token of ['--bg', '--surface', '--surface-2', '--ink', '--muted', '--line']) assert.ok(flipped.includes(token), `dark theme defines ${token}`);
 // --workout-progress (#160) is green mixed into --ink, like --workout-danger.
 const allowedTokens = new Set([...flipped, '--workout-danger', '--workout-rest-ending', '--workout-progress']);
 
+// The six sheets of the workout are now in these (#210): the workout itself, its tokens, and the two rules
+// that were shared with the program screens.
 const files = [
-  'src/workout-session.css',
-  'src/workout-session-figma.css',
-  'src/workout-session-active-v2.css',
-  'src/workout-session-active-v3.css',
-  'src/workout-exercise-info-media.css',
-  'src/workout-exercise-history.css',
+  'src/styles/design-system.css',
+  'src/styles/workout.css',
+  'src/styles/program.css',
+  'src/styles/create-program.css',
 ];
 const rules = files.flatMap((file) => [...read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .map(([, selector, body]) => ({ file, selector: selector.trim().replace(/\s+/g, ' '), body })));
@@ -39,7 +39,8 @@ for (const { file, selector, body } of checked) {
   for (const declaration of body.split(';').map((part) => part.trim()).filter(Boolean)) {
     const [property, ...rest] = declaration.split(':');
     const value = rest.join(':').trim();
-    if (!colourProperty.test(property.trim())) continue;
+    // A corner is a shape: the sheet of the workout now also holds rules that round by a radius token (#210).
+    if (!colourProperty.test(property.trim()) || /^border(-[a-z]+)*-radius$/.test(property.trim())) continue;
     assert.doesNotMatch(value, literal, `${file} ${selector}: ${declaration} must use theme tokens`);
     for (const [, token] of value.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(allowedTokens.has(token), `${file} ${selector}: ${token} does not change with the dark theme`);
   }
@@ -61,7 +62,7 @@ assert.match(rule('.exercise-unit-toggle button.active'), /background: var\(--in
 assert.match(rule('.exercise-reorder-screen > footer > button'), /background: var\(--ink\); color: var\(--surface\);/);
 
 // Pause and delete share one red, mixed into --ink so it keeps its contrast on both themes.
-const session = read('src/workout-session.css');
+const session = ['design-system', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 assert.match(session, /:root \{\s*--workout-danger: color-mix\(in srgb, #bc3f3f 75%, var\(--ink\)\);\s*\}/);
 assert.match(rule('.workout-session-footer-dual .workout-pause-button'), /border: 1px solid color-mix\(in srgb, var\(--workout-danger\) 30%, var\(--surface\)\);[\s\S]*color: var\(--workout-danger\);/);
 assert.match(rule('.exercise-actions-popup .exercise-action-row.danger'), /color: var\(--workout-danger\);/);

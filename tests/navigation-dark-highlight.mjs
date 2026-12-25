@@ -5,12 +5,17 @@ import fs from 'node:fs';
 // is built from --accent-soft, which the dark theme does not redefine, so it stayed a near-white
 // spot; the active Training tile was an --ink (near-white) plate under a white icon, which vanished.
 const read = (path) => fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const css = read('src/navigation-dark-highlight.css');
+const css = ['app', 'training', 'nutrition'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const main = read('src/main.jsx');
 
+// The dark highlight is a part of three sheets (issue #210): its rules are the dark-theme rules of the
+// active item of the bottom navigation and of the active tile of the two sliders.
+// (The older dark tile of nutrition, without «.nutrition-screen», is the rule the third one overrides.)
+const HIGHLIGHT = /^html\[data-theme='dark'\] (?:\.app-bottom-nav \.app-nav-item\.active::before|\.exercise-catalog-content \.training-tabs button\.active::before|\.nutrition-screen \.nutrition-tabs button\.active \.nutrition-tab-icon)$/;
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
-  .map(([, selectors, body]) => ({ selectors: selectors.split(',').map((s) => s.trim()), body }));
-assert.equal(rules.length, 3, 'navigation-dark-highlight.css holds the bottom glow and the two slider tiles.');
+  .map(([, selectors, body]) => ({ selectors: selectors.split(',').map((s) => s.trim()), body }))
+  .filter(({ selectors }) => selectors.some((selector) => HIGHLIGHT.test(selector)));
+assert.equal(rules.length, 3, 'The dark highlight holds the bottom glow and the two slider tiles.');
 
 // Only the dark theme is touched, so the light highlights stay as they were.
 for (const { selectors } of rules) {
@@ -37,7 +42,7 @@ const percents = (body) => [...body.matchAll(/var\(--ink\) (\d+)%/g)].map(([, n]
 
 // Bottom navigation keeps the inset radial glow, but dimmed: --ink at no more than 14% in the centre.
 const glow = bodyOf('.app-bottom-nav .app-nav-item.active::before');
-assert.match(glow, /background: radial-gradient\(ellipse 62% 60% at center,[\s\S]*transparent 100%\) !important;/, 'The glow stays a fading radial gradient.');
+assert.match(glow, /background: radial-gradient\(ellipse 62% 60% at center,[\s\S]*transparent 100%\)(?: ?!important)?;/, 'The glow stays a fading radial gradient.');
 assert.ok(percents(glow).length >= 3 && Math.max(...percents(glow)) <= 14, 'The dark glow is at most 14% --ink.');
 assert.doesNotMatch(glow, /solid|linear-gradient/, 'No solid block instead of the glow.');
 
@@ -54,17 +59,27 @@ assert.match(nutrition, /color: var\(--ink\);/);
 assert.match(tile, /var\(--ink\) 18%, var\(--surface\)/, 'Training and Nutrition tiles share one fill.');
 
 // What it overrides is still where the light theme reads it.
-const refinements = read('src/november-card-navigation-refinements.css');
-assert.match(refinements, /\.app-bottom-nav \.app-nav-item\.active::before \{[^}]*radial-gradient\([^}]*var\(--accent-soft\)[^}]*!important;/);
-const iconTabs = read('src/training-icon-tabs.css');
+const refinements = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+assert.match(refinements, /\.app-bottom-nav \.app-nav-item\.active::before \{[^}]*radial-gradient\([^}]*var\(--accent-soft\)[^}]*transparent 100%\)(?: ?!important)?;/);
+const iconTabs = read('src/styles/training.css');
 assert.match(iconTabs, /\.training-tabs button\.active::before \{[^}]*background-color: var\(--ink\);/);
 assert.match(iconTabs, /data-training-tab="recommendations"\]\.active::before \{[^}]*stroke='%23ffffff'/, 'Active Training icons are drawn white.');
 
 // Imported after every layer that styles the navigation highlight.
-const imports = [...main.matchAll(/^import '\.\/([^']+\.css)';$/gm)].map((match) => match[1]);
-assert.ok(imports.includes('navigation-dark-highlight.css'), 'main.jsx imports navigation-dark-highlight.css.');
-for (const layer of ['training-icon-tabs.css', 'design-system.css', 'bottom-navigation.css', 'nutrition-standard.css', 'program-ui-refresh.css', 'november-card-navigation-refinements.css', 'training-catalog-standards.css']) {
-  assert.ok(imports.indexOf(layer) < imports.indexOf('navigation-dark-highlight.css'), `navigation-dark-highlight.css comes after ${layer}.`);
+assert.match(main, /import '\.\/styles\/index\.js';/, 'main.jsx imports the list of the sheets.');
+for (const [sheet, dark, layers] of [
+  ['app', "html[data-theme='dark'] .app-bottom-nav .app-nav-item.active::before {", ['.app-bottom-nav .app-nav-item.active::before {', '.app-nav-item.active']],
+  ['training', "html[data-theme='dark'] .exercise-catalog-content .training-tabs button.active::before {", ['.training-tabs button.active::before {', '.training-tabs button.active']],
+  ['nutrition', "html[data-theme='dark'] .nutrition-screen .nutrition-tabs button.active .nutrition-tab-icon {", ['.nutrition-tab-icon', '.nutrition-tabs button.active']],
+]) {
+  const sheetCss = read(`src/styles/${sheet}.css`);
+  const at = sheetCss.indexOf(dark);
+  assert.ok(at >= 0, `${sheet}.css holds «${dark}».`);
+  for (const layer of layers) {
+    assert.ok(sheetCss.includes(layer), `${sheet}.css styles «${layer}».`);
+    // Nothing below the dark rule styles the highlight again.
+    assert.ok(!sheetCss.slice(at + dark.length).includes(layer), `The dark rule comes after every rule of «${layer}» in ${sheet}.css.`);
+  }
 }
 
 console.log('Navigation dark highlight contracts passed.');

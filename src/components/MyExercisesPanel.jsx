@@ -3,8 +3,6 @@ import { deleteCustomExercise, getCustomExerciseUsage, listMyExercises } from '.
 import { formatWorkoutCount } from '../lib/formatRussianCount.js';
 import { programDraftUsesExercise } from '../lib/programDraft.js';
 import { useChanged } from '../lib/useChanged.js';
-import '../exercise-library-picker.css';
-import '../my-exercises.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
 import { ExerciseInfoModal } from './ExerciseInfoModal.jsx';
 

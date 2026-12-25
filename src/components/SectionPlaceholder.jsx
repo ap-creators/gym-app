@@ -1,5 +1,4 @@
 import { SportPitScreen } from './SportPitScreen.jsx';
-import '../section-placeholder.css';
 
 const SECTION_COPY = {
   statistics: {

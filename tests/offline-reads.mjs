@@ -264,13 +264,16 @@ assert.equal(app.match(/\}, \[userId(?:, profile\?\.plan_code)?, reconnectKey\]\
 assert.match(app, /<OfflineNotice \/>/);
 assert.match(read('src/components/OfflineNotice.jsx'), /useOffline\(\)[\s\S]*?if \(!offline\) return null;[\s\S]*?Нет сети/);
 // The notice: caption-size words and a cloud without a plate, taking no taps; root tabs without a top bar make room for it.
-const noticeCss = read('src/offline-notice.css');
+const appCss = read('src/styles/app.css');
+const noticeCss = appCss.slice(appCss.indexOf('/* «Нет сети» (#207)'), appCss.indexOf('}', appCss.indexOf('body:has(.offline-notice)')) + 1);
+assert.ok(noticeCss.includes('.offline-notice{') && noticeCss.includes('.offline-notice-icon{'), 'the rules of «Нет сети» are in the sheet of the app');
+assert.doesNotMatch(read('src/components/OfflineNotice.jsx'), /\.css'/, 'the notice imports no sheet: src/styles/index.js is the list');
 assert.match(noticeCss, /\.offline-notice\{[^}]*position:fixed;[^}]*height:18px;[^}]*color:var\(--ink\);[^}]*font-size:var\(--text-caption\);[^}]*pointer-events:none;/);
 assert.doesNotMatch(noticeCss.match(/\.offline-notice\{[^}]*\}/)[0], /background|border/, '«Нет сети» has no plate');
 assert.match(noticeCss, /body:has\(\.offline-notice\):has\(\.app-bottom-nav\):not\(:has\(:is\(\.appbar,[^)]*\.workout-session-header\)\)\) :is\(\.exercise-phone,\.statistics-phone,\.nutrition-screen,\.sportpit-screen\)\{\s*margin-top:16px;/);
 // The same top bars as the «new version» icon knows: a bar added there is added here.
 const bars = (css) => css.match(/:not\(:has\(:is\(([^)]*)\)\)\)/)?.[1];
-assert.equal(bars(noticeCss), bars(read('src/app-update-notice.css')), 'offline-notice.css and app-update-notice.css list the same top bars');
+assert.equal(bars(noticeCss), bars(appCss.slice(0, appCss.indexOf('/* «Нет сети» (#207)'))), '«Нет сети» and the «new version» icon list the same top bars');
 
 // The stands of the tester stand in for lib/supabase.js and must have its shape.
 for (const stand of ['tests/ui/app-supabase-stub.js', 'tests/ui/journeys-supabase.js'])

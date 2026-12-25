@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { adoptCatalogProgram, getCatalogProgram, listCatalogPrograms } from '../lib/catalogPrograms.js';
-import '../catalog-programs.css';
 import { programLevelIndex } from '../lib/programOptions.js';
 import { useChanged } from '../lib/useChanged.js';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';

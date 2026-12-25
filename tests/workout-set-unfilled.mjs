@@ -55,11 +55,23 @@ assert.equal(tick.match(/setLocalError\(/g).length, 1, 'only the reset before a 
 assert.match(tick, /setLocalError\(''\);/);
 
 // --- Styles: the plate of a set that did not reach the server (#179), theme tokens only.
-assert.match(screen, /import '\.\.\/\.\.\/workout-set-save-error\.css';\nimport '\.\.\/\.\.\/workout-set-unfilled\.css';/);
-const css = read('src/workout-set-unfilled.css').replace(/\/\*[\s\S]*?\*\//g, '');
+// The screen imports no sheet of its own (#210). The rules of an unfilled set stand in the sheet of the
+// workout under their own heading, right after those of an unsaved set (#179), as their files were imported.
+assert.doesNotMatch(workoutScreen(), /import '[^']+\.css';/);
+const sheet = read('src/styles/workout.css');
+const part = (start, end) => {
+  const from = sheet.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = sheet.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return sheet.slice(from, to);
+};
+const unsavedCss = part('/* Issue #179: a set that did not reach the server shows it in its own row, without text:', '/* Issue #289: ✓ on a set with nothing to record');
+const css = part('/* Issue #289: ✓ on a set with nothing to record', '/* Issue #168: a superset in an active workout').replace(/\/\*[\s\S]*?\*\//g, '');
+assert.ok(sheet.indexOf(unsavedCss) < sheet.indexOf('/* Issue #289: ✓ on a set with nothing to record'), 'the unfilled set comes after the unsaved one');
 const plate = /background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/;
 assert.match(css, /\.exercise-set-row\.unfilled \{\s*background: color-mix\(in srgb, var\(--workout-danger\) 10%, var\(--surface\)\);/);
-assert.match(read('src/workout-set-save-error.css'), plate, 'the same plate as an unsaved set');
+assert.match(unsavedCss, plate, 'the same plate as an unsaved set');
 assert.match(css, /\.exercise-set-row\.unfilled input \{\s*background: var\(--surface\);/);
 assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(/i);
 

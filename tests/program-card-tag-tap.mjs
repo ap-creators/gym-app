@@ -6,7 +6,7 @@ import { isSwipe, pressStart, TAP_SLOP_PX } from '../src/lib/tapOrSwipe.js';
 
 const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const card = read('src/components/ProgramListCard.jsx');
-const css = read('src/november-card-navigation-refinements.css');
+const css = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
 // What counts as a tap and what as a swipe. The page is upright here (no portrait lock turn).
 globalThis.document = { documentElement: { dataset: {} } };

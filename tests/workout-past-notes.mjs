@@ -74,7 +74,8 @@ assert.deepEqual(requests, [], 'a workout without exercises asks for nothing');
 
 // --- Wiring on the workout screen.
 const screen = workoutPart('ActiveWorkout.jsx');
-assert.match(screen, /import '\.\.\/\.\.\/workout-past-notes\.css';/);
+// The screen imports no sheet of its own (#210): the rules of the grey note are checked below, in the sheet of the workout.
+assert.doesNotMatch(workoutScreen(), /import '[^']+\.css';/);
 assert.match(screen, /const \[pastNotes, setPastNotes\] = useState\(null\);/, 'null until the notes load');
 assert.match(screen, /getPastExerciseNotes\(JSON\.parse\(previousKeys\), session\.id\)\.then\(\(found\) => \{ if \(active\) setPastNotes\(found\); \}\)\.catch\(\(\) => \{\}\)/,
   'past notes load once per workout and a failure leaves the field with its ellipsis, without an error');
@@ -91,14 +92,26 @@ assert.match(card, /<div className="exercise-card-note-row"><label className="ex
 assert.doesNotMatch(workoutScreen(), /PastNotesModal|exercise-card-past-notes|NotesHistoryIcon/);
 
 // --- Styles: the type scale and theme tokens only, so everything follows the dark theme.
-const css = read('src/workout-past-notes.css');
+// The rules of a feature stand together in the sheet of the workout (#210), from its own heading to the
+// heading of what came after it. The checks below are about the rules of the grey note only.
+const sheet = read('src/styles/workout.css');
+const part = (start, end) => {
+  const from = sheet.indexOf(start);
+  assert.ok(from >= 0, `missing ${start}`);
+  const to = sheet.indexOf(end, from);
+  assert.ok(to > from, `missing ${end}`);
+  return sheet.slice(from, to);
+};
+const css = part('/* Issue #124: the empty note field shows the note of the last workout in grey;', '/* A long name takes two lines at most, or it would push the table out of the sheet. */');
+const cardCss = part('/* Exercise card in an active workout (issues #56, #57).', '/* Issue #60: moving sets inside an exercise card');
+const hintsCss = part('/* Issue #100: an empty cell of a set row shows what the same set held in the previous workout,', '/* Issue #123: switching');
 const rule = (selector) => {
   const start = css.indexOf(`${selector} {`);
   assert.ok(start >= 0, `missing rule ${selector}`);
   return css.slice(start, css.indexOf('}', start));
 };
 assert.match(rule('.exercise-card-note-row'), /grid-template-columns: minmax\(0, 1fr\);[\s\S]*align-items: start;/);
-assert.match(read('src/workout-exercise-card.css'), /\.exercise-card-note \{[^}]*min-height: 36px;/);
+assert.match(cardCss, /\.exercise-card-note \{[^}]*min-height: 36px;/);
 // The grey note looks like the grey weights (#100) and stays one line with an ellipsis: the field keeps its height.
 const last = rule('.exercise-card-note-last');
 assert.match(last, /position: absolute;/);
@@ -109,10 +122,10 @@ assert.match(last, /color: var\(--muted\);[\s\S]*font-weight: var\(--weight-medi
 assert.match(last, /top: calc\(var\(--lh-micro\) \+ var\(--space-1\) \+ 8px\);\s*left: 13px;\s*right: 13px;/);
 assert.match(last, /font-size: 16px;\s*line-height: 20px;/);
 assert.match(last, /pointer-events: none;/);
-assert.match(read('src/workout-exercise-card.css'), /\.exercise-card-note \{[^}]*padding: 7px 12px;\s*border: 1px solid var\(--line\);[^}]*font-size: 16px;\s*line-height: 20px;/);
+assert.match(cardCss, /\.exercise-card-note \{[^}]*padding: 7px 12px;\s*border: 1px solid var\(--line\);[^}]*font-size: 16px;\s*line-height: 20px;/);
 // The field's own «…» is hidden under it.
 assert.match(css, /\.exercise-card-note-row:has\(\.exercise-card-note-last\) \.exercise-card-note::placeholder \{ color: transparent; \}/);
-assert.match(read('src/workout-previous-hints.css'), /font-weight: var\(--weight-medium\);\s*opacity: \.75;/);
+assert.match(hintsCss, /font-weight: var\(--weight-medium\);\s*opacity: \.75;/);
 assert.doesNotMatch(css, /line-clamp/);
 for (const [, selector, size] of css.matchAll(/([^{}]+)\{[^}]*font-size: ([^;]+);/g)) {
   // 16px only for the grey note, which repeats the field's text size.

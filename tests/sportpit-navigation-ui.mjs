@@ -17,8 +17,8 @@ assert.equal(backSwipeShouldComplete({dx:50,width:394,elapsedMs:100}),false,'Tin
 assert.equal(backSwipeShouldComplete({dx:90,width:394,elapsedMs:550}),false,'Short slow drag cancels.');
 assert.equal(gesture(25,100,70,105),false,'Short movements are ignored.');
 const sportpit = read('src/components/SportPitScreen.jsx');
-const styles = read('src/sportpit-screen.css');
-const audit = read('src/design-system-audit.css');
+const styles = ['base', 'app', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const audit = ['base', 'auth', 'exercises', 'training', 'program', 'create-program', 'workout', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const app = read('src/App.jsx');
 const workout = workoutPart('ExerciseInfoScreen.jsx', 'ReorderExerciseScreen.jsx');
 assert.doesNotMatch(sportpit, /<section className="sportpit-catalog-head">/);
@@ -34,7 +34,7 @@ assert.match(workout, /data-swipe-back/);
 console.log('Sportpit detail and swipe-back contracts passed.');
 
 const swipe = read('src/lib/swipeBackNavigation.js');
-const design = read('src/design-system.css');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const docs = read('docs/design-system.md');
 assert.match(swipe, /touchmove.*onMove|addEventListener\('touchmove', onMove/);
 assert.match(swipe, /translate3d/);

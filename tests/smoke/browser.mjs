@@ -246,8 +246,17 @@ export class Page {
     if (this.problems.length) throw new StepError(this.problems[0]);
   }
 
+  /** With --styles the look of the screen is kept while it stands still (style-probe.mjs). */
+  async keepLook() {
+    if (!this.styles) return false;
+    const began = Date.now();
+    await this.styles.probe(this, this.where?.() ?? '');
+    return Date.now() - began > 150;
+  }
+
   async see(target, { timeout } = {}) {
     await this.until(() => this.smoke(`count(${JSON.stringify(target)})`), `«${target}» to appear`, timeout);
+    await this.keepLook();
     await this.check();
   }
   async gone(target, { timeout } = {}) {
@@ -256,6 +265,7 @@ export class Page {
   }
   async seeText(text, { timeout } = {}) {
     await this.until(async () => (await this.evaluate('document.body?.innerText ?? ""')).replace(/\s+/g, ' ').includes(text), `the text «${text}»`, timeout);
+    await this.keepLook();
     await this.check();
   }
   count(target) { return this.smoke(`count(${JSON.stringify(target)})`); }
@@ -277,7 +287,9 @@ export class Page {
 
   /** A real press at the middle of the element, the way a finger lands. */
   async click(target, { nth = 0, timeout } = {}) {
-    const { x, y } = await this.locate(target, nth, timeout);
+    let { x, y } = await this.locate(target, nth, timeout);
+    // Reading a new screen takes a moment: the place of the button is found again after it.
+    if (await this.keepLook()) ({ x, y } = await this.locate(target, nth, timeout));
     const mouse = (type, extra = {}) => this.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
     await mouse('mouseMoved', { button: 'none', clickCount: 0 });
     await mouse('mousePressed');
@@ -297,6 +309,7 @@ export class Page {
 
   async choose(target, option, { nth = 0 } = {}) {
     await this.locate(target, nth);
+    await this.keepLook();
     if (!(await this.smoke(`choose(${JSON.stringify(target)}, ${nth}, ${JSON.stringify(option)})`))) throw new StepError(`«${target}» has no option «${option}»`);
     await sleep(60);
     await this.check();
@@ -331,6 +344,7 @@ export class Page {
   /** The value of a date, time or slider field, set the way the phone's picker sets it. */
   async pick(target, value, { nth = 0 } = {}) {
     await this.locate(target, nth);
+    await this.keepLook();
     if (!(await this.smoke(`pick(${JSON.stringify(target)}, ${nth}, ${JSON.stringify(String(value))})`))) throw new StepError(`«${target}» did not take the value «${value}»`);
     await sleep(60);
     await this.check();

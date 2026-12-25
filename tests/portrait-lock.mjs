@@ -197,13 +197,41 @@ turnPhone(0);
 
 // Source contracts.
 const lockSource = read('src/lib/portraitLock.js');
-const lockCss = read('src/portrait-lock.css');
+// The rules of one feature inside a sheet that now holds a whole screen (#210): every block whose
+// selector matches, as written; a block inside @media is looked at by its own selector.
+function rulesOf(css, pattern) {
+  const found = [];
+  const walk = (text) => {
+    let from = 0;
+    while (from < text.length) {
+      const open = text.indexOf('{', from);
+      if (open < 0) break;
+      let depth = 1;
+      let end = open + 1;
+      while (end < text.length && depth) { if (text[end] === '{') depth += 1; else if (text[end] === '}') depth -= 1; end += 1; }
+      const selector = text.slice(from, open).trim();
+      if (selector.startsWith('@media') || selector.startsWith('@supports')) walk(text.slice(open + 1, end - 1));
+      else if (pattern.test(selector)) found.push(text.slice(from, end).trim());
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return found;
+}
+const styleSheets = [...read('src/styles/index.js').matchAll(/^import '\.\/([a-z-]+\.css)';$/gm)].map((match) => match[1]);
+const lockRules = rulesOf(read('src/styles/app.css'), /data-portrait-lock/);
+const lockCss = lockRules.join('\n\n');
 const main = read('src/main.jsx');
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
 
 assert.equal(manifest.orientation, 'portrait', 'An installed Android app is held upright by the system.');
 assert.doesNotMatch(lockSource.replace(/^\s*\/\/.*$/gm, ''), /\(\?<[=!]/, 'A lookbehind stops Safari before 16.4 from loading the whole app.');
-assert.match(main, /import '\.\/portrait-lock\.css';/);
+assert.match(main, /import '\.\/styles\/index\.js';/);
+assert.ok(styleSheets.includes('app.css'), 'The sheet with the rules of the lock is loaded.');
+assert.equal(lockRules.length, 8, 'The lock has its eight rules.');
+for (const sheet of styleSheets.filter((name) => name !== 'app.css')) {
+  assert.deepEqual(rulesOf(read(`src/styles/${sheet}`), /data-portrait-lock/), [], `${sheet}: the rules of the lock live in app.css`);
+}
 assert.ok(main.indexOf('installPortraitLock();') > 0 && main.indexOf('installPortraitLock();') < main.indexOf('createRoot('),
   'The lock is on before the first render, so a phone already on its side opens the app upright.');
 
@@ -226,10 +254,13 @@ for (const selector of lockCss.match(/^[^\s/@}][^{]*(?=\s*\{)/gm)) {
 }
 
 // Every screen length and every screen query of the app is one the lock can re-point.
-const cssFiles = fs.readdirSync('src').filter((file) => file.endsWith('.css') && file !== 'portrait-lock.css');
+const cssFiles = fs.readdirSync('src/styles').filter((file) => file.endsWith('.css'));
+assert.deepEqual([...cssFiles].sort(), [...styleSheets].sort(), 'Every sheet of src/styles is in the list of the app.');
+assert.deepEqual(fs.readdirSync('src').filter((file) => file.endsWith('.css')), [], 'No sheet lives outside src/styles.');
 const rawViewportUnit = /\d[dsl]?v[hw]\b/;
 for (const file of cssFiles) {
-  const css = read(path.join('src', file)).replace(/\/\*[\s\S]*?\*\//g, '');
+  // The rules of the lock itself describe the turned screen and keep their units.
+  const css = lockRules.reduce((text, rule) => text.replace(rule, ''), read(path.join('src/styles', file)).replace(/\/\*[\s\S]*?\*\//g, ''));
   assert.doesNotMatch(turnViewportUnits(css), rawViewportUnit, `${file}: a vh/vw length the portrait lock cannot turn`);
   for (const query of css.match(/@media[^{]*/g) ?? []) {
     assert.doesNotMatch(query, /orientation|aspect-ratio/, `${file}: ${query.trim()} would read the turned screen`);

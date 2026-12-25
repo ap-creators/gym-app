@@ -13,9 +13,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-const sizes = read('src/control-sizes.css');
+const sizes = read('src/styles/control-sizes.css');
 const list = read('src/components/ProgramScheduleList.jsx');
-const listCss = read('src/program-schedule-list.css');
+const listCss = read('src/styles/program.css');
 const screen = read('src/components/ProgramDetailScreen.jsx');
 const home = read('src/components/HomeScreen.jsx');
 const controls = read('src/lib/scheduledWorkoutControls.js');
@@ -31,7 +31,10 @@ for (const declaration of ['display: block;', 'box-sizing: border-box;', 'width:
 assert.match(sizes, /input\[type='date'\]::-webkit-date-and-time-value \{ min-width: 0; margin: 0; text-align: left; \}/, 'The date is written from the left, like any other value.');
 assert.match(sizes, /input:not\(\[type='checkbox'\], \[type='radio'\], \[type='range'\], \[type='file'\], \[type='color'\], \[type='hidden'\]\)/, 'A date field takes the height, corner and font of every field.');
 assert.ok(sizes.indexOf("input[type='date']:not(") > sizes.indexOf("input:not([type='checkbox']"), 'The date rule comes after the rule of every field.');
-assert.match(read('src/main.jsx'), /import '\.\/control-sizes\.css';\s*\n\s*\n\/\/ Before the first render/, 'control-sizes.css is the last stylesheet, so no screen undoes it.');
+const sheetOrder = [...read('src/styles/index.js').matchAll(/^import '\.\/([\w-]+\.css)';$/gm)].map((line) => line[1]);
+assert.equal(sheetOrder.at(-1), 'control-sizes.css', 'control-sizes.css is the last stylesheet, so no screen undoes it.');
+assert.match(read('src/main.jsx'), /import '\.\/styles\/index\.js';/, 'The app loads the list of the sheets.');
+assert.doesNotMatch(read('src/main.jsx'), /\.css'/, 'No sheet is imported past the list, after control-sizes.css.');
 assert.match(listCss, /\.owned-schedule-confirm input\{\s*width:100%;min-height:var\(--control-small\);box-sizing:border-box;/, 'The «Новая дата» of «График» is a field of the common height.');
 
 // Every date field is a native date input, so the phone opens its own calendar; none is left out

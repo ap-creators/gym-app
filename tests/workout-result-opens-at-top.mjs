@@ -29,17 +29,24 @@ assert.doesNotMatch(screen, /useEffect\(\(\) => \{[^}]*phoneRef\.current\.scroll
 assert.doesNotMatch(screen, /scrollTop = 0; \}, \[entry\]\)/);
 
 // 3. The reset is instant: the workout's .phone does not animate its scroll.
-const phoneRules = rulesOf(css('src/workout-session.css')).filter(({ selectors }) => selectors.includes('.phone.workout-session-phone'));
+const phoneRules = rulesOf(['design-system', 'workout'].map((sheet) => css(`src/styles/${sheet}.css`)).join('\n')).filter(({ selectors }) => selectors.includes('.phone.workout-session-phone'));
 assert.ok(phoneRules.some(({ body }) => /scroll-behavior:\s*auto/.test(body)), '.phone.workout-session-phone keeps scroll-behavior: auto');
 
 // 4. The result has no scroll of its own, so .phone is the container that has to be reset.
-for (const file of ['src/workout-session-completed-reference.css', 'src/design-system-audit.css']) {
+// Every sheet of the app is read (#210): the rules of the result are in the sheet of the workout, and no other sheet may add one.
+const sheets = [...read('src/styles/index.js').matchAll(/^import '\.\/([\w-]+\.css)';$/gm)].map((match) => `src/styles/${match[1]}`);
+assert.ok(sheets.includes('src/styles/workout.css'));
+let resultRules = 0;
+for (const file of sheets) {
   for (const { selectors, body } of rulesOf(css(file))) {
     if (!selectors.includes('.completed-reference-screen')) continue;
+    resultRules += 1;
     assert.doesNotMatch(body, /overflow(-y)?:\s*(auto|scroll)/, `${file}: the result has no scroll of its own`);
     assert.doesNotMatch(body, /position:\s*(fixed|absolute)/, `${file}: the result is not a layer over the workout`);
   }
 }
+
+assert.ok(resultRules > 0, 'the rules of the result are found');
 
 // 5. The decision is written down.
 assert.ok(design.includes('## Workout result opens at its top — November 2026 (#125)'), 'docs/design-system.md has the #125 section');

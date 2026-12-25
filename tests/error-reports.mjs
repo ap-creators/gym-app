@@ -193,7 +193,33 @@ function memoryStorage(initial = {}) {
 
 // --- The screen and its wiring.
 const boundary = read('src/components/AppErrorBoundary.jsx');
-const css = read('src/app-error.css').replace(/\/\*[\s\S]*?\*\//g, '');
+// The sheet of a screen holds many features (issue #210): the rules whose selector names this one,
+// as they are written, a rule inside @media with its @media.
+function rulesOf(sheet, feature) {
+  const text = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const found = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('{', index);
+    if (open < 0) break;
+    let depth = 1;
+    let close = open + 1;
+    for (; close < text.length && depth; close += 1) {
+      if (text[close] === '{') depth += 1;
+      else if (text[close] === '}') depth -= 1;
+    }
+    const prelude = text.slice(index, open).trim();
+    const start = open - text.slice(index, open).trimStart().length;
+    if (/^@(media|supports)/.test(prelude)) {
+      const inner = rulesOf(text.slice(open + 1, close - 1), feature);
+      if (inner) found.push(`${text.slice(start, open + 1)}\n${inner}\n}`);
+    } else if (feature.test(prelude)) found.push(text.slice(start, close));
+    index = close;
+  }
+  return found.join('\n');
+}
+const css = rulesOf(read('src/styles/app.css'), /\.app-error-/);
+assert.equal([...css.matchAll(/\{/g)].length, 6, 'the six rules of the error screen');
 const main = read('src/main.jsx');
 const app = read('src/App.jsx');
 assert.match(boundary, /static getDerivedStateFromError\(\)/);

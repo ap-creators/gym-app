@@ -1,6 +1,4 @@
 import { useMemo } from 'react';
-import '../create-program-schedule.css';
-import '../create-program-cycle-schedule.css';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 
 const PRESETS = [

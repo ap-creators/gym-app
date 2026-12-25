@@ -1,0 +1,1306 @@
+/* «Главная»: the calendar, the workout of the day, the banner, the drawer and the schedule sheets. */
+
+
+/* The home card: ⇄ in its corner, level with the «Тренировка» label, for today's workout. The plate
+   is 28px and ends where «Начать» ends; the taps are taken by the 44px around it. */
+.summary-col.workout.has-order .summary-label{padding-right:36px}
+.workout-order-open{
+  /* Above the label: its opacity makes it a layer of its own, which would take the taps. */
+  position:absolute;top:0;right:8px;z-index:1;width:44px;height:44px;
+  display:grid;place-items:center;padding:0;border:0;background:none;color:#fff;cursor:pointer;
+}
+.workout-order-open::before{content:'';position:absolute;inset:8px;border-radius:9px;background:rgba(255,255,255,.14)}
+.workout-order-open:active::before{background:rgba(255,255,255,.26)}
+.workout-order-open svg{position:relative;width:16px;height:16px}
+
+/* «Сделать сегодня» stays on one line in the narrow card of a 375px phone. */
+.summary-col.workout.ahead .workout-btn{padding:0 var(--space-1);white-space:nowrap}
+
+.exercise-appbar .profile-btn svg {
+  width: 23px;
+  height: 23px;
+}
+
+button.day {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day.today:not(.selected) span {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1.5px solid #171717;
+  background: transparent;
+  color: #171717;
+  font-weight: 700;
+}
+
+.day.selected span {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: #171717;
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
+}
+
+.day.selected:not(.workout)::after {
+  display: none;
+}
+
+button.day:focus-visible span {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+.home-empty-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-empty-copy {
+  margin-top: auto;
+  margin-bottom: 2px;
+}
+
+.home-empty-copy h3 {
+  max-width: 150px;
+}
+
+.home-empty-copy p {
+  max-width: 155px;
+}
+
+.summary-col.food .home-empty-copy p {
+  color: var(--muted);
+}
+
+.banner-slides {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  overflow: hidden;
+}
+
+.banner-wrap .dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.banner-wrap .dot {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.home-error-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-error-copy {
+  margin-top: auto;
+}
+
+.home-error-copy h3 {
+  max-width: 155px;
+}
+
+.home-error-copy p {
+  max-width: 165px;
+}
+
+.home-error-retry,
+.home-data-alert button {
+  border: 0;
+  cursor: pointer;
+}
+
+.home-data-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 7px 24px rgba(0, 0, 0, 0.07);
+}
+
+.home-data-alert > div {
+  display: grid;
+  gap: 3px;
+}
+
+.home-data-alert strong {
+  font-size: 14px;
+}
+
+.home-data-alert span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.home-data-alert button,
+.home-error-retry {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: #171717;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home-edit-day {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 12px;
+  background: #ecece8;
+  color: #171717;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, opacity .16s ease;
+}
+
+.home-edit-day svg { width: 18px; height: 18px; }
+.home-edit-day:active:not(:disabled) { transform: scale(.96); }
+.home-edit-day:disabled { opacity: .28; cursor: default; }
+
+.home-schedule-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.home-schedule-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(17,17,17,.42);
+  backdrop-filter: blur(3px);
+}
+
+.home-schedule-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 430px);
+  box-sizing: border-box;
+  max-height: min(82vh, 680px);
+  overflow: auto;
+  padding: var(--space-3) var(--page-x) calc(var(--space-5) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface, #fff);
+  color: var(--ink, #171717);
+  box-shadow: 0 -18px 48px rgba(0,0,0,.16);
+}
+
+.home-schedule-handle {
+  width: 38px;
+  height: 4px;
+  margin: 0 auto var(--space-4);
+  border-radius: 999px;
+  background: var(--line, #e4e4df);
+}
+
+.home-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.home-schedule-head h2 { margin:0; font-size:20px; line-height:1.2; letter-spacing:-.5px; }
+.home-schedule-close { width:34px; height:34px; border:0; border-radius:50%; background:var(--surface-2, #eaeae6); color:var(--ink, #171717); font-size:20px; cursor:pointer; }
+
+.home-schedule-workout {
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--bg, #f3f3f0);
+  display: grid;
+  gap: var(--space-1);
+}
+.home-schedule-workout span { color:var(--muted, #777772); font-size:12px; font-weight:600; }
+.home-schedule-workout strong { font-size:16px; line-height:1.25; }
+
+/* #293: the new date is one row of three equal choices; the chosen one is filled. «Другое» holds
+   the phone's own date picker under its label and shows the chosen day in place of its icon. */
+.home-schedule-label { margin:0 0 var(--space-2); font-size:14px; font-weight:600; line-height:var(--lh-body); }
+.home-schedule-dates { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-2); }
+.home-schedule-dates > button,
+.home-schedule-other {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line, #e4e4df);
+  border-radius: var(--radius-sm);
+  background: var(--surface, #fff);
+  color: var(--ink, #171717);
+  font: inherit;
+  font-size: var(--gym-type-s, 14px);
+  font-weight: 600;
+  line-height: var(--lh-body);
+  cursor: pointer;
+}
+.home-schedule-dates > button[aria-pressed='true'],
+.home-schedule-other.chosen { border-color:var(--ink, #171717); background:var(--ink, #171717); color:var(--surface, #fff); }
+.home-schedule-dates > button:disabled { opacity:.35; cursor:default; }
+.home-schedule-other svg { width:16px; height:16px; flex:none; }
+.home-schedule-other span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.home-schedule-other input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; opacity:0; cursor:pointer; }
+.home-schedule-other:focus-within { outline:2px solid var(--ink, #171717); outline-offset:2px; }
+
+@media (max-width: 340px) {
+  /* The longest day, «30 сентября», fits a third of the narrowest phones only at 12px. */
+  .home-schedule-dates > button, .home-schedule-other { font-size: var(--gym-type-xs, 12px); }
+}
+
+.home-schedule-date-field { display:grid; gap:7px; }
+.home-schedule-date-field span { color:#777772; font-size:12px; font-weight:700; text-transform:none; letter-spacing:0; }
+.home-schedule-date-field input {
+  width:100%;
+  box-sizing:border-box;
+  border:1px solid #e4e4df;
+  border-radius:16px;
+  background:#f7f7f4;
+  color:#171717;
+  padding:13px 14px;
+  font:inherit;
+  font-size:14px;
+  outline:none;
+}
+.home-schedule-date-field input:focus { border-color:#171717; }
+
+.home-schedule-error {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #f7ecea;
+  color: #8f3028;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.home-schedule-primary {
+  width:100%;
+  margin-top:var(--space-5);
+  border:0;
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+  background:var(--ink, #171717);
+  color:var(--surface, #fff);
+  font:inherit;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+.home-schedule-primary:disabled { opacity:.35; cursor:default; }
+
+.home-schedule-scope-intro { margin:0 0 12px; color:var(--muted, #777772); font-size:12px; line-height:1.45; }
+.home-schedule-options { display:grid; gap:var(--space-2); }
+.home-schedule-option {
+  width:100%;
+  min-height:56px;
+  box-sizing:border-box;
+  border:1px solid var(--line, #e4e4df);
+  border-radius:var(--radius-md);
+  padding:var(--space-3) var(--space-4);
+  background:var(--surface, #fff);
+  color:var(--ink, #171717);
+  text-align:left;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 24px;
+  align-items:center;
+  gap:var(--space-3);
+  font:inherit;
+  cursor:pointer;
+}
+.home-schedule-option strong { font-size:14px; font-weight:600; }
+.home-schedule-option b { justify-self:end; font-size:20px; font-weight:400; }
+.home-schedule-option.primary { background:var(--ink, #171717); border-color:var(--ink, #171717); color:var(--surface, #fff); }
+.home-schedule-option:disabled { opacity:.45; cursor:default; }
+
+.home-schedule-back {
+  margin-top:var(--space-2);
+  width:100%;
+  min-height:44px;
+  border:0;
+  background:transparent;
+  color:var(--muted, #777772);
+  padding:var(--space-2);
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+}
+
+/* Home edit sheet: marking a workout done is a separate, quieter action under «Продолжить». */
+.home-schedule-complete-action {
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 10px 14px;
+  border: 1px solid var(--line, #e4e4df);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink, #171717);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-schedule-complete-action:focus-visible {
+  outline: 2px solid var(--ink, #171717);
+  outline-offset: 2px;
+}
+.home-schedule-card .home-schedule-back:disabled { opacity: .5; cursor: not-allowed; }
+
+.drawer nav .drawer-link:nth-child(7){display:none!important}
+
+.exercise-phone .profile-btn,.statistics-phone .profile-btn,.section-placeholder-phone .profile-btn,.nutrition-screen .profile-btn{display:none!important}
+
+html[data-theme='dark'] .calendar-card, html[data-theme='dark'] .date-card, html[data-theme='dark'] .summary-col, html[data-theme='dark'] .banner-wrap{background:var(--surface)!important;color:var(--ink)}
+
+/* Верхнее меню */
+.appbar {
+  padding: 16px 18px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.icon-btn,
+.profile-btn {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.icon-btn:active,
+.profile-btn:active {
+  transform: scale(0.96);
+}
+
+.burger {
+  width: 19px;
+  display: grid;
+  gap: 4px;
+}
+
+.burger span {
+  display: block;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--ink);
+}
+
+.burger span:nth-child(2) {
+  width: 14px;
+}
+
+.profile-icon {
+  width: 23px;
+  height: 23px;
+  color: var(--ink);
+}
+
+/* Баннер */
+.banner-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: #171717;
+  box-shadow: var(--shadow-strong);
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+
+.banner-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.16));
+  pointer-events: none;
+}
+
+.dots {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 7px 9px;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 99px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c2c2bd;
+}
+
+.dot.active {
+  width: 18px;
+  border-radius: 99px;
+  background: #171717;
+}
+
+/* Календарь */
+.calendar-card {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  padding: 20px 18px 18px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.035);
+}
+
+.month-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.month-row button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.month-row button:last-child {
+  justify-self: end;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.weekdays {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 8px;
+}
+
+.day {
+  height: 39px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  color: #3d3d3a;
+}
+
+.day.out {
+  color: #b9b9b4;
+}
+
+.day.workout {
+  font-weight: 700;
+}
+
+.day.workout::after {
+  content: "";
+  position: absolute;
+  /* 31px day circle in a 39px cell ends 4px above the bottom.
+     Place the 4px workout dot 2px below the circle, with a visible gap. */
+  bottom: -2px;
+  width: 4px;
+  height: 4px;
+  background: #171717;
+  border-radius: 50%;
+}
+
+.day.selected span {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: #171717;
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16);
+}
+
+.day.selected::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  width: 4px;
+  height: 4px;
+  background: #171717;
+  border-radius: 50%;
+}
+
+/* Карточка выбранной даты */
+.date-card {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  padding: 20px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.035);
+}
+
+.date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.date-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.summary-col {
+  min-height: 146px;
+  border-radius: var(--r-lg);
+  padding: 17px;
+  position: relative;
+}
+
+.summary-col.workout {
+  background: var(--accent);
+  color: white;
+  box-shadow: var(--shadow);
+}
+
+.summary-col.food {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.summary-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.58;
+}
+
+.summary-col.workout p {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.food-caption {
+  margin-top: 3px !important;
+}
+
+.workout-btn {
+  position: absolute;
+  left: 17px;
+  right: 17px;
+  bottom: 16px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #171717;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.workout-btn:active {
+  transform: scale(0.98);
+}
+
+.food-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.food-stat {
+  min-width: 0;
+  min-height: 30px;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 11px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.food-stat strong {
+  flex: 0 0 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.food-stat span {
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.drawer {
+  position: absolute;
+  z-index: 30;
+  inset: 0 auto 0 0;
+  width: min(84%, 350px);
+  background: #fff;
+  transform: translateX(-102%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding: 22px 18px 28px;
+  box-shadow: 16px 0 45px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.phone.menu-open {
+  overflow-y: hidden;
+}
+
+.phone.menu-open .scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.phone.menu-open .drawer {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.drawer-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.close-button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.drawer nav {
+  display: grid;
+  gap: 5px;
+  margin-top: 0;
+}
+
+.drawer-link {
+  width: 100%;
+  min-height: 47px;
+  border: 0;
+  background: transparent;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.drawer-link:hover {
+  background: var(--accent-soft);
+}
+
+.summary-label{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold);letter-spacing:0;text-transform:none}
+
+/* Standard cards */
+.calendar-card, .date-card{border-radius:var(--radius-lg);padding:var(--card-pad);box-shadow:var(--shadow-card)!important}
+.calendar-card, .date-card{border-color:var(--line)}
+
+.home-schedule-primary{min-height:var(--control-h)!important;border-radius:var(--radius-md);padding:0 16px;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
+
+/* Home */
+.appbar{padding:calc(env(safe-area-inset-top) + 12px) var(--page-x) 10px}
+.icon-btn,.profile-btn{width:var(--control-small)!important;height:var(--control-small)!important;min-height:var(--control-small)!important;border-radius:12px}
+
+.banner-wrap{border-radius:var(--radius-xl);box-shadow:var(--shadow-float)}
+.calendar-card{margin-top:var(--space-4)!important}
+.date-card{margin-top:var(--space-3)!important}
+
+.date-title{font-size:var(--text-h3);line-height:var(--lh-h3)!important;font-weight:var(--weight-bold);letter-spacing:-.2px}
+
+.summary-col{border-radius:20px;padding:var(--space-4)}
+
+.workout-btn{left:16px;right:16px;bottom:16px;min-height:40px!important;height:40px!important;border-radius:var(--radius-sm);font-size:var(--text-caption);font-weight:var(--weight-semibold)}
+.food-stat{border-radius:var(--radius-sm);padding:8px}
+.food-stat strong{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+.food-stat span{font-size:var(--text-micro);line-height:var(--lh-micro)}
+
+.date-row {
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.date-title {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.home-edit-day {
+  flex: 0 0 auto;
+}
+
+/* Long workout titles must not collide with the fixed action inside the card. */
+.summary-col.workout {
+  height: auto;
+  min-height: 160px;
+  padding-bottom: 68px;
+}
+
+.summary-col.workout h3,
+.summary-col.workout p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.summary-col.food {
+  height: auto;
+}
+
+.food-grid {
+  min-width: 0;
+}
+
+.home-schedule-workout,
+.home-schedule-scope-intro,
+.home-schedule-date-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.home-schedule-workout :where(span,strong),
+.home-schedule-scope-intro {
+  overflow-wrap: anywhere;
+}
+
+.home-schedule-date-field input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.home-data-alert {
+  height: auto;
+  min-height: 0;
+}
+
+/* Calendar grid remains inside its card even at the narrowest supported width. */
+.calendar-card,
+.month-row,
+.weekdays {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.weekdays {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.day {
+  min-width: 0;
+}
+
+@media (max-width: 370px) {
+  .date-card {
+      padding: 16px !important;
+    }
+  .summary-col {
+      min-height: 136px;
+    }
+  .summary-col.workout {
+      min-height: 158px;
+    }
+}
+
+/* Home daily summary: the «Тренировка» and «Питание» cards (#74).
+   Imported in main.jsx after the layers it overrides: the type scale of design-system.css
+   and the generic `overflow-wrap: anywhere` of ui-layout-audit.css. */
+/* Workout title: words stay whole. `overflow-wrap: anywhere` cut «оздоровительная»
+   into «оздоровительна» / «я». Now a word wider than the card overflows only for a
+   moment: WorkoutTitle in HomeScreen.jsx measures it and lowers --workout-title-size
+   until it fits, from 16px down to 14px. Line height stays 1.2 of the size. */
+.summary-col.workout > h3 {
+  font-size: var(--workout-title-size, var(--text-h3));
+  line-height: 1.2;
+  overflow-wrap: normal;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
+/* A word too wide even at 14px is hyphenated, or broken if the browser has no dictionary. */
+.summary-col.workout > h3[data-title-fit='hyphenate'] {
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+/* Home typography follows the compact size scale, overriding the generic h3. */
+.summary-col .summary-label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.summary-col.food > h3,
+.summary-col .home-empty-copy h3 {
+  font-size: var(--text-h3);
+  line-height: var(--lh-h3);
+}
+
+/* Each macro and its grams must stay on one line. Use two equal-width
+   summary cards on 371–400px devices to give the nutrition column space;
+   at 370px and below the existing mobile layout stacks the cards. */
+.summary-col.food .food-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+@media (min-width: 371px) and (max-width: 400px) {
+  .date-card .summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Keep macro rows plate-free, single-line and dark-theme-safe. */
+.summary-col.food .food-stat {
+  min-height: 0;
+  padding: 6px 0;
+  border-radius: 0;
+  background: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.summary-col.food .food-stat + .food-stat {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.summary-col.food .food-stat span {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+/* Home «Тренировка» card after the workout is done (#107).
+   Imported in main.jsx after home-summary.css. Before #107 only the button text changed.
+   Now the card turns from the black call to action into a light one with an outline,
+   says «Выполнена» and shows what the workout came to, in rows like the «Питание» card. */
+.summary-col.workout.workout-done {
+  background: var(--surface);
+  color: var(--ink);
+  /* An inset shadow, not a border: the card keeps the size of the other states. */
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.summary-col.workout-done .summary-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 1;
+}
+
+.workout-done-check {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.workout-done-check svg {
+  width: 11px;
+  height: 11px;
+}
+
+.workout-done-facts {
+  margin: var(--space-2) 0 0;
+}
+
+.workout-done-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 6px 0;
+  white-space: nowrap;
+}
+
+/* The hairline comes from --ink, so it shows in both themes, as on the «Питание» card. */
+.workout-done-facts > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.workout-done-facts dt,
+.workout-done-facts dd {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.workout-done-facts dt {
+  color: var(--muted);
+}
+
+.workout-done-facts dd {
+  font-weight: var(--weight-semibold);
+}
+
+/* The button of the other states is white on black; here the colours swap with the card. */
+.summary-col.workout-done .workout-btn {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Home «Тренировка» card on a day with several workouts (#142).
+   Imported in main.jsx after home-workout-done.css. The card becomes pages: one workout
+   on each, changed by swipe, by the dots under the card and, once nothing on the day is
+   left to do, by itself every six seconds, like the advertising banner above (#92).
+   A day with one workout does not get this markup and looks as before. */
+.workout-carousel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Horizontal movement belongs to the carousel, vertical movement stays the page scroll. */
+  touch-action: pan-y;
+}
+
+/* The window the pages pass through. Its corners are those of the cards (`.summary-col`),
+   so a page that slides in or out is cut along the same curve. */
+.workout-carousel-viewport {
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* One page is as wide as the window; the gap keeps two cards apart while they move.
+   --workout-carousel-page is the page in view, counted with the clone before the first. */
+.workout-carousel-track {
+  flex: 1 1 auto;
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  will-change: transform;
+  transform: translate3d(calc(var(--workout-carousel-page, 1) * (-100% - var(--space-3))), 0, 0);
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.workout-carousel-track.is-snapping {
+  transition: none;
+}
+
+/* Every page is as tall as the tallest card of the day, so the card does not jump
+   when a finished workout with its rows follows one that is still to do. */
+.workout-carousel-slide {
+  flex: 0 0 100%;
+  display: flex;
+  min-width: 0;
+}
+
+.workout-carousel-slide > .summary-col {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The dots of the banner: fixed 10 × 6 slots, and an 18 × 6 capsule that glides between them. */
+.workout-carousel-dots {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 0 4px;
+}
+
+.workout-carousel-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.workout-carousel-dot::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: .62;
+  transition: opacity 500ms ease;
+}
+
+.workout-carousel-dot.active::before {
+  opacity: 0;
+}
+
+/* A finger needs more than 10 × 6: the dot answers on 16 × 20 around itself. */
+.workout-carousel-dot::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.workout-carousel-dot-indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 18px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 99px;
+  background: var(--ink);
+  pointer-events: none;
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.workout-carousel-dot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (min-width: 371px) {
+  /* Side by side, «Питание» ends where the workout card ends, not where the dots end.
+   Up to 370px the cards stack, and the dots simply stand between them. */
+  .summary:has(> .workout-carousel) > .summary-col.food {
+      margin-bottom: calc(var(--space-2) + 6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-carousel-track,
+    .workout-carousel-dot-indicator,
+    .workout-carousel-dot::before {
+      transition: none;
+    }
+}
+
+/* Home calendar on the dark theme.
+   The calendar is drawn with light-theme literals (styles.css, home-dynamic.css): #3d3d3a days,
+   #b9b9b4 days of other months, #171717 dots, selected circle, today ring and focus outline,
+   and --accent-soft month buttons, a token the dark theme does not redefine. On the dark theme
+   the month arrows vanished on light plates, days of the shown month were dimmer than the others,
+   and the dots, the today ring and the selected circle were black on the black card.
+   Only the dark theme is overridden, with the tokens it redefines; the light theme is unchanged.
+   Imported in main.jsx after the global layers that style the calendar. */
+/* Month arrows: a --surface-2 plate with an --ink arrow. */
+html[data-theme='dark'] .calendar-card .month-row button {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+/* Days keep the light-theme contrast: the shown month is --ink at 84% over the card
+   (#3d3d3a on white), other months --ink at 30% (#b9b9b4 on white). */
+html[data-theme='dark'] .calendar-card .day {
+  color: color-mix(in srgb, var(--ink) 84%, var(--surface));
+}
+
+html[data-theme='dark'] .calendar-card .day.out {
+  color: color-mix(in srgb, var(--ink) 30%, var(--surface));
+}
+
+/* Workout dots, the dot under the selected day and the today ring are --ink. */
+html[data-theme='dark'] .calendar-card .day.workout::after,
+html[data-theme='dark'] .calendar-card .day.selected::after {
+  background: var(--ink);
+}
+
+html[data-theme='dark'] .calendar-card .day.today:not(.selected) span {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* The selected day inverts like the other accent blocks: an --ink circle with --surface digits. */
+html[data-theme='dark'] .calendar-card .day.selected span {
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .calendar-card button.day:focus-visible span {
+  outline-color: var(--ink);
+}
+
+/* Home advertising banner (#92): the slide fills the whole card and changes by swipe.
+   The arrows are gone, so the card needs no gutters: the artwork runs from edge to edge
+   and the card's own rounded corners clip it. */
+.banner-wrap {
+  /* Horizontal movement belongs to the carousel, vertical movement stays the page scroll. */
+  touch-action: pan-y;
+}
+
+/* The card takes the proportions of the artwork (800 × 385), so the slide covers it
+   completely and nothing is cropped. */
+.banner-wrap .banner-slides {
+  height: auto;
+  aspect-ratio: 800 / 385;
+}
+
+.banner-wrap .banner-slide {
+  height: 100%;
+  /* A swipe must not start an image drag, a selection or the iOS «save image» sheet. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+/* Horizontal carousel movement: each image fills one card-width frame. */
+.banner-wrap .banner-slide-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+.banner-wrap .banner-slide-track.is-snapping { transition: none; }
+.banner-wrap .banner-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  visibility: visible;
+  object-fit: cover;
+}
+
+/* Dot slots have fixed positions. The active capsule glides between them. */
+.banner-wrap .dots { gap: 6px; align-items: center; }
+.banner-wrap .dots .dot,
+.banner-wrap .dots .dot.active {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.banner-wrap .dots .dot::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: .62;
+  transition: opacity 500ms ease;
+}
+.banner-wrap .dots .dot.active::before { opacity: 0; }
+.banner-wrap .banner-dot-indicator {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 18px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 99px;
+  background: var(--ink);
+  pointer-events: none;
+  transition: transform 750ms cubic-bezier(.4, 0, .2, 1);
+}
+.banner-wrap .dots .dot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-wrap .banner-slide-track,
+    .banner-wrap .banner-dot-indicator,
+    .banner-wrap .dots .dot::before { transition: none; }
+}

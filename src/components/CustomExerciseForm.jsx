@@ -8,7 +8,6 @@ import {
   muscleGroupDraft,
   updateCustomExercise,
 } from '../lib/exerciseLibrary.js';
-import '../exercise-library-picker.css';
 import { ExercisePhotoGallery } from './ExercisePhotoGallery.jsx';
 import { MuscleGroupField } from './MuscleGroupField.jsx';
 

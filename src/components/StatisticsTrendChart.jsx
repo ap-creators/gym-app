@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import '../statistics-interactive-chart.css';
 
 function dateFromKey(value) {
   const [year, month, day] = String(value || '').slice(0, 10).split('-').map(Number);

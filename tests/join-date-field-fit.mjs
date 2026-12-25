@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const css = read('src/join-ready-program.css');
+const css = read('src/styles/program.css');
 const screen = read('src/components/JoinReadyProgramScreen.jsx');
 
 const rule = selector => {

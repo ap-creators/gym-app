@@ -6,9 +6,9 @@ import { workoutPart } from './workout-screen-source.mjs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const editor = read('src/components/CreateProgramCycleScreen.jsx');
 const superset = read('src/components/ProgramSupersetEditor.jsx');
-const editorCss = read('src/create-program-superset.css');
+const editorCss = read('src/styles/create-program.css');
 const workout = workoutPart('PlannedWorkoutAfterMove.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
-const workoutCss = read('src/workout-superset.css');
+const workoutCss = read('src/styles/workout.css');
 const programs = read('src/lib/programs.js');
 const sessions = read('src/lib/workoutSessions.js');
 const block = read('src/components/ProgramWorkoutBlock.jsx');
@@ -33,7 +33,18 @@ assert.doesNotMatch(superset, /Разделить|toast/i, 'No «Раздели�
 assert.doesNotMatch(superset, /weight|Вес/, 'A program never sets a weight');
 // Compact as the exercise card of a workout: 32px controls, the type scale of the design system.
 assert.match(editorCss, /\.superset-tile\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;/);
-for (const [name, source] of [['create-program-superset.css', editorCss], ['workout-superset.css', workoutCss]]) {
+// The rules of supersets are one run inside the sheet of their screen (#210): from the first rule to the last.
+const supersetRules = (sheet, first, last, blocks) => {
+  const from = sheet.indexOf(first);
+  const to = sheet.indexOf('}', sheet.indexOf(last, from)) + 1;
+  assert.ok(from >= 0 && sheet.indexOf(last, from) > from, `${first} … ${last} are in the sheet`);
+  const run = sheet.slice(from, to);
+  assert.equal(run.replace(/\/\*[\s\S]*?\*\//g, '').split('{').length - 1, blocks, `${first}: every rule of the supersets is in the run`);
+  return run;
+};
+const editorSupersetCss = supersetRules(editorCss, '.superset-editor-content{', '.program-workout-exercise-card>.program-exercise-how-error{', 40);
+const workoutSupersetCss = supersetRules(workoutCss, '.workout-superset-card {', '.completed-result-superset {', 14);
+for (const [name, source] of [['the superset rules of create-program.css', editorSupersetCss], ['the superset rules of workout.css', workoutSupersetCss]]) {
   const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
   const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map((match) => match[1].trim());
   assert.ok(sizes.length > 0, `${name} sets its type`);

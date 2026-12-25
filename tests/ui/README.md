@@ -115,3 +115,14 @@
 - `node tests/smoke/run.mjs --only "путь п12" --shots` — один путь со снимком экрана после каждого шага (`.smoke-artifacts/steps`).
 - `node tests/smoke/explore.mjs journeys /tests/ui/app.html "click:text=Регистрация" dump` — посмотреть, что на экране после действий: так пишется следующий путь.
 - `tests/journeys-server-copy.mjs` сверяет копию с настоящей базой по слепку `tests/fixtures/live-schema-fingerprint-*.json`. После выкладки миграции слепок снимается заново (запросы `FINGERPRINT_QUERIES`).
+
+## The look before and after a change of styles (#210)
+
+A change that only moves or tidies rules must leave every screen as it was. The tester can record the look:
+
+```
+node tests/smoke/run.mjs --jobs 3 --styles <folder>
+node tests/smoke/style-compare.mjs <folder before> <folder after>
+```
+
+`--styles` keeps, for every screen a walk reaches and in both themes, the style the browser computed for each element and its `::before`, `::after` and `::placeholder` (`tests/smoke/style-probe.mjs`). Run it on the commit before the change and on the change; `style-compare.mjs` names every element whose look differs and ends with an error if there is one. Both stands and the app import `src/styles/index.js`, so the order of the sheets is the same everywhere.

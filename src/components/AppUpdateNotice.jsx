@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import '../app-update-notice.css';
 
 const CURRENT_BUILD = import.meta.env.VITE_APP_BUILD_ID || '';
 const CHECK_INTERVAL = 90000;

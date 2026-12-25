@@ -1,5 +1,4 @@
 import { isClassicExercise } from '../lib/exerciseLibrary.js';
-import '../classic-exercises.css';
 
 function StarIcon() {
   return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.83 5.74 6.33.92-4.58 4.47 1.08 6.31L12 17.26l-5.66 2.98 1.08-6.31-4.58-4.47 6.33-.92z" /></svg>;

@@ -2,12 +2,32 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = path => fs.readFileSync(path, 'utf8');
-const standards = read('src/training-catalog-standards.css');
-const tokens = read('src/design-system.css');
+// The standards were the last of the legacy sheets. In the sheet of a screen (#210) each of their
+// rules is the last rule with its selector, so it still has the last word over the legacy ones.
+const standardSelectors = [
+  '.exercise-catalog-content .training-tabs button',
+  '.exercise-catalog-content .training-empty-programs > strong',
+  '.exercise-catalog-content .training-empty-programs > span',
+  '.exercise-catalog-content .program-list-card-heading > strong',
+  '.exercise-catalog-content .program-list-unified-card .catalog-program-tag',
+  '.exercise-catalog-content .catalog-filter-group > span',
+  '.exercise-catalog-content .catalog-filter-pills button',
+  '.exercise-catalog-content .catalog-filters-reset',
+  '.exercise-catalog-content .catalog-empty > span',
+];
+const standards = standardSelectors.map((selector) => {
+  const last = ['exercises', 'training'].map((sheet) => read(`src/styles/${sheet}.css`).replace(/\r\n/g, '\n')).flatMap((css) => {
+    const start = css.lastIndexOf('\n' + selector + ' {');
+    return start === -1 ? [] : [css.slice(start + 1, css.indexOf('}', start) + 1)];
+  });
+  assert.equal(last.length, 1, 'One sheet has the rules of ' + selector);
+  return last[0];
+}).join('\n');
+const tokens = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const doc = read('docs/design-system.md');
 const agentRules = read('AGENTS.md');
 const entry = read('src/main.jsx');
-const navStyles = read('src/november-card-navigation-refinements.css');
+const navStyles = ['app', 'exercises', 'training', 'program', 'workout', 'nutrition', 'sportpit'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const ui = read('src/components/ExercisesScreen.jsx');
 const catalog = read('src/components/CatalogProgramsPanel.jsx');
 
@@ -31,10 +51,13 @@ assert.match(agentRules, /Training → Recommendations & Catalog/);
 assert.match(agentRules, /Upper navigation labels[^\n]*\*\*12px\*\*/);
 assert.match(doc, /Top navigation labels[^\n]*\*\*12px\*\*/);
 
-const lastImport = "import './training-catalog-standards.css';";
-assert.ok(entry.includes(lastImport), 'Training standards must be imported');
-assert.ok(entry.indexOf(lastImport) > entry.indexOf("import './november-card-navigation-refinements.css';"), 'Typography rules must load after legacy catalog styles');
-assert.ok(entry.indexOf(lastImport) > entry.indexOf("import './nutrition-card-alignment.css';"), 'Typography rules must be last');
+const sheetList = read('src/styles/index.js');
+assert.ok(entry.includes("import './styles/index.js';"), 'Training standards must be imported');
+for (const sheet of ['exercises', 'training']) assert.ok(sheetList.includes("import './" + sheet + ".css';"), 'Training standards must be imported');
+for (const selector of standardSelectors) {
+  // «Typography rules must load after legacy catalog styles» and «must be last»: the last rule with the selector is the standard.
+  assert.match(standards.slice(standards.indexOf(selector + ' {')), /^[^}]*font-size: var\(--gym-type-(?:m|s|xs|xxs)\)/, 'Typography rules must be last: ' + selector);
+}
 
 function rule(selector) {
   const start = standards.indexOf(selector + ' {');
@@ -44,7 +67,7 @@ function rule(selector) {
   return standards.slice(start, end + 1);
 }
 function font(selector, tier) {
-  assert.match(rule(selector), new RegExp('font-size: var\\(--gym-type-' + tier + '\\) !important'));
+  assert.match(rule(selector), new RegExp('font-size: var\\(--gym-type-' + tier + '\\)(?: !important)?;'));
 }
 font('.exercise-catalog-content .training-tabs button', 'xxs');
 font('.exercise-catalog-content .training-empty-programs > strong', 'm');
@@ -61,12 +84,12 @@ for (const selector of [
   '.exercise-catalog-content .catalog-filter-pills button',
   '.exercise-catalog-content .catalog-filters-reset'
 ]) {
-  assert.match(rule(selector), /text-transform: none !important/, 'No caps in filters: ' + selector);
+  assert.match(rule(selector), /text-transform: none(?: !important)?;/, 'No caps in filters: ' + selector);
 }
-assert.match(rule('.exercise-catalog-content .catalog-filter-group > span'), /letter-spacing: normal !important/);
+assert.match(rule('.exercise-catalog-content .catalog-filter-group > span'), /letter-spacing: normal(?: !important)?;/);
 
 for (const match of standards.matchAll(/font-size:\s*([^;]+);/g)) {
-  assert.match(match[1], /^var\(--gym-type-(?:xl|l|m|s|xs|xxs)\) !important$/, 'New scoped rules may only use canonical type tokens');
+  assert.match(match[1], /^var\(--gym-type-(?:xl|l|m|s|xs|xxs)\)(?: !important)?$/, 'New scoped rules may only use canonical type tokens');
 }
 assert.match(ui, /className="training-tabs"/);
 assert.match(ui, /className="training-empty-programs"/);

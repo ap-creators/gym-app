@@ -5,11 +5,11 @@ import { workoutPart } from './workout-screen-source.mjs';
 
 const read = (path) => fs.readFileSync(path, 'utf8');
 const workout = workoutPart('ReorderExerciseScreen.jsx', 'RestTimerDock.jsx', 'SetRow.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
-const sessionCss = read('src/workout-session.css');
-const activeV2 = read('src/workout-session-active-v2.css');
-const activeV3 = read('src/workout-session-active-v3.css');
-const figma = read('src/workout-session-figma.css');
-const design = read('src/design-system.css');
+const sessionCss = ['design-system', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const activeV2 = ['program', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
+const activeV3 = read('src/styles/workout.css');
+const figma = read('src/styles/workout.css');
+const design = ['design-system', 'base', 'app', 'auth', 'exercises', 'home', 'training', 'program', 'create-program', 'workout', 'statistics', 'nutrition', 'sportpit', 'menu'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 
 const between = (source, from, to) => {
   const start = source.indexOf(from);
@@ -50,7 +50,7 @@ assert.match(rule(sessionCss, 'html:has(.workout-session-phone)'), /overscroll-b
 // Bars above the scrolling list are not re-blurred on every frame.
 assert.doesNotMatch(rule(sessionCss, '.workout-session-header'), /backdrop-filter/);
 assert.doesNotMatch(rule(sessionCss, '.workout-session-footer'), /backdrop-filter/);
-assert.match(design, /\.workout-session-header\{background:var\(--bg\)!important;backdrop-filter:none\}/);
+assert.match(design, /\.workout-session-header\{background:var\(--bg\)(?: ?!important)?;backdrop-filter:none\}/);
 
 // Layers over the workout fit the visible screen and keep the scroll to themselves.
 // The exercise information is no longer one (#65): it scrolls with .phone, see tests/workout-exercise-info-screen.mjs.

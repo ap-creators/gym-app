@@ -1,0 +1,466 @@
+/* «Спортпит». */
+
+
+.sportpit-screen{min-height:100dvh;width:min(100vw,430px);background:var(--bg,#f3f3f0);color:var(--ink,#171717);padding-bottom:92px}
+
+.sportpit-content{display:grid;gap:16px;padding:10px 18px 28px}.sportpit-search{display:grid;grid-template-columns:22px minmax(0,1fr) 28px;align-items:center;gap:8px;background:var(--surface,#fff);border-radius:18px;padding:0 12px;box-shadow:0 8px 26px rgba(0,0,0,.045)}.sportpit-search svg{width:20px}.sportpit-search input{border:0;background:transparent;color:var(--ink,#171717);font:inherit;padding:14px 0;outline:none}.sportpit-search button{border:0;background:transparent;font-size:20px;color:var(--muted,#777772)}
+
+.sportpit-global-warning,.sportpit-warning{display:grid;gap:5px;border-radius:20px;background:var(--surface,#fff);padding:15px 16px;border:1px solid var(--line,#e4e4df)}.sportpit-global-warning strong,.sportpit-warning strong{font-size:14px}.sportpit-global-warning span,.sportpit-warning p{margin:0;font-size:12px;line-height:1.45;color:var(--muted,#777772)}.sportpit-list{display:grid;gap:12px}.sportpit-card{width:100%;display:grid;grid-template-columns:96px minmax(0,1fr) 16px;gap:13px;align-items:center;border:0;border-radius:24px;background:var(--surface,#fff);color:var(--ink,#171717);padding:12px;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.055)}.sportpit-card-copy{display:grid;gap:6px}.sportpit-card-copy>span{font-size:12px;color:var(--muted,#777772);font-weight:700;text-transform:none;letter-spacing:0}.sportpit-card-copy>strong{font-size:16px}.sportpit-card-copy>small{font-size:12px;line-height:1.4;color:var(--muted,#777772)}.sportpit-card-arrow{font-size:20px;color:var(--muted,#777772)}.sportpit-product-visual{height:230px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,var(--surface-2,#ecece8),var(--surface,#fff));overflow:hidden}.sportpit-product-visual.compact{width:96px;height:96px;border-radius:18px}.sportpit-product-visual>img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}.sportpit-product-visual.compact>img{object-fit:cover}.sportpit-jar{width:132px;height:155px;border-radius:20px 20px 28px 28px;background:var(--ink,#171717);color:var(--surface,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 28px rgba(0,0,0,.17);text-align:center;padding:12px}.compact .sportpit-jar{width:60px;height:72px;border-radius:10px 10px 14px 14px;padding:7px;gap:3px}.sportpit-jar span{font-size:16px;font-weight:700;line-height:1.05}.sportpit-jar b{font-size:12px;opacity:.55;letter-spacing:.12em}.compact .sportpit-jar span{font-size:12px}.compact .sportpit-jar b{font-size:12px}.sportpit-state{padding:20px;border-radius:20px;background:var(--surface,#fff);color:var(--muted,#777772);text-align:center}.sportpit-state.error{color:#a63232}.sportpit-bottom-nav .sportpit-nav-active{font-weight:700;color:var(--ink,#171717)}.sportpit-bottom-nav .sportpit-nav-active svg{stroke:var(--ink,#171717)}.sportpit-detail-screen{padding-bottom:30px}.sportpit-detail-topbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;background:color-mix(in srgb,var(--bg,#f3f3f0) 94%,transparent);backdrop-filter:blur(16px)}.sportpit-detail-topbar button{width:44px;height:44px;border:0;border-radius:15px;background:var(--surface,#fff);color:var(--ink,#171717);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.05)}.sportpit-detail-topbar svg{width:22px}.sportpit-detail-topbar strong{text-align:center}.sportpit-detail-content{display:grid;gap:16px;padding:10px 18px 30px}
+
+.sportpit-detail-card p{margin:0;color:var(--muted,#777772);font-size:14px;line-height:1.5}.sportpit-detail-card{background:var(--surface,#fff);border-radius:24px;padding:18px;box-shadow:0 8px 28px rgba(0,0,0,.05)}.sportpit-detail-card h2{margin:0 0 12px;font-size:16px}.sportpit-detail-card ul{margin:0;padding:0;list-style:none}.sportpit-detail-card li{padding:10px 0;border-bottom:1px solid var(--line,#e4e4df);font-size:14px}.sportpit-detail-card li:last-child{border-bottom:0}.sportpit-kbju-head{display:flex;justify-content:space-between;align-items:end}.sportpit-kbju-head span{font-size:12px;color:var(--muted,#777772)}.sportpit-kbju{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}.sportpit-kbju div{display:grid;gap:3px;text-align:center;padding:12px 4px;border-radius:15px;background:var(--surface-2,#ecece8)}.sportpit-kbju strong{font-size:14px}.sportpit-kbju span{font-size:12px;color:var(--muted,#777772)}.sportpit-detail-card>small{display:block;margin-top:11px;font-size:12px;line-height:1.4;color:var(--muted,#777772)}html[data-theme='dark'] .sportpit-screen{background:var(--bg);color:var(--ink)}html[data-theme='dark'] .sportpit-card,html[data-theme='dark'] .sportpit-global-warning,html[data-theme='dark'] .sportpit-warning,html[data-theme='dark'] .sportpit-detail-card,html[data-theme='dark'] .sportpit-search,html[data-theme='dark'] .sportpit-state{background:var(--surface);color:var(--ink)}
+
+@media (max-width:370px) {
+  .sportpit-card{grid-template-columns:84px minmax(0,1fr) 14px}
+  .sportpit-product-visual.compact{width:84px;height:84px}
+  .sportpit-kbju{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Product pictures are fully contained, with side space filled by the card surface. */
+.sportpit-detail-screen .sportpit-product-visual:not(.compact){
+  height:var(--detail-hero-image-height);
+  background:linear-gradient(145deg,var(--surface-2),var(--surface));
+}
+.sportpit-detail-screen .sportpit-product-visual:not(.compact)>img{
+  width:100%;
+  height:100%;
+  max-height:100%;
+  object-fit:contain;
+  object-position:center;
+  justify-self:center;
+  background:transparent;
+}
+.sportpit-detail-name{display:flex;align-items:center;gap:10px;min-width:0}
+.sportpit-detail-name h1{min-width:0;overflow-wrap:anywhere}
+.sportpit-info-toggle{flex:none;width:30px;height:30px;border:1.5px solid var(--muted);border-radius:50%;background:transparent;color:var(--muted);font:700 16px/1 var(--font-sans,Arial,sans-serif);display:grid;place-items:center;cursor:pointer}
+.sportpit-info-overlay{position:fixed;inset:0;z-index:90;display:grid;align-items:center;justify-items:center;padding:20px}
+.sportpit-info-scrim{position:absolute;inset:0;border:0;background:rgba(0,0,0,.5);cursor:pointer}
+.sportpit-info-dialog{position:relative;z-index:1;width:min(100%,390px);max-height:min(80dvh,580px);overflow-y:auto;border-radius:var(--radius-lg,24px);padding:20px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-float)}
+.sportpit-info-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sportpit-info-dialog h2{font-size:var(--text-h2,20px);line-height:var(--lh-h2,24px);margin:0}
+.sportpit-info-dialog p{color:var(--muted);font-size:var(--text-body,14px);line-height:1.6;margin:18px 0}
+.sportpit-info-close{width:36px;height:36px;flex:none;border:0;background:var(--surface-2);border-radius:12px;color:var(--ink);font-size:20px;cursor:pointer}
+.sportpit-info-done{width:100%;min-height:46px;border:0;border-radius:var(--radius-md,16px);background:var(--ink);color:var(--surface);font-weight:700;cursor:pointer}
+
+/* Supplement detail: values come from the app-wide design system. */
+.sportpit-stack{width:min(100vw,430px);min-height:100dvh;position:relative}
+.sportpit-stack .sportpit-catalog-screen{width:100%}
+.sportpit-stack:has(.sportpit-detail-screen){overflow-x:clip}
+.sportpit-detail-screen{
+  position:fixed;
+  top:0;
+  bottom:0;
+  left:max(0px,calc((100vw - 430px)/2));
+  width:min(100vw,430px);
+  min-height:0;
+  height:100dvh;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  z-index:60;
+  box-shadow:-8px 0 28px rgba(0,0,0,.1);
+  background:var(--bg);
+  padding-bottom:var(--space-6);
+}
+.sportpit-detail-screen .sportpit-detail-content{
+  gap:var(--space-4);
+  padding:var(--space-2) var(--page-x) var(--space-6);
+}
+.sportpit-detail-screen .sportpit-detail-card{
+  padding:var(--card-pad);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-card);
+}
+.sportpit-detail-screen .sportpit-detail-card h2{
+  margin:0 0 var(--space-3)!important;
+  font-size:var(--text-h2);
+  line-height:var(--lh-h2);
+  font-weight:var(--weight-bold);
+}
+.sportpit-detail-screen .sportpit-detail-card p,
+.sportpit-detail-screen .sportpit-detail-card li{
+  font-size:var(--text-body)!important;
+  line-height:var(--lh-body)!important;
+  font-weight:var(--weight-regular)!important;
+}
+.sportpit-detail-screen .sportpit-detail-card>small{
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-medium);
+}
+.sportpit-detail-screen .sportpit-detail-card li{padding:var(--space-3) 0}
+.sportpit-detail-screen .sportpit-kbju{gap:var(--space-2);margin-top:var(--space-3)}
+.sportpit-detail-screen .sportpit-kbju-head h2{margin:0!important}
+.sportpit-detail-screen .sportpit-kbju-head span{
+  display:block;
+  margin-top:var(--space-1);
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-medium);
+}
+.sportpit-detail-screen .sportpit-info-toggle{
+  width:var(--space-8);
+  height:var(--space-8);
+}
+.sportpit-info-dialog{
+  padding:var(--card-pad);
+  border-radius:var(--radius-lg);
+}
+.sportpit-info-dialog p{
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  margin:var(--space-4) 0;
+}
+
+/* Product detail top bar: product name and its info action, no duplicate heading. */
+.sportpit-detail-topbar .sportpit-topbar-heading{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:var(--space-2);
+}
+.sportpit-detail-topbar .sportpit-topbar-title{
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  text-align:center;
+  overflow-wrap:anywhere;
+  font-size:var(--text-h1);
+  line-height:var(--lh-h1);
+  font-weight:var(--weight-bold);
+  letter-spacing:-.65px;
+}
+.sportpit-detail-topbar .sportpit-topbar-info{
+  flex:0 0 22px;
+  width:22px!important;
+  height:22px!important;
+  min-height:22px!important;
+  padding:0;
+  border:1.5px solid var(--muted);
+  border-radius:50%;
+  background:transparent!important;
+  color:var(--muted);
+  box-shadow:none;
+  font-size:12px;
+  line-height:1;
+}
+.sportpit-detail-screen .sportpit-detail-description{
+  margin:0;
+  padding:0 var(--space-1);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+  color:var(--muted);
+}
+.sportpit-detail-screen .sportpit-detail-description,
+.sportpit-detail-screen .sportpit-detail-card p,
+.sportpit-detail-screen .sportpit-detail-card li,
+.sportpit-detail-screen .sportpit-detail-card>small,
+.sportpit-info-dialog p{
+  text-align:left;
+  text-justify:inter-word;
+  hyphens:none;
+  -webkit-hyphens:none;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+
+/* Composition shares typography and text color with Recommendations. */
+.sportpit-detail-screen .sportpit-composition-card>h2{margin-bottom:var(--space-3)!important}
+.sportpit-detail-screen .sportpit-composition-card ul{
+  margin:0;
+  padding:var(--space-3) 0 0 var(--space-5);
+  border-top:1px solid var(--line);
+  list-style:disc outside;
+}
+.sportpit-detail-screen .sportpit-composition-card li{
+  display:list-item;
+  margin:0 0 var(--space-2);
+  padding:0;
+  border:0;
+  list-style-type:disc;
+  color:var(--muted);
+  font-size:var(--text-body);
+  line-height:var(--lh-body);
+  font-weight:var(--weight-regular);
+}
+.sportpit-detail-screen .sportpit-composition-card li:last-child{margin-bottom:0}
+.sportpit-detail-screen .sportpit-composition-card li::marker{color:var(--muted)}
+
+/* Sportpit visual: same original in the middle, image-aware extended edges. */
+.sportpit-detail-screen .sportpit-product-visual:not(.compact){
+  position:relative;
+  width:100%;
+  height:var(--detail-hero-image-height);
+  border-radius:var(--sportpit-photo-radius);
+  isolation:isolate;
+  background:var(--surface-2);
+}
+.sportpit-detail-screen .sportpit-product-visual:not(.compact)>img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%!important;
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  background:transparent;
+}
+.sportpit-detail-screen .sportpit-photo-composite{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 150ms ease-out;
+}
+.sportpit-detail-screen .sportpit-photo-ready .sportpit-photo-composite{opacity:1}
+.sportpit-screen .sportpit-detail-card,
+.sportpit-screen .sportpit-global-warning,
+.sportpit-screen .sportpit-info-dialog{
+  padding:var(--sportpit-card-padding);
+}
+.sportpit-screen .sportpit-card{padding:var(--sportpit-card-padding)}
+
+/* Disclaimer first, matching the compact info strip in the UI reference. */
+.sportpit-content .sportpit-global-warning{
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr);
+  align-items:center;
+  gap:var(--space-3);
+  padding:var(--space-4);
+  background:var(--surface-2);
+  border:0;
+  border-radius:var(--radius-md);
+  box-shadow:none!important;
+}
+.sportpit-global-warning .sportpit-disclaimer-icon{
+  width:22px;
+  height:22px;
+  display:grid;
+  place-items:center;
+  border:1.5px solid var(--muted);
+  border-radius:50%;
+  font-size:12px;
+  font-weight:var(--weight-bold);
+  color:var(--muted);
+}
+.sportpit-global-warning p{
+  margin:0;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-regular);
+  color:var(--ink);
+  text-align:left;
+}
+
+/* Two-line compact disclaimer with explicit accessible expansion. */
+.sportpit-content .sportpit-global-warning{align-items:start}
+.sportpit-global-warning .sportpit-disclaimer-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1)}
+.sportpit-global-warning .sportpit-disclaimer-copy p{
+  margin:0;
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  color:var(--ink);
+  overflow-wrap:break-word;
+}
+.sportpit-global-warning .sportpit-disclaimer-copy p.collapsed{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+}
+.sportpit-global-warning .sportpit-disclaimer-toggle{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:var(--text-caption);
+  line-height:var(--lh-caption);
+  font-weight:var(--weight-semibold);
+  padding:0;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.sportpit-global-warning .sportpit-disclaimer-toggle:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
+
+/* Format-specific supplement photos: square catalog cover and wide detail hero. */
+.sportpit-detail-screen .sportpit-product-visual.sportpit-generated-hero>img{
+  width:100%;
+  height:100%!important;
+  max-width:100%;
+  max-height:100%;
+  object-fit:cover;
+  object-position:center;
+  display:block;
+}
+.sportpit-detail-screen .sportpit-product-visual.sportpit-generated-hero>.sportpit-photo-composite{
+  display:none!important;
+}
+.sportpit-card .sportpit-product-visual.compact>img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* Collapse the disclaimer to two lines TOTAL, including the "еще" control. */
+.sportpit-global-warning .sportpit-disclaimer-copy.collapsed{
+  position:relative;
+  display:block;
+  width:100%;
+  min-width:0;
+  height:calc(var(--lh-caption) * 2);
+  max-height:calc(var(--lh-caption) * 2);
+  overflow:hidden;
+}
+.sportpit-global-warning .sportpit-disclaimer-copy.collapsed p{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
+  padding-right:44px;
+  margin:0;
+  height:calc(var(--lh-caption) * 2);
+}
+.sportpit-global-warning .sportpit-disclaimer-copy.collapsed .sportpit-disclaimer-toggle{
+  position:absolute;
+  right:0;
+  bottom:0;
+  z-index:1;
+  height:var(--lh-caption);
+  line-height:var(--lh-caption);
+  padding:0 0 0 var(--space-1);
+  background:var(--surface-2);
+  box-shadow:-6px 0 6px var(--surface-2);
+}
+.sportpit-global-warning .sportpit-disclaimer-copy.expanded{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:var(--space-1);
+}
+
+/* Fixed supplement detail must remain aligned with the transformed catalog root. */
+html.gym-pull-active #root > .sportpit-stack .sportpit-detail-screen {
+  left:0;
+}
+
+.sportpit-screen{width:min(100vw,430px);background:var(--bg);color:var(--ink)}
+.sportpit-content{padding-left:var(--page-x);padding-right:var(--page-x)}
+
+.sportpit-detail-card h2{font-size:var(--text-h2);line-height:var(--lh-h2);font-weight:var(--weight-bold);letter-spacing:-.25px}
+.sportpit-card-copy>strong{font-size:var(--text-h3);line-height:var(--lh-h3);font-weight:var(--weight-semibold)}
+
+.sportpit-card-copy small, .sportpit-detail-card p{font-size:var(--text-caption)!important;line-height:var(--lh-caption)!important;font-weight:var(--weight-medium)!important}
+
+.sportpit-detail-topbar{min-height:64px!important;grid-template-columns:var(--control-small) minmax(0,1fr) var(--control-small);gap:10px!important;padding:calc(env(safe-area-inset-top) + 10px) var(--page-x) 10px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px)}
+
+.sportpit-detail-topbar>strong{font-size:16px;line-height:22px;font-weight:var(--weight-bold);letter-spacing:-.2px;text-align:center}
+.sportpit-detail-topbar button{width:var(--topbar-control)!important;height:var(--topbar-control)!important;min-height:var(--topbar-control)!important;border-radius:14px;background:var(--surface)!important;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+
+.root-section-header + .sportpit-content{padding-top:var(--space-2)!important}
+
+.sportpit-global-warning, .sportpit-warning, .sportpit-detail-card{border-radius:var(--radius-lg);padding:var(--card-pad);box-shadow:var(--shadow-card)!important}
+
+.sportpit-list{gap:var(--card-gap)!important}
+.sportpit-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+.sportpit-card{grid-template-columns:96px minmax(0,1fr) 18px;gap:14px!important;padding:12px}
+.sportpit-product-visual.compact{width:96px!important;height:96px!important;border-radius:var(--radius-md)}
+.sportpit-card-copy{gap:8px!important}
+
+.sportpit-content, .sportpit-detail-content{gap:var(--space-4)!important}
+.sportpit-product-visual{border-radius:var(--radius-xl);box-shadow:var(--shadow-card)}
+
+.sportpit-kbju div{border-radius:var(--radius-md);padding:var(--space-3) 6px}.sportpit-kbju strong{font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}.sportpit-kbju span{font-size:var(--text-micro);line-height:var(--lh-micro)}
+
+@media (max-width:370px) {
+  .sportpit-card{grid-template-columns:84px minmax(0,1fr) 16px!important;gap:10px!important}
+  .sportpit-product-visual.compact{width:84px!important;height:84px!important}
+}
+
+.sportpit-search{min-height:var(--control-h)!important;border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.sportpit-search input{font-size:var(--text-body);line-height:var(--lh-body)}
+
+/* Deliberate compact-data exceptions: charts, heatmaps, set-table column labels and calendar weekdays remain below 10px when density requires it. */
+/* No rectangular focus outline on catalog search inputs; preserve the caret.
+   Global keyboard focus treatment remains on ordinary controls. */
+:where(.exercise-search,.exercise-library-search,.sportpit-search) input:focus,
+:where(.exercise-search,.exercise-library-search,.sportpit-search) input:focus-visible{
+  outline:none!important;
+  box-shadow:none!important;
+}
+
+#root:has(> .app-bottom-nav) .sportpit-content {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+
+.sportpit-card {
+  align-items: center;
+}
+
+.sportpit-card-copy {
+  min-width: 0;
+}
+
+.sportpit-content{padding-top:var(--space-2)!important}
+
+/* SportPit search matches the 42px Training search, including text size. */
+.sportpit-content .sportpit-search {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 12px;
+  border-radius: 13px;
+  gap: 8px;
+}
+.sportpit-content .sportpit-search input {
+  min-width: 0;
+  height: 100%;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.sportpit-content .sportpit-search svg { width: 20px; height: 20px; }
+
+/* Supplement list cards: image, then top-aligned name and at most four lines
+   of the same description displayed on the details page. */
+.sportpit-content .sportpit-card {
+  grid-template-columns: 96px minmax(0,1fr) !important;
+  align-items: start !important;
+  gap: var(--space-3) !important;
+}
+.sportpit-content .sportpit-product-visual.compact { align-self: start; }
+.sportpit-content .sportpit-card-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-self: start;
+  gap: 6px;
+  padding-top: 0;
+}
+.sportpit-content .sportpit-card-copy > strong {
+  margin: 0;
+  font-size: var(--text-h3);
+  line-height: var(--lh-h3);
+}
+.sportpit-content .sportpit-card-copy > small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--muted);
+  max-height: calc(var(--lh-caption) * 4);
+}
+
+@media (max-width: 370px) {
+  .sportpit-content .sportpit-card { grid-template-columns: 84px minmax(0,1fr) !important; }
+}

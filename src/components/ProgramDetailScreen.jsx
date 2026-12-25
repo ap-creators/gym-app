@@ -6,8 +6,6 @@ import { ProgramOverviewIntro, ProgramOverviewMeta, ProgramDetailTabs, ProgramOv
 import { completeProgram, pauseProgram, resumeProgram } from '../lib/programParticipation.js';
 import { rescheduleScheduledWorkoutScoped } from '../lib/scheduledWorkoutControls.js';
 import { supabase } from '../lib/supabase.js';
-import '../program-detail.css';
-import '../program-participation-controls.css';
 import { ProgramWorkoutBlock } from './ProgramWorkoutBlock.jsx';
 import { ProgramScheduleList } from './ProgramScheduleList.jsx';
 import { WorkoutOrderLayer } from './WorkoutOrder.jsx';

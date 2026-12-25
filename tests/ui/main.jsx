@@ -2,16 +2,7 @@ import React, { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CreateProgramScreen } from '../../src/components/CreateProgramScreen.jsx';
 import { ExercisesScreen } from '../../src/components/ExercisesScreen.jsx';
-import '../../src/styles.css';
-import '../../src/training-icon-tabs.css';
-import '../../src/training-icon-tabs-adjustments.css';
-import '../../src/catalog-programs-polish.css';
-import '../../src/design-system.css';
-import '../../src/design-system-audit.css';
-import '../../src/ui-layout-audit.css';
-import '../../src/training-program-polish.css';
-import '../../src/program-ui-refresh.css';
-import '../../src/november-card-navigation-refinements.css';
+import '../../src/styles/index.js';
 function Fixture() {
   const [saved, setSaved] = useState(false);
   const params = new URLSearchParams(location.search);

@@ -1,0 +1,83 @@
+/* One type scale for the whole app; loaded last. Heights of buttons and fields are in control-sizes.css.
+   20 — the main thing on a screen (workout, recipe, big numbers); 16 — headings; 14 — text, fields, main buttons;
+   12 — captions, tags, other buttons; 10 — only the five labels of the bottom navigation. */
+
+/* Headings of screens, cards and sheets. */
+:is(#root, body) :is(h2, h3),
+:is(#root, body) .drawer-title,
+:is(#root, body) .sportpit-topbar-title,
+:is(#root, body) :is(.training-exercise-page-header, .create-program-header, .program-detail-header, .workout-session-header) > strong,
+:is(#root, body) .workout-modal-head h3 {
+  font-size: var(--text-h3) !important;
+  line-height: var(--lh-h3) !important;
+  font-weight: var(--weight-bold) !important;
+  letter-spacing: 0 !important;
+}
+
+/* The workout footer: two equal buttons, one size of text in the timer buttons. */
+:is(#root, body) .workout-session-footer-dual {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* Tags wrap to a second line instead of being cut at the edge of the card. */
+:is(#root, body) :is(.recipe-tags, .meal-plan-tags) {
+  flex-wrap: wrap;
+  overflow: visible !important;
+  row-gap: var(--space-1);
+}
+:is(#root, body) :is(.recipe-card-copy, .meal-plan-card-copy) > strong {
+  hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* «Подход 1 · 10 повт.» stays two in a row on a 375px phone. */
+:is(#root, body) .workout-plan-sets span {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+/* Exercise card: the name is 16, everything that is typed is 14, the rest is 12. */
+:is(#root, body) .workout-exercise-card.v3 .exercise-set-row :is(input, select),
+:is(#root, body) .workout-exercise-card.v3 .exercise-set-row input::placeholder,
+:is(#root, body) .workout-exercise-card.v3 :is(.exercise-card-note, .exercise-card-note-last) {
+  font-size: var(--text-body) !important;
+  line-height: 18px;
+}
+
+/* The note stands between the sets and the buttons and takes the whole width. */
+:is(#root, body) .exercise-card-note-row { grid-template-columns: minmax(0, 1fr); }
+:is(#root, body) .exercise-card-note-last { top: calc(var(--lh-caption) + var(--space-1) + 9px); right: 13px; }
+
+
+/* «Сбалансированный» fits in one line beside the picture. */
+:is(#root, body) .meal-plan-card-copy > strong { width: calc(100% + 8px); max-width: none; }
+
+/* «Мои программы» under its picture, «Продолжительность» beside its value. */
+:is(#root, body) .exercise-catalog-content .training-tabs { --training-tab-width: 104px; }
+:is(#root, body) .create-program-step1-phone .program-select-row { grid-template-columns: max-content minmax(0, 1fr); }
+
+/* The narrowest phones. */
+@media (max-width: 350px) {
+  :is(#root, body) .exercise-card-actions button { padding-left: 4px; padding-right: 4px; gap: 4px; }
+  :is(#root, body) .rest-timer-idle-copy span { display: none; }
+  :is(#root, body) .statistics-card-label { letter-spacing: -.4px; }
+  :is(#root, body) .recipe-tags b { padding-left: 6px !important; padding-right: 6px !important; }
+}
+
+/* The tags of a recipe stand alike on every card: the meal and the goal in one row, the calories under them.
+   The row runs under the heart, so «Завтрак» and «Поддержание» fit side by side. */
+:is(#root, body) :is(.recipe-tags, .meal-plan-tags) { width: calc(100% + 44px) !important; max-width: none !important; }
+:is(#root, body) .recipe-tags b:last-child { margin-right: 50%; }
+:is(#root, body) :is(.recipe-card-copy, .recipe-card, .meal-plan-card-copy, .meal-plan-card) { overflow: visible; }
+
+/* The letter that stands for a missing photo. */
+:is(#root, body) :is(.account-avatar, .account-edit-avatar) > span { color: inherit; font-size: var(--text-h1) !important; line-height: 1 !important; font-weight: var(--weight-bold) !important; }
+
+/* The names of fields are captions everywhere. */
+:is(#root, body) .training-exercise-editor-page .exercise-library-create-form :is(label, label > span) { font-size: var(--text-caption) !important; line-height: var(--lh-caption) !important; }
+
+/* What no rule names (#185): a browser draws <small> at 5/6 of the text around it (10px inside a caption,
+   11.67px inside text) and <b> a step bolder than its parent (900 inside a 700 heading). Both are outside
+   the scale. Zero weight of the selector: any rule that names the element still decides. */
+:where(small) { font-size: var(--text-caption); }
+:where(b, strong) { font-weight: var(--weight-bold); }

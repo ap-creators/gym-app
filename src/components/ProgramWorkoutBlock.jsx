@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { formatRussianCount } from '../lib/formatRussianCount.js';
 import { formatProgramExerciseSummary } from '../lib/programExerciseSummary.js';
 import { groupWorkoutExercises, supersetSummary } from '../lib/programSupersets.js';
-import '../catalog-programs.css';
 
 const EMPTY = 'Нет данных';
 

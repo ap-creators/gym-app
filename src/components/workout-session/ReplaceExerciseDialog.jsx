@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { listPerformedExerciseIds } from '../../lib/workoutSessions.js';
 import { ExerciseLibraryPicker } from '../ExerciseLibraryPicker.jsx';
-import '../../replace-exercise.css';
 
 // «Заменить упражнение» (#202, #279, #281). The sheet names the exercise it replaces and opens on the
 // exercises that train the same muscle. Once the exercise has been replaced, it offers one step back: the exercise that stood there just before.

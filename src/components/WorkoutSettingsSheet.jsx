@@ -1,4 +1,3 @@
-import '../workout-settings-sheet.css';
 
 // Issue #255: «Настройки тренировки», opened by the gear in the header of a running workout. It says
 // which memo lines every exercise card shows under its name: the machine with its own settings, and

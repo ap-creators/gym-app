@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
-const css = read('src/exercise-library-picker.css');
+const css = ['base', 'exercises', 'workout'].map((sheet) => read(`src/styles/${sheet}.css`)).join('\n');
 const line = read('src/components/ExerciseMuscleTagLine.jsx');
 
 const tagRules = css.split('\n').filter(row => row.includes('.exercise-library-row-tags')).join('\n');

@@ -55,7 +55,7 @@ const equipment = read('../src/lib/exerciseEquipment.js');
 assert.match(equipment, /custom:readCustomCharacteristics\(row\?\.custom_settings\)/);
 assert.match(equipment, /const values=\{\.\.\.listed,custom_settings:custom,name:instance\.custom_name\};/);
 assert.match(equipment, /custom:normalizeCustomCharacteristics\(settings\.custom\)/);
-const css = read('../src/workout-execution-settings.css');
+const css = ['exercises', 'workout'].map((sheet) => read(`../src/styles/${sheet}.css`)).join('\n');
 assert.match(css, /\.machine-custom-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) var\(--control-small\);\s*gap: var\(--space-2\);\s*align-items: end;/);
 assert.match(css, /\.machine-custom-remove \{[^}]*width: var\(--control-small\);\s*height: var\(--control-small\);/);
 assert.match(css, /\.machine-custom-remove::after \{\s*content: '';\s*position: absolute;\s*inset: -6px;/);

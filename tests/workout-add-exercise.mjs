@@ -11,11 +11,11 @@ const code = (path) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
 const screen = workoutPart('ReorderExerciseScreen.jsx', 'ActiveWorkout.jsx', 'CompletedWorkout.jsx');
 const adder = read('src/components/WorkoutExerciseAdder.jsx');
 const sessions = read('src/lib/workoutSessions.js');
-const css = code('src/workout-exercise-adder.css');
-const cardCss = code('src/workout-exercise-card.css');
+const css = ['exercises', 'workout'].map((sheet) => code(`src/styles/${sheet}.css`)).join('\n');
+const cardCss = code('src/styles/workout.css');
 const migration = read('supabase/migrations/20261109190000_add_session_exercise.sql');
 const scopeMigration = read('supabase/migrations/20261109200000_add_exercise_to_program_from_workout.sql');
-const modalCss = code('src/workout-session-figma.css');
+const modalCss = code('src/styles/workout.css');
 const rule = (source, selector) => {
   const start = source.indexOf(`${selector} {`);
   assert.ok(start >= 0, `missing rule ${selector}`);

@@ -1,4 +1,3 @@
-import '../section-on-demand.css';
 
 // What stands in the place of a section loaded on demand (#212) until its file arrives, and when
 // it did not arrive. The loading is in src/lib/onDemandSection.jsx.

@@ -5,8 +5,6 @@ import { moveWorkoutToDate } from '../lib/scheduledWorkoutControls.js';
 import { markScheduledWorkoutCompleted } from '../lib/workoutSessions.js';
 import { calendarWorkoutDates } from '../lib/homeCalendar.js';
 import { firstWorkoutSlide, programWorkoutOnHome, runningWorkoutOfDay, workoutCarouselAutoplays, workoutsOfDay } from '../lib/homeWorkoutCarousel.js';
-import '../home-dynamic.css';
-import '../home-schedule-edit.css';
 import { carouselSwipeIndex } from '../lib/carouselSwipe.js';
 import { appPoint } from '../lib/portraitLock.js';
 import { completedWorkoutFacts, tonnageFromSetRows } from '../lib/completedWorkoutFacts.js';

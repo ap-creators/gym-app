@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { appBox, appPoint } from '../lib/portraitLock.js';
-import '../pull-to-refresh.css';
 
 export const PULL_REFRESH_THRESHOLD = 150;
 const MAX_VISUAL_PULL = 104;
