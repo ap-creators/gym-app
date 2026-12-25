@@ -3,10 +3,12 @@ import {
   exerciseMuscleGroupFilterOptions,
   filterExerciseList,
   linkedExerciseFilters,
+  listedExercises,
   listExerciseLibrary,
   muscleGroupDraft,
 } from '../lib/exerciseLibrary.js';
 import { replacementSuggestions } from '../lib/exerciseReplacement.js';
+import { implementFamilyOf } from '../lib/exerciseImplements.js';
 import { useChanged } from '../lib/useChanged.js';
 import '../exercise-library-picker.css';
 import { CustomExerciseForm } from './CustomExerciseForm.jsx';
@@ -46,7 +48,8 @@ function LibrarySection({ title, items, selectedIds, multi, onPick, onInfo, hide
 // `replacing` (#202, #281): `{ exercise, performedIds }`, the exercise being replaced and what the person has
 // already done. The picker then opens on «Подходящие», the closest stand-ins as a plain list; search,
 // filters and the whole base wait on «Все упражнения».
-export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseOnly = false, hideTitle = false, excludeId = null, replacing = null, onChange, onSelect, searchPlaceholder = 'Название упражнения' }) {
+const NONE_SELECTED = [];
+export function ExerciseLibraryPicker({ selectedIds = NONE_SELECTED, multi = false, browseOnly = false, hideTitle = false, excludeId = null, replacing = null, onChange, onSelect, searchPlaceholder = 'Название упражнения' }) {
   const [listTab, setListTab] = useState('suggested');
   const [library, setLibrary] = useState({ all: [], mine: [], recent: [] });
   const [loading, setLoading] = useState(true);
@@ -85,20 +88,30 @@ export function ExerciseLibraryPicker({ selectedIds = [], multi = false, browseO
     setFilterChoice({ muscleGroup: selected.muscleGroup, equipment: selected.equipment, classicOnly: selected.classicOnly });
   }
   const filterConfig = useMemo(() => ({ query, muscleGroup, equipment, classicOnly }), [query, muscleGroup, equipment, classicOnly]);
+  // Issue #178: another implement of the exercise being replaced is «Снаряд» in its settings, not a
+  // replacement: the cards of its movement are not offered.
+  const offered = useCallback((exercise) => {
+    if (exercise.id === excludeId) return false;
+    const family = excludeId ? implementFamilyOf({ id: excludeId })?.family : null;
+    return !family || implementFamilyOf(exercise)?.family !== family;
+  }, [excludeId]);
   const visible = useMemo(() => {
-    const filter = (items) => filterExerciseList(items, filterConfig).filter((exercise) => exercise.id !== excludeId);
+    // Issue #178: one row for a movement done with several implements; a chosen card keeps its own row.
+    const filter = (items) => listedExercises(filterExerciseList(items, filterConfig).filter(offered), { selectedIds });
     return { recent: filter(library.recent).slice(0, 5), mine: filter(library.mine), all: filter(library.all) };
-  }, [library, filterConfig, excludeId]);
+  }, [library, filterConfig, offered, selectedIds]);
   // Search and filters belong to «Все упражнения»: the stand-ins are offered whole.
   const suggested = useMemo(() => (replacing
-    ? replacementSuggestions(replacing.exercise, library.all, { performedIds: replacing.performedIds }).filter((exercise) => exercise.id !== excludeId)
-    : []), [replacing, library.all, excludeId]);
+    ? listedExercises(replacementSuggestions(replacing.exercise, library.all, { performedIds: replacing.performedIds }).filter(offered))
+    : []), [replacing, library.all, offered]);
   // Nothing to suggest (an exercise of an unknown muscle): the picker is the ordinary one, without tabs.
   const hasSuggestions = suggested.length > 0;
   // While the base loads a replacement shows the spinner alone, not a search that would vanish a moment later.
   const onlySuggested = replacing && loading ? true : hasSuggestions && listTab === 'suggested';
 
-  function pick(exercise) {
+  function pick(row) {
+    // A row of a list may stand for several cards (#178): what is chosen is the card itself.
+    const exercise = library.all.find((item) => item.id === row.id) ?? row;
     if (browseOnly) { setInfoExercise(exercise); return; }
     if (multi) {
       const next = selectedIds.includes(exercise.id) ? selectedIds.filter((id) => id !== exercise.id) : [...selectedIds, exercise.id];

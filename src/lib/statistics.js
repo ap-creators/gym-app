@@ -1,13 +1,17 @@
 import { supabase } from './supabase.js';
 import { EXERCISE_KIND_COLUMNS, estimatedMax, exerciseFromRow, exerciseMeaning, isRanked, readSet, setTonnage } from './setResult.js';
 import { exerciseKeysServedBy } from './exercisePredecessors.js';
+import { movementExerciseIds, movementKeyOf } from './exerciseImplements.js';
 
 // Issue #222: an old card of the base and the new card of the same exercise are one exercise here, under the
 // new one's name, once the user has done the new one. Until then the old card stays by itself, as it was.
+// Issue #178: the cards of one movement, one for each implement, are one exercise here too, under the
+// one key of the movement; an old card joins it once any card of the movement has been done.
 export function joinedExerciseId(exerciseId, performedIds) {
   if (!exerciseId) return null;
   const [own, ...successors] = exerciseKeysServedBy(exerciseId);
-  return successors.find((id) => performedIds.has(id)) ?? own;
+  const done = (id) => movementExerciseIds(id).some((card) => performedIds.has(card));
+  return movementKeyOf(successors.find(done) ?? own);
 }
 
 function dateKey(value) {
@@ -73,6 +77,10 @@ export async function loadStatistics() {
   const catalogById = new Map((catalogRows ?? []).map((row) => [row.id, row]));
   const sessionById = new Map(sessionRows.map((row) => [row.id, row]));
   const exerciseById = new Map(exercises.map((row) => [row.id, row]));
+  // The card that names an exercise of the statistics: its own, else a card of the same movement that was done.
+  const shownCard = (exerciseId) => (exerciseId
+    ? catalogById.get(exerciseId) ?? movementExerciseIds(exerciseId).map((id) => catalogById.get(id)).find(Boolean) ?? null
+    : null);
 
   const normalizedSessions = sessionRows.map((row) => {
     const workout = workoutById.get(row.scheduled_workout_id);
@@ -87,7 +95,7 @@ export async function loadStatistics() {
 
   const normalizedExercises = exercises.map((row) => {
     const exerciseId = joinedExerciseId(row.exercise_id, performedIds);
-    const catalog = exerciseId ? catalogById.get(exerciseId) : null;
+    const catalog = shownCard(exerciseId);
     const session = sessionById.get(row.workout_session_id);
     return {
       id: row.id,
@@ -104,7 +112,7 @@ export async function loadStatistics() {
     const exercise = exerciseById.get(row.workout_session_exercise_id);
     const session = exercise ? sessionById.get(exercise.workout_session_id) : null;
     const exerciseId = joinedExerciseId(exercise?.exercise_id, performedIds);
-    const catalog = exerciseId ? catalogById.get(exerciseId) : null;
+    const catalog = shownCard(exerciseId);
     const name = catalog?.name || exercise?.exercise_name_snapshot || 'Упражнение';
     // The tonnage is that of the finished workout: a set by its own card.
     const stored = { completed: row.completed, setType: row.set_type, weight: row.weight, reps: row.reps };

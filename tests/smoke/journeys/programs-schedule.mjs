@@ -6,9 +6,9 @@ export const journeys = [
   // after it the app asks whether the rest of the program moves too. The message that follows
   // takes the move back with «Вернуть».
   journey('П11', 'перенести тренировку на другую дату в «Графике»: только её, «Вернуть», потом её и все оставшиеся', async ({ page, step, look, open, server, person }) => {
-    const squat = 'Приседания со штангой на плечах';
-    const bench = 'Жим штанги лёжа на горизонтальной скамье';
-    const deadlift = 'Румынская тяга со штангой';
+    const squat = 'Приседания';
+    const bench = 'Жим лёжа на горизонтальной скамье';
+    const deadlift = 'Румынская тяга';
     const plus = (day, days) => { const date = new Date(`${day}T12:00:00`); date.setDate(date.getDate() + days); return iso(date); };
     let me;
     let before;

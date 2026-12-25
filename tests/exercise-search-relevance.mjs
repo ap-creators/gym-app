@@ -10,6 +10,9 @@ const source = readFileSync(new URL('../src/lib/exerciseLibrary.js', import.meta
   .replace("import { supabase } from './supabase.js';", 'const supabase = null;')
   .replace("import { normalizeCatalogSearch } from './exerciseCatalogV2.js';", 'const normalizeCatalogSearch = globalThis.__searchTest.normalizeCatalogSearch;')
   .replace("import { signVariationMedia } from './exerciseVariationSelection.js';", 'const signVariationMedia = async axes => axes;')
+  // The cards of one movement are one row of a list (#178): the real module, by its full address,
+  // since a module read from a data: address cannot follow a relative one.
+  .replace("from './exerciseImplements.js';", `from ${JSON.stringify(new URL('../src/lib/exerciseImplements.js', import.meta.url).href)};`)
   .replace("import.meta.env.VITE_EXERCISE_CATALOG_V2 === 'true'", 'true');
 const { filterExerciseList, exerciseMatchesSearch, exerciseSearchStem } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
@@ -71,7 +74,11 @@ assert(names('жим').length > 40);
 assert(!names('жим').some(name => /^(Алмазные )?отжимания/i.test(name)), '«жим» is not «отжимания»');
 assert(names('сгибания').length > 20);
 assert(!names('сгибания').some(name => /^Разгибани/.test(name)), '«сгибания» is not «разгибания»');
-assert(names('сгибания').includes('Сгибание руки с гантелью стоя'));
+assert(names('сгибания').includes('Сгибание руки стоя'));
+// Issue #178: a card that no longer names its implement is still found by the name it had and by
+// the implement itself.
+assert(search('штангой на плечах').some(row => row.canonical_key === 'rebuild_legs_2'), '«Приседания» is found by «со штангой на плечах»');
+assert(search('румынская гантели').some(row => row.canonical_key === 'rebuild_legs_60'));
 
 // --- A word that is still being typed -----------------------------------------------------------
 for (const typed of ['р', 'раз', 'разг', 'разгиб', 'разгибани']) {

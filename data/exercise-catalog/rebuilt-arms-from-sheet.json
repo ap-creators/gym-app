@@ -12,7 +12,7 @@
     {
       "source_row": 2,
       "source_number": 1,
-      "name": "Сгибания рук со штангой стоя",
+      "name": "Сгибания рук стоя",
       "canonical_key": "rebuild_arms_2",
       "variation_axes": [
         {
@@ -56,7 +56,7 @@
     {
       "source_row": 3,
       "source_number": 2,
-      "name": "Сгибания рук с гантелями стоя",
+      "name": "Сгибания рук стоя",
       "canonical_key": "rebuild_arms_3",
       "variation_axes": [
         {
@@ -103,7 +103,7 @@
     {
       "source_row": 4,
       "source_number": 3,
-      "name": "Сгибания рук с гирями стоя",
+      "name": "Сгибания рук стоя",
       "canonical_key": "rebuild_arms_4",
       "variation_axes": [
         {
@@ -149,7 +149,7 @@
     {
       "source_row": 5,
       "source_number": 4,
-      "name": "Сгибания рук со штангой стоя с опорой спины о стену",
+      "name": "Сгибания рук стоя с опорой спины о стену",
       "canonical_key": "rebuild_arms_5",
       "variation_axes": [
         {
@@ -192,7 +192,7 @@
     {
       "source_row": 6,
       "source_number": 5,
-      "name": "Сгибания рук с гантелями стоя с опорой спины о стену",
+      "name": "Сгибания рук стоя с опорой спины о стену",
       "canonical_key": "rebuild_arms_6",
       "variation_axes": [
         {
@@ -242,7 +242,7 @@
     {
       "source_row": 7,
       "source_number": 6,
-      "name": "Сгибания рук с гирями стоя с опорой спины о стену",
+      "name": "Сгибания рук стоя с опорой спины о стену",
       "canonical_key": "rebuild_arms_7",
       "variation_axes": [
         {
@@ -288,7 +288,7 @@
     {
       "source_row": 8,
       "source_number": 7,
-      "name": "Сгибания рук стоя в кроссовере",
+      "name": "Сгибания рук стоя",
       "canonical_key": "rebuild_arms_8",
       "variation_axes": [
         {
@@ -334,7 +334,7 @@
     {
       "source_row": 9,
       "source_number": 8,
-      "name": "Сгибание руки с гантелью стоя",
+      "name": "Сгибание руки стоя",
       "canonical_key": "rebuild_arms_9",
       "variation_axes": [
         {
@@ -401,7 +401,7 @@
     {
       "source_row": 10,
       "source_number": 9,
-      "name": "Сгибание руки стоя в кроссовере",
+      "name": "Сгибание руки стоя",
       "canonical_key": "rebuild_arms_10",
       "variation_axes": [
         {
@@ -577,7 +577,7 @@
     {
       "source_row": 13,
       "source_number": 12,
-      "name": "Сгибания рук со штангой с опорой грудью на скамью (45–60°)",
+      "name": "Сгибания рук с опорой грудью на скамью (45–60°)",
       "canonical_key": "rebuild_arms_13",
       "variation_axes": [
         {
@@ -620,7 +620,7 @@
     {
       "source_row": 14,
       "source_number": 13,
-      "name": "Сгибания рук с гантелями с опорой грудью на скамью (45–60°)",
+      "name": "Сгибания рук с опорой грудью на скамью (45–60°)",
       "canonical_key": "rebuild_arms_14",
       "variation_axes": [
         {
@@ -670,7 +670,7 @@
     {
       "source_row": 15,
       "source_number": 14,
-      "name": "Сгибания рук со штангой на скамье Скотта",
+      "name": "Сгибания рук на скамье Скотта",
       "canonical_key": "rebuild_arms_15",
       "variation_axes": [
         {
@@ -713,7 +713,7 @@
     {
       "source_row": 16,
       "source_number": 15,
-      "name": "Сгибания рук с гантелями на скамье Скотта",
+      "name": "Сгибания рук на скамье Скотта",
       "canonical_key": "rebuild_arms_16",
       "variation_axes": [
         {
@@ -763,7 +763,7 @@
     {
       "source_row": 17,
       "source_number": 16,
-      "name": "Сгибания рук в блочном тренажёре Скотта",
+      "name": "Сгибания рук в тренажёре Скотта",
       "canonical_key": "rebuild_arms_17",
       "variation_axes": [
         {
@@ -792,7 +792,7 @@
     {
       "source_row": 18,
       "source_number": 17,
-      "name": "Сгибания рук в рычажном тренажёре Скотта",
+      "name": "Сгибания рук в тренажёре Скотта",
       "canonical_key": "rebuild_arms_18",
       "variation_axes": [
         {
@@ -880,7 +880,7 @@
     {
       "source_row": 22,
       "source_number": 21,
-      "name": "Разгибания рук со штангой из-за головы стоя",
+      "name": "Разгибания рук из-за головы стоя",
       "canonical_key": "rebuild_arms_22",
       "variation_axes": [
         {
@@ -909,7 +909,7 @@
     {
       "source_row": 23,
       "source_number": 22,
-      "name": "Разгибания рук с гантелями из-за головы стоя",
+      "name": "Разгибания рук из-за головы стоя",
       "canonical_key": "rebuild_arms_23",
       "variation_axes": [
         {
@@ -1262,7 +1262,7 @@
     {
       "source_row": 34,
       "source_number": 33,
-      "name": "Французский жим со штангой лёжа",
+      "name": "Французский жим лёжа",
       "canonical_key": "rebuild_arms_34",
       "variation_axes": [
         {
@@ -1316,7 +1316,7 @@
     {
       "source_row": 35,
       "source_number": 34,
-      "name": "Французский жим с гантелями лёжа",
+      "name": "Французский жим лёжа",
       "canonical_key": "rebuild_arms_35",
       "variation_axes": [
         {
@@ -1422,7 +1422,7 @@
     {
       "source_row": 37,
       "source_number": 36,
-      "name": "Сгибания запястий со штангой стоя",
+      "name": "Сгибания запястий стоя",
       "canonical_key": "rebuild_arms_38",
       "variation_axes": [
         {
@@ -1450,7 +1450,7 @@
     {
       "source_row": 38,
       "source_number": 37,
-      "name": "Сгибания запястий с гантелями стоя",
+      "name": "Сгибания запястий стоя",
       "canonical_key": "rebuild_arms_39",
       "variation_axes": [
         {
@@ -1478,7 +1478,7 @@
     {
       "source_row": 39,
       "source_number": 38,
-      "name": "Сгибания запястий стоя в кроссовере",
+      "name": "Сгибания запястий стоя",
       "canonical_key": "rebuild_arms_40",
       "variation_axes": [
         {
@@ -1523,7 +1523,7 @@
     {
       "source_row": 40,
       "source_number": 39,
-      "name": "Сгибания запястий со штангой сидя",
+      "name": "Сгибания запястий сидя",
       "canonical_key": "rebuild_arms_41",
       "variation_axes": [],
       "equipment": "Штанга",
@@ -1537,7 +1537,7 @@
     {
       "source_row": 41,
       "source_number": 40,
-      "name": "Сгибания запястий с гантелями сидя",
+      "name": "Сгибания запястий сидя",
       "canonical_key": "rebuild_arms_42",
       "variation_axes": [
         {
@@ -1578,7 +1578,7 @@
     {
       "source_row": 42,
       "source_number": 41,
-      "name": "Сгибания запястий сидя в кроссовере",
+      "name": "Сгибания запястий сидя",
       "canonical_key": "rebuild_arms_43",
       "variation_axes": [],
       "equipment": "Кроссовер",
@@ -1592,7 +1592,7 @@
     {
       "source_row": 43,
       "source_number": 42,
-      "name": "Разгибания запястий со штангой стоя",
+      "name": "Разгибания запястий стоя",
       "canonical_key": "rebuild_arms_44",
       "variation_axes": [],
       "equipment": "Штанга",
@@ -1606,7 +1606,7 @@
     {
       "source_row": 44,
       "source_number": 43,
-      "name": "Разгибания запястий с гантелями стоя",
+      "name": "Разгибания запястий стоя",
       "canonical_key": "rebuild_arms_45",
       "variation_axes": [],
       "equipment": "Гантели",
@@ -1620,7 +1620,7 @@
     {
       "source_row": 45,
       "source_number": 44,
-      "name": "Разгибания запястий стоя в кроссовере",
+      "name": "Разгибания запястий стоя",
       "canonical_key": "rebuild_arms_46",
       "variation_axes": [
         {
@@ -1648,7 +1648,7 @@
     {
       "source_row": 46,
       "source_number": 45,
-      "name": "Разгибания запястий со штангой сидя",
+      "name": "Разгибания запястий сидя",
       "canonical_key": "rebuild_arms_47",
       "variation_axes": [],
       "equipment": "Штанга",
@@ -1662,7 +1662,7 @@
     {
       "source_row": 47,
       "source_number": 46,
-      "name": "Разгибания запястий с гантелями сидя",
+      "name": "Разгибания запястий сидя",
       "canonical_key": "rebuild_arms_48",
       "variation_axes": [],
       "equipment": "Гантели",
@@ -1676,7 +1676,7 @@
     {
       "source_row": 48,
       "source_number": 47,
-      "name": "Разгибания запястий сидя в кроссовере",
+      "name": "Разгибания запястий сидя",
       "canonical_key": "rebuild_arms_49",
       "variation_axes": [],
       "equipment": "Кроссовер",
@@ -1714,7 +1714,7 @@
     {
       "source_row": 50,
       "source_number": 49,
-      "name": "Пронация и супинация предплечья с гирей",
+      "name": "Пронация и супинация предплечья",
       "canonical_key": "rebuild_arms_51",
       "variation_axes": [
         {
@@ -1742,7 +1742,7 @@
     {
       "source_row": 51,
       "source_number": 50,
-      "name": "Пронация и супинация предплечья с гантелью",
+      "name": "Пронация и супинация предплечья",
       "canonical_key": "rebuild_arms_52",
       "variation_axes": [
         {

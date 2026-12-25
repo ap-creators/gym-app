@@ -11,6 +11,9 @@ const source = read('src/lib/exerciseLibrary.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase = null;')
   .replace("import { normalizeCatalogSearch } from './exerciseCatalogV2.js';", 'const normalizeCatalogSearch = globalThis.__linkedFiltersTest.normalizeCatalogSearch;')
   .replace("import { signVariationMedia } from './exerciseVariationSelection.js';", 'const signVariationMedia = async axes => axes;')
+  // The cards of one movement are one row of a list (#178): the real module, by its full address,
+  // since a module read from a data: address cannot follow a relative one.
+  .replace("from './exerciseImplements.js';", `from ${JSON.stringify(new URL('../src/lib/exerciseImplements.js', import.meta.url).href)};`)
   .replace("import.meta.env.VITE_EXERCISE_CATALOG_V2 === 'true'", 'true');
 const library = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const { linkedExerciseFilters, filterExerciseList, exerciseMovementFilterOptions, exerciseMuscleGroupFilterOptions } = library;

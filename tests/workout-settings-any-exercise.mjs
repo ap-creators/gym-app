@@ -126,7 +126,9 @@ assert.equal(configurationKey({ [MACHINE_CHOICE_KEY]: 'machine' }), 'standard');
 assert.match(sessionsSource, /note: null, configuration: null, replaced_from: previous \}\)/);
 assert.match(active, /!chosen\.exerciseId \|\| chosen\.exerciseId === exercise\.exerciseId/);
 assert.match(active, /\.\.\.patch, exerciseId: exercise\.exerciseId \}/);
-assert.match(active, /onChange=\{\(configuration\) => changeExecutionConfiguration\(settingsExercise, configuration\)\}/);
+// Issue #178: the sheet's choice goes through «Снаряд» first; the same card keeps it as a setting.
+assert.match(active, /onChange=\{\(configuration\) => changeShownSettings\(settingsExercise, configuration\)\}/);
+assert.match(active, /if \(!choice\) \{ changeExecutionConfiguration\(exercise, settings\); return; \}/);
 assert.match(workout, /\n  updateExerciseConfiguration,\n/);
 // The row's settings are what a card starts with when this phone holds no choice of its own.
 assert.match(active, /const card = exercise\.plannedConfiguration;[\s\S]{0,700}?return \{ configuration: \{ \.\.\.STANDARD_EXECUTION\.configuration, \.\.\.startingSettings\(\{ card, plan, remembered: inherited\?\.settings \}\) \}, equipmentInstanceId: machineId \};/);

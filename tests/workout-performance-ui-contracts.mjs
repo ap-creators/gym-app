@@ -36,7 +36,9 @@ assert.match(workout,/setTimeout\(tick, msUntilNextSecond\(current, anchorMs\)\)
 // #149: the settings of an exercise are edited in a sheet and taken when it closes, so typing there
 // never re-renders the list of exercises.
 assert.doesNotMatch(editor,/setTimeout/);
-assert.match(editor,/onChange=\{setDraft\}/);
+// Issue #178: only another «Снаряд», which is another card, is applied the moment it is chosen.
+assert.match(editor,/onChange=\{choose\}/);
+assert.match(editor,/else setDraft\(next\);/);
 // #149: the machines of every exercise come in one load for the workout, so no card asks for its own.
 assert.match(workout,/loadExerciseEquipment\(JSON\.parse\(equipmentKeys\)\)/);
 assert.doesNotMatch(editor,/loadExerciseEquipment|supabase/);

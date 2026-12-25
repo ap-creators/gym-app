@@ -5,6 +5,8 @@ import { exerciseMuscleTags } from '../lib/exerciseLibrary.js';
 import { defaultVariationSelection, exerciseEquipmentTags, exerciseTechniqueText, isRebuiltTechniqueExercise, normalizedVariationAxes, variationPresentation } from '../lib/exerciseVariationSelection.js';
 import { exerciseAnimationUrl } from '../lib/exerciseAnimations.js';
 import { catalogVariationFields, catalogSettingValues } from '../lib/executionSettingFields.js';
+import { implementChoices, implementFamilyOf, implementStartSettings, IMPLEMENT_TITLE } from '../lib/exerciseImplements.js';
+import { getExerciseDetails } from '../lib/workoutSessionExperience.js';
 import { useAppTheme } from '../lib/useAppTheme.js';
 import { useChanged } from '../lib/useChanged.js';
 import '../training-exercise-browser.css';
@@ -61,7 +63,16 @@ function initialSelection(exercise) {
   return fields.map(({field},i)=>values[field] ?? defaults[i]);
 }
 
-export function ExerciseDetailsContent({ exercise }) {
+export function ExerciseDetailsContent({ exercise: opened }) {
+  // Issue #178: «Снаряд» shows the card of the same movement done with another implement: its clip, its
+  // technique and its own variations. A preview, as every switch of this screen: nothing is changed in a
+  // workout or a program from here.
+  const [other, setOther] = useState(null);
+  const [implementFailed, setImplementFailed] = useState(false);
+  const implementRequest = useRef(0);
+  const openedChanged = useChanged(opened.id);
+  if (openedChanged && (other || implementFailed)) { setOther(null); setImplementFailed(false); }
+  const exercise = other && !openedChanged ? other : opened;
   const [selection, setSelection] = useState(() => initialSelection(exercise));
   // `null` until a switch is tapped: the technique the card opens with (see exerciseTechniqueText).
   const [activeTechniqueAxisIndex, setActiveTechniqueAxisIndex] = useState(null);
@@ -72,6 +83,30 @@ export function ExerciseDetailsContent({ exercise }) {
     setActiveTechniqueAxisIndex(null);
   }
   const variation = variationPresentation(exercise, selection);
+  const family = implementFamilyOf(exercise);
+  // A card that asked its implement by an axis of its own («Отягощение») shows it once, as «Снаряд».
+  const ownImplementAxis = family?.member.axis ? variation.axes.findIndex(axis => axis.label === family.member.axis) : -1;
+  const implement = family ? (family.member.label ?? variation.selection[ownImplementAxis] ?? null) : null;
+  function chooseImplement(choice) {
+    setImplementFailed(false);
+    if (choice.key === family.member.key) {
+      implementRequest.current += 1;
+      if (ownImplementAxis < 0) return;
+      setActiveTechniqueAxisIndex(ownImplementAxis);
+      setSelection(current => {
+        const next = [...current];
+        next[ownImplementAxis] = choice.label;
+        return next;
+      });
+      return;
+    }
+    const request = ++implementRequest.current;
+    getExerciseDetails(choice.id).then(card => {
+      if (request !== implementRequest.current) return;
+      if (!card) throw new Error('no card');
+      setOther({ ...card, executionConfiguration: implementStartSettings(choice) });
+    }).catch(() => { if (request === implementRequest.current) setImplementFailed(true); });
+  }
   const photos = exercise.resolvedPhotoUrls?.length ? exercise.resolvedPhotoUrls
     : exercise.resolvedPhotoUrl ? [exercise.resolvedPhotoUrl] : [];
   const theme = useAppTheme();
@@ -99,9 +134,18 @@ export function ExerciseDetailsContent({ exercise }) {
         className={index === 0 ? 'is-primary' : 'is-secondary'}>{tag}</span>)}
       {exerciseEquipmentTags(exercise, variation.selection).map((equipment, index) => <span className={index ? 'is-equipment-extra' : 'is-equipment'} key={equipment}>{equipment}</span>)}
     </div>
-    {variation.hasVariation && <section className="training-exercise-variation-axes" aria-label="Вариации упражнения">
+    {(variation.hasVariation || family) && <section className="training-exercise-variation-axes" aria-label="Вариации упражнения">
       <h2>Вариации</h2>
-      {variation.axes.map((axis, axisIndex) => <div className="training-exercise-variation-axis" key={axis.label}>
+      {family && <div className="training-exercise-variation-axis">
+        <strong>{IMPLEMENT_TITLE}</strong>
+        <div className="training-exercise-variation-options" role="group" aria-label={IMPLEMENT_TITLE}>
+          {implementChoices(family.family).map(choice => <button key={choice.label} type="button"
+            className={implement === choice.label ? 'active' : ''} aria-pressed={implement === choice.label}
+            onClick={() => chooseImplement(choice)}>{choice.label}</button>)}
+        </div>
+        {implementFailed && <p className="training-exercise-variation-error" role="alert">Не удалось загрузить. Проверьте интернет и выберите ещё раз.</p>}
+      </div>}
+      {variation.axes.map((axis, axisIndex) => axisIndex === ownImplementAxis ? null : <div className="training-exercise-variation-axis" key={axis.label}>
         <strong>{axis.title ?? axis.label}</strong>
         <div className="training-exercise-variation-options" role="group" aria-label={axis.title ?? axis.label}>
           {axis.options.map(option => <button key={option.label} type="button"

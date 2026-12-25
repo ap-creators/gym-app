@@ -2,7 +2,7 @@
 // The subscription and the payment (М8–М12) are in menu-subscription.mjs.
 import { APP, tab, journey, expect, same, register, createProgram } from './common.mjs';
 
-const squat = 'Приседания со штангой на плечах';
+const squat = 'Приседания';
 const BACK = 'button[aria-label="Назад"]';
 
 const idOf = async (server, email) => (await server.rows('select id from auth.users where email = $1', [email]))[0]?.id;

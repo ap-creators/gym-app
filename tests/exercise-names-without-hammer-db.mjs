@@ -8,6 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
+import { implementFamilyOf } from '../src/lib/exerciseImplements.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const migration = read('../supabase/migrations/20261225120000_exercise_names_without_hammer.sql');
@@ -36,8 +37,10 @@ for (const sheet of ['legs', 'chest', 'arms', 'shoulders', 'back']) {
     const card = exercises.find((exercise) => exercise.canonical_key === key);
     if (!card) continue; // «Разгибания ног» of the lever machine exists in the live base alone
     inBase += 1;
-    assert.equal(card.name, name, key);
-    assert.ok(seed.includes(`"name":"${name}","canonical_key":"${key}"`), `the seed of ${key}`);
+    // Issue #178 came after: a card of a movement done with several implements now carries the name of
+    // the movement alone, and the name agreed here is the one it had before that (`was`).
+    assert.equal(implementFamilyOf(card)?.member.was ?? card.name, name, key);
+    assert.ok(seed.includes(`"name":${JSON.stringify(card.name)},"canonical_key":"${key}"`), `the seed of ${key}`);
     assert.match(card.equipment_tag ?? card.equipment ?? '', /Hammer/, `${key}: the equipment keeps the make`);
   }
 }

@@ -2,10 +2,10 @@
 // its sets, the rest, a superset, the unit of the weight, and the list of its exercises.
 import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, tickExercise, chooseDay, finishWorkout } from './common.mjs';
 
-const SQUAT = 'Приседания со штангой на плечах';
-const DEADLIFT = 'Румынская тяга со штангой';
-const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
-const INCLINE = 'Жим штанги лёжа на наклонной скамье';
+const SQUAT = 'Приседания';
+const DEADLIFT = 'Румынская тяга';
+const BENCH = 'Жим лёжа на горизонтальной скамье';
+const INCLINE = 'Жим лёжа на наклонной скамье';
 const CHECKED = '[aria-label="Снять отметку"]';
 
 const fullDate = (date) => `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
@@ -619,10 +619,17 @@ export const journeys = [
 
     // #202, #281: the sheet opens on the exercises of the same main muscle, the same movement first and the
     // classic one of them on top; search, filters and the whole base wait on «Все упражнения».
-    const dumbbells = 'Румынская тяга с гантелями';
+    // #178: the cards of the exercise's own movement are not offered, on either tab: the same pull with
+    // dumbbells is «Снаряд» in its settings, not a replacement.
+    const oneLegPull = 'Румынская тяга на одной ноге';
+    const bosu = 'Румынская тяга на BOSU';
+    // The cards by their keys: the pull of the program is the one with a barbell, and its name is that of six cards.
+    const PULL = 'rebuild_legs_59', BOSU = 'rebuild_legs_63';
     const offered = () => page.evaluate(`window.__smoke.find('.replace-modal .exercise-library-row strong').map((name) => name.innerText.replace(/\\s+/g, ' ').trim())`);
-    const replacedFrom = async () => (await server.rows(`select x.name from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id
-      left join exercises x on x.id = (e.replaced_from->>'exercise_id')::uuid where ws.user_id = $1 and ws.status = 'active' order by e.position`, [me])).map((row) => row.name);
+    const replacedFrom = async () => (await server.rows(`select x.canonical_key as card from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id
+      left join exercises x on x.id = (e.replaced_from->>'exercise_id')::uuid where ws.user_id = $1 and ws.status = 'active' order by e.position`, [me])).map((row) => row.card);
+    const second = async () => (await server.rows(`select x.canonical_key as card from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id
+      join exercises x on x.id = e.exercise_id where ws.user_id = $1 and ws.status = 'active' order by e.position`, [me]))[1].card;
     await step('Т11: «Заменить упражнение» offers the exercises of the same muscle, the same movement first', async () => {
       await openMenu(page, DEADLIFT);
       await page.click('text=Заменить упражнение');
@@ -630,20 +637,25 @@ export const journeys = [
       await page.gone('.replace-modal input[type=search]');
       await page.gone('.replace-previous');
       const list = await page.until(async () => { const names = await offered(); return names.length ? names : null; }, 'the stand-ins');
-      same(list[0], dumbbells, 'the classic exercise of the same movement stands first');
-      const pulls = list.filter((name) => name.startsWith('Румынская тяга'));
+      same(list[0], oneLegPull, 'the classic exercise of the same movement stands first');
+      // What kind of movement every exercise of the base is, as the base itself says.
+      const movement = new Map((await server.rows(`select distinct name, movement_filter_type as kind from exercises where owner_id is null and status <> 'retired' and canonical_key like 'rebuild_%'`)).map((item) => [item.name, item.kind]));
+      const pulls = list.filter((name) => movement.get(name) === 'Тяга');
       same(list.slice(0, pulls.length), pulls, 'the same movement before any other');
-      expect(pulls.length >= 5 && list.length > pulls.length, 'other movements of the same muscle follow');
-      expect(!list.includes(DEADLIFT) && !list.includes(BENCH) && !list.includes(SQUAT), 'neither the exercise itself nor another muscle');
+      same([...pulls].sort(), [bosu, oneLegPull].sort(), 'the other pulls of the same muscle');
+      expect(list.length > pulls.length, 'other movements of the same muscle follow');
+      expect(new Set(list).size === list.length, `an exercise is offered twice: ${list}`);
+      expect(!list.includes(DEADLIFT), 'the exercise itself is offered, with another implement');
+      expect(!list.includes(BENCH) && !list.includes(SQUAT), 'an exercise of another muscle is offered');
       await look();
       await page.click('.replace-modal .exercise-library-row');
       await page.gone('.workout-modal-shell');
-      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [dumbbells, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
-      same((await replacedFrom())[1], DEADLIFT, 'the workout remembers what stood there');
+      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [oneLegPull, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      same((await replacedFrom())[1], PULL, 'the workout remembers what stood there');
     });
 
     await step('Т30: «Вернуть» in the same sheet brings the previous exercise back', async () => {
-      await openMenu(page, dumbbells);
+      await openMenu(page, oneLegPull);
       await page.click('text=Заменить упражнение');
       await page.seeText('Предыдущее упражнение');
       same(await page.evaluate(`window.__smoke.find('.replace-previous strong')[0].innerText.trim()`), DEADLIFT, 'the name of the exercise that comes back');
@@ -651,44 +663,49 @@ export const journeys = [
       await page.click('.replace-previous button');
       await page.gone('.workout-modal-shell');
       await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [DEADLIFT, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the previous exercise in its place again');
+      same(await second(), PULL, 'the card that came back: the pull with a barbell');
       same(await replacedFrom(), [null, null, null, null, null], 'nothing is remembered as replaced any more');
     });
 
     await step('Т11, Т30: any exercise through «Все упражнения»; after two replacements «Вернуть» goes one step back', async () => {
       const previousName = () => page.evaluate(`window.__smoke.find('.replace-previous strong')[0].innerText.trim()`);
-      const second = async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]);
+      const three = async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]);
       await openMenu(page, DEADLIFT);
       await page.click('text=Заменить упражнение');
       await page.gone('.replace-previous');
       await page.click('text=Все упражнения');
-      await tickExercise(page, dumbbells);
+      // #178: the whole base does not offer the pull itself either, whatever it is done with.
+      await page.fill('.replace-modal input[type=search]', DEADLIFT);
+      await until(page, async () => (await offered()).sort(), [bosu, oneLegPull].sort(), 'the pulls of the whole base, without the one being replaced');
+      await look();
+      await tickExercise(page, bosu);
       await page.gone('.workout-modal-shell');
-      await until(page, () => names(page), [lunges, dumbbells, SQUAT, BENCH, INCLINE], 'the card of the first replacement');
-      await openMenu(page, dumbbells);
+      await until(page, () => names(page), [lunges, bosu, SQUAT, BENCH, INCLINE], 'the card of the first replacement');
+      await openMenu(page, bosu);
       await page.click('text=Заменить упражнение');
       await page.click('text=Все упражнения');
       await tickExercise(page, oneLeg);
       await page.gone('.workout-modal-shell');
-      await until(page, second, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
-      same((await replacedFrom())[1], dumbbells, 'the exercise that stood there just before, not the first one');
+      await until(page, three, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      same((await replacedFrom())[1], BOSU, 'the exercise that stood there just before, not the first one');
       // One step back: the exercise in between, and «Вернуть» still leads to the first one.
       await openMenu(page, oneLeg);
       await page.click('text=Заменить упражнение');
       await page.seeText('Предыдущее упражнение');
-      same(await previousName(), dumbbells, 'the sheet names the previous exercise');
+      same(await previousName(), bosu, 'the sheet names the previous exercise');
       await page.click('.replace-previous button');
       await page.gone('.workout-modal-shell');
-      await until(page, second, [[lunges, ['1 ×12']], [dumbbells, ['1 ×10']], [SQUAT, ['1 ×8']]], 'one step back');
-      same((await replacedFrom())[1], DEADLIFT, 'the step before it is still remembered');
-      await openMenu(page, dumbbells);
+      await until(page, three, [[lunges, ['1 ×12']], [bosu, ['1 ×10']], [SQUAT, ['1 ×8']]], 'one step back');
+      same((await replacedFrom())[1], PULL, 'the step before it is still remembered');
+      await openMenu(page, bosu);
       await page.click('text=Заменить упражнение');
       same(await previousName(), DEADLIFT, 'the next «Вернуть» would bring the first exercise');
       await look();
       await page.click('text=Все упражнения');
       await tickExercise(page, oneLeg);
       await page.gone('.workout-modal-shell');
-      await until(page, second, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'replaced once more');
-      same((await replacedFrom())[1], dumbbells, 'and remembered again');
+      await until(page, three, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'replaced once more');
+      same((await replacedFrom())[1], BOSU, 'and remembered again');
     });
 
     await step('Т14: an exercise without results goes at once; one with a recorded set only after «ОК»', async () => {
@@ -725,6 +742,140 @@ export const journeys = [
       await page.click('text=Начать');
       await going(page);
       await until(page, () => names(page), [lunges, DEADLIFT, SQUAT, INCLINE], 'the cards of the next workout');
+    });
+  }),
+
+  // #178: what an exercise is done with is not a part of its name: it is «Снаряд», the first of
+  // «Настройки выполнения». Another implement is another card of the base, so the row of the workout moves
+  // to that card with its plan, its note and its sets, and the same exercise of the program and of its
+  // workouts not yet started follows.
+  journey('Т31', 'сменить снаряд упражнения в идущей тренировке программы: подходы и заметка остаются, программа и следующая тренировка переходят следом', async ({ page, step, look, open, server, person }) => {
+    // The cards of «Румынская тяга» with a barbell and with dumbbells, and the squat with the barbell on the shoulders.
+    const BARBELL = 'rebuild_legs_59', DUMBBELLS = 'rebuild_legs_60', OTHER = 'rebuild_legs_2';
+    const WEIGHT = 'input[aria-label="Вес, кг"]';
+    const IMPLEMENT = 'select[aria-label="Снаряд"]';
+    let me;
+    let later;
+    /** The memo of a card: how the exercise is done, line by line. */
+    const memo = (exercise) => page.evaluate(`(() => { const card = [...document.querySelectorAll('.workout-exercise-card')].find((item) => item.querySelector('.exercise-card-name')?.innerText.trim() === ${JSON.stringify(exercise)});
+      return [...(card?.querySelectorAll('.execution-settings-row') ?? [])].map((line) => line.innerText.replace(/\\s+/g, ' ').trim()); })()`);
+    const shown = async () => (await cards(page)).map((card) => [card.name, card.sets]);
+    const note = () => page.evaluate(`document.querySelector('.exercise-card-note')?.value`);
+    /** The fields of «Настройки выполнения» in their order, and what the first of them offers and holds. */
+    const sheet = () => page.evaluate(`(() => { const lists = window.__smoke.find('.execution-settings-sheet select'); return { fields: lists.map((list) => list.getAttribute('aria-label')), offered: [...lists[0].options].map((option) => option.textContent.trim()), chosen: lists[0].value }; })()`);
+    const openSettings = async () => { await page.click('.execution-settings-row', await inCard(page, DEADLIFT, '.execution-settings-row')); await page.seeText('Настройки выполнения'); };
+    // The rows of the running workout, of the program and of its next workout: which card each stands on.
+    const running = () => server.rows(`select e.id, x.canonical_key as card, e.exercise_name_snapshot as name, e.note, e.replaced_from as replaced from workout_session_exercises e
+      join workout_sessions ws on ws.id = e.workout_session_id join exercises x on x.id = e.exercise_id where ws.user_id = $1 and ws.status = 'active' order by e.position`, [me]);
+    const program = async () => (await server.rows(`select x.canonical_key as card, e.exercise_name_snapshot as name from program_workout_exercises e join exercises x on x.id = e.exercise_id
+      join program_workouts w on w.id = e.workout_id join program_weeks pw on pw.id = w.week_id join programs p on p.id = pw.program_id where p.owner_id = $1 order by e.position`, [me])).map((row) => [row.card, row.name]);
+    const planned = async () => (await server.rows(`select x.canonical_key as card, e.exercise_name_snapshot as name from scheduled_workout_exercises e join exercises x on x.id = e.exercise_id
+      where e.scheduled_workout_id = $1 order by e.position`, [later])).map((row) => [row.card, row.name]);
+    const recorded = async () => (await server.rows(SETS, [me])).map((row) => [row.exercise, row.set_number, row.weight, row.reps, row.completed]);
+    const SETS_TYPED = [[DEADLIFT, 1, 60, 10, true], [DEADLIFT, 2, 62.5, 8, false], [SQUAT, 1, null, 8, false]];
+    const ON_SCREEN = [[DEADLIFT, ['1 60×10 ✓', '2 62.5×8']], [SQUAT, ['1 ×8']]];
+    let row;
+
+    await step('a program whose workout comes twice, with «Румынская тяга» in it; the first one goes: the card says «Штанга»', async () => {
+      await register(page, open, person);
+      me = await idOf(server, person);
+      await buildProgram(page, 'Тяга дважды', [{ name: 'Спина', exercises: [[DEADLIFT, [10, 8]], [SQUAT, [8]]] }], { cycles: 2 });
+      later = (await server.rows(`select sw.id from scheduled_workouts sw join user_programs up on up.id = sw.user_program_id where up.user_id = $1 order by sw.sequence_number desc limit 1`, [me]))[0].id;
+      await startToday(page);
+      same(await names(page), [DEADLIFT, SQUAT], 'the exercises of the workout');
+      // The row of a movement in the library is its classic card: the pull with a barbell.
+      await until(page, () => memo(DEADLIFT), ['Штанга'], 'the implement in the memo of the card');
+      [row] = await running();
+      same([row.card, row.name], [BARBELL, DEADLIFT], 'the card of the running workout');
+      same(await program(), [[BARBELL, DEADLIFT], [OTHER, SQUAT]], 'the program');
+      same(await planned(), [[BARBELL, DEADLIFT], [OTHER, SQUAT]], 'the next workout');
+    });
+
+    await step('a set is done, another is typed, a note is left', async () => {
+      await page.fill(WEIGHT, '60', await inCard(page, DEADLIFT, WEIGHT));
+      await page.click('.exercise-set-check', await inCard(page, DEADLIFT, '.exercise-set-check'));
+      await page.click('.rest-countdown-stop');
+      await page.fill(WEIGHT, '62.5', await inCard(page, DEADLIFT, WEIGHT, 1));
+      await page.fill('.exercise-card-note', 'Спина прямая');
+      // The finger goes on to something else: the note is saved when its field is left.
+      await page.click('.workout-active-head');
+      await until(page, recorded, SETS_TYPED, 'the sets typed so far');
+      await page.until(async () => (await running())[0].note === 'Спина прямая', 'the note to be saved');
+    });
+
+    await step('Т31: the settings line → «Настройки выполнения»: «Снаряд» stands first and always holds something', async () => {
+      await openSettings();
+      const settings = await sheet();
+      same(settings.fields[0], 'Снаряд', 'the first setting');
+      same(settings.offered, ['Штанга', 'Гантели', 'Гиря', 'Резинка', 'Тренажёр Смита', 'Рычажный тренажёр'], 'what the pull can be done with: no «Не выбрано» among them');
+      same(settings.chosen, 'штанга', 'the implement of the card');
+      await look();
+    });
+
+    await step('Т31: «Гантели»: the sheet closes by itself, the card has the same name, sets and note, its memo says «Гантели»', async () => {
+      await page.choose(IMPLEMENT, 'Гантели');
+      await page.gone('.execution-settings-sheet');
+      await until(page, () => memo(DEADLIFT), ['Гантели'], 'the new implement in the memo of the card');
+      await until(page, shown, ON_SCREEN, 'the cards with the sets typed before');
+      same(await note(), 'Спина прямая', 'the note of the card');
+      same(await memo(SQUAT), ['Штанга на плечах'], 'the other exercise');
+      await look();
+    });
+
+    await step('in the database the same row stands on the card with dumbbells; the program and its next workout follow, the squat does not', async () => {
+      const [now, other] = await running();
+      same([now.id, now.card, now.name, now.note, now.replaced], [row.id, DUMBBELLS, DEADLIFT, 'Спина прямая', null], 'the row of the running workout: moved, not replaced');
+      same(other.card, OTHER, 'the other exercise of the workout');
+      same(await recorded(), SETS_TYPED, 'the sets of the workout');
+      same(await program(), [[DUMBBELLS, DEADLIFT], [OTHER, SQUAT]], 'the program');
+      same(await planned(), [[DUMBBELLS, DEADLIFT], [OTHER, SQUAT]], 'the next workout');
+    });
+
+    await step('the settings are those of the dumbbells now, and one of them is chosen', async () => {
+      await openSettings();
+      const settings = await sheet();
+      same([settings.fields, settings.chosen], [['Снаряд', 'Пятки', 'Положение стоп'], 'гантели'], 'the settings of the card with dumbbells');
+      await page.choose('select[aria-label="Пятки"]', 'На возвышении');
+      await page.click('button=Готово');
+      await page.gone('.execution-settings-sheet');
+      await page.until(async () => (await memo(DEADLIFT))[0]?.startsWith('Гантели · '), 'the implement first, the heels after it');
+      await until(page, async () => (await server.rows('select configuration from workout_session_exercises where id = $1', [row.id]))[0].configuration?.heels_setting, 'на возвышении', 'the setting to be saved');
+      same((await running())[0].card, DUMBBELLS, 'a setting of the card moves nothing');
+      await look();
+    });
+
+    let memoBefore;
+    await step('the app is opened again: dumbbells, the same sets and the same note', async () => {
+      memoBefore = await memo(DEADLIFT);
+      await reopen(page);
+      await until(page, shown, ON_SCREEN, 'the sets after the app is opened again');
+      await until(page, () => memo(DEADLIFT), memoBefore, 'the memo after the app is opened again');
+      same(await note(), 'Спина прямая', 'the note after the app is opened again');
+      await openSettings();
+      same((await sheet()).chosen, 'гантели', '«Снаряд» after the app is opened again');
+      await page.click('button=Готово');
+      await page.gone('.execution-settings-sheet');
+    });
+
+    await step('«Завершить»: the result names the movement alone, and its first result is a record', async () => {
+      await finish(page);
+      for (const text of [DEADLIFT, SQUAT, '60 кг × 10', '600 кг']) await page.seeText(text);
+      for (const text of ['· гантели', '· штанга']) expect(!(await page.text()).includes(text), `the result adds «${text}» to a name`);
+      await look();
+      await page.click('.completed-reference-done');
+      await page.see('.workout-done');
+    });
+
+    await step('the next workout of the program opens with dumbbells', async () => {
+      await openNextWorkout(page, server, me);
+      same(await page.evaluate(`window.__smoke.find('.workout-plan-card h2').map((name) => name.innerText.trim())`), [DEADLIFT, SQUAT], 'the plan of the next workout');
+      await page.click('text=К тренировке');
+      await page.click('text=Начать');
+      await going(page);
+      await until(page, () => names(page), [DEADLIFT, SQUAT], 'the cards of the next workout');
+      await page.until(async () => (await memo(DEADLIFT))[0]?.startsWith('Гантели'), 'the implement of the last workout in the memo');
+      same((await running()).map((item) => item.card), [DUMBBELLS, OTHER], 'the cards of the next workout in the database');
+      await look();
     });
   }),
 

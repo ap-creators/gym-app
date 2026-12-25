@@ -99,6 +99,13 @@ above 700. Loaded last: `src/type-scale.css`.
 - **An exercise is not named after a make of machines**: «… в рычажном тренажёре», never «… в Hammer». The equipment tag «Рычажный тренажёр (Hammer)», the technique texts and the machines people name themselves keep the word (the owner's decision). Regression test: `tests/exercise-names-without-hammer-db.mjs`.
 - Nothing may be lost when a switch goes: every clip and every option stays reachable. Details: `docs/design-system.md`, «Exercise parameters, checked over the whole base». Regression tests: `tests/exercise-limb-split.mjs`, `tests/machine-custom-characteristics.mjs`.
 
+### «Снаряд» (#178)
+
+- **What an exercise is done with is a setting, not a part of its name.** The cards that differ only by the implement stay in the base (their clips, technique, machines, measure and results are bound to the card) but carry **one name**, the movement's («Румынская тяга»), and are shown as **one exercise**: one row in Training → Exercises and in the picker, the counter counts movements. The list: `IMPLEMENT_FAMILIES` in `src/lib/exerciseImplements.js`. A new card that differs from another only by the implement goes into that list, never into the name.
+- «Настройки выполнения» ask **«Снаряд» first**, a native list without «Не выбрано». Another implement moves the exercise to the card of that implement: plan, note and done sets stay, the other settings start again; in a program's workout the program and its workouts not yet started follow. The line under the name says the implement first. The program editor and the information screen have the same choice.
+- **Statistics and records count a movement as one exercise**, whatever it was done with, under the movement's name (owner's decision, December 2026; `movementKeyOf`, `movementExerciseIds`). «История» of a card and the hints of the last time stay those of the implement in hand. Stored sets keep their `exercise_id`.
+- Do not key logic on an exercise's name; use `canonical_key`, `equipment` or the list above. Details: `docs/design-system.md`, «„Снаряд“ is a setting of the exercise». Regression tests: `tests/exercise-implements.mjs`, `tests/exercise-implement-choice-db.mjs`.
+
 ### Workout settings (#255)
 
 - A running workout has a **gear** in the right place of its header (same 32px look as «Назад»), opening the bottom sheet **«Настройки тренировки»** with two switches: **«Тренажёр»** and **«Как выполняю»**. They hide these memo lines in every exercise card, alone or in a superset; both are on by default and the choice stays on the device (`gym-workout-card-lines-v1`). Caption and hints **12px**, row titles **14px**.

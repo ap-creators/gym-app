@@ -4,6 +4,7 @@ import {
   exerciseMuscleGroupFilterOptions,
   filterExerciseList,
   linkedExerciseFilters,
+  listedExercises,
   listExerciseLibrary,
   listMyExercises,
 } from '../lib/exerciseLibrary.js';
@@ -111,6 +112,8 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
   }, [refreshKey, reloadKey]);
 
   const sourceExercises = source === 'base' ? base : mine;
+  // Issue #178: a movement done with several implements is one exercise of the list and of the count.
+  const sourceCount = useMemo(() => listedExercises(sourceExercises).length, [sourceExercises]);
   // Linked filters (#254): each list offers only what the filters above it leave, specialised
   // machines of the imported sheets included, and a choice left without exercises reads «Все».
   const linkedFilters = useCallback(choice => linkedExerciseFilters(sourceExercises, choice,
@@ -119,9 +122,9 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
     = useMemo(() => linkedFilters(filterChoice), [linkedFilters, filterChoice]);
   const hasFilters = muscleGroup !== 'Все' || equipment !== 'Все' || movementType !== 'Все';
   const anyFilter = hasFilters || classicOnly;
-  const visible = useMemo(() => filterExerciseList(source === 'base' ? base : mine, {
+  const visible = useMemo(() => listedExercises(filterExerciseList(source === 'base' ? base : mine, {
     query, muscleGroup, equipment, movementType, classicOnly,
-  }), [source, base, mine, query, muscleGroup, equipment, movementType, classicOnly]);
+  })), [source, base, mine, query, muscleGroup, equipment, movementType, classicOnly]);
 
   // A change above drops the choices below that it leaves without exercises, so they cannot come back later.
   function chooseFilter(change) { setFilterChoice(linkedFilters({ muscleGroup, equipment, movementType, classicOnly, ...change }).selected); }
@@ -203,7 +206,7 @@ export function TrainingExerciseBrowser({ refreshKey = 0 }) {
           onClick={() => changeSource('mine')}>Мои упражнения</button>
       </div>
       {!loading && !error && <div className="training-exercise-count" aria-live="polite">
-        <span>Показано {visible.length} из {sourceExercises.length} упражнений</span>
+        <span>Показано {visible.length} из {sourceCount} упражнений</span>
         {(query || anyFilter) &&
           <button type="button" onClick={clearFilters}>Сбросить фильтры</button>}
       </div>}

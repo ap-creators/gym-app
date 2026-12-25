@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { machineProfiles } from '../../data/exercise-catalog/machine-profiles.mjs';
+import { IMPLEMENT_FAMILIES } from '../../src/lib/exerciseImplements.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (file) => readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -112,6 +113,14 @@ export async function buildDatabase({ log = () => {}, before = null } = {}) {
   await attempt('grants of the platform', PLATFORM_GRANTS);
   // The base of exercises people choose from: the same statements that filled the real one.
   for (const part of ['legs', 'chest', 'back', 'arms', 'shoulders']) await attempt(`exercises ${part}`, read(`data/exercise-catalog/rebuild-${part}-upsert.sql`));
+  // The statements above give every card a new id, and the real base has its own. The app goes from
+  // one card of a movement to another by the id the real base gave it (#178, exerciseImplements.js), so
+  // those cards get that id here. Nothing points at a card yet; the id of a card never changes
+  // afterwards, which is what the guard that is put aside for this one statement keeps.
+  await attempt('ids of the cards of one movement: the guard aside', 'alter table public.exercises disable trigger exercise_v2_identity_guard');
+  await attempt('ids of the cards of one movement', IMPLEMENT_FAMILIES.flatMap((family) => family.members)
+    .map((member) => `update public.exercises set id = '${member.id}' where canonical_key = '${member.key}' and owner_id is null;`).join('\n'));
+  await attempt('ids of the cards of one movement: the guard back', 'alter table public.exercises enable trigger exercise_v2_identity_guard');
   // The kinds of machines, filled in the real database by a script, and their links to the exercises:
   // the migration that links them ran above, before there was anything to link. It is repeatable.
   await attempt('machine profiles', Object.entries(machineProfiles).map(([code, columns]) => `insert into public.machine_profiles(code, name_ru, machine_category, loading_mechanism)
@@ -119,7 +128,8 @@ export async function buildDatabase({ log = () => {}, before = null } = {}) {
   await attempt('machines of the exercises', read('supabase/migrations/20261216120000_rebuilt_exercise_machines.sql'));
   // Two more that ran above before there was a base, both repeatable: an exercise at a crossover has no
   // machine (#285), and a card that asked the number of arms or legs has its pair (#239).
-  for (const name of ['20261225090000_cable_station_without_machine.sql', '20261225110000_exercises_by_arm_and_leg.sql']) {
+  // And the names without the implement (#178): the pairs above are made with the names they had.
+  for (const name of ['20261225090000_cable_station_without_machine.sql', '20261225110000_exercises_by_arm_and_leg.sql', '20261225140000_exercise_names_without_implement.sql']) {
     if (!before || name < before) await attempt(`again: ${name}`, read(`supabase/migrations/${name}`));
   }
   return { db, problems };

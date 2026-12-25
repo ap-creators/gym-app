@@ -525,3 +525,5 @@ body:has(.training-exercise-page) .app-bottom-nav {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* Issue #178: another implement of the movement could not be loaded. */
+.training-exercise-variation-error { margin:0; color:#a63232; font-size:var(--text-caption); line-height:var(--lh-caption); }

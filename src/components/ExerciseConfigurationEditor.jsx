@@ -43,9 +43,12 @@ export function ExecutionSettingsRow({equipmentStatus='ready',fields,definitions
 // The sheet a line opens, built like «История» and «Прошлые заметки». `kind="machine"`: «Тренажёр», the
 // user's machines and the form of one machine with its characteristics. `kind="settings"`: «Настройки
 // выполнения» with the exercise's own fields, taken when the sheet is closed.
-export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseId,equipmentStatus='ready',machines=null,machineFields=[],settingFields=[],settingDefinitions,onEquipmentRetry,equipmentInstanceId,value,onChange,onEquipmentChange,onEquipmentSaved,onEquipmentRemoved,onClose}) {
+export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseId,equipmentStatus='ready',machines=null,machineFields=[],settingFields=[],settingDefinitions,onEquipmentRetry,equipmentInstanceId,value,onChange,appliesAtOnce,onEquipmentChange,onEquipmentSaved,onEquipmentRemoved,onClose}) {
   const [draft,setDraft]=useState(value);
   const ofMachine=kind==='machine';
+  // Issue #178: another «Снаряд» is another card with settings of its own, so that choice is applied the
+  // moment it is made and the sheet closes: the fields under it belonged to the card that has left.
+  const choose=next=>{if(appliesAtOnce?.(next)){onChange(next);onClose();}else setDraft(next);};
   const list=ofMachine&&equipmentStatus==='ready'&&machines?machines:null;
   // However the sheet is closed, what was chosen is kept: there is no «Отмена» for a few short fields.
   function close(){
@@ -63,7 +66,7 @@ export default function ExerciseConfigurationEditor({kind,exerciseName,exerciseI
       {ofMachine&&equipmentStatus==='ready'&&!machines&&<p className="execution-settings-status">Это упражнение выполняется без тренажёра.</p>}
       {list&&<EquipmentInstancePicker exerciseId={exerciseId} profiles={list.profiles} instances={list.instances} settingFields={machineFields} value={equipmentInstanceId} onChange={onEquipmentChange} onSaved={onEquipmentSaved} onRemoved={onEquipmentRemoved} onClose={onClose} renderHead={head}/>}
       {!ofMachine&&<>{head('Настройки выполнения')}<div className="machine-form">
-        <ExecutionSettingFields fields={settingFields} definitions={settingDefinitions} value={draft} onChange={setDraft}/>
+        <ExecutionSettingFields fields={settingFields} definitions={settingDefinitions} value={draft} onChange={choose}/>
         <button type="button" className="primary" onClick={close}>Готово</button>
       </div></>}
     </section>

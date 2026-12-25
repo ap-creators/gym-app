@@ -41,3 +41,6 @@
 .program-superset-folded-copy strong{font-size:var(--gym-type-s);line-height:var(--lh-body);font-weight:var(--weight-bold)}
 .program-superset-folded svg{width:18px;height:18px;color:var(--muted)}
 .program-workout-add-superset{margin-top:var(--space-2)}
+/* Issue #178: the card of another implement could not be loaded. */
+.program-exercise-how-error{margin:6px 0 0;color:var(--workout-danger);font-size:var(--text-caption);line-height:var(--lh-caption)}
+.program-workout-exercise-card>.program-exercise-how-error{margin:6px 16px 0}

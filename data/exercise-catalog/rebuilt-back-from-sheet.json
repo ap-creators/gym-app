@@ -1089,7 +1089,7 @@
     {
       "source_row": 32,
       "source_number": 36,
-      "name": "Тяга штанги в наклоне",
+      "name": "Тяга в наклоне",
       "canonical_key": "rebuild_back_32",
       "variation_axes": [
         {
@@ -1119,7 +1119,7 @@
     {
       "source_row": 33,
       "source_number": 37,
-      "name": "Тяга штанги с опорой грудью",
+      "name": "Тяга с опорой грудью",
       "canonical_key": "rebuild_back_33",
       "variation_axes": [
         {
@@ -1195,7 +1195,7 @@
     {
       "source_row": 36,
       "source_number": 40,
-      "name": "Тяга гантелей в наклоне",
+      "name": "Тяга в наклоне",
       "canonical_key": "rebuild_back_36",
       "variation_axes": [
         {
@@ -1229,7 +1229,7 @@
     {
       "source_row": 37,
       "source_number": 41,
-      "name": "Тяга гантелей с опорой грудью",
+      "name": "Тяга с опорой грудью",
       "canonical_key": "rebuild_back_37",
       "variation_axes": [
         {
@@ -1302,7 +1302,7 @@
     {
       "source_row": 39,
       "source_number": 43,
-      "name": "Тяга в кроссовере в наклоне",
+      "name": "Тяга в наклоне",
       "canonical_key": "rebuild_back_39",
       "variation_axes": [
         {
@@ -1348,7 +1348,7 @@
     {
       "source_row": 41,
       "source_number": 45,
-      "name": "Тяга грифа Смита в наклоне",
+      "name": "Тяга в наклоне",
       "canonical_key": "rebuild_back_41",
       "variation_axes": [
         {
@@ -1378,7 +1378,7 @@
     {
       "source_row": 42,
       "source_number": 46,
-      "name": "Тяга гантелей в наклоне в одну руку",
+      "name": "Тяга в наклоне в одну руку",
       "canonical_key": "rebuild_back_42",
       "variation_axes": [],
       "equipment": "Гантели",
@@ -1394,7 +1394,7 @@
     {
       "source_row": 43,
       "source_number": 47,
-      "name": "Тяга гирь в наклоне в одну руку",
+      "name": "Тяга в наклоне в одну руку",
       "canonical_key": "rebuild_back_43",
       "variation_axes": [],
       "equipment": "Гиря",
@@ -1410,7 +1410,7 @@
     {
       "source_row": 44,
       "source_number": 48,
-      "name": "Тяга в кроссовере в наклоне в одну руку",
+      "name": "Тяга в наклоне в одну руку",
       "canonical_key": "rebuild_back_44",
       "variation_axes": [],
       "equipment": "Кроссовер",
@@ -1426,7 +1426,7 @@
     {
       "source_row": 45,
       "source_number": 49,
-      "name": "Пуловер с гантелью",
+      "name": "Пуловер",
       "canonical_key": "rebuild_back_45",
       "variation_axes": [
         {
@@ -1456,7 +1456,7 @@
     {
       "source_row": 46,
       "source_number": 50,
-      "name": "Пуловер в кроссовере",
+      "name": "Пуловер",
       "canonical_key": "rebuild_back_46",
       "variation_axes": [
         {
@@ -1499,7 +1499,7 @@
     {
       "source_row": 47,
       "source_number": 51,
-      "name": "Пуловер в рычажном тренажёре",
+      "name": "Пуловер",
       "canonical_key": "rebuild_back_47",
       "variation_axes": [],
       "equipment": "Hammer",
@@ -1545,7 +1545,7 @@
     {
       "source_row": 49,
       "source_number": 53,
-      "name": "Шраги со штангой",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_49",
       "variation_axes": [
         {
@@ -1575,7 +1575,7 @@
     {
       "source_row": 50,
       "source_number": 54,
-      "name": "Шраги с гантелями",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_50",
       "variation_axes": [],
       "equipment": "Гантели",
@@ -1591,7 +1591,7 @@
     {
       "source_row": 51,
       "source_number": 55,
-      "name": "Шраги с трап-грифом",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_51",
       "variation_axes": [],
       "equipment": "Трап-гриф",
@@ -1623,7 +1623,7 @@
     {
       "source_row": 53,
       "source_number": 57,
-      "name": "Шраги в тренажёре Смита",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_53",
       "variation_axes": [
         {
@@ -1653,7 +1653,7 @@
     {
       "source_row": 54,
       "source_number": 58,
-      "name": "Шраги в кроссовере",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_54",
       "variation_axes": [],
       "equipment": "Кроссовер",
@@ -1669,7 +1669,7 @@
     {
       "source_row": 55,
       "source_number": 59,
-      "name": "Шраги в рычажном тренажёре",
+      "name": "Шраги",
       "canonical_key": "rebuild_back_55",
       "variation_axes": [],
       "equipment": "Рычажный тренажёр",

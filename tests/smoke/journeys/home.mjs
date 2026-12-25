@@ -1,8 +1,8 @@
 // The paths of the section «Главная» (Г) of docs/user-journeys.md.
 import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, createProgram, chooseDay, finishWorkout } from './common.mjs';
 
-const SQUAT = 'Приседания со штангой на плечах';
-const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
+const SQUAT = 'Приседания';
+const BENCH = 'Жим лёжа на горизонтальной скамье';
 const ROW = 'Австралийские подтягивания';
 const CALENDAR_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 
@@ -54,8 +54,8 @@ export const journeys = [
   // сегодня» then offers to finish that workout and starts the chosen one, instead of a refusal.
   // A workout with no set recorded is not saved: it goes back to the plan.
   journey('Г5', 'сделать будущую тренировку сегодня, пока идёт другая: завершить её и начать новую', async ({ page, step, look, open, server, person }) => {
-    const squat = 'Приседания со штангой на плечах';
-    const bench = 'Жим штанги лёжа на горизонтальной скамье';
+    const squat = 'Приседания';
+    const bench = 'Жим лёжа на горизонтальной скамье';
     const today = iso(new Date());
     let me;
     let later;
@@ -140,8 +140,8 @@ export const journeys = [
   }),
 
   journey('Г7', 'перенести будущую тренировку на другой день, пока идёт текущая: карандашом на главной и в «Графике»', async ({ page, step, look, open, server, person }) => {
-    const squat = 'Приседания со штангой на плечах';
-    const bench = 'Жим штанги лёжа на горизонтальной скамье';
+    const squat = 'Приседания';
+    const bench = 'Жим лёжа на горизонтальной скамье';
     const today = iso(new Date());
     const tomorrow = iso(new Date(Date.now() + 86400000));
     let me;

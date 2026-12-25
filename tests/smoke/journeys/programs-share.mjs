@@ -9,7 +9,7 @@ const copied = (page) => page.until(() => page.evaluate('window.__copied'), 'the
 const pictured = (page, selector, what) => page.until(() => page.evaluate(`(() => { const img = document.querySelector(${JSON.stringify(selector)}); return Boolean(img?.complete && img.naturalWidth); })()`), what);
 
 const PROGRAM = { name: 'Программа для друга', description: 'Ноги два раза.' };
-const SQUAT = 'Приседания со штангой на плечах';
+const SQUAT = 'Приседания';
 /** The program as its owner has it in the database: whole, with a photo in the owner's own folder. */
 const owned = (server, who) => server.rows(`select p.name, p.description, p.training_place as place, p.cycle_repeat_count as cycles, (p.cover_path like u.id::text || '/%') as own_cover, w.name as workout, e.exercise_name_snapshot as exercise, s.reps
   from programs p join auth.users u on u.id = p.owner_id join program_weeks pw on pw.program_id = p.id join program_workouts w on w.week_id = pw.id join program_workout_exercises e on e.workout_id = w.id

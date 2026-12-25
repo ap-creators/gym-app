@@ -3,6 +3,8 @@ import { ExerciseLibraryPicker } from './ExerciseLibraryPicker.jsx';
 import ExerciseConfigurationEditor from './ExerciseConfigurationEditor.jsx';
 import { describeSettings, normalizeConfiguration } from '../lib/exerciseConfiguration.js';
 import { machineSettingFields, settingFieldsFor, catalogVariationAxesOf, catalogSettingValues } from '../lib/executionSettingFields.js';
+import { chosenImplement, programExerciseWithImplement, shownImplementSettings, withImplementSetting } from '../lib/exerciseImplements.js';
+import { getExerciseDetails } from '../lib/workoutSessionExperience.js';
 import {
   MAX_SUPERSET_ROUNDS, SUPERSET_REST_PRESETS, formatSupersetClock, formatSupersetRest, moveSupersetMember, parseSupersetRest,
   removeSuperset, removeSupersetMember, replaceSupersetMembers, setSupersetRest, setSupersetRounds, supersetMembers,
@@ -34,16 +36,32 @@ const filledSettings = (configuration) => Object.fromEntries(Object.entries(conf
 
 // «Как выполнять»: one line under the exercise name, as the memo of the exercise card in a workout.
 // It opens the same «Настройки выполнения» sheet the workout has. An exercise without settings has no line.
-export function ExerciseHowRow({ exercise, onChange }) {
+// Issue #178: a movement done with several implements asks «Снаряд» first. Another implement is
+// another card of the base: `onReplace` gets the exercise of the program as that card, with its place,
+// sets and plan kept.
+export function ExerciseHowRow({ exercise, onChange, onReplace }) {
   const [open, setOpen] = useState(false);
-  const {exercise:fields,definitions}=plannedSettings(exercise);
+  const [failed, setFailed] = useState(false);
+  const planned=plannedSettings(exercise);
+  const {exercise:fields,definitions}=onReplace ? withImplementSetting(exercise,planned) : planned;
   if (!fields.length) return null;
-  const configuration=catalogSettingValues(normalizeConfiguration(exercise.configuration),definitions);
+  const own=catalogSettingValues(normalizeConfiguration(exercise.configuration),planned.definitions);
+  const configuration=onReplace ? shownImplementSettings(exercise,own) : own;
   const text = describeSettings(configuration, fields).join(' · ');
+  function change(shown) {
+    const {settings,choice}=onReplace ? chosenImplement(exercise,shown) : {settings:shown,choice:null};
+    setFailed(false);
+    if(!choice){onChange(filledSettings(settings));return;}
+    getExerciseDetails(choice.id).then((card)=>{
+      if(!card)throw new Error('no card');
+      onReplace(programExerciseWithImplement(exercise,card,choice));
+    }).catch(()=>setFailed(true));
+  }
   return <>
     <button className={`program-exercise-how${text ? '' : ' empty'}`} type="button" onClick={() => setOpen(true)}><span>{text || 'Как выполнять'}</span><ChevronIcon /></button>
+    {failed && <p className="program-exercise-how-error" role="alert">Не удалось сменить снаряд. Проверьте интернет и выберите ещё раз.</p>}
     {open && <ExerciseConfigurationEditor kind="settings" exerciseName={exercise.name} settingFields={fields} settingDefinitions={definitions} value={configuration}
-      onChange={(configuration) => onChange(filledSettings(configuration))} onClose={() => setOpen(false)} />}
+      onChange={change} appliesAtOnce={(shown) => Boolean(onReplace && chosenImplement(exercise, shown).choice)} onClose={() => setOpen(false)} />}
   </>;
 }
 
@@ -125,7 +143,7 @@ export function ProgramSupersetEditor({ workout, group, keyOf, onChange, onClose
               <button className="superset-tile" type="button" aria-label="Ниже" disabled={index === members.length - 1} onClick={() => change((exercises) => moveSupersetMember(exercises, key, 1, keyOf))}><DownIcon /></button>
               <button className="superset-tile danger" type="button" aria-label={`Убрать «${member.name}» из суперсета`} onClick={() => { if (members.length <= 2) onClose(); change((exercises) => removeSupersetMember(exercises, key, keyOf)); }}><TrashIcon /></button>
             </div></div>
-          <ExerciseHowRow exercise={member} onChange={(configuration) => updateMember(key, (item) => ({ ...item, configuration }))} />
+          <ExerciseHowRow exercise={member} onChange={(configuration) => updateMember(key, (item) => ({ ...item, configuration }))} onReplace={(next) => updateMember(key, () => next)} />
           <div className="superset-rounds" style={{ gridTemplateColumns: `minmax(0,78px) repeat(${rounds},minmax(0,1fr))` }}>
             <span className="head">Круг</span>{sets.map((_, round) => <span className="head" key={round}>{round + 1}</span>)}
             <span className="label">Повторения</span>{sets.map((set, round) => <input key={set?.id ?? round} type="number" inputMode="numeric" min="1" max="999" placeholder="—" aria-label={`${member.name}: повторения, круг ${round + 1}`} value={set?.reps ?? ''}
