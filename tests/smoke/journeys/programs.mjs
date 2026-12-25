@@ -3,9 +3,9 @@
 import path from 'node:path';
 import { root, tab, journey, expect, same, iso, daysFromToday, dayLabel, register, createProgram, chooseDay, tickExercise, finishWorkout } from './common.mjs';
 
-const SQUAT = 'Приседания со штангой на плечах';
-const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
-const DEADLIFT = 'Румынская тяга со штангой';
+const SQUAT = 'Приседания';
+const BENCH = 'Жим лёжа на горизонтальной скамье';
+const DEADLIFT = 'Румынская тяга';
 const NO_ACTIVE = 'Нет программ, которые вы сейчас выполняете.';
 const WEEKDAYS = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
 const weekday = (date) => WEEKDAYS[(date.getDay() + 6) % 7];
@@ -130,12 +130,12 @@ const publishReady = async (server) => { for (const item of READY) await server.
 [item.key, item.name, item.description, item.categories, item.place, item.equipment, item.level, item.payload.cycle.workouts.length, JSON.stringify(item.payload), item.created]); };
 
 export const journeys = [
-  journey('П12', 'новый человек создаёт свою программу целиком и начинает по ней заниматься', async ({ page, step, look, open, server, person }) => {
+  journey(['П12', 'П18'], 'новый человек создаёт свою программу целиком, выбирает снаряд упражнения и начинает по ней заниматься', async ({ page, step, look, open, server, person }) => {
     const program = { name: 'Сила на три дня', description: 'Базовые упражнения со штангой, два разных дня.' };
-    const squat = 'Приседания со штангой на плечах';
-    const deadlift = 'Румынская тяга со штангой';
-    const bench = 'Жим штанги лёжа на горизонтальной скамье';
-    const incline = 'Жим штанги лёжа на наклонной скамье';
+    const squat = 'Приседания';
+    const deadlift = 'Румынская тяга';
+    const bench = 'Жим лёжа на горизонтальной скамье';
+    const incline = 'Жим лёжа на наклонной скамье';
     // Two workouts in a cycle, two days of rest after the first and one after the second, two cycles.
     const days = [0, 3, 5, 8].map(daysFromToday);
     let me;
@@ -193,6 +193,27 @@ export const journeys = [
       await page.click('.create-program-next');
       await page.seeText('2 упражнения');
       await page.fill('input[type=number]', '12', { nth: 2 });
+    });
+
+    // #178: what an exercise is done with is «Снаряд», the first of «Как выполнять». Another implement is
+    // another card of the base: the exercise of the program becomes that card and keeps its place and its sets.
+    await step('П18: «Как выполнять» of the pull → «Снаряд»: «Гантели» closes the sheet, the exercise keeps its name, its place and its sets', async () => {
+      const how = () => page.evaluate(`window.__smoke.find('.program-exercise-how').map((line) => line.innerText.replace(/\\s+/g, ' ').trim())`);
+      const exercises = () => page.evaluate(`[...document.querySelectorAll('.program-workout-exercise-head strong')].map((name) => name.innerText)`);
+      const reps = () => page.evaluate(`window.__smoke.find('input[type=number]').map((field) => field.value)`);
+      // The row of the library is the classic card of the movement: the pull with a barbell.
+      same((await how())[1], 'Штанга', 'the implement of the pull at first');
+      await page.click('.program-exercise-how', { nth: 1 });
+      await page.seeText('Настройки выполнения');
+      same(await page.evaluate(`(() => { const [first] = window.__smoke.find('.execution-settings-sheet select'); return [first.getAttribute('aria-label'), first.value, [...first.options].map((option) => option.textContent.trim())]; })()`),
+        ['Снаряд', 'штанга', ['Штанга', 'Гантели', 'Гиря', 'Резинка', 'Тренажёр Смита', 'Рычажный тренажёр']], 'the first setting: what the pull is done with, never «Не выбрано»');
+      await look();
+      await page.choose('select[aria-label="Снаряд"]', 'Гантели');
+      await page.gone('.workout-modal-shell');
+      await page.until(async () => (await how())[1] === 'Гантели', 'the new implement in the line of the pull');
+      same(await exercises(), [squat, deadlift], 'the exercises of the workout');
+      same(await reps(), ['8', '6', '12'], 'the sets of the workout');
+      expect((await how())[0].startsWith('Штанга на плечах'), `the squat is not as it was: ${(await how())[0]}`);
       await look();
       await page.click('.create-program-next');
       await page.see('.program-workout-open[aria-label="Открыть Ноги"]');
@@ -273,7 +294,7 @@ export const journeys = [
       same(saved, { name: program.name, description: program.description, status: 'active', categories: ['Силовой'], training_place: 'Тренажерный зал', equipment: 'Полный зал', level: 'Новичок',
         details: { duration: '4 недели', frequency: '3 тренировки в неделю' }, cycle_repeat_count: 2, has_cover: true, participation: 'active', start_date: iso(days[0]) }, 'the saved program');
       const plan = await server.rows(`select w.name as workout, w.rest_days_after as rest, e.exercise_name_snapshot as exercise, (e.superset_group is not null) as superset, e.superset_rest_seconds as superset_rest,
-        e.configuration, (select array_agg(s.reps order by s.set_number) from program_exercise_sets s where s.workout_exercise_id = e.id) as reps
+        e.configuration, (select x.canonical_key from exercises x where x.id = e.exercise_id) as card, (select array_agg(s.reps order by s.set_number) from program_exercise_sets s where s.workout_exercise_id = e.id) as reps
         from program_workouts w join program_workout_exercises e on e.workout_id = w.id join program_weeks pw on pw.id = w.week_id join programs p on p.id = pw.program_id
         where p.owner_id = $1 order by w.position, e.position`, [me]);
       same(plan.map((row) => [row.workout, row.rest, row.exercise, row.superset, row.reps]), [
@@ -283,6 +304,8 @@ export const journeys = [
         ['Грудь', 1, incline, true, [10, 10, 10]],
       ], 'the workouts, exercises and sets');
       same(plan.filter((row) => row.superset).map((row) => row.superset_rest), [60, 60], 'the rest after a round of the superset');
+      // The cards behind the names (#178): the classic one of each movement, and the pull with the dumbbells chosen as «Снаряд».
+      same(plan.map((row) => row.card), ['rebuild_legs_2', 'rebuild_legs_60', 'rebuild_chest_1', 'rebuild_chest_11'], 'the cards of the exercises');
       expect(JSON.stringify(plan[0].configuration ?? {}).toLowerCase().includes('шире плеч'), `the way to perform the squat is not saved: ${JSON.stringify(plan[0].configuration)}`);
       const calendar = await server.rows(`select sw.workout_name, sw.scheduled_date::text as day, sw.status from scheduled_workouts sw join user_programs up on up.id = sw.user_program_id
         where up.user_id = $1 order by sw.sequence_number`, [me]);
@@ -316,6 +339,9 @@ export const journeys = [
       await page.click('text=Начать');
       await page.see('.workout-pause-button');
       await page.seeText(squat);
+      // П18: the pull opens with the implement chosen in the program.
+      await page.until(async () => (await page.evaluate(`window.__smoke.find('.execution-settings-row').map((line) => line.innerText.replace(/\\s+/g, ' ').trim())`)).includes('Гантели'), 'the dumbbells in the memo of the pull');
+      same((await server.rows(`select x.canonical_key as card from workout_session_exercises e join workout_sessions ws on ws.id = e.workout_session_id join exercises x on x.id = e.exercise_id where ws.user_id = $1 order by e.position`, [me])).map((row) => row.card), ['rebuild_legs_2', 'rebuild_legs_60'], 'the cards of the started workout');
       const [session] = await server.rows(`select ws.status, (select count(*)::int from workout_session_exercises e where e.workout_session_id = ws.id) as exercises,
         (select array_agg(ps.planned_reps order by e.position, ps.set_number) from performed_sets ps join workout_session_exercises e on e.id = ps.workout_session_exercise_id where e.workout_session_id = ws.id) as planned
         from workout_sessions ws where ws.user_id = $1`, [me]);

@@ -1,10 +1,16 @@
 // The paths of the section «Упражнения» (У) of docs/user-journeys.md.
 import { root, tab, journey, expect, same, iso, daysFromToday, register, tickExercise, createProgram, chooseDay, finishWorkout } from './common.mjs';
 
-const SQUAT = 'Приседания со штангой на плечах';
+const SQUAT = 'Приседания';
 // The base of the tester's server: 344 cards of the five sheets and the 42 exercises of one arm or one
-// leg made of them (#239; two more pairs belong to cards that exist only in the live base).
-const BASE = 386;
+// leg made of them (#239; two more pairs belong to cards that exist only in the live base): 386 cards.
+// A movement done with several implements is one row of a list and one exercise of its count (#178):
+// 153 of the cards are 50 such movements, so a person sees 386 − 153 + 50 exercises.
+const CARDS = 386;
+const BASE = 283;
+// The cards with a star: 64. A movement shows the star once, whatever the number of its classic cards
+// (the squat has four): 56 rows with a star.
+const CLASSIC = 56;
 const GROUP = 0, EQUIPMENT = 1, MOVEMENT = 2;
 const FILTER = '.training-exercise-filter-field select';
 
@@ -62,8 +68,8 @@ export const journeys = [
   // #275: the well-known basics carry a star, and «Классика» leaves only them, together with the
   // other filters: in Training → Exercises and in the picker of a program.
   journey('У8', 'оставить только классические упражнения: в «Упражнениях» и при выборе в программу', async ({ page, step, look, open, person }) => {
-    const bench = 'Жим штанги лёжа на горизонтальной скамье';
-    const incline = 'Жим штанги лёжа на наклонной скамье';
+    const bench = 'Жим лёжа на горизонтальной скамье';
+    const incline = 'Жим лёжа на наклонной скамье';
     const rows = () => page.evaluate(`(() => { const rows = [...document.querySelectorAll('.exercise-library-row')]; return { all: rows.length, starred: rows.filter((row) => row.querySelector('.classic-exercise-mark')).length }; })()`);
     const list = (all, starred, what) => page.until(async () => { const now = await rows(); return now.all === all && now.starred === starred; }, what);
     const pressed = () => page.evaluate(`document.querySelector('.classic-exercise-toggle')?.getAttribute('aria-pressed')`);
@@ -72,15 +78,15 @@ export const journeys = [
       await register(page, open, person);
       await page.click(tab('Тренировки'));
       await page.click('button=Упражнения');
-      await list(BASE, 64, `the base of ${BASE} exercises with 64 stars`);
+      await list(BASE, CLASSIC, `the base of ${BASE} exercises with ${CLASSIC} stars`);
       await page.seeText(`Показано ${BASE} из ${BASE} упражнений`);
       same(await pressed(), 'false', '«Классика» before the tap');
     });
 
     await step('«Классика» leaves only the exercises with a star', async () => {
       await page.click('.classic-exercise-toggle');
-      await list(64, 64, '64 classic exercises, each with a star');
-      await page.seeText(`Показано 64 из ${BASE} упражнений`);
+      await list(CLASSIC, CLASSIC, `${CLASSIC} classic exercises, each with a star`);
+      await page.seeText(`Показано ${CLASSIC} из ${BASE} упражнений`);
       same(await pressed(), 'true', '«Классика» after the tap');
       await look();
     });
@@ -99,7 +105,7 @@ export const journeys = [
 
     await step('«Сбросить фильтры» brings the whole base back and turns «Классика» off', async () => {
       await page.click('.training-exercise-count button');
-      await list(BASE, 64, 'the whole base again');
+      await list(BASE, CLASSIC, 'the whole base again');
       same(await pressed(), 'false', '«Классика» after the reset');
     });
 
@@ -119,7 +125,7 @@ export const journeys = [
       await page.click('.program-workout-add-exercise:not(.program-workout-add-superset)');
       await page.see('.exercise-library-row');
       await page.click('.classic-exercise-toggle');
-      await list(64, 64, 'only classic exercises in the picker');
+      await list(CLASSIC, CLASSIC, 'only classic exercises in the picker');
       await look();
       await tickExercise(page, bench);
       await page.click('.create-program-next');
@@ -129,12 +135,38 @@ export const journeys = [
   }),
 
   // #254: the filters are linked: whatever is chosen, the filters alone never end in an empty list.
-  journey(['У1', 'У2'], 'найти упражнение в базе поиском и фильтрами, сбросить их', async ({ page, step, look, open, server, person }) => {
-    const inBase = async (group) => (await server.rows(`select count(*)::int as n from exercises where owner_id is null and canonical_key like 'rebuild_%' and status <> 'retired' and muscle_tags ? $1`, [group]))[0].n;
+  journey(['У1', 'У2', 'У9'], 'найти упражнение в базе поиском и фильтрами, сбросить их; движение с разными снарядами — одна строка', async ({ page, step, look, open, server, person }) => {
+    // What the list shows for a muscle group: the cards of one movement carry one name and are one row (#178).
+    const inBase = async (group) => (await server.rows(`select count(distinct name)::int as n from exercises where owner_id is null and canonical_key like 'rebuild_%' and status <> 'retired' and muscle_tags ? $1`, [group]))[0].n;
+    /** What every row of the list says its exercise is done with. */
+    const implementsOf = () => page.evaluate(`Object.fromEntries([...document.querySelectorAll('.exercise-library-row')].map((row) => [row.querySelector('strong').textContent.replace(/\\u00a0/g, ' ').trim(), [...row.querySelectorAll('.is-equipment, .is-equipment-extra')].map((tag) => tag.innerText.trim())]))`);
 
     await step('Тренировки → Упражнения: the whole base with its number', async () => {
       await register(page, open, person);
       await openExercises(page);
+      await listed(page, BASE, BASE);
+    });
+
+    // #178: what an exercise is done with is not a part of its name. The base keeps a card for every
+    // implement; a person sees the movement once, and its row names the implements.
+    await step('У9: a movement done with several implements is one row that names them all; the name its card had still finds it', async () => {
+      const pull = 'Румынская тяга';
+      same((await server.rows(`select count(*)::int as cards, count(*) filter (where name = $1)::int as pulls from exercises where owner_id is null and canonical_key like 'rebuild_%' and status <> 'retired'`, [pull]))[0], { cards: CARDS, pulls: 6 }, 'the cards of the base, and those of the pull among them');
+      await page.fill('input[type=search]', 'румынская тяга');
+      await listed(page, BASE, 3);
+      same((await names(page)).sort(), [pull, `${pull} на BOSU`, `${pull} на одной ноге`], 'the pulls of the list: one row a movement');
+      same((await implementsOf())[pull], ['Штанга', 'Гантели', 'Гиря', 'Резинка', 'Тренажёр Смита', 'Рычажный тренажёр'], 'the implements of the row');
+      await look();
+      // The name the card with dumbbells had: the same row, now of that card alone, and it opens with dumbbells.
+      await page.fill('input[type=search]', 'Румынская тяга с гантелями');
+      await page.until(async () => JSON.stringify((await implementsOf())[pull]) === JSON.stringify(['Гантели']), 'the row of the pull with dumbbells');
+      await page.click(`button[aria-label="Информация об упражнении ${pull}"]`);
+      await page.see(`h1=${pull}`);
+      same(await page.evaluate(`document.querySelector('.training-exercise-variation-options[aria-label="Снаряд"] button[aria-pressed="true"]')?.innerText`), 'гантели', '«Снаряд» of the opened exercise');
+      await look();
+      await page.click('text=Назад к упражнениям');
+      await page.gone('.training-exercise-page');
+      await page.click('text=Очистить поиск');
       await listed(page, BASE, BASE);
     });
 
@@ -151,7 +183,7 @@ export const journeys = [
       await page.fill('input[type=search]', 'лёжа жим');
       const found = await listed(page, BASE);
       expect(found < BASE, 'the search narrows nothing');
-      expect((await names(page)).includes('Жим штанги лёжа на горизонтальной скамье'), 'the bench press is not found');
+      expect((await names(page)).includes('Жим лёжа на горизонтальной скамье'), 'the bench press is not found');
       await page.fill('input[type=search]', 'бег на луне');
       await page.seeText('Упражнения не найдены');
       await listed(page, BASE, 0);
@@ -213,15 +245,19 @@ export const journeys = [
     });
   }),
 
-  journey('У3', 'узнать, как делать упражнение: вариации меняют технику и видео', async ({ page, step, look, open, server, person }) => {
-    const techniques = async (name) => Object.fromEntries((await server.rows(`select axis->>'label' as axis, option->>'label' as option, option->>'technique_full' as text
-      from exercises, jsonb_array_elements(variation_axes) axis, jsonb_array_elements(axis->'options') option where name = $1 and owner_id is null and canonical_key like 'rebuild_%'`, [name]))
+  journey(['У3', 'У10'], 'узнать, как делать упражнение: вариации и снаряд меняют технику и видео', async ({ page, step, look, open, server, person }) => {
+    // The technique of every option of a card. The card is named by its key: a movement done with several
+    // implements has a card for each of them under one name (#178).
+    const techniques = async (key) => Object.fromEntries((await server.rows(`select axis->>'label' as axis, option->>'label' as option, option->>'technique_full' as text
+      from exercises, jsonb_array_elements(variation_axes) axis, jsonb_array_elements(axis->'options') option where canonical_key = $1 and owner_id is null`, [key]))
       .map((row) => [`${row.axis}: ${row.option}`, row.text.replace(/\s+/g, ' ').trim()]));
+    const BARBELL = 'rebuild_legs_2', KETTLEBELL = 'rebuild_legs_5';
     const text = async () => (await page.evaluate(`document.querySelector('.training-exercise-description-text').innerText`)).replace(/\s+/g, ' ').trim();
     const clip = () => page.evaluate(`document.querySelector('.training-exercise-detail-video img')?.getAttribute('src') ?? null`);
     const showsClip = async () => { await page.evaluate(`document.querySelector('.training-exercise-detail-video').scrollIntoView({ block: 'center' })`); await pictureLoads(page, '.training-exercise-detail-video img', 'the clip to load'); return clip(); };
     const active = () => page.evaluate(`[...document.querySelectorAll('.training-exercise-variation-options button[aria-pressed="true"]')].map((button) => button.innerText)`);
-    const find = async (name) => { await page.fill('input[type=search]', name); await page.until(async () => (await names(page))[0] === name, `«${name}» in the list`); };
+    // The row with exactly this name: «Приседания» also finds «Гакк-приседания…», which stand above it.
+    const find = async (name) => { await page.fill('input[type=search]', name); return { nth: await page.until(async () => (await names(page)).indexOf(name) + 1, `«${name}» in the list`) - 1 }; };
     const hack = 'Выпады вперёд в гакк-тренажёре (обратные)';
 
     await step('the exercise is found and opens on its own screen', async () => {
@@ -231,21 +267,21 @@ export const journeys = [
       for (const [key, number] of [['rebuild_legs_2', 1], ['rebuild_legs_26', 25], ['rebuild_back_31', 313]]) await server.rows('update exercises set catalog_number = $2 where canonical_key = $1', [key, number]);
       await openExercises(page);
       await listed(page, BASE, BASE);
-      await find(SQUAT);
-      await page.click('.exercise-library-row');
+      await page.click('.exercise-library-row', await find(SQUAT));
       await page.see('.training-exercise-page');
       await page.see(`h1=${SQUAT}`);
       for (const word of ['Информация', 'ППБ', 'Ягодицы', 'Приводящие', 'Штанга', 'Вариации', 'Техника выполнения']) await page.seeText(word);
-      same(await active(), ['шире плеч', 'на полу'], 'the variation at first');
+      // The row of the squat is its classic card, the one with the barbell on the shoulders.
+      same(await active(), ['штанга на плечах', 'шире плеч', 'на полу'], 'the implement and the variation at first');
       await look();
     });
 
     await step('another variation: its own clip and its own technique', async () => {
-      const authored = await techniques(SQUAT);
+      const authored = await techniques(BARBELL);
       const first = { clip: await showsClip(), text: await text() };
       same(first.text, authored['Постановка ног: шире плеч'], 'the technique at first');
       await page.click('button=на ширине плеч');
-      same(await active(), ['на ширине плеч', 'на полу'], 'the variation after the tap');
+      same(await active(), ['штанга на плечах', 'на ширине плеч', 'на полу'], 'the variation after the tap');
       const second = await showsClip();
       expect(second && second !== first.clip, `the clip did not change: ${second}`);
       same(await text(), authored['Постановка ног: на ширине плеч'], 'the technique of the variation');
@@ -266,6 +302,30 @@ export const journeys = [
       await look();
       await page.click('text=Скрыть');
       same((await height())[0], folded, 'the height after «Скрыть»');
+    });
+
+    // #178: «Снаряд» stands first under «Вариации». Another implement is another card of the base: it is
+    // shown under the same name with its own tags, switches, clip and technique.
+    await step('У10: «Снаряд»: the kettlebell has its own tag, switches, clip and technique under the same name; the barbell comes back', async () => {
+      const implement = '.training-exercise-variation-options[aria-label="Снаряд"] button';
+      const tags = () => page.evaluate(`[...document.querySelectorAll('.training-exercise-detail-tags .is-equipment, .training-exercise-detail-tags .is-equipment-extra')].map((tag) => tag.innerText.trim())`);
+      same(await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(implement)})].map((button) => button.innerText)`), ['штанга на плечах', 'штанга на груди', 'штанга за спиной', 'гиря', 'без отягощения', 'тренажёр Смита'], 'the implements of the squat');
+      same(await page.evaluate(`document.querySelector('.training-exercise-variation-axis strong').innerText`), 'Снаряд', 'the first switch under «Вариации»');
+      const barbell = { clip: await showsClip(), tags: await tags() };
+      await page.click('button=гиря');
+      await page.until(async () => JSON.stringify(await active()) === JSON.stringify(['гиря', 'шире плеч']), 'the kettlebell with the switches of its own card');
+      await page.see(`h1=${SQUAT}`);
+      same(await tags(), ['Гиря'], 'the tag of the implement');
+      same(await text(), (await techniques(KETTLEBELL))['Постановка ног: шире плеч'], 'the technique of the card with the kettlebell');
+      const kettlebell = await showsClip();
+      expect(kettlebell && kettlebell !== barbell.clip, `the clip did not change with the implement: ${kettlebell}`);
+      await look();
+      await page.click('button=штанга на плечах');
+      await page.until(async () => JSON.stringify(await active()) === JSON.stringify(['штанга на плечах', 'шире плеч', 'на полу']), 'the barbell again, with its own switches');
+      same(await tags(), barbell.tags, 'the tags of the barbell');
+      same(await text(), (await techniques(BARBELL))['Постановка ног: шире плеч'], 'the technique of the card with the barbell');
+      // A look at another implement changes nothing: the base holds both cards as they were.
+      same((await server.rows(`select canonical_key as key, name from exercises where canonical_key in ($1, $2) order by canonical_key`, [BARBELL, KETTLEBELL])), [{ key: BARBELL, name: SQUAT }, { key: KETTLEBELL, name: SQUAT }], 'the two cards of the squat');
     });
 
     await step('a variation without a clip says so instead of showing another one', async () => {
@@ -481,7 +541,7 @@ export const journeys = [
   // #284: «Недавние» and «Мои» start folded, so the whole base is on the screen at once.
   journey('У7', 'выбрать упражнение в программу и в идущую тренировку: из базы, из недавних, из своих и только что созданное', async ({ page, step, look, open, server, person }) => {
     const own = 'Шаги с резинкой';
-    const incline = 'Жим штанги лёжа на наклонной скамье';
+    const incline = 'Жим лёжа на наклонной скамье';
     const diamond = 'Алмазные отжимания';
     const PICK = '.exercise-library-filter select';
     let me;
@@ -547,8 +607,9 @@ export const journeys = [
       await page.pick('input[type=date]', iso(new Date()));
       await page.click('.create-program-next');
       await page.see('.program-list-card-open');
-      same((await server.rows(`select x.name from programs p join program_weeks pw on pw.program_id = p.id join program_workouts w on w.week_id = pw.id join program_workout_exercises e on e.workout_id = w.id
-        join exercises x on x.id = e.exercise_id where p.owner_id = $1 order by e.position`, [me])).map((row) => row.name), [SQUAT, own], 'the saved program');
+      // The row of the squat is its classic card, with the barbell on the shoulders (#178).
+      same((await server.rows(`select x.name, case when x.owner_id is null then x.canonical_key end as card from programs p join program_weeks pw on pw.program_id = p.id join program_workouts w on w.week_id = pw.id join program_workout_exercises e on e.workout_id = w.id
+        join exercises x on x.id = e.exercise_id where p.owner_id = $1 order by e.position`, [me])).map((row) => [row.name, row.card]), [[SQUAT, 'rebuild_legs_2'], [own, null]], 'the saved program');
     });
 
     await step('the workout goes on, a set is done: the squat is in «Недавние упражнения» of its picker', async () => {

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalizeCatalogSearch } from '../src/lib/exerciseCatalogV2.js';
+import { implementFamilyOf } from '../src/lib/exerciseImplements.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -11,6 +12,9 @@ const source = read('src/lib/exerciseLibrary.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase = null;')
   .replace("import { normalizeCatalogSearch } from './exerciseCatalogV2.js';", 'const normalizeCatalogSearch = globalThis.__classicTest.normalizeCatalogSearch;')
   .replace("import { signVariationMedia } from './exerciseVariationSelection.js';", 'const signVariationMedia = async axes => axes;')
+  // The cards of one movement are one row of a list (#178): the real module, by its full address,
+  // since a module read from a data: address cannot follow a relative one.
+  .replace("from './exerciseImplements.js';", `from ${JSON.stringify(new URL('../src/lib/exerciseImplements.js', import.meta.url).href)};`)
   .replace("import.meta.env.VITE_EXERCISE_CATALOG_V2 === 'true'", 'true');
 const library = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const { CLASSIC_EXERCISE_KEYS, isClassicExercise, filterExerciseList, linkedExerciseFilters, exerciseMuscleTags } = library;
@@ -26,6 +30,9 @@ const base = [['legs', 'Ноги'], ['chest', 'Грудь'], ['arms', 'Руки'
 assert.equal(base.length, 344);
 
 // ---- The agreed list, by the main muscle group of the exercise.
+// It was agreed by the names of the cards. Since #178 the cards of one movement carry its name alone
+// and «Снаряд» tells them apart, so a card is named here by the name it was agreed under (`was`).
+const agreedName = exercise => implementFamilyOf(exercise)?.member.was ?? exercise.name;
 const AGREED = {
   'ППБ': ['Приседания со штангой на плечах', 'Приседания со штангой на груди', 'Приседания без отягощения', 'Приседания в тренажёре Смита',
     'Гакк-приседания в наклонном тренажёре (классические)', 'Выпады вперёд', 'Жим ногами в наклонном тренажёре (в две ноги)', 'Разгибания ног в тренажёре'],
@@ -57,7 +64,7 @@ const classics = base.filter(isClassicExercise);
 assert.equal(classics.length, 64);
 assert.equal(CLASSIC_EXERCISE_KEYS.size, 64, 'every key of the list is an exercise of the base');
 const byGroup = {};
-for (const exercise of classics) (byGroup[exerciseMuscleTags(exercise)[0]] ??= []).push(exercise.name);
+for (const exercise of classics) (byGroup[exerciseMuscleTags(exercise)[0]] ??= []).push(agreedName(exercise));
 assert.deepEqual(Object.fromEntries(Object.entries(byGroup).map(([group, names]) => [group, names.sort()])),
   Object.fromEntries(Object.entries(AGREED).map(([group, names]) => [group, [...names].sort()])), 'the stars stand where they were agreed');
 
@@ -70,7 +77,7 @@ assert.equal(isClassicExercise(null), false);
 // ---- The filter: only the classics, together with the other filters and the search.
 assert.equal(filterExerciseList(base).length, 344);
 assert.equal(filterExerciseList(base, { classicOnly: true }).length, 64);
-assert.deepEqual(filterExerciseList(base, { classicOnly: true, muscleGroup: 'Грудные', equipment: 'Штанга' }).map(item => item.name).sort(),
+assert.deepEqual(filterExerciseList(base, { classicOnly: true, muscleGroup: 'Грудные', equipment: 'Штанга' }).map(agreedName).sort(),
   ['Жим штанги лёжа на горизонтальной скамье', 'Жим штанги лёжа на наклонной скамье']);
 assert.deepEqual(filterExerciseList(base, { classicOnly: true, query: 'подтягивания' }).map(item => item.name).sort(),
   ['Подтягивания в гравитроне прямым хватом', 'Подтягивания на перекладине обратным хватом', 'Подтягивания на перекладине прямым хватом']);

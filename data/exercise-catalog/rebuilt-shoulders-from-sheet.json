@@ -14,7 +14,7 @@
     {
       "source_row": 2,
       "source_number": 1,
-      "name": "Жим штанги стоя",
+      "name": "Жим стоя",
       "canonical_key": "rebuild_shoulders_1",
       "variation_axes": [
         {
@@ -44,7 +44,7 @@
     {
       "source_row": 3,
       "source_number": 2,
-      "name": "Жим гантелей стоя",
+      "name": "Жим стоя",
       "canonical_key": "rebuild_shoulders_2",
       "variation_axes": [
         {
@@ -133,7 +133,7 @@
     {
       "source_row": 6,
       "source_number": 5,
-      "name": "Жим гирь стоя",
+      "name": "Жим стоя",
       "canonical_key": "rebuild_shoulders_5",
       "variation_axes": [
         {
@@ -192,7 +192,7 @@
     {
       "source_row": 8,
       "source_number": 7,
-      "name": "Жим в тренажёре Смита стоя",
+      "name": "Жим стоя",
       "canonical_key": "rebuild_shoulders_7",
       "variation_axes": [
         {
@@ -222,7 +222,7 @@
     {
       "source_row": 9,
       "source_number": 8,
-      "name": "Жим в кроссовере стоя",
+      "name": "Жим стоя",
       "canonical_key": "rebuild_shoulders_8",
       "variation_axes": [
         {
@@ -265,7 +265,7 @@
     {
       "source_row": 10,
       "source_number": 9,
-      "name": "Жим гантелей стоя в одну руку",
+      "name": "Жим стоя в одну руку",
       "canonical_key": "rebuild_shoulders_9",
       "variation_axes": [
         {
@@ -394,7 +394,7 @@
     {
       "source_row": 13,
       "source_number": 12,
-      "name": "Жим гирь стоя в одну руку",
+      "name": "Жим стоя в одну руку",
       "canonical_key": "rebuild_shoulders_12",
       "variation_axes": [
         {
@@ -450,7 +450,7 @@
     {
       "source_row": 14,
       "source_number": 13,
-      "name": "Жим лэндмайна стоя в одну руку",
+      "name": "Жим стоя в одну руку",
       "canonical_key": "rebuild_shoulders_13",
       "variation_axes": [
         {
@@ -484,7 +484,7 @@
     {
       "source_row": 15,
       "source_number": 14,
-      "name": "Жим гантелей сидя",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_14",
       "variation_axes": [
         {
@@ -577,7 +577,7 @@
     {
       "source_row": 18,
       "source_number": 17,
-      "name": "Жим штанги сидя",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_17",
       "variation_axes": [
         {
@@ -607,7 +607,7 @@
     {
       "source_row": 19,
       "source_number": 18,
-      "name": "Жим гирь сидя",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_18",
       "variation_axes": [
         {
@@ -650,7 +650,7 @@
     {
       "source_row": 20,
       "source_number": 19,
-      "name": "Жим в тренажёре Смита сидя",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_19",
       "variation_axes": [
         {
@@ -680,7 +680,7 @@
     {
       "source_row": 21,
       "source_number": 20,
-      "name": "Жим сидя в блочном тренажёре",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_20",
       "variation_axes": [
         {
@@ -710,7 +710,7 @@
     {
       "source_row": 22,
       "source_number": 21,
-      "name": "Жим сидя в рычажном тренажёре",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_21",
       "variation_axes": [
         {
@@ -753,7 +753,7 @@
     {
       "source_row": 23,
       "source_number": 22,
-      "name": "Жим в кроссовере сидя",
+      "name": "Жим сидя",
       "canonical_key": "rebuild_shoulders_22",
       "variation_axes": [
         {
@@ -796,7 +796,7 @@
     {
       "source_row": 24,
       "source_number": 23,
-      "name": "Жим гантелей сидя в одну руку",
+      "name": "Жим сидя в одну руку",
       "canonical_key": "rebuild_shoulders_23",
       "variation_axes": [
         {
@@ -925,7 +925,7 @@
     {
       "source_row": 27,
       "source_number": 26,
-      "name": "Жим гирь сидя в одну руку",
+      "name": "Жим сидя в одну руку",
       "canonical_key": "rebuild_shoulders_26",
       "variation_axes": [
         {
@@ -981,7 +981,7 @@
     {
       "source_row": 28,
       "source_number": 27,
-      "name": "Жим сидя в блочном тренажёре в одну руку",
+      "name": "Жим сидя в одну руку",
       "canonical_key": "rebuild_shoulders_27",
       "variation_axes": [
         {
@@ -1011,7 +1011,7 @@
     {
       "source_row": 29,
       "source_number": 28,
-      "name": "Жим сидя в рычажном тренажёре в одну руку",
+      "name": "Жим сидя в одну руку",
       "canonical_key": "rebuild_shoulders_28",
       "variation_axes": [
         {
@@ -1054,7 +1054,7 @@
     {
       "source_row": 30,
       "source_number": 29,
-      "name": "Тяга штанги к подбородку стоя",
+      "name": "Тяга к подбородку стоя",
       "canonical_key": "rebuild_shoulders_29",
       "variation_axes": [
         {
@@ -1102,7 +1102,7 @@
     {
       "source_row": 31,
       "source_number": 30,
-      "name": "Тяга гантелей к подбородку стоя",
+      "name": "Тяга к подбородку стоя",
       "canonical_key": "rebuild_shoulders_30",
       "variation_axes": [],
       "equipment": "Гантели",
@@ -1118,7 +1118,7 @@
     {
       "source_row": 32,
       "source_number": 31,
-      "name": "Тяга гирь к подбородку стоя",
+      "name": "Тяга к подбородку стоя",
       "canonical_key": "rebuild_shoulders_31",
       "variation_axes": [],
       "equipment": "Гиря",
@@ -1269,7 +1269,7 @@
     {
       "source_row": 38,
       "source_number": 37,
-      "name": "Тяга грифа Смита к подбородку стоя",
+      "name": "Тяга к подбородку стоя",
       "canonical_key": "rebuild_shoulders_37",
       "variation_axes": [
         {
@@ -1429,7 +1429,7 @@
     {
       "source_row": 44,
       "source_number": 43,
-      "name": "Отведение рук в стороны с лэндмайном в одну руку",
+      "name": "Отведение рук в стороны в одну руку",
       "canonical_key": "rebuild_shoulders_43",
       "variation_axes": [],
       "equipment": "Лэндмайн",
@@ -1445,7 +1445,7 @@
     {
       "source_row": 45,
       "source_number": 44,
-      "name": "Отведение рук в стороны в кроссовере в одну руку",
+      "name": "Отведение рук в стороны в одну руку",
       "canonical_key": "rebuild_shoulders_44",
       "variation_axes": [],
       "equipment": "Кроссовер",
@@ -1639,7 +1639,7 @@
     {
       "source_row": 53,
       "source_number": 52,
-      "name": "Подъём гантелей перед собой",
+      "name": "Подъём перед собой",
       "canonical_key": "rebuild_shoulders_52",
       "variation_axes": [
         {
@@ -1690,7 +1690,7 @@
     {
       "source_row": 54,
       "source_number": 53,
-      "name": "Подъём штанги перед собой",
+      "name": "Подъём перед собой",
       "canonical_key": "rebuild_shoulders_53",
       "variation_axes": [],
       "equipment": "Штанга",
@@ -1706,7 +1706,7 @@
     {
       "source_row": 55,
       "source_number": 54,
-      "name": "Подъём диска перед собой",
+      "name": "Подъём перед собой",
       "canonical_key": "rebuild_shoulders_54",
       "variation_axes": [],
       "equipment": "Диск",

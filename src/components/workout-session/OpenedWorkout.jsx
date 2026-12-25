@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { flushPendingSetEdits } from '../../lib/resultDraftGuard.js';
 import { describeRequestError, withDeadline } from '../../lib/requestResilience.js';
-import { finishActiveWorkout, replaceSessionExercise, restoreSessionExercise } from '../../lib/workoutSessions.js';
+import { changeSessionExerciseImplement, finishActiveWorkout, replaceSessionExercise, restoreSessionExercise } from '../../lib/workoutSessions.js';
+import { implementStartSettings } from '../../lib/exerciseImplements.js';
 import { isStaleSessionError, localDateKey, needsWorkoutDateMove } from '../../lib/workoutLifecycle.js';
 import { rescheduleScheduledWorkoutScoped } from '../../lib/scheduledWorkoutControls.js';
 import { supabase } from '../../lib/supabase.js';
@@ -74,6 +75,14 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
   }
   const chooseReplacement = (exercise) => changeReplacedExercise((id) => replaceSessionExercise(id, exercise.id), 'Не удалось заменить упражнение.');
   const restoreReplaced = () => changeReplacedExercise(restoreSessionExercise, 'Не удалось вернуть упражнение.');
+
+  // «Снаряд» (#178): the row moves to the card of the chosen implement, and the workout is read again
+  // with it. A failure is said by the card that asked.
+  async function changeImplement(exercise, choice) {
+    await flushPendingSetEdits();
+    await changeSessionExerciseImplement(exercise.id, choice.id, implementStartSettings(choice));
+    setVersion((value) => value + 1);
+  }
 
   function closeReplacement() {
     if (replacementLoading) return;
@@ -191,7 +200,7 @@ export function OpenedWorkout({ scheduledWorkoutId, initialEntry, onBack, onComp
   const requestLeave = () => openInterrupt(true);
 
   return <div>
-    <LoadedWorkout key={version} scheduledWorkoutId={scheduledWorkoutId} initialEntry={version === 0 ? initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={onBack} onCompleted={onCompleted} onResumeCompleted={onResumeCompleted} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} onOpenWorkout={onOpenWorkout} />
+    <LoadedWorkout key={version} scheduledWorkoutId={scheduledWorkoutId} initialEntry={version === 0 ? initialEntry : undefined} canRecoverFinish={lifecycle.hasActiveSession} onBack={requestLeave} onExit={onBack} onCompleted={onCompleted} onResumeCompleted={onResumeCompleted} onPauseRequest={requestPause} onSessionPaused={() => setVersion((value) => value + 1)} pausing={pauseLoading} onRequestReplacement={openReplacement} onImplementChange={changeImplement} onOpenWorkout={onOpenWorkout} />
     {pauseConfirmOpen && <LeaveOrPauseDialog leaveAsked={leaveAsked} pauseLoading={pauseLoading} pauseError={pauseError} pauseFailed={pauseFailed} onPause={pauseWorkout} onLeaveWithoutPause={leaveWithoutPause} onClose={() => setPauseConfirmOpen(false)} />}
     {replacementTarget && <ReplaceExerciseDialog exercise={replacementTarget} loading={replacementLoading} error={replacementError} onSelect={chooseReplacement} onRestore={restoreReplaced} onClose={closeReplacement} />}
   </div>;

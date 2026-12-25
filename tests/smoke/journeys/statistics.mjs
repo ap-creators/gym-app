@@ -4,8 +4,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { root, APP, tab, journey, expect, same, iso, daysFromToday, dayLabel, register, tickExercise, createProgram, finishWorkout } from './common.mjs';
 
-const squat = 'Приседания со штангой на плечах';
-const bench = 'Жим штанги лёжа на горизонтальной скамье';
+const squat = 'Приседания';
+const bench = 'Жим лёжа на горизонтальной скамье';
+// «Статистика» names a movement with what it was done with (#178): the cards of one movement, one for
+// each implement, stand side by side there. Both are the classic cards, the ones with a barbell.
+// The statistics name a movement alone, whatever it was done with (#178).
+const squatShown = squat;
+const benchShown = bench;
 // Three different pictures: an angle must not get the photo of another one.
 const PHOTOS = [1, 2, 3].map((number) => path.join(root, `public/assets/home-slider-ad-${number}.webp`));
 const ANGLES = ['Анфас', 'Сзади', 'Сбоку'];
@@ -200,7 +205,7 @@ export const journeys = [
       const { Тренировок, Тоннаж } = summary([workout]).cards;
       await until(page, () => cards(page), { Тренировок, Тоннаж }, 'the cards');
       // The best set is the one with the higher estimate, not the heavier one: 60 × (1 + 10 / 30) = 80, 70 × (1 + 3 / 30) = 77.
-      await page.seeText(`${squat} 60 кг × 10 · e1RM 80 кг`);
+      await page.seeText(`${squatShown} 60 кг × 10 · e1RM 80 кг`);
     });
 
     await step('С6: ♡ on a card of «Тренировки» adds it too, ♥ in «Избранное» takes one away', async () => {
@@ -223,7 +228,7 @@ export const journeys = [
       await until(page, chosen, ['3 в избранном'], 'the counter');
       const { Тренировок, Подходов } = summary([workout]).cards;
       await until(page, () => cards(page), { Тренировок, Подходов }, 'the cards');
-      await page.seeText(`${squat} 60 кг × 10 · e1RM 80 кг`);
+      await page.seeText(`${squatShown} 60 кг × 10 · e1RM 80 кг`);
       await openSection(page, 'Тренировки');
       await seeSummary(page, [workout], 'this month');
     });
@@ -252,7 +257,7 @@ export const journeys = [
       await page.click('text=Повторить');
       const { Тренировок, Подходов } = summary([workout]).cards;
       await until(page, () => cards(page), { Тренировок, Подходов }, 'the cards after «Повторить»');
-      await page.seeText(`${squat} 60 кг × 10 · e1RM 80 кг`);
+      await page.seeText(`${squatShown} 60 кг × 10 · e1RM 80 кг`);
       await page.gone('text=Не удалось загрузить статистику');
     });
   }),
@@ -339,8 +344,8 @@ export const journeys = [
       const year = period('Год', today).workouts;
       // weight × (1 + reps / 30); a point of the line is a day.
       await until(page, strength, {
-        [squat]: ['60 кг × 10 · e1RM 80 кг', year.length],
-        ...(year.includes(weekAgo) ? { [bench]: ['42.5 кг × 6 · e1RM 51 кг', 1], [oldPress]: ['40 кг × 8 · e1RM 51 кг', 1] } : { [bench]: ['42.5 кг × 6 · e1RM 51 кг', 1] }),
+        [squatShown]: ['60 кг × 10 · e1RM 80 кг', year.length],
+        ...(year.includes(weekAgo) ? { [benchShown]: ['42.5 кг × 6 · e1RM 51 кг', 1], [oldPress]: ['40 кг × 8 · e1RM 51 кг', 1] } : { [benchShown]: ['42.5 кг × 6 · e1RM 51 кг', 1] }),
       }, 'the strength of the year');
       await page.evaluate(`document.querySelector('.statistics-exercise-list').scrollIntoView({ block: 'center' })`);
       await look();

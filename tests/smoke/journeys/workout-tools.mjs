@@ -3,9 +3,9 @@
 // what becomes of a workout afterwards (forgotten, corrected, aborted, left for another one, not wanted any more).
 import { tab, journey, expect, same, iso, daysFromToday, dayLabel, MONTHS, register, createProgram, chooseDay, tickExercise, finishWorkout } from './common.mjs';
 
-const SQUAT = 'Приседания со штангой на плечах';
-const BENCH = 'Жим штанги лёжа на горизонтальной скамье';
-const DEADLIFT = 'Румынская тяга со штангой';
+const SQUAT = 'Приседания';
+const BENCH = 'Жим лёжа на горизонтальной скамье';
+const DEADLIFT = 'Румынская тяга';
 const WEIGHT = 'input[aria-label="Вес, кг"]';
 const REPS = 'input[aria-label="Повторы"]';
 
@@ -206,7 +206,7 @@ export const journeys = [
   }),
 
   journey('Т17', 'посмотреть посреди отдыха, как делать упражнение, и вернуться на то же место', async ({ page, step, look, open, server, person }) => {
-    const incline = 'Жим штанги лёжа на наклонной скамье';
+    const incline = 'Жим лёжа на наклонной скамье';
     let ask;
     const scrolled = () => page.evaluate(`Math.round(document.querySelector('.phone').scrollTop)`);
     const rest = async () => { const [, minutes, seconds] = /(\d\d):(\d\d)/.exec(await page.evaluate(`document.querySelector('.rest-countdown strong').innerText`)); return Number(minutes) * 60 + Number(seconds); };

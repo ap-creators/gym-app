@@ -35,11 +35,17 @@ export async function register(page, open, person) {
   await page.see('.app-bottom-nav');
 }
 
-/** In the library of exercises: find one by its name and tick it. */
-export async function tickExercise(page, name) {
-  await page.fill('input[type=search]', name);
+/**
+ * In the library of exercises: find one by its name and tick it. The row is the one that carries
+ * exactly this name: «Приседания» is not «Приседания на BOSU».
+ * A movement done with several implements is one row (#178): found by its name, it is the classic
+ * card of the movement. `typed`: what the person types when it is not the name, say the name the card
+ * had: «Румынская тяга с гантелями» leaves the row «Румынская тяга», and it is the card with dumbbells.
+ */
+export async function tickExercise(page, name, { typed = name } = {}) {
+  await page.fill('input[type=search]', typed);
   const index = await page.until(async () => {
-    const found = await page.evaluate(`window.__smoke.find('.exercise-library-row').findIndex((row) => row.innerText.replace(/\\s+/g, ' ').trim().replace(/^✓ /, '').startsWith(${JSON.stringify(name)}))`);
+    const found = await page.evaluate(`window.__smoke.find('.exercise-library-row').findIndex((row) => (row.querySelector('strong')?.textContent ?? '').replace(/\\s+/g, ' ').trim() === ${JSON.stringify(name)})`);
     return found >= 0 ? found + 1 : 0;
   }, `the exercise «${name}» in the library`);
   await page.click('.exercise-library-row', { nth: index - 1 });

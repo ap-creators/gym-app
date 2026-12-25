@@ -14,6 +14,8 @@ const library = await load(read('src/lib/exerciseLibrary.js')
   .replace("import { supabase } from './supabase.js';", 'const supabase = null;')
   .replace("import { normalizeCatalogSearch } from './exerciseCatalogV2.js';", 'const normalizeCatalogSearch = globalThis.__replacementTest.normalizeCatalogSearch;')
   .replace("import { signVariationMedia } from './exerciseVariationSelection.js';", 'const signVariationMedia = async axes => axes;')
+  // The real module of «Снаряд» (#178), by its full address: a data: module cannot follow a relative one.
+  .replace("from './exerciseImplements.js';", `from ${JSON.stringify(new URL('../src/lib/exerciseImplements.js', import.meta.url).href)};`)
   .replace("import.meta.env.VITE_EXERCISE_CATALOG_V2 === 'true'", 'true')
   .replace(/^/, 'globalThis.__replacementTest ??= {};\n'));
 globalThis.__replacementTest = { normalizeCatalogSearch, library, predecessors };
@@ -30,8 +32,12 @@ const base = [['legs', 'Ноги'], ['chest', 'Грудь'], ['arms', 'Руки'
     const snapshot = JSON.parse(read(`data/exercise-catalog/rebuilt-${file}-from-sheet.json`));
     return snapshot.exercises.map(row => ({ ...row, id: row.canonical_key, owner_id: null, muscle_group: group, source_sheet: snapshot.source_sheet }));
   }).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-const byName = name => base.find(row => row.name === name) ?? assert.fail(`No exercise «${name}» in the base`);
-const names = list => list.map(row => row.name);
+// Issue #178: the cards of one movement carry its name alone and «Снаряд» tells them apart. The order
+// of the stand-ins was agreed by the names the cards had, so a card is named here by that name (`was`).
+const { implementFamilyOf } = await import('../src/lib/exerciseImplements.js');
+const agreedName = row => implementFamilyOf(row)?.member.was ?? row.name;
+const byName = name => base.find(row => agreedName(row) === name) ?? assert.fail(`No exercise «${name}» in the base`);
+const names = list => list.map(agreedName);
 const primary = row => library.exerciseMuscleTags(row)[0];
 const { isClassicExercise } = library;
 
@@ -59,7 +65,7 @@ const bench = byName('Жим штанги лёжа на горизонтальн
 const forBench = replacementSuggestions(bench, base);
 assert(forBench.slice(0, 6).every(row => isClassicExercise(row) && row.movement_filter_type === 'Жим'), 'Classic presses first');
 assert(forBench.every(row => primary(row) === 'Грудные'));
-assert.equal(forBench[0].name, 'Жим гантелей лёжа на горизонтальной скамье');
+assert.equal(agreedName(forBench[0]), 'Жим гантелей лёжа на горизонтальной скамье');
 
 // ---- #202: what the person has already done stands higher, inside the same movement first.
 const extension = byName('Разгибания ног в тренажёре');
@@ -71,7 +77,7 @@ assert.equal(withHistory.length, forLegPress.length, 'Nothing is hidden or added
 // A card of the base before the rebuild counts for the card that took its place.
 const [[rebuiltId, [retiredId]]] = Object.entries(predecessors.EXERCISE_PREDECESSORS);
 const rebuiltSquat = { ...byName('Приседания со штангой на плечах'), id: rebuiltId };
-const oldHistory = replacementSuggestions(legPress, [...base.filter(row => row.name !== rebuiltSquat.name), rebuiltSquat], { performedIds: [retiredId] });
+const oldHistory = replacementSuggestions(legPress, [...base.filter(row => row.canonical_key !== rebuiltSquat.canonical_key), rebuiltSquat], { performedIds: [retiredId] });
 assert.equal(oldHistory[4].id, rebuiltId, 'A past workout on the old card raises the new one');
 
 // ---- An exercise the base does not list: the record of the session, an own or an old one.

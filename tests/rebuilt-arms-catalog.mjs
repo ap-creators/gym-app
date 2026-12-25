@@ -19,7 +19,8 @@ assert.equal(source.imported_count, 52);
 assert.equal(source.exercises.length, 52);
 assert.equal(source.description_source_columns, 'K');
 assert.equal(source.variation_technique_source_columns, 'L:U; V:AE');
-assert.equal(new Set(source.exercises.map(item => item.name.toLocaleLowerCase('ru'))).size, 52);
+// Issue #178: the cards of one movement share its name (tests/exercise-implements.mjs says which); a card is told by its key.
+assert.equal(new Set(source.exercises.map(item => item.canonical_key)).size, 52);
 assert.equal(new Set(source.exercises.map(item => item.source_row)).size, 52);
 assert.equal(source.exercises.reduce((sum, item) => sum + item.variation_axes.length, 0), 70);
 assert.equal(source.exercises.reduce((sum, item) =>

@@ -31,7 +31,8 @@ assert.equal(back.complete_variation_technique_count, 101);
 assert.equal(back.missing_variation_technique_count, 16);
 assert.equal(back.missing_variation_techniques.length, 16);
 assert.equal(new Set(back.exercises.map(x => x.source_row)).size, 56);
-assert.equal(new Set(back.exercises.map(x => x.name.toLocaleLowerCase('ru'))).size, 56);
+// Issue #178: the cards of one movement share its name (tests/exercise-implements.mjs says which); a card is told by its key.
+assert.equal(new Set(back.exercises.map(x => x.canonical_key)).size, 56);
 assert.equal(back.exercises.reduce((n, item) => n + item.variation_axes.length, 0), 54);
 assert.equal(back.exercises.reduce((n, item) =>
   n + item.variation_axes.reduce((m, axis) => m + axis.options.length, 0), 0), 117);
@@ -107,8 +108,11 @@ for (const exercise of all) {
   const name = exercise.name.toLocaleLowerCase('ru');
   byName.set(name, (byName.get(name) || 0) + 1);
 }
-assert.equal(byName.size, 342);
-const repeated = [...byName.entries()].filter(([, count]) => count > 1).map(([name]) => name).sort();
+// Issue #178: the cards of one movement share its name, and «Снаряд» tells them apart
+// (tests/exercise-implements.mjs). Any other name stands once, but for the two below.
+const { IMPLEMENT_FAMILIES } = await import('../src/lib/exerciseImplements.js');
+const movements = new Set(IMPLEMENT_FAMILIES.map(family => family.name.toLocaleLowerCase('ru')));
+const repeated = [...byName.entries()].filter(([name, count]) => count > 1 && !movements.has(name)).map(([name]) => name).sort();
 assert.deepEqual(repeated, [
   'гиперэкстензия в горизонтальном тренажёре',
   'обратная гиперэкстензия («лягушка»)',

@@ -452,8 +452,11 @@ export async function updateExerciseConfiguration(sessionExerciseId, configurati
 // Issue #206: `exercise` is the open card. It tells the kind of its results (setResult.js), and with it which best
 // set is «Лучший подход»; `bests` holds the best set of every kind recorded, for the cup of a finished workout.
 // Every set has its `result`, read by the card it was recorded on.
+// Issue #178: `withKeys` adds the other cards of the same movement, one for each implement: the cup of
+// a finished workout is given for the movement, whatever it was done with. «История» of a card does
+// not pass it: its table and the hints of the last time are those of the implement in hand.
 const noExerciseHistory = () => ({ workouts: [], best: null, bests: [] });
-export async function getExerciseHistorySummary(exerciseKey, currentSessionId = null, exercise = null) {
+export async function getExerciseHistorySummary(exerciseKey, currentSessionId = null, exercise = null, withKeys = []) {
   if (!exerciseKey) return noExerciseHistory();
 
   let exerciseQuery = supabase
@@ -464,7 +467,7 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
     const snapshotName = String(exerciseKey).slice('snapshot:'.length);
     exerciseQuery = exerciseQuery.is('exercise_id', null).eq('exercise_name_snapshot', snapshotName);
   } else {
-    exerciseQuery = exerciseQuery.in('exercise_id', historyExerciseKeys(exerciseKey));
+    exerciseQuery = exerciseQuery.in('exercise_id', [...new Set([exerciseKey, ...withKeys].flatMap((key) => historyExerciseKeys(key)))]);
   }
 
   const { data: exerciseRows, error: exerciseError } = await exerciseQuery;
@@ -748,6 +751,16 @@ export async function restoreSessionExercise(sessionExerciseId) {
   const row = await readReplaceableExercise(sessionExerciseId, message);
   if (!row.replaced_from) return;
   await writeEarlierExercise(sessionExerciseId, row.replaced_from, message);
+}
+
+// «Снаряд» in «Настройки выполнения» (#178): the row goes to the card of the same movement done with
+// another implement. Its plan and note stay; the settings start from `configuration`. In a workout of a
+// program the same exercise of the program and of its workouts not yet started follows.
+export async function changeSessionExerciseImplement(sessionExerciseId, exerciseId, configuration = {}) {
+  const { error } = await settled(supabase.rpc('change_session_exercise_implement', {
+    p_session_exercise_id: sessionExerciseId, p_exercise_id: exerciseId, p_configuration: configuration ?? {},
+  }));
+  if (error) throw new Error(describeRequestError(error, 'Не удалось сменить снаряд.'));
 }
 
 // The exercises the person has a completed set of, for the order of the stand-ins (#202): what was

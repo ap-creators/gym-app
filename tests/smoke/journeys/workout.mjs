@@ -6,7 +6,10 @@ export const journeys = [
   // day: into the account, the workout of the day, its sets, «Завершить», the result. Every
   // step is checked where the person will look next and in the database behind the screen.
   journey(['А6', 'А2', 'Т1', 'Т5', 'Т2', 'Т23', 'Т24', 'Г3', 'Т28', 'Т25'], 'главный путь: войти, провести тренировку дня с подходами, завершить её и найти итог', async ({ page, step, look, open, server, person }) => {
-    const squat = 'Приседания со штангой на плечах';
+    const squat = 'Приседания';
+    // The result says what the exercise was done with (#178): the squat of the library is its classic
+    // card, the one with the barbell on the shoulders.
+    const squatDone = squat;
     const today = new Date();
     let me;
     let later;
@@ -119,7 +122,7 @@ export const journeys = [
 
     await step('Т24: the result: the day, the time, the tonnage, the best set with a cup; «Поделиться» hands the same over', async () => {
       // 42,5 × 8 + 45 × 5.
-      for (const text of ['Ноги', `${today.getDate()} ${MONTHS[today.getMonth()]} ${today.getFullYear()}`, '565 кг', squat, '42.5 кг × 8']) await page.seeText(text);
+      for (const text of ['Ноги', `${today.getDate()} ${MONTHS[today.getMonth()]} ${today.getFullYear()}`, '565 кг', squatDone, '42.5 кг × 8']) await page.seeText(text);
       // The first result of an exercise is its record.
       await page.see('.completed-result-trophy');
       const time = await page.evaluate(`document.querySelector('.completed-result-meta span')?.innerText.trim()`);
@@ -129,7 +132,7 @@ export const journeys = [
       await page.evaluate(`navigator.share = async (data) => { window.__shared = data; }`);
       await page.click('.completed-share-button');
       const shared = await page.until(() => page.evaluate('window.__shared?.text'), 'the result to be handed to «Поделиться»');
-      for (const text of ['Вы сделали это! Ноги', `Время: ${time}`, 'Тоннаж: 565 кг', `🏆 ${squat}: 42.5 кг × 8`]) expect(shared.includes(text), `the shared text has no «${text}»: ${shared}`);
+      for (const text of ['Вы сделали это! Ноги', `Время: ${time}`, 'Тоннаж: 565 кг', `🏆 ${squatDone}: 42.5 кг × 8`]) expect(shared.includes(text), `the shared text has no «${text}»: ${shared}`);
     });
 
     await step('«Готово» → «Главная»: the day is «Выполнена» with its tonnage, also after the app is opened again', async () => {

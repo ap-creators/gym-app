@@ -11,7 +11,7 @@
     {
       "source_row": 2,
       "source_number": 1,
-      "name": "Жим штанги лёжа на горизонтальной скамье",
+      "name": "Жим лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_1",
       "variation_axes": [
         {
@@ -92,7 +92,7 @@
     {
       "source_row": 3,
       "source_number": 2,
-      "name": "Жим гантелей лёжа на горизонтальной скамье",
+      "name": "Жим лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_2",
       "variation_axes": [
         {
@@ -154,7 +154,7 @@
     {
       "source_row": 4,
       "source_number": 3,
-      "name": "Жим лёжа в тренажёре Смита на горизонтальной скамье",
+      "name": "Жим лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_3",
       "variation_axes": [
         {
@@ -235,7 +235,7 @@
     {
       "source_row": 5,
       "source_number": 4,
-      "name": "Жим лёжа в рычажном тренажёре на горизонтальной скамье",
+      "name": "Жим лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_4",
       "variation_axes": [
         {
@@ -290,7 +290,7 @@
     {
       "source_row": 6,
       "source_number": 5,
-      "name": "Жим лёжа в кроссовере на горизонтальной скамье",
+      "name": "Жим лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_5",
       "variation_axes": [
         {
@@ -345,7 +345,7 @@
     {
       "source_row": 7,
       "source_number": 6,
-      "name": "Жим штанги лёжа (вариант Ларсена)",
+      "name": "Жим лёжа (вариант Ларсена)",
       "canonical_key": "rebuild_chest_6",
       "variation_axes": [
         {
@@ -388,7 +388,7 @@
     {
       "source_row": 8,
       "source_number": 7,
-      "name": "Жим гантелей лёжа (вариант Ларсена)",
+      "name": "Жим лёжа (вариант Ларсена)",
       "canonical_key": "rebuild_chest_7",
       "variation_axes": [
         {
@@ -431,7 +431,7 @@
     {
       "source_row": 9,
       "source_number": 8,
-      "name": "Жим лёжа в тренажёре Смита (вариант Ларсена)",
+      "name": "Жим лёжа (вариант Ларсена)",
       "canonical_key": "rebuild_chest_8",
       "variation_axes": [
         {
@@ -474,7 +474,7 @@
     {
       "source_row": 10,
       "source_number": 9,
-      "name": "Жим лёжа в рычажном тренажёре (вариант Ларсена)",
+      "name": "Жим лёжа (вариант Ларсена)",
       "canonical_key": "rebuild_chest_9",
       "variation_axes": [
         {
@@ -510,7 +510,7 @@
     {
       "source_row": 11,
       "source_number": 10,
-      "name": "Жим лёжа в кроссовере (вариант Ларсена)",
+      "name": "Жим лёжа (вариант Ларсена)",
       "canonical_key": "rebuild_chest_10",
       "variation_axes": [
         {
@@ -546,7 +546,7 @@
     {
       "source_row": 12,
       "source_number": 11,
-      "name": "Жим штанги лёжа на наклонной скамье",
+      "name": "Жим лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_11",
       "variation_axes": [
         {
@@ -615,7 +615,7 @@
     {
       "source_row": 13,
       "source_number": 12,
-      "name": "Жим гантелей лёжа на наклонной скамье",
+      "name": "Жим лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_12",
       "variation_axes": [
         {
@@ -677,7 +677,7 @@
     {
       "source_row": 14,
       "source_number": 13,
-      "name": "Жим лёжа в тренажёре Смита на наклонной скамье",
+      "name": "Жим лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_13",
       "variation_axes": [
         {
@@ -746,7 +746,7 @@
     {
       "source_row": 15,
       "source_number": 14,
-      "name": "Жим лёжа в рычажном тренажёре на наклонной скамье",
+      "name": "Жим лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_14",
       "variation_axes": [
         {
@@ -808,7 +808,7 @@
     {
       "source_row": 16,
       "source_number": 15,
-      "name": "Жим лёжа в кроссовере на наклонной скамье",
+      "name": "Жим лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_15",
       "variation_axes": [
         {
@@ -870,7 +870,7 @@
     {
       "source_row": 17,
       "source_number": 16,
-      "name": "Жим штанги лёжа на скамье с отрицательным наклоном",
+      "name": "Жим лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_16",
       "variation_axes": [
         {
@@ -913,7 +913,7 @@
     {
       "source_row": 18,
       "source_number": 17,
-      "name": "Жим гантелей лёжа на скамье с отрицательным наклоном",
+      "name": "Жим лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_17",
       "variation_axes": [
         {
@@ -949,7 +949,7 @@
     {
       "source_row": 19,
       "source_number": 18,
-      "name": "Жим лёжа в тренажёре Смита на скамье с отрицательным наклоном",
+      "name": "Жим лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_18",
       "variation_axes": [
         {
@@ -992,7 +992,7 @@
     {
       "source_row": 20,
       "source_number": 19,
-      "name": "Жим лёжа в рычажном тренажёре на скамье с отрицательным наклоном",
+      "name": "Жим лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_19",
       "variation_axes": [
         {
@@ -1028,7 +1028,7 @@
     {
       "source_row": 21,
       "source_number": 20,
-      "name": "Жим лёжа в кроссовере на скамье с отрицательным наклоном",
+      "name": "Жим лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_20",
       "variation_axes": [
         {
@@ -1132,7 +1132,7 @@
     {
       "source_row": 25,
       "source_number": 24,
-      "name": "Жим сидя в рычажном тренажёре вперёд",
+      "name": "Жим сидя вперёд",
       "canonical_key": "rebuild_chest_24",
       "variation_axes": [
         {
@@ -1242,7 +1242,7 @@
     {
       "source_row": 27,
       "source_number": 26,
-      "name": "Жим сидя в кроссовере вперёд",
+      "name": "Жим сидя вперёд",
       "canonical_key": "rebuild_chest_26",
       "variation_axes": [
         {
@@ -1424,7 +1424,7 @@
     {
       "source_row": 31,
       "source_number": 30,
-      "name": "Разведения гантелей лёжа на горизонтальной скамье",
+      "name": "Сведения рук лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_30",
       "variation_axes": [
         {
@@ -1458,7 +1458,7 @@
     {
       "source_row": 32,
       "source_number": 31,
-      "name": "Сведения рук лёжа в кроссовере на горизонтальной скамье",
+      "name": "Сведения рук лёжа на горизонтальной скамье",
       "canonical_key": "rebuild_chest_31",
       "variation_axes": [
         {
@@ -1492,7 +1492,7 @@
     {
       "source_row": 33,
       "source_number": 32,
-      "name": "Разведения гантелей лёжа на наклонной скамье",
+      "name": "Сведения рук лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_32",
       "variation_axes": [
         {
@@ -1546,7 +1546,7 @@
     {
       "source_row": 34,
       "source_number": 33,
-      "name": "Сведения рук лёжа в кроссовере на наклонной скамье",
+      "name": "Сведения рук лёжа на наклонной скамье",
       "canonical_key": "rebuild_chest_33",
       "variation_axes": [
         {
@@ -1600,7 +1600,7 @@
     {
       "source_row": 35,
       "source_number": 34,
-      "name": "Разведения гантелей лёжа на скамье с отрицательным наклоном",
+      "name": "Сведения рук лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_34",
       "variation_axes": [
         {
@@ -1634,7 +1634,7 @@
     {
       "source_row": 36,
       "source_number": 35,
-      "name": "Сведения рук лёжа в кроссовере на скамье с отрицательным наклоном",
+      "name": "Сведения рук лёжа на скамье с отрицательным наклоном",
       "canonical_key": "rebuild_chest_35",
       "variation_axes": [
         {

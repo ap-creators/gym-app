@@ -10,6 +10,7 @@ import { machineProfiles } from '../data/exercise-catalog/machine-profiles.mjs';
 import { machineCharacteristics } from '../src/lib/exerciseConfiguration.js';
 import { AXES_NOT_ASKED, settingFieldsFor } from '../src/lib/executionSettingFields.js';
 import { limbSplitPairKeys } from '../src/lib/exerciseLimbSplit.js';
+import { implementFamilyOf } from '../src/lib/exerciseImplements.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const sheets = ['legs', 'back', 'chest', 'shoulders', 'arms'].flatMap((name) =>
@@ -22,13 +23,16 @@ assert.ok(sheets.length > 300, 'the sheets are read');
 const notMachine = /^(Свой вес|Штанга|Гантел|Гир|Турник|Брусья|Диск|Трап-гриф|Гимнастические кольца|Подвесные петли|Лэндмайн|Перекладина|Скамья|Упоры|Силовая рама|Не указано|Гравитация)/;
 const notMachineKeys = new Set(['rebuild_chest_50', 'rebuild_back_58']); // push-ups from a bar, a bench without settings
 const machineWords = /тренаж|кроссовер|смит|гакк|гравитрон|hammer|блочн|т-гриф|рычаж|бабочк/i;
+// Issue #178: a card of a movement done with several implements no longer names its implement; the
+// name it had still tells (`was` of exerciseImplements.js).
+const namedWith = (exercise) => implementFamilyOf(exercise)?.member.was ?? exercise.name;
 for (const exercise of sheets) {
   const key = exercise.canonical_key;
-  const onMachine = !notMachineKeys.has(key) && (machineWords.test(exercise.name) || (machineWords.test(exercise.equipment ?? '') && !notMachine.test(exercise.equipment ?? '')));
+  const onMachine = !notMachineKeys.has(key) && (machineWords.test(namedWith(exercise)) || (machineWords.test(exercise.equipment ?? '') && !notMachine.test(exercise.equipment ?? '')));
   // Issue #285: an exercise at a crossover is known as one done without a machine, not forgotten.
   assert.equal(Boolean(rebuiltExerciseMachines[key]) || cableStationExercises.has(key), onMachine, `${key} «${exercise.name}» (${exercise.equipment})`);
   if (cableStationExercises.has(key)) {
-    assert.ok(/кроссовер/i.test(exercise.name + ' ' + exercise.equipment), `${key}: only a crossover exercise goes without a machine`);
+    assert.ok(/кроссовер/i.test(namedWith(exercise) + ' ' + exercise.equipment), `${key}: only a crossover exercise goes without a machine`);
     assert.ok(!rebuiltExerciseMachines[key], `${key}: no machine and no characteristics`);
     assert.deepEqual(settingFieldsFor({ canonicalKey: key, muscleGroup: 'Спина', onMachine: false, variationAxes: exercise.variation_axes }).machine, []);
   }

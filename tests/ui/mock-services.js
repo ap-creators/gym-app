@@ -26,6 +26,8 @@ const chosenMuscleGroup = ({ muscleGroup, customMuscleGroup = '' }) =>
   muscleGroup === EXERCISE_MUSCLE_GROUP_OTHER ? customMuscleGroup.trim() : muscleGroup;
 export async function listExerciseLibrary() { return { all: [exercise], recent: [], mine: [] }; }
 export const filterExerciseList = (items) => items;
+// One row for a movement, whatever it is done with (#178): the exercises of the stands are all different movements.
+export const listedExercises = (items) => items;
 export async function markExerciseRecent() {}
 
 // "Мои упражнения": sessionStorage plays the database, so a reload shows what was saved.

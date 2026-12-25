@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 import { normalizeCatalogSearch } from './exerciseCatalogV2.js';
 import { signVariationMedia } from './exerciseVariationSelection.js';
+import { collapseImplementFamilies, implementSearchText } from './exerciseImplements.js';
 
 const CATALOG_V2_ENABLED = import.meta.env.VITE_EXERCISE_CATALOG_V2 === 'true';
 // Use short pages: the PostgREST API may cap a requested 500-row page at 100.
@@ -699,7 +700,9 @@ export function exerciseMatchesSearch(exercise, query) {
   if (!tokens.length) return true;
   const words = exerciseSearchWords([exercise.name, exercise.family_name_ru, ...(exercise.aliases || []).map(alias => alias.alias),
     exercise.muscle_group, exercise.target_muscle, ...(exercise.muscle_tags || []), ...exerciseMuscleTags(exercise),
-    exercise.equipment, exercise.equipment_name_ru].filter(Boolean).join(' '));
+    exercise.equipment, exercise.equipment_name_ru,
+    // Issue #178: the card is still found by the name it had and by what it is done with.
+    implementSearchText(exercise)].filter(Boolean).join(' '));
   return tokens.every(token => words.some(word => searchWordMatches(word, token)));
 }
 
@@ -718,6 +721,13 @@ export function filterExerciseList(exercises, { query = '', muscleGroup = 'Вс�
     if (movementType !== 'Все' && exerciseMovementType(exercise) !== movementType) return false;
     return exerciseMatchesSearch(exercise, query);
   });
+}
+
+// Issue #178: the cards of one movement, one for each implement, are one row of a list. The row is the
+// card already chosen, else the classic one, else the first the list holds; the filters and the search
+// still look at every card, so «Гантели» finds the movement and opens it with dumbbells.
+export function listedExercises(exercises, { selectedIds = [] } = {}) {
+  return collapseImplementFamilies(exercises, { selectedIds, prefer: isClassicExercise });
 }
 
 // Linked filters of the exercise lists (#254). A person goes from the first filter to the third, so

@@ -15,8 +15,10 @@ const boris = await signUp('boris@replace.test');
 
 const exerciseId = async (name) => (await backend.rows("select id from exercises where name = $1 and owner_id is null and status <> 'retired'", [name]))[0]?.id ?? assert.fail(`No «${name}» in the base`);
 const legPress = await exerciseId('Жим ногами в наклонном тренажёре (в две ноги)');
-const squat = await exerciseId('Приседания со штангой на плечах');
-const lunges = await exerciseId('Выпады вперёд');
+// Issue #178: the cards of one movement share its name, so such a card is taken by its key.
+const cardId = async (key) => (await backend.rows("select id from exercises where canonical_key = $1 and owner_id is null and status <> 'retired'", [key]))[0]?.id ?? assert.fail(`No card ${key} in the base`);
+const squat = await cardId('rebuild_legs_2');   // «Приседания», a barbell on the shoulders
+const lunges = await cardId('rebuild_legs_23'); // «Выпады вперёд»
 
 // A program of one workout with two exercises, started today.
 const program = { name: 'Замена', week_count: 1, structure_mode: 'cycle', cycle_repeat_count: 1, schedule_mode: 'custom',

@@ -122,7 +122,7 @@ assert.equal(exerciseMeaning(barbell, gravitron), barbell);
 
 // --- Every request behind a reader asks for what tells the kinds.
 for (const file of ['src/lib/statistics.js', 'src/lib/workoutSessions.js', 'src/components/HomeScreen.jsx']) assert.match(read(file), /\$\{EXERCISE_KIND_COLUMNS\}/, file);
-assert.match(read('src/components/workout-session/CompletedWorkout.jsx'), /getExerciseHistorySummary\(row\.exercise\.exerciseId, entry\.session\.id, row\.exercise\)/);
+assert.match(read('src/components/workout-session/CompletedWorkout.jsx'), /getExerciseHistorySummary\(row\.exercise\.exerciseId, entry\.session\.id, row\.exercise, movementExerciseIds\(row\.exercise\.exerciseId\)\.slice\(1\)\)/);
 assert.match(read('src/components/workout-session/ActiveWorkout.jsx'), /getExerciseHistorySummary\(exercise\.exerciseId, session\.id, exercise\)/);
 assert.match(read('src/lib/setCaptions.js'), /import \{ amountKindOf, isPerImplement, weightKindOf \} from '\.\/setResult\.js';/, 'the captions and the reader share the rules');
 

@@ -114,7 +114,10 @@ const labelOf=configurationFieldLabel;
 
 // How one chosen value reads in a card or a history line: «Узкая постановка ног», «Носки наружу»,
 // «Скамья 45°». A value of the user's own is shown under the name of its field.
+// Issue #178: what the exercise is done with reads as it is, in front of the rest: «Гантели».
+const IMPLEMENT_FIELD_KEY=VARIATION_PREFIX+'Снаряд';
 function phrase(field,value) {
+  if(field===IMPLEMENT_FIELD_KEY)return capital(value);
   if(field===variationField('Количество рук')){
     const hands=value.toLocaleLowerCase('ru');
     if(hands==='две'||hands==='в две руки')return 'В две руки';
@@ -144,6 +147,7 @@ function phrase(field,value) {
 export function describeSettings(settings,fields=[...configurationFields.map(([field])=>field),...Object.keys(settings ?? {}).filter(isVariationField)]) {
   const value=field=>fields.includes(field)&&settings?.[field]!=null&&String(settings[field]).trim()!==''?String(settings[field]).trim():null;
   const phrases=[];
+  if(value(IMPLEMENT_FIELD_KEY))phrases.push(phrase(IMPLEMENT_FIELD_KEY,value(IMPLEMENT_FIELD_KEY)));
   for(const [field,short] of [['seat_setting','Сиденье'],['back_setting','Спинка'],['foot_support_setting','Упор']]){
     if(value(field))phrases.push(`${short} ${value(field)}`);
   }
@@ -162,6 +166,6 @@ export function describeSettings(settings,fields=[...configurationFields.map(([f
   for(const field of ['platform_height_setting','heels_setting','bench_angle_setting']){
     if(value(field))phrases.push(phrase(field,value(field)));
   }
-  for(const field of fields.filter(isVariationField))if(value(field))phrases.push(phrase(field,value(field)));
+  for(const field of fields.filter(isVariationField))if(field!==IMPLEMENT_FIELD_KEY&&value(field))phrases.push(phrase(field,value(field)));
   return phrases;
 }

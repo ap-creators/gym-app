@@ -55,7 +55,8 @@ assert.match(browser, /<ExerciseMuscleTagLine exercise=\{exercise\} \/>/);
 assert.match(read('src/components/ExerciseLibraryPicker.jsx'), /<ExerciseMuscleTagLine exercise=\{exercise\} \/>/);
 assert.match(read('src/components/ExerciseMuscleTagLine.jsx'), /className="exercise-library-row-tags"/);
 assert.match(read('src/exercise-library-picker.css'), /\.exercise-library-row-tags \{/);
-assert.match(read('src/components/ExerciseMuscleTagLine.jsx'), /exerciseEquipmentTags\(exercise\).map/);
+// Issue #178: a row that stands for the cards of one movement names every implement behind it.
+assert.match(read('src/components/ExerciseMuscleTagLine.jsx'), /\(exercise\.implementLabels \?\? exerciseEquipmentTags\(exercise\)\)\.map/);
 assert.match(detail, /exerciseEquipmentTags\(exercise, variation.selection\).map/);
 assert.match(form, /exercise-library-secondary-muscles/);
 assert.match(form, /additionalMuscleGroups/);
@@ -68,7 +69,9 @@ assert.match(browser, /<ExerciseDetailsContent exercise=\{exercise\} \/>/);
 assert.match(browser, /<ExercisePage title="Информация"/);
 assert.match(browser, /createPortal\(<div role="dialog"/, 'An exercise opens as a top-level full screen');
 assert.match(browser, /<ExerciseDetails key=\{selected.id\}/, 'Switching exercises resets detail state');
-assert.match(browser, /Показано \{visible.length\} из \{sourceExercises.length\} упражнений/, 'The browser discloses visible vs loaded count');
+// Issue #178: a movement done with several implements is one exercise of the list and of both numbers.
+assert.match(browser, /Показано \{visible.length\} из \{sourceCount\} упражнений/, 'The browser discloses visible vs loaded count');
+assert.match(browser, /const sourceCount = useMemo\(\(\) => listedExercises\(sourceExercises\)\.length, \[sourceExercises\]\);/);
 assert.match(browser, /onClick=\{clearFilters\}>Сбросить фильтры<\/button>/);
 assert.match(browser, /function changeSource\(next\) \{ setSource\(next\); clearFilters\(\); setFiltersOpen\(false\); \}/, 'Source changes clear filters and close the panel');
 const infoPage = read('src/components/ExerciseInfoModal.jsx');

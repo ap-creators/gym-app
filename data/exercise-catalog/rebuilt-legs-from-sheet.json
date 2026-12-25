@@ -11,7 +11,7 @@
     {
       "source_row": 2,
       "source_number": 1,
-      "name": "Приседания со штангой на плечах",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_2",
       "variation_axes": [
         {
@@ -66,7 +66,7 @@
     {
       "source_row": 3,
       "source_number": 2,
-      "name": "Приседания со штангой на груди",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_3",
       "variation_axes": [
         {
@@ -102,7 +102,7 @@
     {
       "source_row": 4,
       "source_number": 3,
-      "name": "Приседания со штангой за спиной",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_4",
       "variation_axes": [
         {
@@ -137,7 +137,7 @@
     {
       "source_row": 5,
       "source_number": 4,
-      "name": "Приседания с гирей",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_5",
       "variation_axes": [
         {
@@ -173,7 +173,7 @@
     {
       "source_row": 6,
       "source_number": 5,
-      "name": "Приседания без отягощения",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_6",
       "variation_axes": [
         {
@@ -208,7 +208,7 @@
     {
       "source_row": 7,
       "source_number": 6,
-      "name": "Приседания в тренажёре Смита",
+      "name": "Приседания",
       "canonical_key": "rebuild_legs_7",
       "variation_axes": [
         {
@@ -820,7 +820,7 @@
     {
       "source_row": 22,
       "source_number": 21,
-      "name": "Выпады назад в тренажёре Смита",
+      "name": "Выпады назад",
       "canonical_key": "rebuild_legs_22",
       "variation_axes": [],
       "equipment": "Смит",
@@ -901,7 +901,7 @@
     {
       "source_row": 24,
       "source_number": 23,
-      "name": "Выпады вперёд в тренажёре Смита",
+      "name": "Выпады вперёд",
       "canonical_key": "rebuild_legs_24",
       "variation_axes": [],
       "equipment": "Смит",
@@ -1031,7 +1031,7 @@
     {
       "source_row": 28,
       "source_number": 27,
-      "name": "Выпады на месте в тренажёре Смита",
+      "name": "Выпады на месте",
       "canonical_key": "rebuild_legs_28",
       "variation_axes": [],
       "equipment": "Смит",
@@ -1142,7 +1142,7 @@
     {
       "source_row": 32,
       "source_number": 31,
-      "name": "Болгарские выпады в тренажёре Смита",
+      "name": "Болгарские выпады",
       "canonical_key": "rebuild_legs_32",
       "variation_axes": [],
       "equipment": "Смит",
@@ -1396,7 +1396,7 @@
     {
       "source_row": 38,
       "source_number": 37,
-      "name": "Боковые выпады в тренажёре Смита",
+      "name": "Боковые выпады",
       "canonical_key": "rebuild_legs_38",
       "variation_axes": [],
       "equipment": "Смит",
@@ -1478,7 +1478,7 @@
     {
       "source_row": 40,
       "source_number": 39,
-      "name": "Перекрёстные выпады в тренажёре Смита",
+      "name": "Перекрёстные выпады",
       "canonical_key": "rebuild_legs_40",
       "variation_axes": [],
       "equipment": "Смит",
@@ -2266,7 +2266,7 @@
     {
       "source_row": 54,
       "source_number": 53,
-      "name": "Становая тяга классическая в тренажёре Смита",
+      "name": "Становая тяга классическая",
       "canonical_key": "rebuild_legs_54",
       "variation_axes": [
         {
@@ -2299,7 +2299,7 @@
     {
       "source_row": 55,
       "source_number": 54,
-      "name": "Становая тяга классическая в рычажном тренажёре",
+      "name": "Становая тяга классическая",
       "canonical_key": "rebuild_legs_55",
       "variation_axes": [
         {
@@ -2339,7 +2339,7 @@
     {
       "source_row": 56,
       "source_number": 55,
-      "name": "Становая тяга сумо со штангой",
+      "name": "Становая тяга сумо",
       "canonical_key": "rebuild_legs_56",
       "variation_axes": [
         {
@@ -2372,7 +2372,7 @@
     {
       "source_row": 57,
       "source_number": 56,
-      "name": "Становая тяга сумо с гирей",
+      "name": "Становая тяга сумо",
       "canonical_key": "rebuild_legs_57",
       "variation_axes": [
         {
@@ -2408,7 +2408,7 @@
     {
       "source_row": 58,
       "source_number": 57,
-      "name": "Становая тяга сумо в тренажёре Смита",
+      "name": "Становая тяга сумо",
       "canonical_key": "rebuild_legs_58",
       "variation_axes": [
         {
@@ -2444,7 +2444,7 @@
     {
       "source_row": 59,
       "source_number": 58,
-      "name": "Румынская тяга со штангой",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_59",
       "variation_axes": [
         {
@@ -2498,7 +2498,7 @@
     {
       "source_row": 60,
       "source_number": 59,
-      "name": "Румынская тяга с гантелями",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_60",
       "variation_axes": [
         {
@@ -2552,7 +2552,7 @@
     {
       "source_row": 61,
       "source_number": 60,
-      "name": "Румынская тяга с гирей",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_61",
       "variation_axes": [
         {
@@ -2606,7 +2606,7 @@
     {
       "source_row": 62,
       "source_number": 61,
-      "name": "Румынская тяга с резинкой",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_62",
       "variation_axes": [
         {
@@ -2686,7 +2686,7 @@
     {
       "source_row": 64,
       "source_number": 63,
-      "name": "Румынская тяга в тренажёре Смита",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_64",
       "variation_axes": [
         {
@@ -2740,7 +2740,7 @@
     {
       "source_row": 65,
       "source_number": 64,
-      "name": "Румынская тяга в рычажном тренажёре",
+      "name": "Румынская тяга",
       "canonical_key": "rebuild_legs_65",
       "variation_axes": [
         {
@@ -2868,7 +2868,7 @@
     {
       "source_row": 67,
       "source_number": 67,
-      "name": "Румынская тяга на одной ноге в тренажёре Смита",
+      "name": "Румынская тяга на одной ноге",
       "canonical_key": "rebuild_legs_67",
       "variation_axes": [
         {
@@ -2910,7 +2910,7 @@
     {
       "source_row": 68,
       "source_number": 68,
-      "name": "Румынская тяга на одной ноге в рычажном тренажёре",
+      "name": "Румынская тяга на одной ноге",
       "canonical_key": "rebuild_legs_68",
       "variation_axes": [
         {
@@ -3126,7 +3126,7 @@
     {
       "source_row": 71,
       "source_number": 71,
-      "name": "Ягодичный мост в тренажёре Смита с опорой",
+      "name": "Ягодичный мост с опорой",
       "canonical_key": "rebuild_legs_71",
       "variation_axes": [
         {
@@ -3651,7 +3651,7 @@
     {
       "source_row": 84,
       "source_number": 85,
-      "name": "Наклоны вперёд (Good Morning) в тренажёре Смита",
+      "name": "Наклоны вперёд (Good Morning)",
       "canonical_key": "rebuild_legs_84",
       "variation_axes": [],
       "equipment": "Смит",
@@ -3744,7 +3744,7 @@
     {
       "source_row": 87,
       "source_number": 88,
-      "name": "Наклоны вперёд (Good Morning) на одной ноге в тренажёре Смита",
+      "name": "Наклоны вперёд (Good Morning) на одной ноге",
       "canonical_key": "rebuild_legs_87",
       "variation_axes": [
         {

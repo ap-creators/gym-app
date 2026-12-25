@@ -22,12 +22,12 @@ assert.equal(shoulder.imported_count, 58);
 assert.equal(shoulder.exercises.length, 58);
 assert.equal(shoulder.description_source_columns, 'K');
 assert.equal(shoulder.variation_technique_source_columns, 'L:S; T:AA');
-assert.equal(new Set(shoulder.exercises.map(item => item.name.toLocaleLowerCase('ru'))).size, 58);
+// Issue #178: the cards of one movement share its name (tests/exercise-implements.mjs says which); a card is told by its key.
 assert.equal(new Set(shoulder.exercises.map(item => item.canonical_key)).size, 58);
 assert.equal(shoulder.exercises.reduce((total, item) => total + item.variation_axes.length, 0), 63);
 assert.equal(shoulder.exercises.reduce((total, item) =>
   total + item.variation_axes.reduce((sum, axis) => sum + axis.options.length, 0), 0), 135);
-assert.equal(shoulder.exercises[0].name, 'Жим штанги стоя');
+assert.equal(shoulder.exercises[0].name, 'Жим стоя');
 assert.equal(shoulder.exercises.at(-1).name, 'Around the world');
 assert.match(library, /'Упражнения \(Плечи\) список'/);
 assert.match(library, /'Задняя дельта'/);
@@ -79,7 +79,6 @@ if (ezExercise) {
 
 const active = [legs, chest, arms, shoulder].flatMap(snapshot => snapshot.exercises);
 assert.equal(active.length, 288);
-assert.equal(new Set(active.map(exercise => exercise.name.toLocaleLowerCase('ru'))).size, 288);
 assert.equal(new Set(active.map(exercise => exercise.canonical_key)).size, 288);
 assert.deepEqual(arms.retired_canonical_keys, ['rebuild_arms_36']);
 const shifted = arms.exercises.find(exercise => exercise.name === 'Разгибание одной руки с гантелью лёжа');

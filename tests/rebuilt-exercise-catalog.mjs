@@ -19,7 +19,8 @@ for(const {snap,sheet,gid,count,axes,opts} of [
  assert.equal(snap.movement_source_column,'J');
  assert.equal(snap.description_source_columns,'K');
  assert.equal(snap.variation_technique_source_columns,'L:S; T:AA');
- assert.equal(new Set(snap.exercises.map(e=>e.name.toLocaleLowerCase('ru'))).size,count);
+ // Issue #178: the cards of one movement share its name (tests/exercise-implements.mjs says which); a card is told by its key.
+ assert.equal(new Set(snap.exercises.map(e=>e.canonical_key)).size,count);
  assert.equal(new Set(snap.exercises.map(e=>e.source_row)).size,count);
  assert(snap.exercises.every(e=>e.name&&e.description&&e.equipment_tag&&e.movement_filter_type));
  assert(snap.exercises.every(e=>Array.isArray(e.muscle_tags)&&e.muscle_tags.length>=1&&e.muscle_tags.length<=3));
@@ -34,7 +35,7 @@ assert.equal(legs.exercises.find(e=>e.canonical_key==='rebuild_legs_53').name,'�
 assert(legs.exercises.find(e=>e.canonical_key==='rebuild_legs_54').variation_axes[0].options.length>=2);
 assert.equal(legs.exercises.find(e=>e.source_row===108).name,'Power Runner');
 assert.equal(legs.exercises.reduce((n,e)=>n+e.muscle_tags.length,0),249);
-assert.equal(chest.exercises[0].name,'Жим штанги лёжа на горизонтальной скамье');
+assert.equal(chest.exercises[0].name,'Жим лёжа на горизонтальной скамье');
 assert.equal(chest.exercises.at(-1).name,'Отжимания в стойке на руках');
 assert.equal(chest.exercises.at(-2).name,'Армейские отжимания');
 assert.deepEqual(chest.exercises[0].muscle_tags,['Грудные','Трицепс','Передняя дельта']);

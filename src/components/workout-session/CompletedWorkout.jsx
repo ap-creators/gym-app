@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { completedWorkoutExerciseRows, isPersonalRecord, workingTonnage } from '../../lib/completedWorkoutTonnage.js';
 import { getExerciseHistorySummary, resumeCompletedWorkout } from '../../lib/workoutSessions.js';
 import { supersetLabels } from '../../lib/workoutSupersets.js';
+import { movementExerciseIds } from '../../lib/exerciseImplements.js';
 import { CompletedWorkoutEditor } from '../CompletedWorkoutEditor.jsx';
 import { formatTime } from './shared.js';
 
+// Issue #178: a record is that of the movement, whatever it was done with (the owner's decision,
+// 25 December 2026): the best sets of every card of the movement are compared.
 export function CompletedWorkout({ entry, onDone, onReload, onResume }) {
   const [recordExerciseIds, setRecordExerciseIds] = useState(() => new Set());
   const [shareState, setShareState] = useState('idle');
@@ -19,7 +22,7 @@ export function CompletedWorkout({ entry, onDone, onReload, onResume }) {
       // Every kind of result has its own rule and is compared only with its own kind (#206, setResult.js).
       if (!row.best || !row.exercise.exerciseId) return null;
       try {
-        const history = await getExerciseHistorySummary(row.exercise.exerciseId, entry.session.id, row.exercise);
+        const history = await getExerciseHistorySummary(row.exercise.exerciseId, entry.session.id, row.exercise, movementExerciseIds(row.exercise.exerciseId).slice(1));
         return isPersonalRecord(row.best, history?.bests) ? row.exercise.id : null;
       } catch {
         return null;

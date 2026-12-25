@@ -13,6 +13,7 @@ import { exerciseAnimationFile } from '../src/lib/exerciseAnimations.js';
 import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBindings.js';
 import { EXERCISE_ANIMATION_AVAILABLE } from '../src/lib/exerciseAnimationManifest.js';
 import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
+import { implementFamilyOf } from '../src/lib/exerciseImplements.js';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -36,11 +37,11 @@ const bindingOf = (id) => Object.entries(EXERCISE_ANIMATION_BINDINGS).find(([, b
 // --- The six cards she saw. `sheet`: the axes of the sheet. `shown`: what the information screen shows.
 // `settings`: what «Настройки выполнения» ask. `opens`: the clip the card opens with.
 const EXPECTED = {
-  rebuild_arms_40: { name: 'Сгибания запястий стоя в кроссовере',
+  rebuild_arms_40: { name: 'Сгибания запястий стоя',
     sheet: [['Положение рук', ['перед собой', 'за спиной', 'с опорой предплечья']], ['Инвентарь по источнику', ['штанга', 'гантели']]],
     shown: [['Положение рук', ['перед собой', 'за спиной', 'с опорой предплечья']], ['Рукоять', ['прямая', 'одиночная']]],
     settings: ['Положение рук'], opens: 'arms-39-0-0' },
-  rebuild_arms_46: { name: 'Разгибания запястий стоя в кроссовере',
+  rebuild_arms_46: { name: 'Разгибания запястий стоя',
     sheet: [['Инвентарь по источнику', ['штанга', 'гантели']]],
     shown: [['Рукоять', ['прямая', 'одиночная']]],
     settings: [], opens: 'arms-45-0' },
@@ -55,7 +56,7 @@ const EXPECTED = {
     sheet: [['Постановка ног', ['на ширине плеч']], ['Отягощение', ['штанга', 'гиря', 'без отягощения']]],
     shown: [['Отягощение', ['штанга', 'гиря', 'без отягощения']]],
     settings: ['Отягощение'], opens: '13-0-0', always: [['Постановка ног', 'на ширине плеч']] },
-  rebuild_shoulders_13: { name: 'Жим лэндмайна стоя в одну руку',
+  rebuild_shoulders_13: { name: 'Жим стоя в одну руку',
     sheet: [['Положение тела', ['на обоих коленях', 'на одном колене', 'стоя']]],
     shown: [['Положение тела', ['стоя', 'на обоих коленях', 'на одном колене']]],
     settings: [], opens: 'shoulders-14-2' },
@@ -80,7 +81,9 @@ for (const [key, expected] of Object.entries(EXPECTED)) {
   const card = cards.get(key), id = AXES_NOT_ASKED_IDS[key], name = expected.name;
   assert.ok(card, key);
   assert.equal(card.name, name);
-  assert.equal(live[id]?.[1], name, `${key}: the id is the card's in the live base`);
+  // Issue #178: a card of a movement done with several implements carries the name of the movement;
+  // the snapshot of the live base was taken while it still named the implement.
+  assert.equal(live[id]?.[1], implementFamilyOf(card)?.member.was ?? name, `${key}: the id is the card's in the live base`);
   // The sheet is as she saw it: when she corrects it, the entry of this card is dead and must go.
   assert.deepEqual(sheetAxes(card), expected.sheet, name);
 
@@ -190,7 +193,9 @@ assert.equal(untouched, cards.size - 6 - 8 - splitInSnapshot);
 // --- The pull-ups (#234), with their axes as the live base has them and as the snapshot has them.
 for (const [key, [label, option, tag]] of Object.entries(PULL_UPS)) {
   const card = cards.get(key), id = AXES_NOT_ASKED_IDS[key], name = card.name;
-  assert.equal(live[id]?.[1], name, `${key}: the id is the card's in the live base`);
+  // Issue #178: a card of a movement done with several implements carries the name of the movement;
+  // the snapshot of the live base was taken while it still named the implement.
+  assert.equal(live[id]?.[1], implementFamilyOf(card)?.member.was ?? name, `${key}: the id is the card's in the live base`);
   const [number, binding] = bindingOf(id);
   assert.equal(Number(number), live[id][0], name);
   assert.deepEqual(binding.fixed, { [label]: option }, `${name}: its clips are drawn with it`);

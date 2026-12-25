@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { root, APP, tab, journey, expect, same, MONTHS, register, createProgram, finishWorkout, tickExercise } from './common.mjs';
 
-const squat = 'Приседания со штангой на плечах';
+const squat = 'Приседания';
 const PHOTO = path.join(root, 'public/assets/home-slider-ad-1.webp');
 
 const idOf = async (server, email) => (await server.rows('select id from auth.users where email = $1', [email]))[0]?.id;

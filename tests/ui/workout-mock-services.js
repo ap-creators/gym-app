@@ -407,6 +407,8 @@ export async function restoreSessionExercise(sessionExerciseId) {
   Object.assign(row, { ...previous, sets: row.sets });
   (window.__replacements ??= []).push({ sessionExerciseId, exerciseId: null });
 }
+// «Снаряд» (#178) is asked for the cards of the real base only: no exercise of the stand has another implement.
+export async function changeSessionExerciseImplement() { throw new Error('Не используется на этом стенде'); }
 // `performed=fixture-pushup` (ids through a comma): the exercises done before, which stand higher among the stand-ins.
 export async function listPerformedExerciseIds() { await pause(); return (params.get('performed') ?? '').split(',').filter(Boolean); }
 function buildCompletedEntry() {
