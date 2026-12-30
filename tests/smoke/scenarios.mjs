@@ -43,7 +43,7 @@ export const scenarios = [
   }),
   app('боковое меню и его экраны', async ({ page, step, open }) => {
     await step('open the menu', async () => { await open(APP); await page.click('text=Открыть меню'); await page.see('.drawer-link'); await page.gone('.app-bottom-nav'); });
-    for (const link of ['Подписка', 'Настройки', 'Политика конфиденциальности', 'Поддержка', 'Частые вопросы']) {
+    for (const link of ['Подписка', 'Настройки', 'Политика конфиденциальности', 'Поддержка', 'Частые вопросы', 'Оценить приложение']) {
       await step(`«${link}» and back`, async () => {
         await page.click(`text=${link}`);
         await page.gone('.drawer-link');

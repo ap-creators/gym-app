@@ -54,11 +54,11 @@ for (const [component, file] of [['AccountScreen', 'AccountScreen'], ['CreatePro
   assert.ok(app.includes(`const ${component} = onDemand(() => import('./components/${file}.jsx').then((file) => file.${component}));`), `${component} is loaded on demand`);
 }
 assert.ok(app.includes("const menuScreens = () => import('./components/MenuScreens.jsx');"));
-for (const component of ['FaqScreen', 'PlanScreen', 'PrivacyPolicyScreen', 'SupportScreen']) {
+for (const component of ['FaqScreen', 'PlanScreen', 'PrivacyPolicyScreen', 'SupportScreen', 'RateAppScreen']) {
   assert.ok(app.includes(`const ${component} = onDemand(() => menuScreens().then((file) => file.${component}));`), `${component} is loaded on demand`);
 }
 // After the first screen the rest is fetched in the background, for a signed-in person only.
-assert.match(app, /const ON_DEMAND_SECTIONS = \[StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen\];/);
+assert.match(app, /const ON_DEMAND_SECTIONS = \[StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen, RateAppScreen\];/);
 assert.match(app, /useEffect\(\(\) => \(signedIn \? preloadWhenIdle\(ON_DEMAND_SECTIONS\) : undefined\), \[signedIn\]\);/);
 
 // ---- The loader: what the person sees, and that a failed request is asked again.

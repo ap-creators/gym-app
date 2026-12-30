@@ -45,6 +45,9 @@ async function recordSet(page, nth, weight, reps) {
 async function chooseTodayAndLater(page) {
   const wanted = [0, 2].map((plus) => WEEKDAYS[daysFromToday(plus).getDay()]);
   const button = (day) => `.ready-program-weekdays button[aria-label="${day}"]`;
+  // The screen opens with no day chosen and sets its own days a moment later: a tap on one of them before
+  // that reads «not chosen» and takes the day away. Seen on a Wednesday, one of those days.
+  await page.see('.ready-program-weekdays button[aria-pressed="true"]');
   for (const on of [true, false]) for (const day of WEEKDAYS) {
     if (wanted.includes(day) === on && Boolean(await page.count(`${button(day)}[aria-pressed="true"]`)) !== on) await page.click(button(day));
   }

@@ -1080,3 +1080,11 @@ The first of two parts. The second, a workout done wholly without a network with
 - **When the network is back** the app notices by itself (the phone's «online», a return to the tab, a look every 15 seconds; `src/lib/connection.js`) and the open root screen loads again, as after a pull down.
 - Not kept: the signed links of a person's own photos, and anything that was not opened with a network before.
 - Regression tests: `tests/offline-shell.mjs` (the rules of the worker), `tests/offline-reads.mjs` (the kept answers, on the real Supabase client), `tests/offline-shell-browser.mjs` (the built app in a browser with its server taken away, run by the deploy), and the paths А5, М21, С6 of the tester.
+
+## «Оценить приложение»: the rating is given in the app — December 2026 (#264)
+
+- The app is a site put on the screen «Домой»: no shop keeps a page of it. So the seventh item of the side menu, hidden before because nothing was behind it, opens a screen of the app (`RateAppScreen` in `src/components/MenuScreens.jsx`, the screen `rate`), and «Назад» returns to the menu as from the other menu screens.
+- The screen is one card with no explaining text: the caption «Оценка» over five stars, «Комментарий» over a text field that may stay empty, and «Отправить оценку», grey until a star is chosen. A tap on a star fills it and the stars before it. After sending: «Спасибо! Оценка сохранена.», the comment is cleared, the stars stay.
+- Sizes: the heading 16px, the captions 12px, the text 14px, the button 38px; a star is an icon of 32px with 44px for the finger and 12px between the stars (`.rate-app-star` in `src/styles/menu.css`). An empty star is an outline in `--muted`, a chosen one is filled with `--ink`, in both themes.
+- The rating is kept with the requests to the support (`support_requests`, the topic «Оценка приложения», the text «Оценка: N из 5» and the comment under it): the same people read both, and no new table is needed. Every sending is a record of its own, so a person can rate again at any time; the screen opens with the stars of the last one.
+- Regression tests: `tests/rate-app-screen.mjs`, the path М14 of the tester and its scenario «боковое меню и его экраны».
