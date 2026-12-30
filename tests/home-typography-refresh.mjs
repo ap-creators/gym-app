@@ -34,6 +34,10 @@ assert.match(modal, /\.home-schedule-error \{[^}]*font-size: 12px;/);
 assert.doesNotMatch(home, /Раскладка дня|Изменение расписания|История тренировок/, 'No eyebrow text above edit sheet title');
 assert.match(styles, /\.drawer-title\s*\{[^}]*font-size: 20px;/);
 assert.match(styles, /\.drawer-link\s*\{[^}]*font-size: 16px;/);
+// The menu takes the surface of the theme: a white one made its light words unreadable in the dark theme.
+assert.match(styles, /\.drawer \{[^}]*background: var\(--surface\);/);
+assert.doesNotMatch(styles, /\.drawer \{[^}]*background: #fff/);
+assert.match(styles, /html\[data-theme='dark'\] \.drawer \.close-button,\nhtml\[data-theme='dark'\] \.drawer-link:hover \{\n  background: var\(--surface-2\);/);
 const drawer = home.slice(home.indexOf('function Drawer('), home.indexOf('async function loadWorkoutCard('));
 assert.doesNotMatch(drawer, /drawer-profile|Мой профиль|Дмитрий/, 'No profile information in the side menu');
 console.log('Home typography, menu, schedule editor and bottom navigation contracts passed.');
