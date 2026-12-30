@@ -65,6 +65,40 @@ export function SupportScreen({user,onBack}){
   return <ScreenShell title="Поддержка" onBack={onBack}><section className="menu-card support-intro"><h2>Напишите нам</h2><p>Опишите вопрос, проблему или предложение. Ответ придёт на указанную почту.</p></section><form className="menu-card support-form" onSubmit={submit}><label><span>Тема обращения</span><select value={topic} onChange={e=>setTopic(e.target.value)}>{TOPICS.map(item=><option key={item} value={item}>{item}</option>)}</select></label><label><span>Email для ответа</span><input type="email" inputMode="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label><label><span>Ваш вопрос, проблема или предложение</span><textarea rows="7" maxLength="5000" value={message} onChange={e=>setMessage(e.target.value)} placeholder="Расскажите подробнее, что произошло или что вы хотите предложить"/></label>{status&&<div className={`support-status${status.startsWith('Не удалось')?' error':''}`}>{status}</div>}<button className="menu-primary" type="submit" disabled={!canSend||sending}>{sending?'Отправляем…':'Отправить обращение'}</button></form></ScreenShell>;
 }
 
+// Issue #264: «Оценить приложение» of the menu. The app is a site, no shop keeps a page of it, so the
+// rating is given here: five stars and a word about it, if the person has one. It is kept with the
+// requests to the support (`support_requests`, topic RATING_TOPIC): the same people read both, and no
+// new table is needed. Every sending is a new record; the screen opens with the stars of the last one.
+const RATING_TOPIC='Оценка приложения';
+const STARS=[1,2,3,4,5];
+const ratingMessage=(stars,comment)=>[`Оценка: ${stars} из 5`,String(comment??'').trim()].filter(Boolean).join('\n');
+const ratingOfMessage=(message)=>{const stars=Number(/^Оценка: ([1-5]) из 5/.exec(String(message??''))?.[1]);return STARS.includes(stars)?stars:0};
+function StarIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z"/></svg>}
+
+export function RateAppScreen({user,onBack}){
+  const [stars,setStars]=useState(0);
+  const [comment,setComment]=useState('');
+  const [status,setStatus]=useState('');
+  const [sending,setSending]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    if(!user?.id)return undefined;
+    supabase.from('support_requests').select('message').eq('user_id',user.id).eq('topic',RATING_TOPIC).order('created_at',{ascending:false}).limit(1)
+      .then(({data})=>{const last=ratingOfMessage(data?.[0]?.message);if(active&&last)setStars(current=>current||last)},()=>{});
+    return ()=>{active=false};
+  },[user?.id]);
+  async function submit(event){
+    event.preventDefault();
+    if(!stars||sending)return;
+    setSending(true);setStatus('');
+    const {error}=await supabase.from('support_requests').insert({user_id:user.id,topic:RATING_TOPIC,reply_email:user.email||'нет почты',message:ratingMessage(stars,comment)});
+    setSending(false);
+    if(error){console.error('Unable to save the rating of the app:',error);setStatus('Не удалось отправить оценку. Попробуйте ещё раз.');return}
+    setComment('');setStatus('Спасибо! Оценка сохранена.');
+  }
+  return <ScreenShell title="Оценить приложение" onBack={onBack}><form className="menu-card support-form rate-app-form" onSubmit={submit}><div className="rate-app-field"><span id="rate-app-stars-caption">Оценка</span><div className="rate-app-stars" role="radiogroup" aria-labelledby="rate-app-stars-caption">{STARS.map(star=><button className={`rate-app-star${star<=stars?' on':''}`} type="button" role="radio" aria-checked={star===stars} aria-label={`${star} из 5`} key={star} onClick={()=>{setStars(star);setStatus('')}}><StarIcon/></button>)}</div></div><label><span>Комментарий</span><textarea rows="5" maxLength="2000" value={comment} onChange={e=>setComment(e.target.value)} placeholder="Что нравится и что стоит улучшить"/></label>{status&&<div className={`support-status${status.startsWith('Не удалось')?' error':''}`} role="status">{status}</div>}<button className="menu-primary" type="submit" disabled={!stars||sending}>{sending?'Отправляем…':'Отправить оценку'}</button></form></ScreenShell>;
+}
+
 const FAQS=[
   ['Как поменять порядок тренировок в программе?','На главной нажмите стрелки на карточке сегодняшней тренировки и выберите другую: она встанет на сегодня, остальные сдвинутся. Чтобы переставить любые тренировки, откройте свою программу, вкладку «График», и потяните тренировку за точки справа. Там же тренировку можно пропустить один раз или до конца программы.'],
   ['Как перенести пропущенную тренировку?','Откройте нужную дату на главной, нажмите кнопку редактирования рядом с тренировкой и выберите новую дату. Можно перенести только одну тренировку или сдвинуть всё оставшееся расписание программы.'],

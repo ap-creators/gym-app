@@ -58,6 +58,16 @@ html[data-theme='dark'] .menu-screen{background:var(--bg);color:var(--ink)}html[
 .account-form-field input, .account-form-field select, .settings-password input, .settings-select select, .support-form input, .support-form select{min-height:var(--control-h)!important;padding:0 14px;border-radius:var(--radius-md);font-size:var(--text-body);line-height:var(--lh-body)}
 .support-form textarea{padding:14px;border-radius:var(--radius-md);font-size:var(--text-body)!important;line-height:var(--lh-body)}
 .account-form-field>span, .settings-password label, .settings-select, .support-form label>span{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+/* «Оценить приложение» (#264): five stars in a row, each an icon of 32 with 44 for the finger. */
+.rate-app-field{display:grid;gap:7px}
+.rate-app-field>span{font-size:var(--text-caption);line-height:var(--lh-caption);font-weight:var(--weight-semibold)}
+.rate-app-stars{display:flex;gap:12px}
+.rate-app-star{position:relative;flex:0 0 var(--control-small);width:var(--control-small);height:var(--control-small);min-height:var(--control-small);padding:0;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.rate-app-star::after{content:'';position:absolute;inset:-6px}
+.rate-app-star svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.rate-app-star.on{color:var(--ink)}
+.rate-app-star.on svg{fill:currentColor}
+.rate-app-star:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 .account-logout-button, .account-confirm-primary, .account-save-button, .settings-primary, .settings-secondary, .menu-primary{min-height:var(--control-h)!important;border-radius:var(--radius-md);padding:0 16px;font-size:var(--text-body);line-height:var(--lh-body);font-weight:var(--weight-semibold)}
 

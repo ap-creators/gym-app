@@ -386,8 +386,6 @@ button.day:focus-visible span {
 }
 .home-schedule-card .home-schedule-back:disabled { opacity: .5; cursor: not-allowed; }
 
-.drawer nav .drawer-link:nth-child(7){display:none!important}
-
 .exercise-phone .profile-btn,.statistics-phone .profile-btn,.section-placeholder-phone .profile-btn,.nutrition-screen .profile-btn{display:none!important}
 
 html[data-theme='dark'] .calendar-card, html[data-theme='dark'] .date-card, html[data-theme='dark'] .summary-col, html[data-theme='dark'] .banner-wrap{background:var(--surface)!important;color:var(--ink)}

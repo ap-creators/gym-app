@@ -29,13 +29,14 @@ const CreateProgramScreen = onDemand(() => import('./components/CreateProgramScr
 const FaqScreen = onDemand(() => menuScreens().then((file) => file.FaqScreen));
 const PlanScreen = onDemand(() => menuScreens().then((file) => file.PlanScreen));
 const PrivacyPolicyScreen = onDemand(() => menuScreens().then((file) => file.PrivacyPolicyScreen));
+const RateAppScreen = onDemand(() => menuScreens().then((file) => file.RateAppScreen));
 const SupportScreen = onDemand(() => menuScreens().then((file) => file.SupportScreen));
 const NutritionScreen = onDemand(() => import('./components/NutritionScreen.jsx').then((file) => file.NutritionScreen));
 const SettingsScreen = onDemand(() => import('./components/SettingsScreen.jsx').then((file) => file.SettingsScreen));
 const SportPitScreen = onDemand(() => import('./components/SportPitScreen.jsx').then((file) => file.SportPitScreen));
 const StatisticsScreen = onDemand(() => import('./components/StatisticsScreen.jsx').then((file) => file.StatisticsScreen));
 // The bottom navigation first: these are a tap away from any screen.
-const ON_DEMAND_SECTIONS = [StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen];
+const ON_DEMAND_SECTIONS = [StatisticsScreen, NutritionScreen, SportPitScreen, CreateProgramScreen, AccountScreen, SettingsScreen, FaqScreen, PlanScreen, PrivacyPolicyScreen, SupportScreen, RateAppScreen];
 
 const BOTTOM_NAV_SCREENS = ['training', 'statistics', 'home', 'nutrition', 'sportpit'];
 // Issue #207. With a session stored on the phone the app does not wait long for the server to
@@ -43,7 +44,7 @@ const BOTTOM_NAV_SCREENS = ['training', 'statistics', 'home', 'nutrition', 'spor
 const STORED_SESSION_PATIENCE_MS = 5000;
 const CONFIRM_SESSION_AGAIN_MS = 15000;
 const waitFor = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-const UTILITY_SCREENS = ['settings', 'plan', 'privacy', 'support', 'faq'];
+const UTILITY_SCREENS = ['settings', 'plan', 'privacy', 'support', 'faq', 'rate'];
 
 function isPasswordRecoveryUrl() {
   if (typeof window === 'undefined') return false;
@@ -355,6 +356,7 @@ export default function App() {
           'Политика конфиденциальности': 'privacy',
           'Поддержка': 'support',
           'Частые вопросы': 'faq',
+          'Оценить приложение': 'rate',
         };
         if (label === 'Рассказать о приложении') { shareApp(); return; }
         if (actions[label]) { openUtilityFromMenu(actions[label]); return; }
@@ -492,6 +494,7 @@ export default function App() {
     if (activeScreen === 'privacy') return <PrivacyPolicyScreen onBack={closeUtilityScreen} />;
     if (activeScreen === 'support') return <SupportScreen user={user} onBack={closeUtilityScreen} />;
     if (activeScreen === 'faq') return <FaqScreen onBack={closeUtilityScreen} />;
+    if (activeScreen === 'rate') return <RateAppScreen user={user} onBack={closeUtilityScreen} />;
     if (activeScreen === 'account') {
       return <AccountScreen refreshKey={pullRefreshKey} user={user} profile={profile} loading={signOutLoading} onBack={() => setActiveScreen(accountReturnScreen || 'home')} onSignOut={handleSignOut} onAccountDeleted={() => setActiveScreen('home')} onProfileUpdated={setProfile} onOpenSettings={openSettingsFromAccount} />;
     }

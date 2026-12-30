@@ -298,9 +298,7 @@ export const journeys = [
       await openMenu(page);
       await page.see('text=Меню');
       await page.gone('.app-bottom-nav');
-      // Defect (reported): the list of the paths has «Оценить приложение» (М14) here; menu-screens.css
-      // hides it, because nothing is behind it.
-      same(await page.evaluate(`window.__smoke.find('.drawer-link').map((item) => item.innerText.trim())`), ['Подписка', 'Настройки', 'Политика конфиденциальности', 'Поддержка', 'Частые вопросы', 'Рассказать о приложении'], 'the items of the menu');
+      same(await page.evaluate(`window.__smoke.find('.drawer-link').map((item) => item.innerText.trim())`), ['Подписка', 'Настройки', 'Политика конфиденциальности', 'Поддержка', 'Частые вопросы', 'Рассказать о приложении', 'Оценить приложение'], 'the items of the menu');
       await look();
       await closeMenu(page);
       await page.gone('.phone.menu-open');
@@ -360,6 +358,71 @@ export const journeys = [
       same(said, ['Ссылка на приложение скопирована.'], 'the message');
       const copied = await page.evaluate('window.__copied');
       same(copied, `${page.origin}/`, 'the copied address');
+    });
+  }),
+
+  // М14 (#264). The app is a site put on the screen «Домой»: no shop keeps a page of it, so the rating
+  // is given in the app itself — five stars and a word about it, kept with the requests to the support.
+  journey('М14', 'оценить приложение: звёзды и комментарий, оценка сохранена и видна при следующем заходе', async ({ page, step, look, open, server, person }) => {
+    const HEADINGS = { 'Подписка': 'Подписка / Тариф' };
+    const COMMENT = 'Удобно записывать подходы.\nНе хватает таймера на часах.';
+    const ratings = () => server.rows('select r.topic, r.reply_email, r.message, r.status from support_requests r join auth.users u on u.id = r.user_id where u.email = $1 order by r.created_at', [person.email]);
+    const stars = () => page.evaluate(`window.__smoke.find('.rate-app-star').map((star) => star.classList.contains('on'))`);
+    const ready = () => page.evaluate(`!window.__smoke.find('.rate-app-form .menu-primary')[0].disabled`);
+
+    await step('«Меню» → «Оценить приложение»: five empty stars, and a comment alone cannot be sent', async () => {
+      await register(page, open, person);
+      await fromMenu(page, 'Оценить приложение');
+      same(await stars(), [false, false, false, false, false], 'the stars of a person who has not rated the app');
+      await page.fill('.rate-app-form textarea', COMMENT);
+      expect(!(await ready()), 'a comment without a rating can be sent');
+      await look();
+    });
+
+    await step('the fourth star → «Отправить оценку»: «Спасибо! Оценка сохранена.», and the support has it as it was given', async () => {
+      await page.click('.rate-app-star', { nth: 3 });
+      same(await stars(), [true, true, true, true, false], 'the stars after a tap on the fourth');
+      await page.click('text=Отправить оценку');
+      await page.seeText('Спасибо! Оценка сохранена.');
+      await look();
+      same(await page.evaluate(`document.querySelector('.rate-app-form textarea').value`), '', 'the comment field');
+      same(await ratings(), [{ topic: 'Оценка приложения', reply_email: person.email, message: `Оценка: 4 из 5\n${COMMENT}`, status: 'new' }], 'the rating');
+    });
+
+    await step('after a reload the screen opens with the four stars; five without a comment are one more rating', async () => {
+      await page.click(BACK);
+      await closeMenu(page);
+      await reopened(page);
+      await fromMenu(page, 'Оценить приложение');
+      await page.until(async () => (await stars())[3], 'the stars of the last rating');
+      same(await stars(), [true, true, true, true, false], 'the stars of the last rating');
+      await page.click('.rate-app-star', { nth: 4 });
+      await page.click('text=Отправить оценку');
+      await page.seeText('Спасибо! Оценка сохранена.');
+      same((await ratings()).map((rating) => rating.message), [`Оценка: 4 из 5\n${COMMENT}`, 'Оценка: 5 из 5'], 'the ratings');
+      await page.click(BACK);
+    });
+
+    await step('no item of the menu leads nowhere: each opens its screen, or the app goes to «Поделиться»', async () => {
+      const offered = await page.evaluate(`window.__smoke.find('.drawer-link').map((item) => item.innerText.trim())`);
+      expect(offered.length > 0, 'the menu has no items');
+      await page.evaluate(`(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (data) => { window.__shared = data; } }); })()`);
+      for (const item of offered) {
+        const heading = HEADINGS[item] ?? item;
+        await page.see('.phone.menu-open .drawer');
+        await page.click(`button=${item}`);
+        const answer = await page.until(() => page.evaluate(`window.__shared ? 'shared' : window.__smoke.find('h1').some((title) => title.innerText.trim() === ${JSON.stringify(heading)}) ? 'screen' : ''`),
+          `«${item}» of the menu to open «${heading}» or to share the app`);
+        if (answer === 'shared') {
+          await page.evaluate('(() => { delete window.__shared; })()');
+          await openMenu(page);
+        } else {
+          await page.gone('.phone.menu-open');
+          await page.click(BACK);
+        }
+      }
+      await page.see('.phone.menu-open .drawer');
+      await closeMenu(page);
     });
   }),
 
