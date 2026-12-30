@@ -543,13 +543,82 @@ export async function getExerciseHistorySummary(exerciseKey, currentSessionId = 
   return { workouts, best, bests };
 }
 
-// Issue #100: for every exercise of the open workout at once, the completed sets of its latest
-// completed workout (the top row of the «История» table). Three requests in all,
-// however many exercises the workout has. Only the most recent completed workouts are searched,
-// so an exercise last done long ago gets no hints. Resolves to Map(exercise key → sets).
+// Issue #100: for every exercise of the open workout at once, the completed sets of its last time.
+// Resolves to Map(exercise key → sets).
+// Issues #350, #356: the last time is the latest completed workout where a working set of the exercise
+// was done, the top row with results of the «История» table. A workout closed without the exercise
+// (finished after the other ones, or by the server three hours later) holds its card and no result: it
+// was taken for the last time, and the cells stayed empty although «История» showed the workout before.
+// Three requests in the usual case, however many exercises the workout has: the newest card of every
+// exercise in the latest completed workouts. Only an exercise whose newest card holds no result asks
+// for its older cards, and only one with no result in all those workouts is looked for before them.
 const PREVIOUS_WORKOUTS_SEARCHED = 40;
+// The cards of one request for sets: a longer list would not fit into the address of the request.
+const SET_CARDS_PER_REQUEST = 80;
 export async function getPreviousWorkoutSets(exerciseKeys, currentSessionId = null) {
   return (await getPreviousWorkout(exerciseKeys, currentSessionId)).sets;
+}
+
+// The completed sets of the given cards, kept by card in `setsByCard`: a card that was asked holds a
+// list, an empty one too, and is not asked again.
+async function loadCompletedSets(cardIds, setsByCard) {
+  const wanted = [...new Set(cardIds)].filter((id) => !setsByCard.has(id));
+  for (let start = 0; start < wanted.length; start += SET_CARDS_PER_REQUEST) {
+    const ids = wanted.slice(start, start + SET_CARDS_PER_REQUEST);
+    const { data, error } = await withDeadline(Promise.resolve(supabase
+      .from('performed_sets')
+      .select(SET_COLUMNS)
+      .in('workout_session_exercise_id', ids)
+      .eq('completed', true)
+      .order('set_number', { ascending: true })), LOAD_DEADLINE_MS);
+    if (error) throw new Error('Не удалось загрузить подходы прошлой тренировки.');
+    for (const id of ids) setsByCard.set(id, []);
+    for (const set of data ?? []) setsByCard.get(set.workout_session_exercise_id)?.push(set);
+  }
+}
+
+// Of the cards of each exercise, newest first, the newest with a completed working set.
+// `cardsByKey`: Map(exercise key → [{ row, fromPredecessor }]). The newest card of every exercise is
+// read first; the older ones only for the exercises whose newest card holds no result.
+async function latestCardsWithResult(cardsByKey, setsByCard) {
+  const done = ({ row }) => setsByCard.get(row.id)?.some((set) => set.set_type !== 'warmup');
+  await loadCompletedSets([...cardsByKey.values()].map((cards) => cards[0].row.id), setsByCard);
+  await loadCompletedSets([...cardsByKey.values()].filter((cards) => !done(cards[0])).flatMap((cards) => cards.slice(1).map(({ row }) => row.id)), setsByCard);
+  return new Map([...cardsByKey].map(([key, cards]) => [key, cards.find(done)]).filter(([, card]) => card));
+}
+
+// The newest workout first; in one workout the exercise's own card before its old one, then the first in it.
+const newestCardFirst = (a, b) => a.age - b.age || Number(a.fromPredecessor) - Number(b.fromPredecessor) || (a.row.position ?? 0) - (b.row.position ?? 0);
+
+// The cards of the given exercises in every completed workout but the searched ones, newest first.
+// For an exercise that the latest workouts hold no result of. An exercise without a catalog id is
+// found by its name.
+async function cardsBefore(exerciseKeys, searchedSessionIds) {
+  const names = exerciseKeys.filter((key) => key.startsWith('snapshot:')).map((key) => key.slice('snapshot:'.length));
+  const ids = [...new Set(exerciseKeys.filter((key) => !key.startsWith('snapshot:')).flatMap((key) => historyExerciseKeys(key)))];
+  const cardsOf = () => supabase
+    .from('workout_session_exercises')
+    .select('id, exercise_id, exercise_name_snapshot, workout_session_id, position, workout_sessions!inner(id, status, started_at, ended_at)')
+    .eq('workout_sessions.status', 'completed');
+  const answers = await withDeadline(Promise.all([
+    ids.length ? Promise.resolve(cardsOf().in('exercise_id', ids)) : null,
+    names.length ? Promise.resolve(cardsOf().is('exercise_id', null).in('exercise_name_snapshot', names)) : null,
+  ].filter(Boolean)), LOAD_DEADLINE_MS);
+  if (answers.some(({ error }) => error)) throw new Error('Не удалось загрузить прошлую тренировку.');
+
+  const wanted = new Set(exerciseKeys);
+  const searched = new Set(searchedSessionIds);
+  const cardsByKey = new Map();
+  for (const row of answers.flatMap(({ data }) => data ?? [])) {
+    if (searched.has(row.workout_session_id)) continue;
+    const ownKey = String(snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot));
+    const age = -(Date.parse(row.workout_sessions?.ended_at ?? row.workout_sessions?.started_at) || 0);
+    for (const key of exerciseKeysServedBy(ownKey)) {
+      if (wanted.has(key)) cardsByKey.set(key, [...(cardsByKey.get(key) ?? []), { row, fromPredecessor: key !== ownKey, age }]);
+    }
+  }
+  for (const cards of cardsByKey.values()) cards.sort(newestCardFirst);
+  return cardsByKey;
 }
 
 // Issue #173: the same three requests also tell how each exercise was done before. `cards` is
@@ -604,22 +673,18 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null, 
 
   // The newest workout wins; inside one workout, the exercise's first card.
   const rank = (row) => sessionOrder.get(row.workout_session_id) * 1000 + (row.position ?? 0);
-  // Its own card comes before an old one of the same workout.
-  const rankFor = ({ row, fromPredecessor }) => rank(row) + (fromPredecessor ? 500 : 0);
-  const latestRowByKey = new Map();
+  const resultCardsByKey = new Map();
   const cardRowsByKey = new Map();
   for (const row of exerciseRows ?? []) {
     const plan = settingsOf(row.scheduled_workout_exercises?.configuration);
     if (!sessionOrder.has(row.workout_session_id)) { plans.set(row.id, plan); continue; }
     const ownKey = String(snapshotExerciseKey(row.exercise_id, row.exercise_name_snapshot));
     for (const key of exerciseKeysServedBy(ownKey)) {
-      if (!keys.has(key)) continue;
-      const current = latestRowByKey.get(key);
-      const candidate = { row, fromPredecessor: key !== ownKey };
-      if (!current || rankFor(candidate) < rankFor(current)) latestRowByKey.set(key, candidate);
+      if (keys.has(key)) resultCardsByKey.set(key, [...(resultCardsByKey.get(key) ?? []), { row, fromPredecessor: key !== ownKey, age: sessionOrder.get(row.workout_session_id) }]);
     }
     if (keys.has(ownKey) && settingsOf(row.configuration)) cardRowsByKey.set(ownKey, [...(cardRowsByKey.get(ownKey) ?? []), row]);
   }
+  for (const resultCards of resultCardsByKey.values()) resultCards.sort(newestCardFirst);
   for (const [key, rows] of cardRowsByKey) {
     cards.set(key, rows.sort((a, b) => rank(b) - rank(a)).map((row) => ({
       configuration: row.configuration,
@@ -628,19 +693,19 @@ export async function getPreviousWorkout(exerciseKeys, currentSessionId = null, 
       sameWorkout: sameWorkout(row.workout_session_id),
     })));
   }
-  if (latestRowByKey.size === 0) return result;
 
-  const { data: setRows, error: setsError } = await withDeadline(Promise.resolve(supabase
-    .from('performed_sets')
-    .select(SET_COLUMNS)
-    .in('workout_session_exercise_id', [...new Set([...latestRowByKey.values()].map(({ row }) => row.id))])
-    .eq('completed', true)
-    .order('set_number', { ascending: true })), LOAD_DEADLINE_MS);
-  if (setsError) throw new Error('Не удалось загрузить подходы прошлой тренировки.');
+  const setsByCard = new Map();
+  const lastTime = await latestCardsWithResult(resultCardsByKey, setsByCard);
+  // No result in the latest workouts, and there are workouts before them.
+  const unanswered = [...keys].filter((key) => !lastTime.has(key));
+  if (unanswered.length > 0 && sessionOrder.size >= PREVIOUS_WORKOUTS_SEARCHED) {
+    const earlier = await latestCardsWithResult(await cardsBefore(unanswered, [...sessionOrder.keys()]), setsByCard);
+    for (const [key, card] of earlier) lastTime.set(key, card);
+  }
 
-  for (const [key, { row, fromPredecessor }] of latestRowByKey) {
+  for (const [key, { row, fromPredecessor }] of lastTime) {
     const marks = fromPredecessor ? { fromPredecessor } : {};
-    found.set(key, (setRows ?? []).filter((set) => set.workout_session_exercise_id === row.id).map((set) => ({ ...mapSet(set), ...marks })));
+    found.set(key, setsByCard.get(row.id).map((set) => ({ ...mapSet(set), ...marks })));
   }
   return result;
 }

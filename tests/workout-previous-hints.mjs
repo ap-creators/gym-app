@@ -65,6 +65,9 @@ const tables = {
     { id: 'b3', workout_session_exercise_id: 'ex-last', set_number: 3, set_type: 'working', completed: false, reps: null, weight: null },
     { id: 'c', workout_session_exercise_id: 'ex-custom', set_number: 1, set_type: 'working', completed: true, reps: 12, weight: 30 },
     { id: 'g', workout_session_exercise_id: 'ex-gave-up', set_number: 1, set_type: 'working', completed: true, reps: 99, weight: null },
+    // The bench press and the dips were done in the last workout.
+    { id: 'bn', workout_session_exercise_id: 'bench-last', set_number: 1, set_type: 'working', completed: true, reps: 8, weight: 60 },
+    { id: 'dp', workout_session_exercise_id: 'dips-last', set_number: 1, set_type: 'working', completed: true, reps: 10, weight: 0 },
   ],
 };
 const requests = [];
@@ -73,16 +76,21 @@ function query(table) {
   const filters = [];
   let order = null;
   let limit = Infinity;
+  let withWorkout = false;
+  // «workout_sessions.status» is asked of the workout of a card (`workout_sessions!inner(…)`).
+  const read = (row, key) => (key.startsWith('workout_sessions.') ? row.workout_sessions?.[key.slice('workout_sessions.'.length)] : row[key]);
   const builder = {
-    select() { return builder; },
-    eq(key, value) { filters.push((row) => row[key] === value); return builder; },
+    select(columns = '') { withWorkout = columns.includes('workout_sessions!inner('); return builder; },
+    eq(key, value) { filters.push((row) => read(row, key) === value); return builder; },
+    is(key, value) { filters.push((row) => (read(row, key) ?? null) === value); return builder; },
     neq(key, value) { filters.push((row) => row[key] !== value); return builder; },
     in(key, values) { filters.push((row) => values.includes(row[key])); return builder; },
     order(key, { ascending = true } = {}) { order = { key, ascending }; return builder; },
     limit(count) { limit = count; return builder; },
     then(resolve, reject) {
       requests.push(table);
-      let rows = tables[table].filter((row) => filters.every((test) => test(row)));
+      const source = withWorkout ? tables[table].map((row) => ({ ...row, workout_sessions: tables.workout_sessions.find((session) => session.id === row.workout_session_id) })) : tables[table];
+      let rows = source.filter((row) => filters.every((test) => test(row)));
       if (order) rows = [...rows].sort((a, b) => (a[order.key] < b[order.key] ? -1 : a[order.key] > b[order.key] ? 1 : 0) * (order.ascending ? 1 : -1));
       return Promise.resolve({ data: rows.slice(0, limit), error: null }).then(resolve, reject);
     },
@@ -121,6 +129,59 @@ assert.equal(previous.cards.has('squat'), false, 'only the exercises of this wor
 // Issue #290: a one-off workout does not ask about a program, so no card is of its program.
 assert.ok([...previous.cards.values()].flat().every((card) => card.plan === null && !card.sameProgram && !card.sameWorkout));
 assert.equal(previous.plans.size, 0);
+
+// --- Issues #350, #356: the last time is the latest workout where the exercise was done, not the latest
+// workout that holds its card. A workout closed without the exercise left the cells empty, although
+// «История» showed the workout before it.
+const ids = (sets) => sets?.map((set) => set.id);
+// A newer workout: the squat was done, the pull-ups were left untouched, the bench got a warm-up only.
+tables.workout_sessions.push({ id: 'left-out', status: 'completed', started_at: '2026-11-09T10:00:00Z', ended_at: '2026-11-09T11:00:00Z' });
+tables.workout_session_exercises.push(
+  { id: 'ex-left-out', workout_session_id: 'left-out', exercise_id: 'pull-up', exercise_name_snapshot: 'Подтягивания', position: 1, configuration: null },
+  { id: 'squat-done', workout_session_id: 'left-out', exercise_id: 'squat', exercise_name_snapshot: 'Присед', position: 2 },
+  { id: 'bench-warm', workout_session_id: 'left-out', exercise_id: 'bench', exercise_name_snapshot: 'Жим лёжа', position: 3, configuration: null },
+);
+tables.performed_sets.push(
+  { id: 'lo1', workout_session_exercise_id: 'ex-left-out', set_number: 1, set_type: 'working', completed: false, reps: 8, weight: null },
+  { id: 'sq1', workout_session_exercise_id: 'squat-done', set_number: 1, set_type: 'working', completed: true, reps: 5, weight: 100 },
+  { id: 'bw1', workout_session_exercise_id: 'bench-warm', set_number: 1, set_type: 'warmup', completed: true, reps: 10, weight: 20 },
+);
+requests.length = 0;
+const afterLeftOut = await getPreviousWorkoutSets(['pull-up', 'squat', 'bench', 'new-exercise'], 'current');
+assert.deepEqual(ids(afterLeftOut.get('pull-up')), ['b1', 'b2'], 'a workout closed without the exercise is not its last time: the workout before it is');
+assert.deepEqual(ids(afterLeftOut.get('squat')), ['sq1'], 'an exercise done in the newest workout takes it');
+assert.deepEqual(ids(afterLeftOut.get('bench')), ['bn'], 'a warm-up alone is no result, as in «История»');
+assert.equal(afterLeftOut.has('new-exercise'), false);
+assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets', 'performed_sets'],
+  'one request more, for the older cards of the exercises whose newest card holds nothing');
+// Nothing was left out: the usual three requests.
+requests.length = 0;
+assert.deepEqual(ids((await getPreviousWorkoutSets(['squat'], 'current')).get('squat')), ['sq1']);
+assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets']);
+
+// An exercise last done before the 40 latest workouts: found by itself, as «История» finds it.
+for (let day = 0; day < 40; day += 1) {
+  const id = `later-${day}`;
+  const date = new Date(Date.UTC(2026, 10, 12 + day, 10)).toISOString();
+  tables.workout_sessions.push({ id, status: 'completed', started_at: date, ended_at: date });
+  tables.workout_session_exercises.push({ id: `${id}-squat`, workout_session_id: id, exercise_id: 'squat', exercise_name_snapshot: 'Присед', position: 1 });
+  tables.performed_sets.push({ id: `${id}-set`, workout_session_exercise_id: `${id}-squat`, set_number: 1, set_type: 'working', completed: true, reps: 5, weight: 100 + day });
+}
+requests.length = 0;
+const longAgo = await getPreviousWorkoutSets(['pull-up', 'squat', 'snapshot:Моё упражнение', 'new-exercise'], 'current');
+assert.deepEqual(ids(longAgo.get('squat')), ['later-39-set'], 'the newest of the latest workouts');
+assert.deepEqual(ids(longAgo.get('pull-up')), ['b1', 'b2'], 'before the latest workouts: the newest workout with a result, not the newest card');
+assert.deepEqual(ids(longAgo.get('snapshot:Моё упражнение')), ['c'], 'an exercise without a catalog id is found by its name there as well');
+assert.equal(longAgo.has('new-exercise'), false, 'an exercise never done gets nothing');
+assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets', 'workout_session_exercises', 'workout_session_exercises', 'performed_sets', 'performed_sets'],
+  'the cards before the latest workouts are asked once by id and once by name, then their sets');
+// With every exercise found in the latest workouts nothing is asked before them.
+requests.length = 0;
+await getPreviousWorkoutSets(['squat'], 'current');
+assert.deepEqual(requests, ['workout_sessions', 'workout_session_exercises', 'performed_sets']);
+// An abandoned workout is no last time there either.
+assert.ok(!ids(longAgo.get('pull-up')).includes('g'));
+
 const nothing = await getPreviousWorkout([], 'current');
 assert.deepEqual([nothing.sets.size, nothing.cards.size, nothing.plans.size], [0, 0, 0]);
 requests.length = 0;

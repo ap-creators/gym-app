@@ -283,7 +283,7 @@ export const journeys = [
       await register(page, open, person);
       me = await idOf(server, person);
       ask = asked(server, me);
-      await createProgram(page, 'Жим лёжа', ['Жим первый', 'Жим второй', 'Жим третий'].map((name) => ({ name, exercise: BENCH, reps: [8, 8] })));
+      await createProgram(page, 'Жим лёжа', ['Жим первый', 'Жим второй', 'Жим третий', 'Жим четвёртый'].map((name) => ({ name, exercise: BENCH, reps: [8, 8] })));
       await startToday(page);
     });
 
@@ -333,6 +333,35 @@ export const journeys = [
       await page.click('.history-modal .workout-modal-head button');
       await page.gone('.history-modal');
       await page.see('.workout-pause-button');
+    });
+
+    // Issues #350, #356: the workout that was closed without the exercise took the place of its last time,
+    // and the cells of the next one were empty although «История» showed the results.
+    await step('Т19: the bench press is left out of the third workout, and the fourth still shows the second in grey', async () => {
+      // The machine is taken: the squat is done instead, and the workout is finished without the bench press.
+      await page.click('.workout-add-exercise:not(.workout-add-superset)');
+      await tickExercise(page, SQUAT);
+      await page.seeText('Куда добавить упражнение?');
+      await page.click('text=Только в эту тренировку');
+      await page.gone('.replace-modal');
+      await page.until(async () => (await page.count(WEIGHT)) > 2, 'the card of the squat');
+      await recordSet(page, 2, '60', '5');
+      await finish(page);
+      same((await ask.sets('Жим третий')).slice(0, 3), [[null, 8, false], [null, 8, false], [60, 5, true]], 'the third workout: the bench press untouched, one set of the squat');
+
+      await startNext(page, ask, 'Жим четвёртый', 4);
+      await eventually(page, hints, ['/45', '8/8', '/40', '8/8'], 'the grey values of the second workout, the last one with the bench press done');
+      await page.click('.exercise-card-history');
+      await page.seeText('История упражнения');
+      same(await page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()))`),
+        [['45↑ × 8', '40↑ × 8'], ['40 × 8', '40 × 7']], '«История» has no row of the workout without the bench press');
+      await look();
+      await page.click('.history-modal .workout-modal-head button');
+      await page.gone('.history-modal');
+      // ✓ with nothing typed takes the grey weight, as after any other workout.
+      await page.click('.exercise-set-check', { nth: 0 });
+      await page.click('.rest-countdown-stop');
+      await eventually(page, async () => (await ask.sets('Жим четвёртый'))[0], [45, 8, true], 'the set recorded from the grey values');
     });
   }),
 
