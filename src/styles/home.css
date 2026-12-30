@@ -705,7 +705,7 @@ html[data-theme='dark'] .calendar-card, html[data-theme='dark'] .date-card, html
   z-index: 30;
   inset: 0 auto 0 0;
   width: min(84%, 350px);
-  background: #fff;
+  background: var(--surface);
   transform: translateX(-102%);
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   padding: 22px 18px 28px;
@@ -774,6 +774,13 @@ html[data-theme='dark'] .calendar-card, html[data-theme='dark'] .date-card, html
 
 .drawer-link:hover {
   background: var(--accent-soft);
+}
+
+/* The dark theme: the menu was white with light words on it. Its cross and the item under a finger
+   take the second surface, as the light `--accent-soft` has no dark value. */
+html[data-theme='dark'] .drawer .close-button,
+html[data-theme='dark'] .drawer-link:hover {
+  background: var(--surface-2);
 }
 
 .summary-label{font-size:var(--text-micro)!important;line-height:var(--lh-micro)!important;font-weight:var(--weight-bold);letter-spacing:0;text-transform:none}

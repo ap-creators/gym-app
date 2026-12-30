@@ -136,6 +136,8 @@ export const journeys = [
     const system = (mode) => page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: mode }] });
     const isDark = async (selector, what) => { same(await theme(page), 'dark', `the theme of ${what}`); const light = await lightness(page, selector); expect(light < 90, `${what} is light in the dark theme: ${light}`); };
     const isLight = async (selector, what) => { same(await theme(page), 'light', `the theme of ${what}`); const light = await lightness(page, selector); expect(light > 200, `${what} is dark in the light theme: ${light}`); };
+    /** How light the words are, 0…255. */
+    const words = (selector) => page.evaluate(`(() => { const [r, g, b] = getComputedStyle(document.querySelector('${selector}')).color.match(/[\\d.]+/g).map(Number); return (r + g + b) / 3; })()`);
 
     await step('М3: «Тёмная»: the screen is dark at once, «Главная» too, also after the app is opened again', async () => {
       await page.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Almaty' });
@@ -151,6 +153,11 @@ export const journeys = [
       await look();
       await keeps({ theme: 'dark' }, 'the theme');
       await page.click(BACK);
+      // The menu the person returns to: dark as well, with words that can be read on it.
+      await page.see('.phone.menu-open .drawer');
+      await isDark('.drawer', '«Меню»');
+      for (const part of ['.drawer-title', '.drawer-link', '.close-button']) { const light = await words(part); expect(light > 200, `the words of ${part} are dark on the dark menu: ${light}`); }
+      await isDark('.drawer .close-button', 'the cross of «Меню»');
       await closeMenu(page);
       await isDark('.phone', '«Главная»');
       await reopened(page);
