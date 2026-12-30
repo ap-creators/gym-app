@@ -820,6 +820,8 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - «Результаты по типам нагрузки» at the bottom of Statistics → «Тренировки» lists only what is not counted above it: own weight, assistance, time.
 - Check for the statistics: `tests/statistics-joined-exercises.mjs` (`test:core`).
 - Check: `tests/exercise-predecessors.mjs` (`test:ui-audit`), with the names of the live catalogue in `tests/fixtures/exercise-predecessors-catalog.json`.
+- **«Отметить выполненной» (December 2026).** This button fills the workout on the server (`mark_scheduled_workout_completed`): each set takes the weight and repetitions of the last completed working set of the same number. The server looked only at the card of the exercise itself, so an exercise of the new base whose past workouts stand on an old card got an empty weight. The map now also lives on the server as the function `exercise_predecessor_ids(uuid)`, and the button looks at the card and its old cards: the latest workout wins, and of two cards of one workout the exercise's own.
+- The server's copy is never edited by hand. `scripts/exercise-predecessors-sql.mjs` writes the function from the map; after a change of `src/lib/exercisePredecessors.js` a new migration carries it. `tests/mark-completed-old-cards.mjs` (`test:ui-audit`) fails until the newest migration with the function says what the map says. The tester walks it as the second path Т4.
 
 ## One meaning of a set result — December 2026 (#206, #317)
 - A set is two numbers, the columns `weight` and `reps`, and the exercise tells what they are. The readers took every pair for kilograms and repetitions, so the help of a gravitron went into the tonnage and the seconds of a hang were «повт.».
