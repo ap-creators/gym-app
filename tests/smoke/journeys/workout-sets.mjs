@@ -1,6 +1,7 @@
 // The paths of the section «Тренировка» (Т) of docs/user-journeys.md that happen inside a workout:
 // its sets, the rest, a superset, the unit of the weight, and the list of its exercises.
 import { tab, journey, expect, same, iso, daysFromToday, MONTHS, dayLabel, register, tickExercise, chooseDay, finishWorkout } from './common.mjs';
+import { EXERCISE_PREDECESSORS } from '../../../src/lib/exercisePredecessors.js';
 
 const SQUAT = 'Приседания';
 const DEADLIFT = 'Румынская тяга';
@@ -970,6 +971,55 @@ export const journeys = [
       await page.seeText('Выполнена');
       await page.see(`.day.workout[aria-label^="${dayLabel(today)},"]`);
       await look();
+    });
+  }),
+
+  // The same button for an exercise of the rebuilt base. Its past workouts stand on a card of the base
+  // before it; the app reads them through its map of old cards, and the server, which fills the workout
+  // here, reads the same map.
+  journey('Т4', 'отметить выполненной тренировку с упражнением новой базы: веса берутся из прошлой тренировки на его старой карточке', async ({ page, step, look, open, server, person }) => {
+    const OLD = 'Приседания со штангой на спине';
+    let me; let card;
+    const squats = async () => (await server.rows(SETS, [me])).filter((set) => set.exercise === SQUAT).map((set) => [set.weight, set.reps, set.completed]);
+
+    await step('a program with squats of the new base, three sets of eight; its first workout is today', async () => {
+      await register(page, open, person);
+      me = await idOf(server, person);
+      await buildProgram(page, 'Ноги', [{ name: 'Ноги', exercises: [[SQUAT, [8, 8, 8]]] }], { cycles: 2 });
+      [{ card }] = await server.rows(`select e.exercise_id as card from scheduled_workout_exercises e join scheduled_workouts sw on sw.id = e.scheduled_workout_id
+        join user_programs up on up.id = sw.user_program_id where up.user_id = $1 limit 1`, [me]);
+      expect(EXERCISE_PREDECESSORS[card]?.length > 0, `«${SQUAT}» of the program has no old cards in the map: ${card}`);
+    });
+
+    await step('the squats were done a week ago, before the base was rebuilt: the workout stands on the old card', async () => {
+      // Time that has passed: the workout is put into the database the way the app left it then.
+      const [old] = EXERCISE_PREDECESSORS[card];
+      await server.rows(`insert into exercises (id, name, muscle_group, equipment, exercise_type, movement_type, status, source_sheet, measurement_type, load_mode, laterality)
+        values ($1, $2, 'Ноги', 'Штанга', 'Силовое', 'Силовое', 'retired', 'Старая база', 'weight_reps', 'barbell_total', 'bilateral') on conflict (id) do nothing`, [old, OLD]);
+      const [{ program }] = await server.rows('select id as program from user_programs where user_id = $1', [me]);
+      const day = iso(daysFromToday(-7));
+      const [{ id: scheduled }] = await server.rows(`insert into scheduled_workouts (user_program_id, sequence_number, week_number, workout_name, scheduled_date, status) values ($1, 100, 1, 'Ноги', $2, 'completed') returning id`, [program, day]);
+      const [{ id: session }] = await server.rows(`insert into workout_sessions (user_id, scheduled_workout_id, status, started_at, ended_at, active_duration_seconds) values ($1, $2, 'completed', $3, $3, 3000) returning id`, [me, scheduled, `${day}T12:00:00Z`]);
+      const [{ id: performed }] = await server.rows('insert into workout_session_exercises (workout_session_id, exercise_id, exercise_name_snapshot, position) values ($1, $2, $3, 1) returning id', [session, old, OLD]);
+      // Two working sets were done; the third was typed and left without a tick.
+      await server.rows(`insert into performed_sets (workout_session_exercise_id, set_number, set_type, weight, reps, completed) values
+        ($1, 1, 'working', 80, 6, true), ($1, 2, 'working', 75, 5, true), ($1, 3, 'working', 70, 4, false)`, [performed]);
+    });
+
+    await step('«График» → the workout of today → «Отметить выполненной»: two sets with the weight and repetitions of that workout, the third by the plan', async () => {
+      await page.click(tab('Тренировки'));
+      await page.click('text=Мои программы');
+      await page.click('.program-list-card-open');
+      await page.click('text=График');
+      await page.see('.owned-schedule-list');
+      await page.click('.owned-schedule-row-head');
+      await page.click('text=Отметить выполненной');
+      await page.see('.manual-workout-date-label input');
+      await page.click('.program-detail-delete-buttons button', { nth: 1 });
+      // The result shows the best set of the exercise and the tonnage of both sets with a weight: 80 × 6 + 75 × 5.
+      for (const text of ['Вы сделали это!', SQUAT, '80 кг × 6', '855 кг']) await page.seeText(text);
+      await look();
+      same(await squats(), [[80, 6, true], [75, 5, true], [null, 8, true]], 'the sets of the marked workout');
     });
   }),
 ];
