@@ -95,7 +95,7 @@ export function ExerciseDetailsContent({ exercise: opened }) {
       setSelection(current => {
         const next = [...current];
         next[ownImplementAxis] = choice.label;
-        return next;
+        return variationPresentation(exercise, next).selection;
       });
       return;
     }
@@ -155,7 +155,7 @@ export function ExerciseDetailsContent({ exercise: opened }) {
               setSelection(current => {
                 const next = [...current];
                 next[axisIndex] = option.label;
-                return next;
+                return variationPresentation(exercise, next).selection;
               });
             }}>{option.title ?? option.label}</button>)}
         </div>

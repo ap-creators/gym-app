@@ -2,7 +2,7 @@
 
 Makes the animations of `public/assets/exercise-animations/`: every exercise of the sheet
 «Упражнения (Ноги)» (`data/exercise-catalog/rebuilt-legs-from-sheet.json`), every combination of
-its variation options, in the light and in the dark theme. The leg generator covers 408 variations. The app ships 399 pairs of WebP files.
+its variation options, in the light and in the dark theme. The leg generator covers 408 variations. The app ships 412 pairs of leg WebP files including the additions in #366.
 
 There are two stages.
 
@@ -98,4 +98,15 @@ generator's own renderer. Its figure is built from two anatomy models, which are
 
 ## Stable catalogue identity
 
-The renderer still uses the frozen source rows in `rebuilt-legs-from-sheet.json`; regenerating `exerciseAnimationManifest.js` describes these immutable file names. `src/lib/exerciseAnimationBindings.js` maps each permanent `exercises.catalog_number` and existing UUID to the corresponding render key. Maintain this mapping explicitly when adding assets; never derive it from a current spreadsheet row or renumber existing IDs. `exerciseAnimations.js` handles the reviewed axis renames and maps the old combined dumbbell/kettlebell squat clip only to the dumbbell choice (or the original combined label). The three new kettlebell choices and six Hammer extension combinations need their own renders; the existing files are not substitutes. The catalog fixture in `tests/exercise-animations.mjs` verifies that all 798 shipped leg assets remain reachable by stable IDs.
+The manifest generator reads the five frozen snapshots in `data/exercise-catalog/rebuilt-*-from-sheet.json`. The app uses `src/lib/exerciseAnimationBindings.js` to map permanent catalogue numbers and UUIDs to render keys. Keep the existing keys and option coordinates stable across changes to the live catalogue. The old combined squat clip depicts dumbbells. The kettlebell alternatives have their own files.
+
+The 47 pairs approved in #366 include new render keys for particular equipment and angles. Each entry in `alternates` specifies the exact choices that allow that key. The 1,169 available pairs are indexed from the files on disk. A missing theme stops generation.
+
+From the repository root, copy both approved themes into `public/assets/exercise-animations/` and run the following commands.
+
+```sh
+python scripts/exercise-gifs/build.py --manifest src/lib/exerciseAnimationManifest.js
+node tests/exercise-animations.mjs
+```
+
+For a media release, refresh `ANIMATION_REVISION` in `src/lib/exerciseAnimations.js`. It uses the first 12 hex digits of SHA-256 over the concatenated filename and lowercase file SHA-256 for each WebP in filename order.

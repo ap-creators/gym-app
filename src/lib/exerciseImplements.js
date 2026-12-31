@@ -296,6 +296,17 @@ export function implementFamilyOf(exercise) {
 
 const ownField = (member) => (member.axis ? variationField(member.axis) : null);
 
+// #366. An open workout or an unsaved draft can still have the earlier axes of card 52.
+// Prefer the catalog rule as soon as the card is refreshed. Never modify a cached option.
+const MIXED_GRIP = Object.freeze({ 'Отягощение': Object.freeze(['штанга', 'трап-гриф']) });
+export function mixedGripRequirements(exercise) {
+  if (implementFamilyOf(exercise)?.member.number !== 52) return null;
+  const axes = exercise.variation_axes ?? exercise.variationAxes;
+  const grip = Array.isArray(axes) && axes.find(axis => axis?.label === 'Хват');
+  const mixed = Array.isArray(grip?.options) && grip.options.find(option => option?.label === 'Разнохват');
+  return mixed?.requires ?? MIXED_GRIP;
+}
+
 /** Every choice of a family in its order: `{ label, key, id, number, field }`; `field` is the card's own axis. */
 export function implementChoices(family) {
   return family.members.flatMap((member) => (member.options ?? [member.label])
@@ -341,6 +352,7 @@ export function withImplementSetting(exercise, fields) {
   const own = ownField(found.member);
   const definitions = (fields.definitions ?? []).filter((definition) => definition.field !== own);
   const implement = { field: IMPLEMENT_FIELD, label: IMPLEMENT_TITLE, options: implementChoices(found.family).map((choice) => choice.label), required: true };
+  if (found.member.axis) implement.sourceLabel = found.member.axis;
   return { ...fields, exercise: [IMPLEMENT_FIELD, ...definitions.map((definition) => definition.field)], definitions: [implement, ...definitions] };
 }
 
@@ -363,7 +375,15 @@ export function chosenImplement(exercise, shown) {
   const choice = implementChoices(found.family).find((item) => item.label === label) ?? null;
   const own = ownField(found.member);
   if (choice && choice.key !== found.member.key) return { settings, choice };
-  if (own) settings[own] = choice ? choice.label : null;
+  if (own) {
+    settings[own] = choice ? choice.label : null;
+    // Validate the final draft too, in case the implement changed while the sheet was open.
+    const allowed = mixedGripRequirements(exercise)?.[found.member.axis];
+    if (choice && Array.isArray(allowed) && !allowed.includes(choice.label)
+        && String(settings.grip_type_setting ?? '').trim().toLocaleLowerCase('ru') === 'разнохват') {
+      settings.grip_type_setting = null;
+    }
+  }
   return { settings, choice: null };
 }
 

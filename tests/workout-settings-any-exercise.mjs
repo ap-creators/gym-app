@@ -157,7 +157,16 @@ for (const name of ['legs','chest','arms','shoulders','back']) {
     assert.deepEqual(resolved.definitions.map(d=>[d.label,d.options]),
       (exercise.variation_axes??[]).filter(a=>a.options.length&&!(AXES_NOT_ASKED[exercise.canonical_key]??[]).includes(a.label)).map(a=>[a.label,a.options.map(o=>typeof o==='string'?o:o.label)]), exercise.name);
     const chosen=Object.fromEntries(resolved.definitions.map(d=>[d.field,d.options.at(-1)]));
-    assert.deepEqual(catalogSettingValues(parseConfigurationKey(configurationKey(chosen)),resolved.definitions),chosen,exercise.name);
+    const recorded=parseConfigurationKey(configurationKey(chosen));
+    const expected={...chosen};
+    // #366: the sheet snapshot predates the mixed-grip restriction. The old key still decodes
+    // exactly, but the settings editor cannot offer that grip with a kettlebell.
+    if(exercise.canonical_key==='rebuild_legs_53'){
+      assert.equal(recorded['variation:Отягощение'],'гиря');
+      assert.equal(recorded.grip_type_setting,'Разнохват');
+      expected.grip_type_setting=null;
+    }
+    assert.deepEqual(catalogSettingValues(recorded,resolved.definitions),expected,exercise.name);
   }
 }
 const hammerAxes=[{label:'Хват',options:['прямой','параллельный']},{label:'Количество рук',options:['две','одна']}];

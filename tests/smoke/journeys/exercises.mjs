@@ -265,6 +265,9 @@ export const journeys = [
       // The clips are bound to the permanent numbers the live base gave its exercises; the sheets the
       // tester's base is built from do not hold them. The numbers of the three exercises of this walk.
       for (const [key, number] of [['rebuild_legs_2', 1], ['rebuild_legs_26', 25], ['rebuild_back_31', 313]]) await server.rows('update exercises set catalog_number = $2 where canonical_key = $1', [key, number]);
+      // Both real choices now have clips (#366). Simulate a later option before its animation ships.
+      await server.rows(`update exercises set variation_axes = jsonb_insert(variation_axes,
+        '{0,options,2}', '{"label":"Новый вариант"}'::jsonb) where canonical_key = 'rebuild_legs_26' and owner_id is null`);
       await openExercises(page);
       await listed(page, BASE, BASE);
       await page.click('.exercise-library-row', await find(SQUAT));
@@ -328,17 +331,29 @@ export const journeys = [
       same((await server.rows(`select canonical_key as key, name from exercises where canonical_key in ($1, $2) order by canonical_key`, [BARBELL, KETTLEBELL])), [{ key: BARBELL, name: SQUAT }, { key: KETTLEBELL, name: SQUAT }], 'the two cards of the squat');
     });
 
-    await step('a variation without a clip says so instead of showing another one', async () => {
+    await step('both reverse lunges show the exact clip for the position of the second leg', async () => {
       await page.click('text=Назад к упражнениям');
       await page.gone('.training-exercise-page');
       await find(hack);
       await page.click(`button[aria-label="Информация об упражнении ${hack}"]`);
       await page.see(`h1=${hack}`);
+      const supported = await showsClip();
+      expect(supported.includes('/26-0-'), `wrong clip with support: ${supported}`);
+      await page.click('button=без опоры');
+      const unsupported = await showsClip();
+      expect(unsupported.includes('/26-1-'), `wrong clip without support: ${unsupported}`);
+      await page.click('button=с опорой');
+      same(await showsClip(), supported, 'the clip with support after going back');
+      await look();
+    });
+
+    await step('a variation without a clip says so instead of showing another one', async () => {
+      await page.click('button=Новый вариант');
       await page.seeText('Видео выбранной вариации пока не добавлено');
       same(await clip(), null, 'the clip of the variation without one');
       await page.click('button=без опоры');
       expect(await showsClip(), 'the variation with a clip shows none');
-      await page.click('button=с опорой');
+      await page.click('button=Новый вариант');
       await page.seeText('Видео выбранной вариации пока не добавлено');
       same(await clip(), null, 'the clip after going back');
       await look();

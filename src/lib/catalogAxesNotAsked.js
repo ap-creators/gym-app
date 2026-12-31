@@ -39,6 +39,9 @@ const LIMB_CARDS = LIMB_SPLITS.flatMap((split) => {
   ];
 });
 const SEEN_CARDS = [
+  // #366: keep the original render coordinates and the remaining option's technique.
+  { key: 'rebuild_legs_108', id: 'fe8fd663-15eb-42d7-b8b4-e48f204f9e2f', settings: ['Вес'], always: { 'Вес': 'тренажёр' } },
+  { key: 'rebuild_shoulders_58', id: '8689d5a1-7e50-4bc2-98e5-346f2e5c985d', settings: ['Оборудование'], always: { 'Оборудование': 'Гантели' } },
   { key: 'rebuild_arms_40', id: '753fb4fa-d3cf-4f6d-991c-a12532da8c40', settings: ['Инвентарь по источнику'], shownAs: { 'Инвентарь по источнику': HANDLE } },
   { key: 'rebuild_arms_46', id: '5ca3d188-f9e8-4321-9767-5297dbf2c06b', settings: ['Инвентарь по источнику'], shownAs: { 'Инвентарь по источнику': HANDLE } },
   { key: 'rebuild_arms_50', id: 'c25173dd-9b0f-4b01-9027-cd8382d99c56', settings: ['Хват'], always: { 'Хват': 'прямой' } },

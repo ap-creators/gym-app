@@ -6,14 +6,38 @@ with src as (
    canonical_key text, source_row integer,source_number integer,name text,
    variation_axes jsonb,equipment text,muscle_tags jsonb,equipment_tag text,
    description text,movement_filter_type text)
+), reviewed as (
+ -- #366. The original sheet had no choices for this row. Use the approved
+ -- dumbbell option, including its existing technique and equipment tag.
+ select src.*,
+   case when canonical_key = 'rebuild_shoulders_58' then $around$
+   [
+     {
+       "label": "Оборудование",
+       "options": [
+         {
+           "label": "Гантели",
+           "equipment_tag": "Гантели",
+           "technique_full": "1. Встаньте устойчиво и возьмите лёгкие гантели в обе руки.\n2. Напрягите корпус, слегка согните локти, опустите плечи и удерживайте голову на линии позвоночника.\n3. Поднимите руки через стороны по широкой круговой дуге над головой, избегая боли в плечах и прогиба поясницы.\n4. Плавно опустите руки по круговой траектории в исходное положение, не используя инерцию."
+         }
+       ]
+     }
+   ]
+   $around$::jsonb else variation_axes end as approved_axes
+ from src
+), prepared as (
+ select reviewed.*,
+   case when canonical_key = 'rebuild_shoulders_58' then approved_axes #>> '{0,options,0,technique_full}'
+        else description end as approved_description
+ from reviewed
 )
 insert into public.exercises(
  canonical_key,name,muscle_group,exercise_type,movement_type,equipment,source_sheet,source_row,status,
  variation_axes,muscle_tags,equipment_tag,description,technique,movement_filter_type,target_muscle,synergists)
 select canonical_key,name,'Плечи','Силовое','Силовое',equipment,'Упражнения (Плечи) список',source_row,'legacy',
- variation_axes,muscle_tags,equipment_tag,description,description,movement_filter_type,
+ approved_axes,muscle_tags,equipment_tag,approved_description,approved_description,movement_filter_type,
  muscle_tags->>0,nullif(concat_ws(', ',muscle_tags->>1,muscle_tags->>2),'')
-from src
+from prepared
 on conflict(canonical_key) do update set
  name=excluded.name,
  muscle_group=excluded.muscle_group,
@@ -29,5 +53,7 @@ on conflict(canonical_key) do update set
  synergists=excluded.synergists,
  status=excluded.status
 where public.exercises.owner_id is null and public.exercises.source_sheet='Упражнения (Плечи) список'
+ -- #366. The reviewed live card is maintained by migration, including any later edits.
+ and public.exercises.id <> '8689d5a1-7e50-4bc2-98e5-346f2e5c985d'
  and row(public.exercises.name,public.exercises.muscle_group,public.exercises.equipment,public.exercises.source_row,public.exercises.variation_axes,public.exercises.muscle_tags,public.exercises.equipment_tag,public.exercises.description,public.exercises.technique,public.exercises.movement_filter_type,public.exercises.target_muscle,public.exercises.synergists,public.exercises.status) is distinct from row(excluded.name,excluded.muscle_group,excluded.equipment,excluded.source_row,excluded.variation_axes,excluded.muscle_tags,excluded.equipment_tag,excluded.description,excluded.technique,excluded.movement_filter_type,excluded.target_muscle,excluded.synergists,excluded.status);
 commit;

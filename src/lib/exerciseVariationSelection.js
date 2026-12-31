@@ -1,6 +1,7 @@
 // Existing string options and authored option objects share the same contract:
 // {label, description?, video_url?, video_path?}, without new exercise IDs.
 import { axisRulesOf } from './catalogAxesNotAsked.js';
+import { mixedGripRequirements } from './exerciseImplements.js';
 
 function toOption(raw) {
   if (typeof raw === 'string') return { label:raw.trim() };
@@ -20,6 +21,10 @@ export function normalizedVariationAxes(exercise) {
     .map(axis => {
       const names = has(rule.shownAs, axis.label) ? rule.shownAs[axis.label] : null;
       let options = axis.options.map(toOption).filter(o => o.label);
+      if (axis.label === 'Хват') {
+        const requires = mixedGripRequirements(exercise);
+        if (requires) options = options.map(o => o.label === 'Разнохват' ? { ...o, requires } : o);
+      }
       // Issue #239: an option that is an exercise of its own now (one arm) is no choice of this card.
       if (has(rule.without, axis.label)) options = options.filter(o => !rule.without[axis.label].includes(o.label));
       if (names) options = options.map(o => has(names.options, o.label) ? { ...o, title:names.options[o.label] } : o);
@@ -40,11 +45,33 @@ function alwaysOptions(exercise) {
 }
 const alwaysOption = exercise => alwaysOptions(exercise)[0] ?? null;
 
+// #366: an option may depend on another axis by its catalog label, even a later axis.
+// In settings a person can leave the implement blank until it is chosen.
+export function variationAllowed(requires, valueOf) {
+  return !requires || Object.entries(requires).every(([label, allowed]) => {
+    const value = valueOf(label);
+    return !value || (Array.isArray(allowed) && allowed.includes(value));
+  });
+}
+
+export function availableVariationAxes(exercise, selection) {
+  const axes = normalizedVariationAxes(exercise);
+  const valueOf = label => {
+    const index = axes.findIndex(axis => axis.label === label);
+    const options = axes[index]?.options;
+    return options?.find(option => option.label === selection?.[index])?.label ?? options?.[0]?.label;
+  };
+  return axes.map(axis => {
+    if (!axis.options.some(option => option.requires)) return axis;
+    return { ...axis, options:axis.options.filter(option => variationAllowed(option.requires, valueOf)) };
+  }).filter(axis => axis.options.length);
+}
+
 // Keep the equipment type from the source sheet; show a further tag when the
 // selected resistance or apparatus variation specifies a different implement.
 export function exerciseEquipmentTags(exercise, selection) {
   const main = String(exercise?.equipment_tag || exercise?.equipment || '').trim();
-  const axes = normalizedVariationAxes(exercise);
+  const axes = availableVariationAxes(exercise, selection);
   const tags = main ? [main] : [];
   const add = option => {
     const specific = String(option?.equipment_tag || '').trim();
@@ -59,11 +86,11 @@ export function exerciseEquipmentTags(exercise, selection) {
 }
 
 export function defaultVariationSelection(exercise) {
-  return normalizedVariationAxes(exercise).map(axis => axis.options[0].label);
+  return availableVariationAxes(exercise).map(axis => axis.options[0].label);
 }
 
 export function variationPresentation(exercise, selection) {
-  const axes = normalizedVariationAxes(exercise);
+  const axes = availableVariationAxes(exercise, selection);
   const chosen = axes.map((axis, i) => axis.options.find(o => o.label === selection?.[i]) || axis.options[0]);
   const changed = chosen.some((option, i) => option !== axes[i].options[0]);
   const override = chosen.filter(option => option.resolvedVideoUrl || option.video_url).at(-1);
@@ -126,7 +153,10 @@ export function exerciseTechniqueText(exercise, variation, activeAxisIndex = 0) 
     if (activeAxisIndex == null) {
       const always = alwaysOption(exercise);
       if (always?.technique_full) return String(always.technique_full).trim();
-      activeAxisIndex = 0;
+      // #366: an exercise opened on a saved implement starts with that implement's own text.
+      // The grip instructions for a barbell alone would misdescribe a kettlebell or dumbbells.
+      const load = mixedGripRequirements(exercise) ? variation?.axes?.findIndex(axis => axis.label === 'Отягощение') : -1;
+      activeAxisIndex = load >= 0 && variation.selection[load] !== variation.axes[load].options[0].label ? load : 0;
     }
     const axis = variation?.axes?.[activeAxisIndex] ?? variation?.axes?.[0];
     const selectedLabel = variation?.selection?.[activeAxisIndex] ?? axis?.options?.[0]?.label;

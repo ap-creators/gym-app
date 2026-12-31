@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 from multiprocessing import Pool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -89,25 +90,64 @@ class Clip:
         return result
 
 
-def write_manifest(path):
-    """What the app needs to find the file of a variation: the axes of every row, in the order of the file names."""
+def render_axes():
+    """Keep the original file coordinates even where the live catalogue has changed."""
     rows = {}
-    for sheet, clips in SHEETS.items():
-        if not clips:
-            continue
-        table = exercises(sheet)
-        for row in sorted(clips):
-            axes = [[axis['label'], [option['label'] for option in axis['options']]] for axis in (table[row].get('variation_axes') or [])]
-            place, words = WORDS.get(sheet, {}).get(row, (None, ('',)))
-            if place is not None and place < len(axes):
-                axes.pop(place)                        # its options are words in the file names: a key of its own for each
-            for word in words:
-                rows[PREFIX[sheet] + '-'.join([str(row)] + [word] * bool(word))] = axes
+    for sheet in ('legs', 'chest', 'back', 'arms', 'shoulders'):
+        source = Path(DATA) / ('rebuilt-' + sheet + '-from-sheet.json')
+        table = exercises(sheet, source)
+        if sheet == 'back':
+            # The retired duplicate remains playable in saved sessions (#189).
+            table[29] = {'variation_axes': []}
+        for row, item in sorted(table.items()):
+            if sheet == 'shoulders' and row in (4, 11, 16, 25):
+                continue  # merged exercises, without their own render keys
+            key = ('' if sheet == 'legs' else sheet + '-') + str(row)
+            axes = [[axis['label'], [opt['label'] for opt in axis['options']]] for axis in item.get('variation_axes') or []]
+            if key == '12':
+                axes = [a for a in axes if a[0] != 'Оборудование']
+            if key in ('back-26', 'back-27', 'back-28'):
+                widths = ['узкий', 'средний', 'широкий'] if row == 27 else ['средний', 'широкий']
+                axes = [['Ширина хвата', widths], ['Количество рук', ['две', 'одна']]]
+            if key == 'back-29':
+                axes = [['Хват', ['прямой', 'параллельный']], ['Количество рук', ['две', 'одна']]]
+            if key == 'back-31':
+                axes = [a for a in axes if a[0] != 'Хват']
+            rows[key] = axes
+        if sheet == 'legs':
+            rows['115'] = [['Рабочие ноги', ['две', 'одна']], ['Положение стоп', ['носки внутрь', 'параллельно', 'носки наружу']]]
+            rows['12-machine'] = rows['12']
+    # #366: an additional apparatus or angle must not renumber earlier media.
+    rows['chest-70'] = [['Количество рук', ['две', 'одна']], ['Хват', ['прямой', 'параллельный']]]
+    for row in (18, 19, 20):
+        rows[str(row) + '-kettlebell'] = []
+    for key in ('chest-47-smith', 'chest-48-platform', 'chest-49-platform', 'chest-50-parallettes',
+                'chest-51-straps', 'back-31-parallel', 'back-28-block',
+                'shoulders-15-upright', 'shoulders-18-upright', 'shoulders-20-upright'):
+        rows[key] = rows[key.rsplit('-', 1)[0]]
+    rows['back-26-block'] = [['Ширина хвата', ['широкий']]]
+    rows['back-27-block'] = [['Ширина хвата', ['узкий', 'широкий']]]
+    rows['shoulders-23-single'] = [['Хват', ['прямой', 'параллельный']]]
+    return rows
+
+
+def write_manifest(path):
+    rows = render_axes()
+    media = Path(HERE).parents[1] / 'public' / 'assets' / 'exercise-animations'
+    def stems(theme):
+        suffix = '-' + theme + '.' + FORMAT
+        return {file.name[:-len(suffix)] for file in media.glob('*' + suffix)}
+    available = stems('light')
+    if not available or available != stems('dark'):
+        raise ValueError('Missing files or unmatched animation themes')
     lines = ['// Written by `python scripts/exercise-gifs/build.py --manifest <this file>`: do not edit by hand.',
              '// Render key (the row of the sheet a clip was drawn from; legs: "2", other sheets with their prefix: "chest-2")',
              '// -> the variation axes it was drawn with [label, option labels], in the order of the file names.',
              "export const EXERCISE_ANIMATION_FORMAT = '%s';" % FORMAT,
              'export const EXERCISE_ANIMATIONS = ' + json.dumps(rows, ensure_ascii=False, separators=(',', ':')) + ';', '']
+    lines += ['// Verified shipped render coordinates (both themes). A drawn combination is not',
+              '// necessarily shipped; never generate a URL to a nonexistent file.',
+              'export const EXERCISE_ANIMATION_AVAILABLE = new Set(' + json.dumps(sorted(available), separators=(',', ':')) + ');', '']
     with open(path, 'w', encoding='utf-8', newline=chr(10)) as file:
         file.write(chr(10).join(lines))
 
