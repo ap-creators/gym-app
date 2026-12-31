@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {configurationFields,settingOptions} from '../lib/exerciseConfiguration.js';
+import {availableSettingFields,compatibleSettings} from '../lib/executionSettingFields.js';
 
 const OTHER='__other__';
 const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
@@ -30,6 +31,7 @@ function Field({field,label,value,onChange,onBlur,disabled,catalogOptions,titles
 // The conditions an exercise is done in. `fields` names the ones shown: the characteristics of a
 // machine in its form, or the exercise's own settings. Two in a row (workout-execution-settings.css).
 export default function ExecutionSettingFields({fields,definitions,value,onChange,onBlur,disabled=false}) {
-  const shown=definitions ?? configurationFields.filter(([field])=>fields.includes(field)).map(([field,label])=>({field,label}));
-  return <div className="execution-settings-list">{shown.map(({field,label,options,titles,required})=><Field key={field} field={field} label={label} catalogOptions={options} titles={titles} required={required} value={value?.[field]} disabled={disabled} onChange={next=>onChange({...value,[field]:next})} onBlur={onBlur}/>)}</div>;
+  const shown=definitions ? availableSettingFields(definitions,value) : configurationFields.filter(([field])=>fields.includes(field)).map(([field,label])=>({field,label}));
+  const change=(field,next)=>onChange(compatibleSettings({...value,[field]:next},definitions));
+  return <div className="execution-settings-list">{shown.map(({field,label,options,titles,required})=><Field key={field} field={field} label={label} catalogOptions={options} titles={titles} required={required} value={value?.[field]} disabled={disabled} onChange={next=>change(field,next)} onBlur={onBlur}/>)}</div>;
 }

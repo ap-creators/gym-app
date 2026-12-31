@@ -1126,3 +1126,10 @@ The first of two parts. The second, a workout done wholly without a network with
 - On a banner of news the dots stand on `--surface-2` and the shade of pictures is off.
 - Content rules and the weekly round with the owner: `docs/home-banners.md`. Only big news, agreed beforehand; `bannerProblems` holds the limits (title 26 characters, text 50, no full stop, no dash).
 - Code: `BannerSlide`, `BannerPicture` in `src/components/HomeScreen.jsx`, the list in `src/lib/homeBanners.js`, styles at the end of `src/styles/home.css`, stills by `scripts/home-banners/still.py`. Check: `tests/home-news-banners.mjs` (`test:ui-audit`); the sheet `tests/ui/banners.html` shows the banners on the real «Главная».
+
+## Exercise animations and available variations (#366)
+
+- The exercise information screen uses 47 additional animation pairs across legs (13), chest (14), back (8) and shoulders (12). Both themes use the same movement and camera. Each theme has its own animated WebP.
+- Match the permanent exercise ID and the selected labels, including equipment, grip, support and bench angle. An uploaded video takes priority. Show the missing-video message when a new variation has no matching media.
+- For exercise 52, mixed grip allows a barbell or a trap bar. The regular grip also allows dumbbells and a kettlebell. For Power Runner (107) the machine is fixed. For Around the World (283) dumbbells are fixed. Omit redundant switches in the exercise information screen and when setting up a workout. Keep existing session data intact.
+- Check the catalogue with `tests/exercise-animations.mjs`, `tests/variation-restrictions.mjs` and `tests/reviewed-exercise-options-db.mjs`. Journey У3 checks the two reverse lunge clips and a future option without media.

@@ -79,15 +79,39 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   },
   "17": {
     "uuid": "18d58455-a55f-4e54-a9ea-21bc6a047827",
-    "assetKey": "18"
+    "assetKey": "18",
+    "alternates": [
+      {
+        "assetKey": "18-kettlebell",
+        "fixed": {
+          "Отягощение": "гиря"
+        }
+      }
+    ]
   },
   "18": {
     "uuid": "9d0b5ab5-9371-47c2-9f28-58aedf9c0536",
-    "assetKey": "19"
+    "assetKey": "19",
+    "alternates": [
+      {
+        "assetKey": "19-kettlebell",
+        "fixed": {
+          "Отягощение": "гиря"
+        }
+      }
+    ]
   },
   "19": {
     "uuid": "cae870d2-7f8b-4941-b10e-81d26f55eed2",
-    "assetKey": "20"
+    "assetKey": "20",
+    "alternates": [
+      {
+        "assetKey": "20-kettlebell",
+        "fixed": {
+          "Отягощение": "гиря"
+        }
+      }
+    ]
   },
   "20": {
     "uuid": "4b4ecbaf-7e69-46d7-9159-4db919c95cad",
@@ -465,6 +489,10 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "uuid": "ce9d7876-2d01-4a19-855d-b8b018376d83",
     "assetKey": "114"
   },
+  "114": {
+    "uuid": "ab9281d3-819d-4965-a955-f7c2705eed79",
+    "assetKey": "115"
+  },
   "115": {
     "uuid": "57225368-be75-4da3-9655-8082f21b893b",
     "assetKey": "chest-2"
@@ -626,35 +654,75 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "chest-47",
     "fixed": {
       "Оборудование": "Силовая рама"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-47-smith",
+        "fixed": {
+          "Оборудование": "Тренажёр Смита"
+        }
+      }
+    ]
   },
   "155": {
     "uuid": "99e5f9b2-697e-4e75-9acc-e12be0547ba8",
     "assetKey": "chest-48",
     "fixed": {
       "Оборудование": "Скамья"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-48-platform",
+        "fixed": {
+          "Оборудование": "Платформа"
+        }
+      }
+    ]
   },
   "156": {
     "uuid": "f284755a-31a1-4d3b-9e7a-6db5dfb835f9",
     "assetKey": "chest-49",
     "fixed": {
       "Оборудование": "Скамья"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-49-platform",
+        "fixed": {
+          "Оборудование": "Платформа"
+        }
+      }
+    ]
   },
   "157": {
     "uuid": "80b8b479-324a-4df2-91a3-7831f8b60781",
     "assetKey": "chest-50",
     "fixed": {
       "Оборудование": "Упоры"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-50-parallettes",
+        "fixed": {
+          "Оборудование": "Паралетсы"
+        }
+      }
+    ]
   },
   "158": {
     "uuid": "49c88d39-464c-4b25-8f03-9095a36f1474",
     "assetKey": "chest-51",
     "fixed": {
       "Оборудование": "Гимнастические кольца"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "chest-51-straps",
+        "fixed": {
+          "Оборудование": "Подвесные петли"
+        }
+      }
+    ]
   },
   "159": {
     "uuid": "af9d3806-beb0-4e84-80c4-63232ab7e387",
@@ -711,6 +779,10 @@ export const EXERCISE_ANIMATION_BINDINGS = {
   "172": {
     "uuid": "06f09b77-07e6-47ef-87f1-aec15f3c60d6",
     "assetKey": "chest-65"
+  },
+  "173": {
+    "uuid": "1ada8d18-35d2-42f9-a9e1-4bddaf015b1b",
+    "assetKey": "chest-70"
   },
   "174": {
     "uuid": "78d4eace-03b8-4f80-9810-cc174844338b",
@@ -972,7 +1044,15 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "shoulders-15",
     "fixed": {
       "Угол спинки": "80°"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "shoulders-15-upright",
+        "fixed": {
+          "Угол спинки": "90°"
+        }
+      }
+    ]
   },
   "241": {
     "uuid": "8397ac77-cdb2-4c0e-80c1-26cd961e4d97",
@@ -983,7 +1063,15 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "shoulders-18",
     "fixed": {
       "Угол спинки": "80°"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "shoulders-18-upright",
+        "fixed": {
+          "Угол спинки": "90°"
+        }
+      }
+    ]
   },
   "243": {
     "uuid": "805ca5b0-7f91-4bcb-9e0b-95747f3eb7ed",
@@ -994,7 +1082,15 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "shoulders-20",
     "fixed": {
       "Угол спинки": "80°"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "shoulders-20-upright",
+        "fixed": {
+          "Угол спинки": "90°"
+        }
+      }
+    ]
   },
   "245": {
     "uuid": "2f5b291e-9625-43b4-9f78-27d2d3af52ef",
@@ -1015,6 +1111,13 @@ export const EXERCISE_ANIMATION_BINDINGS = {
         "assetKey": "chest-28",
         "fixed": {
           "Техника": "классическая"
+        }
+      },
+      {
+        "assetKey": "shoulders-23-single",
+        "fixed": {
+          "Техника": "с супинацией",
+          "Количество рук": "одна"
         }
       }
     ]
@@ -1302,6 +1405,13 @@ export const EXERCISE_ANIMATION_BINDINGS = {
         "pinned": {
           "Хват": "прямой"
         }
+      },
+      {
+        "assetKey": "back-26-block",
+        "fixed": {
+          "Тренажер": "блочный тренажер",
+          "Количество рук": "две"
+        }
       }
     ]
   },
@@ -1321,6 +1431,13 @@ export const EXERCISE_ANIMATION_BINDINGS = {
         "pinned": {
           "Хват": "параллельный"
         }
+      },
+      {
+        "assetKey": "back-27-block",
+        "fixed": {
+          "Тренажер": "блочный тренажер",
+          "Количество рук": "две"
+        }
       }
     ]
   },
@@ -1329,7 +1446,15 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "back-28",
     "fixed": {
       "Тренажер": "кроссовер"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "back-28-block",
+        "fixed": {
+          "Тренажер": "блочный тренажер"
+        }
+      }
+    ]
   },
   "312": {
     "uuid": "d12f68d2-64fd-4eb3-9572-f0e4ee8366bd",
@@ -1340,7 +1465,15 @@ export const EXERCISE_ANIMATION_BINDINGS = {
     "assetKey": "back-31",
     "fixed": {
       "Хват": "прямой"
-    }
+    },
+    "alternates": [
+      {
+        "assetKey": "back-31-parallel",
+        "fixed": {
+          "Хват": "параллельный"
+        }
+      }
+    ]
   },
   "314": {
     "uuid": "c80a678a-2684-4b83-a301-4d609e7f76c0",

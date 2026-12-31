@@ -14,6 +14,7 @@ import { EXERCISE_ANIMATION_BINDINGS } from '../src/lib/exerciseAnimationBinding
 import { EXERCISE_ANIMATION_AVAILABLE } from '../src/lib/exerciseAnimationManifest.js';
 import { LIMB_SPLITS } from '../src/lib/exerciseLimbSplit.js';
 import { implementFamilyOf } from '../src/lib/exerciseImplements.js';
+import './variation-restrictions.mjs';
 
 // Windows checkouts get CRLF: the matches below are written with \n.
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
@@ -73,9 +74,10 @@ const PULL_UPS = {
 // Issue #239: the cards that asked how many arms or legs work, and their pairs, have rules of their
 // own (tests/exercise-limb-split.mjs).
 const LIMBS = new Set(LIMB_SPLITS.flatMap((split) => [split.key, split.pair.key]));
-assert.deepEqual(Object.keys(AXES_NOT_ASKED).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), [...Object.keys(EXPECTED), ...Object.keys(PULL_UPS)].sort());
+const FIXED_CHOICES = ['rebuild_legs_108', 'rebuild_shoulders_58'];
+assert.deepEqual(Object.keys(AXES_NOT_ASKED).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), [...Object.keys(EXPECTED), ...Object.keys(PULL_UPS), ...FIXED_CHOICES].sort());
 assert.equal(settingsList, AXES_NOT_ASKED, 'the settings read the same list');
-assert.deepEqual(Object.keys(AXES_ALWAYS).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), ['rebuild_arms_50', 'rebuild_arms_53', 'rebuild_legs_13', ...Object.keys(PULL_UPS)].sort());
+assert.deepEqual(Object.keys(AXES_ALWAYS).filter((key) => !LIMBS.has(key) || key in EXPECTED).sort(), ['rebuild_arms_50', 'rebuild_arms_53', 'rebuild_legs_13', ...Object.keys(PULL_UPS), ...FIXED_CHOICES].sort());
 
 for (const [key, expected] of Object.entries(EXPECTED)) {
   const card = cards.get(key), id = AXES_NOT_ASKED_IDS[key], name = expected.name;
@@ -188,7 +190,7 @@ for (const card of cards.values()) {
   untouched += 1;
 }
 const splitInSnapshot = LIMB_SPLITS.filter((split) => cards.has(split.key) && !(split.key in EXPECTED)).length;
-assert.equal(untouched, cards.size - 6 - 8 - splitInSnapshot);
+assert.equal(untouched, cards.size - 6 - 8 - splitInSnapshot - FIXED_CHOICES.length);
 
 // --- The pull-ups (#234), with their axes as the live base has them and as the snapshot has them.
 for (const [key, [label, option, tag]] of Object.entries(PULL_UPS)) {

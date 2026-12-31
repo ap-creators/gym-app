@@ -3,13 +3,13 @@
 // Uploaded exercise/variation video still takes precedence in ExerciseDetailsContent.
 import { EXERCISE_ANIMATIONS, EXERCISE_ANIMATION_FORMAT, EXERCISE_ANIMATION_AVAILABLE } from './exerciseAnimationManifest.js';
 import { EXERCISE_ANIMATION_BINDINGS } from './exerciseAnimationBindings.js';
-import { normalizedVariationAxes } from './exerciseVariationSelection.js';
+import { availableVariationAxes, normalizedVariationAxes } from './exerciseVariationSelection.js';
 import { axesAlwaysOf } from './catalogAxesNotAsked.js';
 import { LIMB_SPLITS } from './exerciseLimbSplit.js';
 
 export const EXERCISE_ANIMATION_DIR = 'assets/exercise-animations/';
 // Version the gallery independently of the app shell so cached paths refresh on a media release.
-const ANIMATION_REVISION = '30aced623134';
+const ANIMATION_REVISION = '1969bb152832';
 const bindingByUuid = new Map(Object.entries(EXERCISE_ANIMATION_BINDINGS).map(([id, binding]) => [binding.uuid, id]));
 const HEIGHT_ASSETS = new Set(['60', '61', '77']);
 
@@ -92,7 +92,7 @@ export function exerciseAnimationFile(exercise, selection, theme) {
 function animationFileForBinding(exercise, selection, theme, binding) {
   const drawn = EXERCISE_ANIMATIONS[binding.assetKey];
   if (!drawn) return null;
-  let axes = normalizedVariationAxes(exercise);
+  let axes = availableVariationAxes(exercise, selection);
   // The roller pec deck now offers three named pairs. Its shipped clips still
   // use the two original coordinates. Match the exact pair, including palm direction.
   if (binding.assetKey === 'chest-39' && axes.length === 1 && axes[0].label === 'Положение рук и ладоней') {
@@ -111,6 +111,10 @@ function animationFileForBinding(exercise, selection, theme, binding) {
   // option stays bound to the exercise, as if the option were pinned.
   const pinned = { ...(binding.pinned ?? {}) };
   const always = axesAlwaysOf(exercise);
+  // #366: an old explicit selection for the removed option must never return the retained clip.
+  const retained = Object.values(always);
+  if (!axes.length && selection?.length && retained.length === 1
+      && (selection.length !== 1 || selection[0] !== retained[0])) return null;
   // Issue #234: when the one option a clip depicts belongs to such an axis, there is nothing to choose:
   // the clip is the card's own.
   const fixed = Object.entries(binding.fixed ?? {}).filter(([label, depicted]) => always[label] !== depicted);

@@ -6,7 +6,7 @@
 // chest press. So the lists belong to the exercise, by its catalog `canonical_key`. They were agreed
 // with the owner on 2026-11-29; the handle is for cables, where it is changed.
 import {machineCharacteristics,variationField} from './exerciseConfiguration.js';
-import {normalizedVariationAxes} from './exerciseVariationSelection.js';
+import {normalizedVariationAxes,variationAllowed} from './exerciseVariationSelection.js';
 import {rebuiltExerciseMachines,cableStationExercises} from './rebuiltExerciseMachines.js';
 import {droppedSettingsOf} from './retiredSettingExclusions.js';
 import {AXES_NOT_ASKED,axisRulesOf} from './catalogAxesNotAsked.js';
@@ -93,11 +93,31 @@ const LEGACY_VARIATION_FIELD = {
   'Хват':'grip_type_setting','Ширина хвата':'grip_width_setting',
   'Угол скамьи':'bench_angle_setting','Пятки':'heels_setting','Постановка ног':'stance_width_setting',
 };
-export function catalogVariationFields(variationAxes) {
-  return normalizedVariationAxes({variation_axes:variationAxes}).map(axis=>({
-    field:LEGACY_VARIATION_FIELD[axis.label] ?? variationField(axis.label),
-    label:axis.label, options:axis.options.map(option=>option.label),
-  }));
+export function catalogVariationFields(variationAxes, card={}) {
+  return normalizedVariationAxes({...card,variation_axes:variationAxes}).map(axis=>{
+    const restricted=axis.options.filter(option=>option.requires);
+    return {
+      field:LEGACY_VARIATION_FIELD[axis.label] ?? variationField(axis.label),
+      label:axis.label, options:axis.options.map(option=>option.label),
+      ...(restricted.length ? {requires:Object.fromEntries(restricted.map(option=>[option.label,option.requires]))} : {}),
+    };
+  });
+}
+// #366: «Снаряд» in the editor and «Отягощение» in the stored settings refer to the same axis.
+export function availableSettingFields(definitions, value) {
+  const valueOf=label=>value?.[definitions.find(d=>(d.sourceLabel??d.label)===label)?.field];
+  return definitions.map(d=>!d.requires ? d : {
+    ...d, options:d.options.filter(label=>variationAllowed(d.requires[label],valueOf)),
+  });
+}
+// Only clear incompatible choices on the editable copy. A previous workout keeps its exact settings.
+export function compatibleSettings(value, definitions) {
+  if(!definitions?.some(d=>d.requires))return value;
+  const next={...value};
+  for(const {field,options,requires} of availableSettingFields(definitions,value)){
+    if(requires && value?.[field] && !options.includes(value[field]))next[field]=null;
+  }
+  return next;
 }
 // Issue #283: six cards of the rebuilt base are shown without an axis of the sheet that is no choice of
 // the person (`catalogAxesNotAsked.js`): it is not asked in «Настройки выполнения» either.
@@ -130,12 +150,11 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
   // Issue #239: an axis that keeps a part of its options is asked under the name it is shown by
   // («Ширина хвата»), without the option that became an exercise of its own. The stored field and
   // values stay the catalog's: `titles` only says how an option reads.
-  const rule=axisRulesOf({canonical_key:canonicalKey,id:exerciseId});
-  const definitions=catalogVariationFields(variationAxes).filter(d=>!notAsked.includes(d.label)).map(d=>{
-    const hidden=rule.without[d.label], names=rule.shownAs[d.label];
-    if(!hidden&&!names)return d;
-    const options=hidden?d.options.filter(option=>!hidden.includes(option)):d.options;
-    return names?{...d,label:names.title,options,titles:names.options}:{...d,options};
+  const card={canonical_key:canonicalKey,id:exerciseId};
+  const rule=axisRulesOf(card);
+  const definitions=catalogVariationFields(variationAxes,card).filter(d=>!notAsked.includes(d.label)).map(d=>{
+    const names=rule.shownAs[d.label];
+    return names?{...d,label:names.title,titles:names.options}:d;
   });
   return {machine:fallback.machine,exercise:definitions.map(d=>d.field),definitions};
 }
@@ -143,10 +162,11 @@ export function settingFieldsFor({canonicalKey=null,muscleGroup=null,onMachine=f
 // recorded data in history, while returning only actual choices for the editable card.
 export function catalogSettingValues(value, definitions) {
   if(!definitions)return value ?? {};
-  return Object.fromEntries(definitions.map(({field,options})=>{
+  const canonical=Object.fromEntries(definitions.map(({field,options})=>{
     const raw=value?.[field];
     const normalized=String(raw??'').trim().toLocaleLowerCase('ru').replace(/ хват$/,'');
     const chosen=options.find(option=>option===raw) ?? options.find(option=>option.toLocaleLowerCase('ru').replace(/ хват$/,'')===normalized);
     return [field,chosen ?? null];
   }));
+  return compatibleSettings(canonical,definitions);
 }

@@ -290,11 +290,14 @@ export function ActiveWorkout({ entry, onEntryChange, onFinish, onPauseRequest, 
   const effectiveExecution = useMemo(() => new Map(workout.exercises.map((exercise) => {
     const chosen = chosenExecution(exercise) || startingExecution(exercise);
     const pick = (settings, keys) => Object.fromEntries(Object.entries(settings ?? {}).filter(([key]) => keys.includes(key)));
-    // Until the machines load (or when they do not), the last choice is recorded as it is.
-    if (equipment.status !== 'ready') return [exercise.id, { ...chosen, own: Object.fromEntries(Object.entries(chosen.configuration ?? {}).filter(([key]) => !machineCharacteristics.includes(key))) }];
     const machines = machinesOf(exercise);
     const fields = settingFieldsFor({ canonicalKey: exercise.canonicalKey, muscleGroup: exercise.muscleGroup, onMachine: Boolean(machines), variationAxes: catalogVariationAxesOf(exercise), equipment: exercise.equipment, name: exercise.name, exerciseId: exercise.linkedExerciseId });
     const own = catalogSettingValues(pick(chosen.configuration, fields.exercise), fields.definitions);
+    // #366: enforce dependent choices even while machines load. Leave other saved settings alone.
+    if (equipment.status !== 'ready') {
+      if (!fields.definitions?.some(field => field.requires)) return [exercise.id, { ...chosen, own: Object.fromEntries(Object.entries(chosen.configuration ?? {}).filter(([key]) => !machineCharacteristics.includes(key))) }];
+      return [exercise.id, { ...chosen, configuration: { ...pick(chosen.configuration, machineCharacteristics), ...own }, own }];
+    }
     if (!machines) return [exercise.id, { configuration: own, equipmentInstanceId: null, own }];
     const machine = machines.instances.find((instance) => instance.id === chosen.equipmentInstanceId);
     return [exercise.id, { configuration: machine ? { ...pick(machine.settings, fields.machine), ...own } : own, equipmentInstanceId: machine ? machine.id : null, own }];
