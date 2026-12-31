@@ -1,0 +1,49 @@
+<!doctype html><html lang="ru"><head><meta charset="UTF-8"><title>Баннеры «Главной»</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;padding:28px 32px 36px;background:#dcdcd6;font-family:Inter,Arial,sans-serif;color:#171717;width:1340px}
+h1{font-size:26px;margin:0 0 6px}
+p.lead{font-size:16px;margin:0 0 22px;color:#444}
+h2{font-size:20px;margin:26px 0 12px}
+.row{display:flex;gap:24px;align-items:flex-start}
+.cap{font-size:16px;font-weight:700;margin:0 0 8px}
+.frame{overflow:hidden;border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#fff}
+iframe{border:0;display:block}
+</style></head><body>
+<h1>Баннеры «Главной»</h1>
+<p class="lead">Настоящее приложение: так баннеры выглядят на телефоне.</p>
+<h2>Светлая тема, телефон 375 px</h2><div class="row" id="light"></div>
+<h2>Тёмная тема, телефон 375 px</h2><div class="row" id="dark"></div>
+<h2>Узкий телефон 320 px и широкий 430 px</h2><div class="row" id="sizes"></div>
+
+<script type="module">
+import { HOME_BANNERS } from '/src/lib/homeBanners.js';
+const JOBS = [];
+function add(rowId, caption, banner, theme, width, height) {
+  const cell = document.createElement('div');
+  cell.innerHTML = `<p class="cap">${caption}</p><div class="frame" style="width:${width}px;height:${height}px"></div>`;
+  document.getElementById(rowId).append(cell);
+  JOBS.push({ frame: cell.querySelector('.frame'), banner, theme, width });
+}
+HOME_BANNERS.forEach((item, i) => add('light', `Баннер ${i + 1}`, i, 'light', 375, i ? 236 : 420));
+HOME_BANNERS.forEach((item, i) => add('dark', `Баннер ${i + 1}`, i, 'dark', 375, i ? 236 : 420));
+add('sizes', '320 px · баннер 1', 0, 'light', 320, 236); add('sizes', '320 px · баннер 3', 2, 'light', 320, 236);
+add('sizes', '430 px · баннер 2', 1, 'light', 430, 262);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+for (const job of JOBS) {
+  const frame = document.createElement('iframe');
+  frame.style.width = job.width + 'px'; frame.style.height = '667px';
+  frame.src = '/tests/ui/app.html';
+  job.frame.append(frame);
+  const started = Date.now();
+  while (!frame.contentDocument?.querySelector('.banner-wrap .banner-slides') && Date.now() - started < 20000) await wait(100);
+  const doc = frame.contentDocument;
+  doc.documentElement.dataset.theme = job.theme;
+  if (job.banner) { doc.querySelectorAll('.banner-wrap .dot')[job.banner].click(); await wait(1200); }
+  const hold = new Event('touchstart', { bubbles: true });
+  Object.defineProperty(hold, 'touches', { value: [{ clientX: 10, clientY: 10 }] });
+  doc.querySelector('.banner-wrap').dispatchEvent(hold);
+  await wait(200);
+}
+document.body.dataset.ready = '1';
+</script></body></html>

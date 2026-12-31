@@ -421,10 +421,11 @@ export const journeys = [
     const today = iso(new Date());
     const tomorrow = iso(daysFromToday(1));
     let me;
-    // The picture a person sees: the one that fills the banner, and the dot that is on.
+    // The banner a person sees: the one that fills the card, with its words and its picture, and the dot that is on.
     const banner = () => page.evaluate(`(() => { const box = document.querySelector('.banner-slides').getBoundingClientRect();
       const seen = [...document.querySelectorAll('.banner-slide')].filter((img) => Math.abs(img.getBoundingClientRect().left - box.left) < 2);
-      return { picture: Number(/hq-(\\d)/.exec(seen[0]?.src ?? '')?.[1] ?? 0), loaded: Boolean(seen[0]?.complete && seen[0].naturalWidth), dot: [...document.querySelectorAll('.banner-wrap .dot')].findIndex((dot) => dot.getAttribute('aria-current') === 'true') + 1 }; })()`);
+      const art = [...(seen[0]?.querySelectorAll('img') ?? [])];
+      return { picture: Number(seen[0]?.dataset.banner ?? 0), loaded: Boolean(seen[0]?.querySelector('.banner-news-title')?.innerText.trim() && art.length && art.every((img) => img.complete && img.naturalWidth)), dot: [...document.querySelectorAll('.banner-wrap .dot')].findIndex((dot) => dot.getAttribute('aria-current') === 'true') + 1 }; })()`);
     const bannerIs = (number, what, timeout) => page.until(async () => { const now = await banner(); return now.picture === number && now.dot === number && now.loaded; }, what, timeout);
     // The page of the card in view and its dot.
     const shown = () => page.evaluate(`(() => { const box = document.querySelector('.workout-carousel-viewport')?.getBoundingClientRect(); if (!box) return null;
@@ -436,7 +437,8 @@ export const journeys = [
       await register(page, open, person);
       me = await idOf(server, person);
       same(await page.evaluate(`[...document.querySelectorAll('.banner-wrap .dot')].map((dot) => dot.getAttribute('aria-label'))`), ['Баннер 1', 'Баннер 2', 'Баннер 3'], 'the dots');
-      await bannerIs(1, 'the first banner with its picture');
+      await bannerIs(1, 'the first banner with its words and its picture');
+      same(await page.evaluate(`[...document.querySelectorAll('.banner-news:not([aria-hidden]) .banner-news-tag')].map((tag) => tag.innerText)`), ['Новое'], 'the tag of the banner in view');
       await look();
       await bannerIs(2, 'the second banner to come by itself', 12000);
     });

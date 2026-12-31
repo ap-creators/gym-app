@@ -75,9 +75,9 @@ assert.match(slides, /height: auto;/, 'The fixed 190px height is released.');
 assert.match(slides, /aspect-ratio: 800 \/ 385;/, 'The card has the 800 × 385 ratio of the artwork, so nothing is cropped.');
 assert.doesNotMatch(slides, /grid-column|border-radius|width|margin/, 'The slide is as wide as the card.');
 assert.match(bodyOf('.banner-wrap .banner-slide'), /height: 100%;/);
-for (const n of [1, 2, 3]) {
-  assert.match(read(`public/assets/home-slider-hq-${n}.svg`), /viewBox="0 0 800 385"/, `Slide ${n} still has the 800 × 385 artwork.`);
-}
+// Since #364 the places hold banners of the app's news (tests/home-news-banners.mjs); an advertising
+// picture is still an image that fills the card.
+assert.match(home, /if \(slide\.image\) return <img className="banner banner-slide"/);
 assert.doesNotMatch(swipeCss, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'No literal colours.');
 
 // Loaded after the global layers and after the older rules of the banner (once home-dynamic.css).

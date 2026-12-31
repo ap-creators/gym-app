@@ -13,14 +13,13 @@ import { todayChoices } from '../lib/workoutOrder.js';
 import { OtherWorkoutIcon, WorkoutOrderLayer } from './WorkoutOrder.jsx';
 import { useWorkoutOrder } from '../lib/useWorkoutOrder.js';
 import { useChanged } from '../lib/useChanged.js';
+import { HOME_BANNERS, bannerPictureFile } from '../lib/homeBanners.js';
+import { useAppTheme } from '../lib/useAppTheme.js';
 
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GENITIVE = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const HOME_SLIDES = [
-  { src: 'assets/home-slider-hq-1.svg', alt: 'Рекламный баннер для фитнес-клуба или спортивного бренда' },
-  { src: 'assets/home-slider-hq-2.svg', alt: 'Рекламный баннер спортивных турниров, секций и мероприятий' },
-  { src: 'assets/home-slider-hq-3.svg', alt: 'Рекламный баннер спортзалов, секций и спортивных брендов' },
-];
+// The banners of the app's news and of advertising: lib/homeBanners.js (#364).
+const HOME_SLIDES = HOME_BANNERS;
 
 function toDateKey(date) {
   const year = date.getFullYear();
@@ -79,6 +78,34 @@ function Header({ menuOpen, onOpenMenu }) {
 const BANNER_AUTOPLAY_MS = 6000;
 const BANNER_SLIDE_COUNT = HOME_SLIDES.length;
 const BANNER_TRACK_SLIDES = [HOME_SLIDES[BANNER_SLIDE_COUNT - 1], ...HOME_SLIDES, HOME_SLIDES[0]];
+
+// The picture of a banner of news: the athlete of the exercise animations in a circle. «one» is one
+// exercise, «pair» two members of a superset with their marks, «swap» an exercise and the one that
+// takes its place. The circle is the colour of the text, so the light theme takes the dark render.
+function BannerPicture({ picture }) {
+  const tone = useAppTheme() === 'dark' ? 'light' : 'dark';
+  return <span className={'banner-news-art is-' + picture.layout} aria-hidden="true">
+    {picture.clips.map((clip, index) => <span className="banner-news-ring" key={clip}>
+      <img src={import.meta.env.BASE_URL + bannerPictureFile(picture, clip, tone)} alt="" decoding="async" draggable="false" />
+      {picture.layout === 'pair' && <b>{'A' + (index + 1)}</b>}
+    </span>)}
+    {picture.layout === 'swap' && <span className="banner-news-swap"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>}
+  </span>;
+}
+
+// A place of the carousel: an advertising picture, or a banner of the app's news (#364) — the tag,
+// the title, a line of text and the picture of what it tells about.
+function BannerSlide({ slide, number, hidden }) {
+  if (slide.image) return <img className="banner banner-slide" data-banner={number}
+    src={import.meta.env.BASE_URL + slide.image} alt={slide.alt}
+    loading="eager" decoding="async" draggable="false" aria-hidden={hidden ? 'true' : undefined} />;
+  return <article className="banner-slide banner-news" data-banner={number} aria-hidden={hidden ? 'true' : undefined}>
+    <span className="banner-news-tag">{slide.tag}</span>
+    <strong className="banner-news-title">{slide.title}</strong>
+    <span className="banner-news-text">{slide.text}</span>
+    <BannerPicture picture={slide.picture} />
+  </article>;
+}
 
 // Slides scroll horizontally; the endpoint clones make looping continuous.
 export function PromoBanner() {
@@ -149,22 +176,22 @@ export function PromoBanner() {
   };
   const cancelTouch = () => { touchStart.current = null; setHeld(false); };
 
-  return <section className="banner-wrap" aria-roledescription="carousel" aria-label="Рекламные баннеры"
+  // The dots and the shade over a picture are drawn for dark artwork; a banner of news is a card of the theme.
+  const news = !HOME_SLIDES[activeSlide].image;
+  return <section className={'banner-wrap' + (news ? ' is-news' : '') + (HOME_SLIDES.some(slide => !slide.image) ? ' has-news' : '')} aria-roledescription="carousel" aria-label="Баннеры"
     onTouchStart={beginTouch} onTouchEnd={endTouch} onTouchCancel={cancelTouch}>
     <div className="banner-slides">
       <div className={'banner-slide-track' + (snapping ? ' is-snapping' : '')}
         style={{ transform: 'translate3d(-' + trackIndex * 100 + '%,0,0)' }}
         onTransitionEnd={finishSlide}>
-        {BANNER_TRACK_SLIDES.map((slide, index) => <img className="banner banner-slide"
-          src={import.meta.env.BASE_URL + slide.src} alt={slide.alt}
-          loading="eager" decoding="async" draggable="false"
-          aria-hidden={index !== trackIndex ? 'true' : undefined}
-          key={slide.src + '-' + index} />)}
+        {BANNER_TRACK_SLIDES.map((slide, index) => <BannerSlide slide={slide}
+          number={(index - 1 + BANNER_SLIDE_COUNT) % BANNER_SLIDE_COUNT + 1}
+          hidden={index !== trackIndex} key={slide.id + '-' + index} />)}
       </div>
     </div>
     <div className="dots" aria-label="Выбор баннера">
       {HOME_SLIDES.map((slide, index) => <button className={'dot' + (index === activeSlide ? ' active' : '')}
-        type="button" key={slide.src} aria-label={'Баннер ' + (index + 1)}
+        type="button" key={slide.id} aria-label={'Баннер ' + (index + 1)}
         aria-current={index === activeSlide ? 'true' : undefined}
         onClick={() => changeSlide(index)} />)}
       <span className="banner-dot-indicator" aria-hidden="true"

@@ -1309,3 +1309,145 @@ html[data-theme='dark'] .calendar-card button.day:focus-visible span {
     .banner-wrap .banner-dot-indicator,
     .banner-wrap .dots .dot::before { transition: none; }
 }
+
+/* News of the app on the advertising places (#364). A banner of news is a card of the theme: the
+   tag, the title, a line of text and, on the right, the picture of what it tells about — the
+   athlete of the exercise animations in circles of the colour of the text. In the dark theme the
+   colours change places and the circles take the light renders. */
+.banner-wrap.has-news .banner-slides {
+  /* The height of a 375px phone: four lines of words stay clear of the dots. */
+  min-height: 163px;
+}
+.banner-wrap .banner-news {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--space-4) 152px 0 18px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.banner-news-tag {
+  padding: 2px var(--space-2);
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+/* Four lines stay clear of the dots: two of the title and two of the text, or one and three. */
+.banner-news-title,
+.banner-news-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.banner-news-text { -webkit-line-clamp: 3; }
+.banner-news-title {
+  margin-top: var(--space-2);
+  font-size: var(--text-h1);
+  line-height: 24px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -.2px;
+}
+.banner-news-text {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+/* The picture: a 163px tall field at the right edge, drawn for a 375px phone and centred on taller cards. */
+.banner-news-art {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0;
+  height: 163px;
+  margin-top: -81.5px;
+  transform-origin: right center;
+}
+.banner-news-ring {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--ink);
+}
+/* The render is 4:3 with the athlete in its middle; it covers the circle, so the circle is its backdrop. */
+.banner-news-ring img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+/* One exercise: a large circle that runs over the edge of the card. */
+.banner-news-art.is-one .banner-news-ring { top: -3px; right: -32px; width: 168px; height: 168px; }
+.banner-news-art.is-one .banner-news-ring img { left: calc(50% - 16px); height: 94%; }
+/* A superset: two circles that overlap, each with the mark of its member. */
+.banner-news-art.is-pair .banner-news-ring { width: 98px; height: 98px; overflow: visible; }
+.banner-news-art.is-pair .banner-news-ring:nth-child(1) { top: 8px; right: 46px; }
+.banner-news-art.is-pair .banner-news-ring:nth-child(2) { top: 57px; right: -14px; box-shadow: 0 0 0 3px var(--surface); }
+.banner-news-art.is-pair .banner-news-ring img { height: 108%; clip-path: circle(45.4% at 50% 50%); }
+.banner-news-ring b {
+  position: absolute;
+  top: 2px;
+  left: -6px;
+  padding: 0 6px;
+  border: 2px solid var(--surface);
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+.banner-news-art.is-pair .banner-news-ring:nth-child(2) b { top: auto; bottom: 6px; left: -8px; }
+/* A replacement: the exercise that leaves is small and faded, the one that comes is large. */
+.banner-wrap .banner-news:has(.is-swap) { padding-right: 138px; }
+.banner-news-art.is-swap .banner-news-ring:nth-child(1) { top: 8px; right: 68px; width: 64px; height: 64px; opacity: .5; }
+.banner-news-art.is-swap .banner-news-ring:nth-child(2) { top: 34px; right: -26px; width: 122px; height: 122px; }
+.banner-news-art.is-swap .banner-news-ring img { height: 112%; }
+.banner-news-swap {
+  position: absolute;
+  top: 54px;
+  right: 76px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--ink) inset;
+}
+.banner-news-swap svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The shade and the white plate of the dots are for a picture; on a card of the theme the dots
+   stand on its second surface. */
+.banner-wrap.is-news::after { opacity: 0; }
+.banner-wrap.is-news .dots { background: var(--surface-2); }
+
+/* A narrow phone: a smaller picture leaves the words their width. */
+@media (max-width: 359px) {
+  .banner-wrap .banner-news { padding-right: 124px; }
+  .banner-wrap .banner-news:has(.is-swap) { padding-right: 112px; }
+  .banner-news-art { transform: scale(.8); }
+}
