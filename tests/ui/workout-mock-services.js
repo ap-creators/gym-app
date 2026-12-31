@@ -259,10 +259,18 @@ export async function addSessionSuperset(_, exerciseIds, { rounds, restSeconds, 
     return added.id;
   });
 }
+// Issue #349: a result corrected in «История» is kept until the reload, as the server would keep it: the
+// table and the grey values of the cards show it. `historysave=fail`: the write is refused.
+const historyEdits = new Map();
+const withHistoryEdit = (set) => (historyEdits.has(set.id) ? { ...set, ...historyEdits.get(set.id) } : set);
 export async function updatePerformedSet(id, values) {
   await pause();
   if (saveFails && !window.__saveOnline) throw new Error(`Не удалось сохранить подход. Нет связи с сервером. Проверьте интернет и повторите.`);
   (window.__setSaves ??= []).push(values);
+  if (String(id).startsWith('previous-')) {
+    if (params.get('historysave') === 'fail') throw new Error('Не удалось сохранить подход. Проверьте интернет и повторите.');
+    historyEdits.set(id, { weight: values.weight, reps: values.reps });
+  }
   if (stage === 'completed' || stage === 'marked') {
     for (const exercise of markedEntry.workout.exercises) {
       const set = exercise.sets.find(item => item.id === id);
@@ -304,7 +312,7 @@ export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
   const sets = Array.from({ length: historySets + 1 }, (_, index) => {
     const source = lastTime[Math.min(index, lastTime.length - 1)];
     const extra = Math.max(0, index - lastTime.length + 1);
-    return extra === 0 ? source : { ...source, id: `${source.id}-more-${extra}`, setNumber: index + 1, reps: source.reps === '' ? '' : String(Math.max(1, Number(source.reps) - extra)) };
+    return withHistoryEdit(extra === 0 ? source : { ...source, id: `${source.id}-more-${extra}`, setNumber: index + 1, reps: source.reps === '' ? '' : String(Math.max(1, Number(source.reps) - extra)) });
   });
   const daysAgo = (days) => new Date(Date.now() - days * 86400000).toISOString();
   const date = daysAgo(7);
@@ -325,7 +333,7 @@ export async function getExerciseHistorySummary(exerciseKey, _, exercise) {
   const workouts = [{ id: 'previous', date, sets }, ...earlier];
   [0, 2, workouts.length - 1].forEach((place, index) => { if (notes[index] && workouts[place]) workouts[place] = { ...workouts[place], note: notes[index] }; });
   const result = top && readSet(top, exercise);
-  for (const past of workouts) past.sets = past.sets.map((set) => ({ ...set, result: readSet(set, exercise) }));
+  for (const past of workouts) past.sets = past.sets.map(withHistoryEdit).map((set) => ({ ...set, result: readSet(set, exercise) }));
   const best = top ? { kind: resultKind(result), set: top, result, date } : null;
   return { best, bests: best ? [best] : [], workouts };
 }
@@ -336,7 +344,7 @@ function previousSetsOf(index) {
   return (withContract && (index === 1 || isAbduction(index)) ? old : usual).map(([weight, reps], setIndex) => ({
     id: `previous-${index}-${setIndex}`, setNumber: setIndex + 1, setType: setIndex === 0 ? 'warmup' : 'working', plannedReps: null,
     weight: String(weight), reps: String(reps), completed: true, completedAt: null,
-  }));
+  })).map(withHistoryEdit);
 }
 // Issue #173: with `lastsettings=1` every exercise was done with a narrow reverse grip last time.
 // Issue #290: last time is the same workout of the same program. A one-off workout (`standalone=1`)

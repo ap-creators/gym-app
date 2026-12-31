@@ -30,7 +30,8 @@ assert.deepEqual(rowHints(null, null), { weight: '', reps: '' }, 'a set added in
 const screen = workoutPart('SetRow.jsx', 'ActiveWorkout.jsx');
 const between = (from, to) => screen.slice(screen.indexOf(from), screen.indexOf(to));
 const row = between('function SetRow(', 'function ActiveWorkout(');
-assert.match(row, /const hints=rowHints\(previous,set\.plannedReps\);/);
+// The plan of an exercise that was replaced is not offered (#362).
+assert.match(row, /const hints=rowHints\(previous,plannedAmount\(exercise,set\)\);/);
 // What ✓ records is what the cells show: both read the same `hints`.
 assert.match(row, /const weightHint=hints\.weight!==''\?/);
 assert.match(row, /const repsHint=hints\.reps\|\|'—';/);

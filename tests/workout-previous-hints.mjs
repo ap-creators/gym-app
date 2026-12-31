@@ -198,7 +198,7 @@ const setRow = screen.slice(screen.indexOf('function SetRow('), screen.indexOf('
 assert.match(setRow, /placeholder=\{weightHint\}/);
 assert.match(setRow, /placeholder=\{repsHint\}/);
 // Issue #289: the grey values are worked out once (`rowHints`), for the cells and for what ✓ records.
-assert.match(setRow, /const hints=rowHints\(previous,set\.plannedReps\);/);
+assert.match(setRow, /const hints=rowHints\(previous,plannedAmount\(exercise,set\)\);/);
 assert.match(setRow, /const repsHint=hints\.reps\|\|'—';/);
 assert.deepEqual(rowHints(null, 10), { weight: '', reps: '10' }, 'without last time, the planned reps as before');
 assert.deepEqual(rowHints({ weight: '40', reps: '8' }, 10), { weight: '40', reps: '8' }, 'last time comes first');

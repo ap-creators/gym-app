@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { fillEmptyFromHints, rowHints } from '../../lib/previousWorkoutHints.js';
+import { fillEmptyFromHints, plannedAmount, rowHints } from '../../lib/previousWorkoutHints.js';
 import { registerSetFlusher } from '../../lib/resultDraftGuard.js';
 import { amountFieldName, weightFieldName } from '../../lib/setCaptions.js';
 import { clearSetDraft, readSetDraft, writeSetDraft } from '../../lib/setDraftJournal.js';
@@ -20,8 +20,9 @@ export function SetRow({ exercise, set, previous, unit, previousUnit = unit, sav
   const [retrying,setRetrying]=useState(false);
   // Issue #289: ✓ on a row with nothing to record marks the row itself, with no words in the footer.
   const [unfilled,setUnfilled]=useState(false);
-  // Issue #100: last time's weight and reps, shown in grey; without them, the planned reps.
-  const hints=rowHints(previous,set.plannedReps);
+  // Issue #100: last time's weight and reps, shown in grey; without them, the planned reps (#362: of the
+  // exercise the program planned, not of one put in its place).
+  const hints=rowHints(previous,plannedAmount(exercise,set));
   const setRef=useRef(set);
   setRef.current=set;
   const failureRef=useRef(failure);

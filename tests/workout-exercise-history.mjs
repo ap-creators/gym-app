@@ -202,20 +202,20 @@ assert.match(modal, /const rows = buildHistoryRows\(data\?\.workouts, unitAt\);\
 // It never scrolls: it starts with eight workouts and gives up a row while its content is higher than the sheet.
 assert.match(screen, /const HISTORY_ROWS_MAX = 8;\nconst HISTORY_ROWS_MIN = 3;/);
 assert.match(modal, /const \[size, setSize\] = useState\(HISTORY_ROWS_MAX\);/);
-assert.match(modal, /useLayoutEffect\(\(\) => \{\n {4}const card = cardRef\.current;\n {4}if \(card && size > HISTORY_ROWS_MIN && card\.scrollHeight > card\.clientHeight \+ 1\) setSize\(size - 1\);\n {2}\}, \[size, viewport, offset, openNoteId\]\);/);
+assert.match(modal, /useLayoutEffect\(\(\) => \{\n {4}const card = cardRef\.current;\n {4}if \(card && !editingId && size > HISTORY_ROWS_MIN && card\.scrollHeight > card\.clientHeight \+ 1\) setSize\(size - 1\);\n {2}\}, \[size, viewport, offset, openNoteId, editingId\]\);/);
 // The sheet is as high as the screen allows; when the screen changes, the fitting starts over.
 assert.match(modal, /const observer = new ResizeObserver\(\(\[entry\]\) => \{ setSize\(HISTORY_ROWS_MAX\); setViewport\(entry\.contentRect\.height\); \}\);\n {4}observer\.observe\(shellRef\.current\);\n {4}return \(\) => observer\.disconnect\(\);/);
 assert.match(modal, /<div ref=\{shellRef\} className="workout-modal-shell" role="dialog" aria-modal="true">/);
-assert.match(modal, /<section ref=\{cardRef\} className="workout-modal-card history-modal">/);
+assert.match(modal, /<section ref=\{cardRef\} className=\{`workout-modal-card history-modal\$\{editing \? ' editing' : ''\}`\}>/);
 // «Лучший подход» is one line with its date; the old blocks are gone.
 assert.match(modal, /<div className="history-best-card"><span>Лучший подход<\/span><strong>\{unbroken\(resultText\(\{ \.\.\.data\.best\.result, perImplement: false \}, unitAt\(data\.best\.set\.completedAt \?\? data\.best\.date\)\)\)\} · \{unbroken\(formatHistoryDay\(data\.best\.date\)\)\}<\/strong><\/div>/);
 assert.doesNotMatch(modal, /Предыдущий результат|Показать ещё|history-table|history-row|warmup/);
 assert.match(modal, /\{rows\.length === 0 \? <p className="history-empty">Это упражнение ещё не выполнялось в завершённой тренировке\.<\/p> : <>/);
 // One table: the head numbers the working sets, a row is a workout, a cell is the weight over the reps.
 assert.match(modal, /<div className="history-caption">\{historyCaption\(page\.rows, unit\)\}<\/div>/);
-assert.match(modal, /<div className="history-log" data-density=\{historyDensity\(page\.columns\)\} style=\{\{ '--history-sets': page\.columns \}\}>/);
-assert.match(modal, /<div className="history-log-row head"><span>Дата<\/span>\{Array\.from\(\{ length: page\.columns \}, \(_, index\) => <span key=\{index\}>\{index \+ 1\}<\/span>\)\}<\/div>/);
-assert.match(modal, /\{page\.rows\.map\(\(row\) => <div className=\{`history-log-workout\$\{row\.note \? ' noted' : ''\}`\} key=\{row\.id\}><div className=\{`history-log-row\$\{row\.id === rows\[0\]\.id \? ' latest' : ''\}`\}>/);
+assert.match(modal, /<div className=\{`history-log\$\{editable \? ' editable' : ''\}`\} data-density=\{historyDensity\(page\.columns\)\} style=\{\{ '--history-sets': page\.columns \}\}>/);
+assert.match(modal, /<div className="history-log-row head"><span>Дата<\/span>\{Array\.from\(\{ length: page\.columns \}, \(_, index\) => <span key=\{index\}>\{index \+ 1\}<\/span>\)\}\{editable && <span \/>\}<\/div>/);
+assert.match(modal, /<div className=\{`history-log-workout\$\{row\.note \? ' noted' : ''\}`\} key=\{row\.id\}><Row className=\{`history-log-row\$\{row\.id === rows\[0\]\.id \? ' latest' : ''\}`\}/);
 // The note of a workout stands under its results, two lines of it; a tap opens it whole and the table is fitted anew.
 assert.match(modal, /\{row\.note && <button className=\{`history-log-note\$\{openNoteId === row\.id \? ' open' : ''\}`\} type="button" aria-label=\{`Заметка: \$\{row\.note\}`\} aria-expanded=\{openNoteId === row\.id\}/);
 assert.match(modal, /setSize\(HISTORY_ROWS_MAX\); setOpenNoteId\(openNoteId === row\.id \? null : row\.id\);/);
@@ -259,7 +259,10 @@ assert.match(css, /\.history-modal \.workout-modal-head h3 \{[^}]*-webkit-line-c
 assert.match(css, /\.history-modal \.history-best-card \{\s*min-height: 40px;[^}]*display: flex;/);
 assert.match(css, /\.history-log\[data-density='tight'\] \.history-log-row strong i,\n\.history-log\[data-density='packed'\] \.history-log-row strong i \{ display: none; \}/);
 assert.match(css, /\.history-pager button \{[^}]*height: 32px;[^}]*background: var\(--surface-2\);\s*color: var\(--ink\);/);
-assert.doesNotMatch(css, /overflow(-y)?: (auto|scroll)/);
+// The table never scrolls. The form of one workout (#349, tests/history-edits.mjs) is a column as high as the
+// sheet, where only a list of more sets than there is room for scrolls inside itself.
+assert.doesNotMatch(css.replace(/\.history-edit > \.history-edit-sets \{[^}]*\}/, ''), /overflow(-y)?: (auto|scroll)/);
+assert.match(css, /\.history-edit > \.history-edit-sets \{[^}]*flex: 1 1 auto;[^}]*overflow: auto;/);
 const darkTheme = read('tests/workout-dark-theme.mjs');
 assert.match(darkTheme, /src\/styles\/workout\.css|'workout'/, 'the dark theme check reads the new rules');
 assert.match(darkTheme, /\|history-\|/, 'and takes the rules of the history sheet');

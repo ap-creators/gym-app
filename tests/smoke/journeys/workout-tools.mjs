@@ -262,7 +262,7 @@ export const journeys = [
       const wanted = Math.max(0, before - (Date.now() - seenAt) / 1000);
       expect(Math.abs(left - wanted) <= 3, `the rest was not left alone: ${left} s, wanted about ${Math.round(wanted)} s`);
       // A look at the technique changes nothing in the workout.
-      await eventually(page, async () => (await ask.sets('Жим')).slice(0, 4), [[40, 8, true], [null, 8, false], [null, 8, false], [null, 8, false]], 'the sets as they were');
+      await eventually(page, async () => (await ask.sets('Жим')).slice(0, 4), [[40, 8, true], [null, null, false], [null, null, false], [null, null, false]], 'the sets as they were');
     });
   }),
 
@@ -302,12 +302,13 @@ export const journeys = [
 
     await step('Т19: the next workout: last time’s weight, repetitions and note in grey', async () => {
       await startNext(page, ask, 'Жим второй', 2);
-      await eventually(page, hints, ['/40', '8/8', '/40', '8/7'], 'the grey values of the last workout');
+      await eventually(page, hints, ['/40', '/8', '/40', '/7'], 'the grey values of the last workout');
       await page.seeText('Лопатки вместе');
       expect(await page.evaluate(`document.querySelector('.exercise-card-note')?.value`) === '', 'the past note was put into the new one');
       await look();
       await recordSet(page, 0, '45');
-      // Nothing typed into the weight: ✓ takes the grey one.
+      // One repetition more than the last time. Nothing typed into the weight: ✓ takes the grey one.
+      await page.fill(REPS, '8', { nth: 1 });
       await page.click('.exercise-set-check', { nth: 1 });
       await page.click('.rest-countdown-stop');
       await writeNote('Жим второй', 'В следующий раз 47,5');
@@ -319,13 +320,13 @@ export const journeys = [
 
     await step('Т18, Т19: the third workout: «История» with the best set, both days, the arrows where it grew and both notes', async () => {
       await startNext(page, ask, 'Жим третий', 3);
-      await eventually(page, hints, ['/45', '8/8', '/40', '8/8'], 'the grey values of the second workout');
+      await eventually(page, hints, ['/45', '/8', '/40', '/8'], 'the grey values of the second workout');
       await page.see('.exercise-card-note-last');
       same(await page.evaluate(`document.querySelector('.exercise-card-note-last').innerText`), 'В следующий раз 47,5', 'the latest past note');
       await page.click('.exercise-card-history');
       await page.seeText('История упражнения');
       await page.seeText('45 кг × 8');
-      same(await page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()).concat(item.querySelector('.history-log-note')?.innerText.trim() ?? ''))`),
+      same(await page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date):not(.history-log-edit)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()).concat(item.querySelector('.history-log-note')?.innerText.trim() ?? ''))`),
         [['45↑ × 8', '40↑ × 8', 'В следующий раз 47,5'], ['40 × 8', '40 × 7', 'Лопатки вместе']], 'the table of the history');
       const days = await page.evaluate(`window.__smoke.find('.history-log-workout .history-log-date').map((cell) => cell.innerText.trim())`);
       expect(days.length === 2 && days[0] !== days[1], `the two workouts have one date: ${days}`);
@@ -347,13 +348,13 @@ export const journeys = [
       await page.until(async () => (await page.count(WEIGHT)) > 2, 'the card of the squat');
       await recordSet(page, 2, '60', '5');
       await finish(page);
-      same((await ask.sets('Жим третий')).slice(0, 3), [[null, 8, false], [null, 8, false], [60, 5, true]], 'the third workout: the bench press untouched, one set of the squat');
+      same((await ask.sets('Жим третий')).slice(0, 3), [[null, null, false], [null, null, false], [60, 5, true]], 'the third workout: the bench press untouched, one set of the squat');
 
       await startNext(page, ask, 'Жим четвёртый', 4);
-      await eventually(page, hints, ['/45', '8/8', '/40', '8/8'], 'the grey values of the second workout, the last one with the bench press done');
+      await eventually(page, hints, ['/45', '/8', '/40', '/8'], 'the grey values of the second workout, the last one with the bench press done');
       await page.click('.exercise-card-history');
       await page.seeText('История упражнения');
-      same(await page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()))`),
+      same(await page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date):not(.history-log-edit)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()))`),
         [['45↑ × 8', '40↑ × 8'], ['40 × 8', '40 × 7']], '«История» has no row of the workout without the bench press');
       await look();
       await page.click('.history-modal .workout-modal-head button');
@@ -362,6 +363,83 @@ export const journeys = [
       await page.click('.exercise-set-check', { nth: 0 });
       await page.click('.rest-countdown-stop');
       await eventually(page, async () => (await ask.sets('Жим четвёртый'))[0], [45, 8, true], 'the set recorded from the grey values');
+    });
+  }),
+
+  // Issue #349: a result seen in «История» is corrected there. Issue #362: a workout opens with empty
+  // cells, the plan of the program and then the last time stand in them in grey.
+  journey('Т32', 'исправить прошлый результат в «Истории»: вес был в фунтах, а записан в килограммах', async ({ page, step, look, open, server, person }) => {
+    let ask;
+    let me;
+    let before;
+    const hints = () => page.evaluate(`window.__smoke.find('input[aria-label="Вес, кг"], input[aria-label="Повторы"]').map((field) => field.value + '/' + field.placeholder)`);
+    const table = () => page.evaluate(`window.__smoke.find('.history-log-workout').map((item) => [...item.querySelectorAll('.history-log-row > span:not(.history-log-date):not(.history-log-edit)')].map((cell) => cell.innerText.replace(/\\s+/g, ' ').trim()))`);
+    const form = () => page.evaluate(`window.__smoke.find('.history-edit-sets input').map((field) => field.value)`);
+    const marks = async () => (await server.rows(`select ps.completed_at::text as at from performed_sets ps join workout_session_exercises e on e.id = ps.workout_session_exercise_id
+      join workout_sessions ws on ws.id = e.workout_session_id join scheduled_workouts sw on sw.id = ws.scheduled_workout_id where ws.user_id = $1 and sw.workout_name = 'Жим раз' order by ps.set_number`, [me])).map((row) => row.at);
+    const openHistory = async () => {
+      await page.click('.exercise-card-history');
+      await page.seeText('История упражнения');
+    };
+
+    await step('the first workout of a program opens with empty cells, its plan in grey; ✓ records the grey repetitions', async () => {
+      await register(page, open, person);
+      me = await idOf(server, person);
+      ask = asked(server, me);
+      await createProgram(page, 'Жим в фунтах', ['Жим раз', 'Жим два'].map((name) => ({ name, exercise: BENCH, reps: [12, 12] })));
+      await startToday(page);
+      await eventually(page, hints, ['/—', '/12', '/—', '/12'], 'the empty cells with the plan in grey');
+      same(await ask.sets('Жим раз'), [[null, null, false], [null, null, false]], 'nothing is recorded for the person before a set is done');
+      await look();
+      await recordSet(page, 0, '40');
+      await recordSet(page, 1, '40', '10');
+      await eventually(page, () => ask.sets('Жим раз'), [[40, 12, true], [40, 10, true]], 'the sets of the first workout');
+      await finish(page);
+      // Time that has passed: this workout was a week ago.
+      await server.rows(`update workout_sessions set started_at = started_at - interval '7 days', ended_at = ended_at - interval '7 days', completed_on = current_date - 7 where user_id = $1`, [me]);
+    });
+
+    await step('the next workout shows the last one in grey; a row of «История» opens the sets of that day', async () => {
+      await startNext(page, ask, 'Жим два', 2);
+      await eventually(page, hints, ['/40', '/12', '/40', '/10'], 'the weight and the repetitions of the last workout in grey');
+      await openHistory();
+      await eventually(page, table, [['40 × 12', '40 × 10']], 'the table of the history');
+      await page.seeText('40 кг × 12');
+      before = await marks();
+      await page.click('button.history-log-row');
+      await page.seeText('Изменить результат');
+      same(await form(), ['40', '12', '40', '10'], 'the sets of that day in the form');
+      await look();
+    });
+
+    await step('Т32: the weight was in pounds, and the second set had 11 repetitions: «lbs», «Сохранить»', async () => {
+      await page.click('.history-edit-units button', { nth: 1 });
+      same(await form(), ['40', '12', '40', '10'], 'the switch says what the numbers are and does not recount them');
+      await page.fill('.history-edit-sets input', '11', { nth: 3 });
+      await look();
+      await page.click('.history-edit .primary');
+      await page.gone('.history-edit');
+      await eventually(page, table, [['18.14 × 12', '18.14 × 11']], 'the corrected row of the table');
+      await page.seeText('18.14 кг × 12');
+      same(await ask.sets('Жим раз'), [[18.14, 12, true], [18.14, 11, true]], 'the corrected sets in the database');
+      same(await marks(), before, 'the sets are still done at the time they were done');
+      await look();
+      await page.click('.history-modal .workout-modal-head button');
+      await page.gone('.history-modal');
+      await eventually(page, hints, ['/18.14', '/12', '/18.14', '/11'], 'the grey values follow the correction');
+    });
+
+    await step('the app is opened again: the correction is there; «Отмена» changes nothing', async () => {
+      await comeBack(page, 2);
+      await eventually(page, hints, ['/18.14', '/12', '/18.14', '/11'], 'the grey values after the app is opened again');
+      await openHistory();
+      await eventually(page, table, [['18.14 × 12', '18.14 × 11']], 'the table after the app is opened again');
+      await page.click('button.history-log-row');
+      await page.fill('.history-edit-sets input', '50');
+      await page.click('text=Отмена');
+      await page.gone('.history-edit');
+      same(await table(), [['18.14 × 12', '18.14 × 11']], 'the table after «Отмена»');
+      same(await ask.sets('Жим раз'), [[18.14, 12, true], [18.14, 11, true]], 'the sets after «Отмена»');
     });
   }),
 
@@ -392,7 +470,7 @@ export const journeys = [
       const session = await ask.session('Присед');
       expect(session.status === 'active' && session.paused_at, 'the workout is not on a pause in the database');
       // The weight typed without ✓ went to the server with the pause.
-      same(await ask.sets('Присед'), [[60, 8, true], [65, 6, false]], 'the sets of the paused workout');
+      same(await ask.sets('Присед'), [[60, 8, true], [65, null, false]], 'the sets of the paused workout');
     });
 
     await step('forty minutes later the app is opened again: «Тренировка на паузе» → «Продолжить тренировку», the pause is not in the time', async () => {
@@ -405,7 +483,7 @@ export const journeys = [
       await look();
       await page.click('text=Продолжить тренировку');
       await page.see('.workout-pause-button');
-      await eventually(page, fields, ['60', '8', '65', '6'], 'the sets as they were left');
+      await eventually(page, fields, ['60', '8', '65', ''], 'the sets as they were left');
       expect(await page.count('.exercise-set-check[aria-label="Снять отметку"]') === 1, 'the done set lost its mark');
       const shown = await clock();
       expect(shown < 600, `the pause went into the time of the workout: ${shown} s`);
@@ -475,7 +553,7 @@ export const journeys = [
       await page.seeText('Вы сделали это!');
       await page.seeText('70 кг × 9 (не отмечен)');
       await page.seeText('0 кг');
-      same(await ask.sets('Присед'), [[70, 9, false], [null, 6, false]], 'the set typed without ✓');
+      same(await ask.sets('Присед'), [[70, 9, false], [null, null, false]], 'the set typed without ✓');
       await look();
       await page.click('.completed-reference-done');
       await page.see('.workout-done');
@@ -546,7 +624,7 @@ export const journeys = [
       await createProgram(page, 'Ноги', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }]);
       await startToday(page);
       await recordSet(page, 0, '60');
-      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
+      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, null, false]], 'the recorded set');
       await minutePasses();
       same(await reminders((await ask.session('Присед')).id), [], 'the reminders of a workout that goes');
     });
@@ -607,7 +685,7 @@ export const journeys = [
       await page.click('.workout-done .workout-btn');
       await page.seeText('400 кг');
       await page.click('text=Изменить дату и веса');
-      same(await page.evaluate(`window.__smoke.find('.completed-editor-set input').map((field) => field.type === 'checkbox' ? field.checked : field.value)`), ['40', '10', true, '50', '8', false], 'the editor');
+      same(await page.evaluate(`window.__smoke.find('.completed-editor-set input').map((field) => field.type === 'checkbox' ? field.checked : field.value)`), ['40', '10', true, '50', '', false], 'the editor');
       await look();
     });
 
@@ -620,7 +698,7 @@ export const journeys = [
       await page.pick('.completed-editor-set input[inputmode="numeric"]', '', { nth: 1 });
       await page.click('text=Сохранить изменения');
       await page.seeText('Чтобы отметить подход выполненным, укажите количество повторений.');
-      same(await ask.sets('Присед'), [[40, 10, true], [50, 8, false]], 'the sets before saving');
+      same(await ask.sets('Присед'), [[40, 10, true], [50, null, false]], 'the sets before saving');
     });
 
     await step('a week earlier, 45 kg instead of 40 and the second set ticked: the result is counted anew', async () => {
@@ -680,7 +758,7 @@ export const journeys = [
       await createProgram(page, 'Ноги', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }, { name: 'Жим', exercise: BENCH, reps: 8 }]);
       await startToday(page);
       await recordSet(page, 0, '60');
-      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
+      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, null, false]], 'the recorded set');
     });
 
     await step('the server aborts it: the phone taken out again shows «Тренировка прервана» with what was done', async () => {
@@ -707,7 +785,7 @@ export const journeys = [
       await kept();
       await look();
       expect((await ask.day('Жим')).status === 'scheduled', 'the next workout left the plan');
-      same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the aborted workout');
+      same(await ask.sets('Присед'), [[60, 8, true], [null, null, false]], 'the sets of the aborted workout');
     });
   }),
 
@@ -768,7 +846,7 @@ export const journeys = [
       await createProgram(page, 'Три тренировки', [{ name: 'Присед', exercise: SQUAT, reps: [8, 6] }, { name: 'Жим', exercise: BENCH, reps: 8 }, { name: 'Тяга', exercise: DEADLIFT, reps: 10 }]);
       await startToday(page);
       await recordSet(page, 0, '60');
-      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the recorded set');
+      await eventually(page, () => ask.sets('Присед'), [[60, 8, true], [null, null, false]], 'the recorded set');
       await leave(page, 'Поставить на паузу');
       await page.seeText('На паузе');
       await toToday('Жим');
@@ -787,7 +865,7 @@ export const journeys = [
       await refused('Жим', FINISHED);
       await finishAndStart(BENCH);
       same(await state(), ['Присед: completed, completed', 'Жим: active, scheduled', 'Тяга: no session, scheduled'], 'the workouts');
-      same(await ask.sets('Присед'), [[60, 8, true], [null, 6, false]], 'the sets of the finished workout');
+      same(await ask.sets('Присед'), [[60, 8, true], [null, null, false]], 'the sets of the finished workout');
       await leave(page, 'Выйти без паузы');
     });
 
