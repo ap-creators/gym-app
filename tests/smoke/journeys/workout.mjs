@@ -75,8 +75,9 @@ export const journeys = [
       expect(before, 'the workout shows no time');
       await page.until(async () => (await clock()) !== before, 'the time of the workout to run');
       same(await one(`select ws.status from workout_sessions ws where ws.user_id = $1`), { status: 'active' }, 'the started workout');
-      // The repetitions of the plan are in the fields already, the weight is the person's to enter.
-      same(await fields(), ['', '8', '', '6'], 'the fields of the two planned sets');
+      // The fields are empty (#362): the repetitions of the plan stand in them in grey, the weight is the person's to enter.
+      same(await fields(), ['', '', '', ''], 'the fields of the two planned sets');
+      same(await page.evaluate(`window.__smoke.find('input[aria-label="Повторы"]').map((field) => field.placeholder)`), ['8', '6'], 'the planned repetitions in grey');
     });
 
     await step('Т5: the weight and the repetitions of both sets, each ticked; the rest starts', async () => {
@@ -181,17 +182,17 @@ export const journeys = [
     // #299: «Всё тело» is the last workout of the program, so «Завершить» ends the program too.
     // The day read «Нет тренировки» then, without a dot, right after «Вы сделали это!».
     await step('the last workout of the program: «Завершить» → «Готово», «Главная» keeps both workouts of the day «Выполнена», also after the app is opened again', async () => {
-      // Т28 (#289): ✓ with nothing typed records the grey weight of the last time with the planned repetitions.
+      // Т28 (#289): ✓ with nothing typed records the grey weight and repetitions of the last time: 8, not the 10 of the plan (#362).
       await page.click('.exercise-set-check');
       await page.see('.rest-countdown-stop');
-      same(await fields(), ['42.5', '10'], 'the fields of the set ticked without typing');
-      await page.until(async () => JSON.stringify(await recorded('Всё тело')) === JSON.stringify([[1, 42.5, 10, true]]), 'the set to be recorded with the weight of the last time');
+      same(await fields(), ['42.5', '8'], 'the fields of the set ticked without typing');
+      await page.until(async () => JSON.stringify(await recorded('Всё тело')) === JSON.stringify([[1, 42.5, 8, true]]), 'the set to be recorded with the weight and the repetitions of the last time');
       await page.click('.rest-countdown-stop');
       await page.click('text=Завершить');
       await page.see('.workout-finish-confirm'); await page.seeText('Завершить?');
       await page.click('.workout-finish-confirm .primary');
-      // 42,5 × 10.
-      for (const text of ['Вы сделали это!', 'Всё тело', '425 кг']) await page.seeText(text);
+      // 42,5 × 8.
+      for (const text of ['Вы сделали это!', 'Всё тело', '340 кг']) await page.seeText(text);
       same(await one(`select up.status as program, count(*)::int as workouts, (count(*) filter (where sw.status = 'completed'))::int as done
         from user_programs up join scheduled_workouts sw on sw.user_program_id = up.id where up.user_id = $1 group by up.status`),
       { program: 'completed', workouts: 2, done: 2 }, 'the program after its last workout');
@@ -216,7 +217,7 @@ export const journeys = [
     await step('Г3: «Результат» of the last workout of the program opens its result', async () => {
       await page.click('text=Тренировка 2 из 2');
       await page.click('.workout-carousel-slide:not([aria-hidden]) .workout-done .workout-btn', { timeout: 15000 });
-      for (const text of ['Вы сделали это!', 'Всё тело', '425 кг', '42.5 кг × 10']) await page.seeText(text);
+      for (const text of ['Вы сделали это!', 'Всё тело', '340 кг', '42.5 кг × 8']) await page.seeText(text);
       await look();
     });
 
@@ -246,7 +247,7 @@ export const journeys = [
       await page.fill('.completed-editor-superset input[type="number"]', '12', { nth: 1 });
       await page.fill('.completed-editor-superset input[type="number"]', '15', { nth: 3 });
       await page.click('text=Сохранить изменения');
-      await page.seeText('625 кг');
+      await page.seeText('540 кг');
       const saved = await snapshot();
       same(saved.exercises, before.exercises + 3, 'one exercise and two superset members appended');
       const groups = await server.rows(`select count(*)::int as members from workout_session_exercises where workout_session_id=$1 and superset_group is not null group by superset_group`, [saved.id]);
@@ -261,7 +262,7 @@ export const journeys = [
       const reopened = await snapshot();
       same(reopened, { ...saved, duration: 2832, status: 'active', program: 'active', day: 'scheduled' }, 'the same session and program reopened, elapsed time retained');
       await page.click('text=Завершить'); await page.click('.workout-finish-confirm .primary');
-      await page.seeText('625 кг');
+      await page.seeText('540 кг');
       expect((await snapshot()).duration >= 2832, 'the time of the workout after the second finish is not less than before the resume');
       await page.click('.completed-reference-done');
       await page.see('.workout-done');

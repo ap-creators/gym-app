@@ -2443,6 +2443,134 @@ html[data-theme='dark'] .workout-order-notice{background:#3a3a38}
   text-overflow: ellipsis;
 }
 
+/* Issue #349: a row of «История» is a button that opens the results of that workout as fields. The pencil
+   at its end says so; it has a narrow column of its own in every row, the head included. */
+.history-log.editable .history-log-row {
+  grid-template-columns: 70px repeat(var(--history-sets, 3), minmax(0, 1fr)) 14px;
+}
+.history-log.editable[data-density='tight'] .history-log-row,
+.history-log.editable[data-density='packed'] .history-log-row {
+  grid-template-columns: 54px repeat(var(--history-sets, 6), minmax(0, 1fr)) 14px;
+}
+button.history-log-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.history-log-row:active { background: var(--bg); }
+.history-log-row > .history-log-edit {
+  /* The last column, also in a workout with fewer sets than the table has columns. */
+  grid-column: -1;
+  justify-items: end;
+  color: var(--muted);
+}
+.history-log-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The form in place of the table: the day, the unit the weights are written in, a row for every set and
+   the two buttons. The sheet does not scroll here either: it is a column as high as the screen allows, and
+   only the list of sets gives way, scrolling inside itself when a workout had more sets than there is
+   room for (eight and more on a small phone). The buttons stay in sight. */
+.history-modal.editing {
+  display: flex;
+  flex-direction: column;
+}
+.history-modal.editing .workout-modal-head { flex: 0 0 auto; }
+.history-edit {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.history-edit > * { flex: 0 0 auto; }
+.history-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.history-edit-head strong {
+  min-width: 0;
+  font-size: var(--text-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--weight-bold);
+}
+/* «кг / lbs» is the switch of the exercise menu (.exercise-unit-toggle). */
+.history-edit-units { flex: 0 0 auto; }
+.history-edit-units button {
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+}
+.history-edit-units button.active { color: var(--surface); }
+.history-edit-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+.history-edit-row > span {
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+.history-edit-row.head > span {
+  color: var(--muted);
+  font-size: var(--text-micro);
+  line-height: var(--lh-micro);
+  font-weight: var(--weight-semibold);
+}
+.history-edit > .history-edit-sets {
+  min-height: 72px;
+  flex: 1 1 auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.history-edit-row input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-small);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  /* 16px keeps iOS from zooming in on focus. */
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.history-edit-row input::placeholder { color: var(--muted); font-weight: var(--weight-medium); opacity: .75; }
+.history-edit-row input:focus { border-color: var(--ink); }
+.history-edit-error {
+  margin: 0;
+  color: var(--workout-danger);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+.history-edit .execution-settings-actions > button.primary {
+  background: var(--ink);
+  color: var(--surface);
+}
+.history-edit :is(button, input):disabled { opacity: .55; }
+
 /* Issue #179: a set that did not reach the server shows it in its own row, without text:
    a pale red plate and ↻ in place of ✓. --workout-danger is mixed into --ink, so it reads on both themes. */
 .exercise-set-row.unsaved {

@@ -24,10 +24,16 @@ export function fillEmptyFromHints(values, hints) {
 }
 
 // What a row shows in grey: last time's weight (kg) and amount; with no amount from last time, the planned one.
+// Issue #362: a started workout holds no amount of its own, so from the second workout on the amount is last time's.
 export function rowHints(previous, plannedReps) {
   const last = previousValues(previous);
   return { weight: last.weight, reps: last.reps !== '' ? last.reps : plannedReps ? String(plannedReps) : '' };
 }
+
+// Issue #362: the plan of a set belongs to the exercise the program put on the card. An exercise put in its
+// place during the workout has no plan: with nothing from its own last time its cell stays empty.
+// «Вернуть» brings the exercise back, and its plan with it.
+export const plannedAmount = (exercise, set) => (exercise?.replacedFrom ? null : set?.plannedReps ?? null);
 
 // Weight (kg) and amount of a set of last time. Issue #222: a set done on the old card of the exercise
 // (`fromPredecessor`) holds the same number the new card asks for (setCaptions.js names it); a zero of the old

@@ -92,10 +92,11 @@ async function finish(page) {
 }
 
 /** Every exercise card as a person reads it: the name, the captions over the fields, the sets «label weight×amount ✓». */
+// An empty field is read with its grey value in brackets (#362): «2 ×(6)» has nothing typed, 6 stands in grey.
 const cards = (page) => page.evaluate(`[...document.querySelectorAll('.workout-exercise-card')].map((card) => ({
   name: card.querySelector('.exercise-card-name')?.innerText.trim(),
   head: [...card.querySelectorAll('.exercise-set-head span')].filter((span) => !span.children.length).map((span) => span.innerText.trim()).filter(Boolean),
-  sets: [...card.querySelectorAll('[data-set-id]')].map((row) => row.firstElementChild.innerText.trim() + ' ' + [...row.querySelectorAll('input')].map((field) => field.value.replace(',', '.')).join('×') + (row.classList.contains('done') ? ' ✓' : '')) }))`);
+  sets: [...card.querySelectorAll('[data-set-id]')].map((row) => row.firstElementChild.innerText.trim() + ' ' + [...row.querySelectorAll('input')].map((field) => field.value.replace(',', '.') || (field.placeholder && field.placeholder !== '—' ? '(' + field.placeholder + ')' : '')).join('×') + (row.classList.contains('done') ? ' ✓' : '')) }))`);
 const names = async (page) => (await cards(page)).map((card) => card.name);
 const until = async (page, read, wanted, what) => {
   let now;
@@ -356,14 +357,14 @@ export const journeys = [
 
     await step('Т7: while resting: «+ Подход» and «+ Разминка»; the warm-up stands on top as «Р1»', async () => {
       await page.click('text=+ Подход');
-      await until(page, squats, ['1 40×8 ✓', '2 ×6', '3 ×'], 'the squats with one more set');
+      await until(page, squats, ['1 40×8 ✓', '2 ×(6)', '3 ×'], 'the squats with one more set');
       await page.click('text=+ Разминка');
-      await until(page, squats, ['Р1 ×', '1 40×8 ✓', '2 ×6', '3 ×'], 'the squats with a warm-up');
+      await until(page, squats, ['Р1 ×', '1 40×8 ✓', '2 ×(6)', '3 ×'], 'the squats with a warm-up');
       await page.fill('input[aria-label="Вес, кг"]', '20');
       await page.fill('input[aria-label="Повторы"]', '15');
       await page.fill('input[aria-label="Вес, кг"]', '50', { nth: 3 });
       await page.fill('input[aria-label="Повторы"]', '4', { nth: 3 });
-      await until(page, squats, ['Р1 20×15', '1 40×8 ✓', '2 ×6', '3 50×4'], 'the typed sets');
+      await until(page, squats, ['Р1 20×15', '1 40×8 ✓', '2 ×(6)', '3 50×4'], 'the typed sets');
     });
 
     await step('Т8: 15 seconds before the end a signal, at the end «Отдых закончен» and one more', async () => {
@@ -423,7 +424,7 @@ export const journeys = [
   journey('Т9', 'выполнить суперсет по кругам, добавить круг: отдых только после последнего упражнения круга', async ({ page, step, look, open, server, person }) => {
     let me;
     const rounds = () => page.evaluate(`[...document.querySelectorAll('.superset-round')].map((round) => round.querySelector('h4').innerText + ': ' + [...round.querySelectorAll('[data-set-id]')]
-      .map((row) => row.firstElementChild.innerText.trim() + ' ' + [...row.querySelectorAll('input')].map((field) => field.value).join('×') + (row.classList.contains('done') ? ' ✓' : '')).join(', '))`);
+      .map((row) => row.firstElementChild.innerText.trim() + ' ' + [...row.querySelectorAll('input')].map((field) => field.value || (field.placeholder && field.placeholder !== '—' ? '(' + field.placeholder + ')' : '')).join('×') + (row.classList.contains('done') ? ' ✓' : '')).join(', '))`);
     const enter = async (row, weight) => { await page.fill('input[aria-label="Вес, кг"]', weight, { nth: row }); await page.click('.exercise-set-check', { nth: row }); };
 
     await step('the workout of today is a superset of two presses: one card by rounds', async () => {
@@ -433,13 +434,13 @@ export const journeys = [
       await startToday(page);
       for (const text of ['Суперсет · 3 круга', 'отдых после круга 1 мин', BENCH, INCLINE]) await page.seeText(text);
       expect(await page.count('.workout-exercise-card') === 1, 'the superset is not one card');
-      same(await rounds(), ['Круг 1: A1 ×10, A2 ×12', 'Круг 2: A1 ×10, A2 ×12', 'Круг 3: A1 ×8, A2 ×10'], 'the rounds');
+      same(await rounds(), ['Круг 1: A1 ×(10), A2 ×(12)', 'Круг 2: A1 ×(10), A2 ×(12)', 'Круг 3: A1 ×(8), A2 ×(10)'], 'the rounds');
       await look();
     });
 
     await step('the first exercise of the round: no rest; the last one: the rest of the superset begins', async () => {
       await enter(0, '50');
-      await page.until(async () => (await rounds())[0] === 'Круг 1: A1 50×10 ✓, A2 ×12', 'the first set to be ticked');
+      await page.until(async () => (await rounds())[0] === 'Круг 1: A1 50×10 ✓, A2 ×(12)', 'the first set to be ticked');
       // The server has it, so the tap is over: a rest would be there by now.
       await until(page, async () => (await server.rows(SETS, [me])).filter((row) => row.completed).map((row) => [row.exercise, row.set_number, row.weight]), [[BENCH, 1, 50]], 'the first recorded set');
       expect(await page.count('.rest-countdown') === 0, 'the rest began in the middle of the round');
@@ -465,7 +466,7 @@ export const journeys = [
     await step('the app is opened again: four rounds, two of them done', async () => {
       await reopen(page);
       await page.seeText('Суперсет · 4 круга');
-      await until(page, async () => (await rounds()).map((round) => round.replaceAll(',', '.')), ['Круг 1: A1 50×10 ✓. A2 40×12 ✓', 'Круг 2: A1 50×10 ✓. A2 42.5×12 ✓', 'Круг 3: A1 ×8. A2 ×10', 'Круг 4: A1 ×. A2 ×'], 'the rounds after the app is opened again');
+      await until(page, async () => (await rounds()).map((round) => round.replaceAll(',', '.')), ['Круг 1: A1 50×10 ✓. A2 40×12 ✓', 'Круг 2: A1 50×10 ✓. A2 42.5×12 ✓', 'Круг 3: A1 ×(8). A2 ×(10)', 'Круг 4: A1 ×. A2 ×'], 'the rounds after the app is opened again');
     });
 
     await step('«Завершить»: both exercises of the superset are in the result', async () => {
@@ -474,8 +475,8 @@ export const journeys = [
       for (const text of ['Суперсет A1', 'Суперсет A2', BENCH, INCLINE, '50 кг × 10', '42.5 кг × 12', '1 990 кг']) await page.seeText(text);
       await look();
       same((await server.rows(SETS, [me])).map((row) => [row.exercise, row.weight, row.reps, row.completed]), [
-        [BENCH, 50, 10, true], [BENCH, 50, 10, true], [BENCH, null, 8, false], [BENCH, null, null, false],
-        [INCLINE, 40, 12, true], [INCLINE, 42.5, 12, true], [INCLINE, null, 10, false], [INCLINE, null, null, false]], 'the recorded sets');
+        [BENCH, 50, 10, true], [BENCH, 50, 10, true], [BENCH, null, null, false], [BENCH, null, null, false],
+        [INCLINE, 40, 12, true], [INCLINE, 42.5, 12, true], [INCLINE, null, null, false], [INCLINE, null, null, false]], 'the recorded sets');
     });
   }),
 
@@ -651,7 +652,7 @@ export const journeys = [
       await look();
       await page.click('.replace-modal .exercise-library-row');
       await page.gone('.workout-modal-shell');
-      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [oneLegPull, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×(12)']], [oneLegPull, ['1 ×']], [SQUAT, ['1 ×(8)']]], 'the exercise in the place of the old one, without its plan of 10 repetitions (#362)');
       same((await replacedFrom())[1], PULL, 'the workout remembers what stood there');
     });
 
@@ -663,7 +664,7 @@ export const journeys = [
       await look();
       await page.click('.replace-previous button');
       await page.gone('.workout-modal-shell');
-      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×12']], [DEADLIFT, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the previous exercise in its place again');
+      await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×(12)']], [DEADLIFT, ['1 ×(10)']], [SQUAT, ['1 ×(8)']]], 'the previous exercise in its place again, with its own plan');
       same(await second(), PULL, 'the card that came back: the pull with a barbell');
       same(await replacedFrom(), [null, null, null, null, null], 'nothing is remembered as replaced any more');
     });
@@ -687,7 +688,7 @@ export const journeys = [
       await page.click('text=Все упражнения');
       await tickExercise(page, oneLeg);
       await page.gone('.workout-modal-shell');
-      await until(page, three, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'the exercise in the place of the old one');
+      await until(page, three, [[lunges, ['1 ×(12)']], [oneLeg, ['1 ×']], [SQUAT, ['1 ×(8)']]], 'the exercise in the place of the old one');
       same((await replacedFrom())[1], BOSU, 'the exercise that stood there just before, not the first one');
       // One step back: the exercise in between, and «Вернуть» still leads to the first one.
       await openMenu(page, oneLeg);
@@ -696,7 +697,7 @@ export const journeys = [
       same(await previousName(), bosu, 'the sheet names the previous exercise');
       await page.click('.replace-previous button');
       await page.gone('.workout-modal-shell');
-      await until(page, three, [[lunges, ['1 ×12']], [bosu, ['1 ×10']], [SQUAT, ['1 ×8']]], 'one step back');
+      await until(page, three, [[lunges, ['1 ×(12)']], [bosu, ['1 ×']], [SQUAT, ['1 ×(8)']]], 'one step back');
       same((await replacedFrom())[1], PULL, 'the step before it is still remembered');
       await openMenu(page, bosu);
       await page.click('text=Заменить упражнение');
@@ -705,7 +706,7 @@ export const journeys = [
       await page.click('text=Все упражнения');
       await tickExercise(page, oneLeg);
       await page.gone('.workout-modal-shell');
-      await until(page, three, [[lunges, ['1 ×12']], [oneLeg, ['1 ×10']], [SQUAT, ['1 ×8']]], 'replaced once more');
+      await until(page, three, [[lunges, ['1 ×(12)']], [oneLeg, ['1 ×']], [SQUAT, ['1 ×(8)']]], 'replaced once more');
       same((await replacedFrom())[1], BOSU, 'and remembered again');
     });
 
@@ -773,8 +774,8 @@ export const journeys = [
     const planned = async () => (await server.rows(`select x.canonical_key as card, e.exercise_name_snapshot as name from scheduled_workout_exercises e join exercises x on x.id = e.exercise_id
       where e.scheduled_workout_id = $1 order by e.position`, [later])).map((row) => [row.card, row.name]);
     const recorded = async () => (await server.rows(SETS, [me])).map((row) => [row.exercise, row.set_number, row.weight, row.reps, row.completed]);
-    const SETS_TYPED = [[DEADLIFT, 1, 60, 10, true], [DEADLIFT, 2, 62.5, 8, false], [SQUAT, 1, null, 8, false]];
-    const ON_SCREEN = [[DEADLIFT, ['1 60×10 ✓', '2 62.5×8']], [SQUAT, ['1 ×8']]];
+    const SETS_TYPED = [[DEADLIFT, 1, 60, 10, true], [DEADLIFT, 2, 62.5, null, false], [SQUAT, 1, null, null, false]];
+    const ON_SCREEN = [[DEADLIFT, ['1 60×10 ✓', '2 62.5×(8)']], [SQUAT, ['1 ×(8)']]];
     let row;
 
     await step('a program whose workout comes twice, with «Румынская тяга» in it; the first one goes: the card says «Штанга»', async () => {
