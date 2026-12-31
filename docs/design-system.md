@@ -733,6 +733,14 @@ Five equal-sized buttons, from left to right: **Главная → Тренир�
 - `exerciseMovementFilterOptions` offers each movement type once: «Тяга», «Сведение» and «Отведение» stood twice in the list.
 - Logic: `linkedExerciseFilters` in `src/lib/exerciseLibrary.js`. Check: `tests/linked-exercise-filters.mjs` (`test:ui-audit`), which walks every path through the three lists over the five sheets of the base.
 
+## A card with the switch «Тренажер» is found by each of its machines — December 2026 (#365)
+- The seated row is done at the crossover or at the cable row machine: its three cards («Горизонтальная тяга прямым / параллельным / обратным хватом») and their pairs «… в одну руку» have the switch «Тренажер: блочный тренажер / кроссовер». The cards are written under «Кроссовер», so the filter «Оборудование: Блочный тренажёр» and the word «блочный» did not list them, and the owner took the exercise for missing.
+- Such a card now counts as an exercise of every machine its switch names (the `equipment_tag` of the options): it is listed under «Кроссовер» and under «Блочный тренажёр», in Training → Exercises and in the exercise pickers. The linked filters (#254) use the same rule, so the lists of values and the exercises under them still agree. No value is added to the filter by this.
+- The search finds it by the machine too, and by the phrase its neighbours are named with: «горизонтальная тяга в блочном тренажёре», like «… в рычажном тренажёре». The word «в» is a search word of these cards only.
+- Only the axis «Тренажер» counts. «Отягощение» and the other axes are not the machine of the card: a squat that can take dumbbells is not listed under «Гантели».
+- The card, its name, its tags in the list and its switch do not change; no exercise is added to the base.
+- Logic: `exerciseEquipmentChoices` in `src/lib/exerciseLibrary.js`. Check: `tests/linked-exercise-filters.mjs` (`test:ui-audit`).
+
 ## Technique animations of the chest exercises — December 2026 (#170)
 - The chest exercises have the same generated animations as the legs (#116): one for every combination of the variation options, in the light and the dark theme. Same place on the exercise screen, same look, size and rules; nothing new in the interface.
 - Files: `public/assets/exercise-animations/chest-<render row>-<option indexes>-<theme>.webp` (372 files: 186 variations of 59 exercises). The legs files keep their bare row numbers; every other sheet carries its prefix.
