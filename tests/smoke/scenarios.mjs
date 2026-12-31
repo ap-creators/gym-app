@@ -173,7 +173,10 @@ export const scenarios = [
     // #202, #279, #281: the sheet opens on the stand-ins of the same muscle; after a replacement it offers the way back.
     await step('replace: the stand-ins first, the whole base on its own tab', async () => {
       await page.click('.exercise-card-more'); await page.click('text=Заменить упражнение');
-      await page.see('.exercise-library-tabs'); await page.gone('.replace-modal input[type=search]'); await page.seeText('Тестовый жим');
+      await page.see('.exercise-library-tabs'); await page.see('.replace-modal input[type=search]'); await page.gone('.replace-modal .exercise-library-filter-row'); await page.seeText('Тестовый жим');
+      // #361: a name typed on «Подходящие» finds an exercise of the whole base; cleared, the tab is the plain list again.
+      await page.fill('.replace-modal input[type=search]', 'присед'); await page.seeText('Другие упражнения'); await page.seeText('Приседания со штангой'); await page.gone('text=Отжимания от пола'); await page.gone('.replace-modal .exercise-library-filter-row');
+      await page.click('.replace-modal .exercise-library-search button'); await page.gone('text=Другие упражнения'); await page.seeText('Отжимания от пола');
       await page.click('text=Все упражнения'); await page.see('.replace-modal input[type=search]'); await page.seeText('Приседания со штангой');
       await page.click('text=Подходящие'); await page.click('.replace-modal .exercise-library-row'); await page.gone('.workout-modal-shell'); await page.seeText('Отжимания от пола');
     });

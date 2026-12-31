@@ -2,6 +2,10 @@
 
 
 .replace-modal{max-height:min(88dvh,760px);overflow:auto}
+/* #361: while a name is being typed the sheet keeps its full height, the 78dvh of .workout-modal-card.
+   A sheet that stands on the bottom edge and follows a list getting shorter would slide the search field
+   down, under the keyboard. */
+.replace-modal:has(.exercise-library-search input:focus, .exercise-library-search input:not(:placeholder-shown)) { min-height: 78dvh; }
 
 .program-exercise-state {
   min-height: 100px;
