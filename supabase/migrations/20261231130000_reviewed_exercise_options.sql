@@ -190,7 +190,9 @@ begin
       raise exception 'Exercise % changed since review', card->>'catalog_number';
     end if;
     update public.exercises
-    set variation_axes = axes, description = instructions
+    set variation_axes = axes, description = instructions,
+        -- Older clients may read the copy in technique. Keep separately authored text intact.
+        technique = case when technique = description then instructions else technique end
     where id = (card->>'id')::uuid and owner_id is null;
   end loop;
 end;

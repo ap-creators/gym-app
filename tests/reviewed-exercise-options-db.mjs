@@ -62,7 +62,8 @@ try {
   // Model the live UUIDs and the pre-review data only in the disposable copy.
   for (const card of before) {
     await db.query(`update exercises set id=$1, catalog_number=$2, description=$3, variation_axes=$4,
-      technique='independently authored', status='published' where canonical_key=$5`,
+      technique=case when $2 = 107 then $3 else 'independently authored' end,
+      status='published' where canonical_key=$5`,
     [card.id, card.catalog_number, card.description, JSON.stringify(card.variation_axes), card.canonical_key]);
   }
   await db.exec(`
@@ -96,7 +97,10 @@ try {
   assert.deepEqual(await snapshot(), once, 'migration and imports must preserve all fields on rerun');
   assert.deepEqual(await unrelated(), untouched);
   assert.deepEqual(await rows('select * from saved order by exercise_id'), history);
-  assert.ok(once.filter(row => row.catalog_number).every(row => row.technique === 'independently authored' && row.status === 'published'));
+  for (const card of once.filter(row => row.catalog_number)) {
+    assert.equal(card.status, 'published');
+    assert.equal(card.technique, card.catalog_number === 107 ? after[1].description : 'independently authored');
+  }
   console.log('Reviewed exercise options #366 passed on local PostgreSQL.');
 } finally {
   await db.close();
