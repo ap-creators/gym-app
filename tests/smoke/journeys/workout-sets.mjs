@@ -636,7 +636,8 @@ export const journeys = [
       await openMenu(page, DEADLIFT);
       await page.click('text=Заменить упражнение');
       await page.see('.exercise-library-tabs');
-      await page.gone('.replace-modal input[type=search]');
+      await page.see('.replace-modal input[type=search]');
+      await page.gone('.replace-modal .exercise-library-filter-row');
       await page.gone('.replace-previous');
       const list = await page.until(async () => { const names = await offered(); return names.length ? names : null; }, 'the stand-ins');
       same(list[0], oneLegPull, 'the classic exercise of the same movement stands first');
@@ -650,6 +651,18 @@ export const journeys = [
       expect(!list.includes(DEADLIFT), 'the exercise itself is offered, with another implement');
       expect(!list.includes(BENCH) && !list.includes(SQUAT), 'an exercise of another muscle is offered');
       await look();
+      // #361: a name typed right here finds a stand-in, and an exercise of another muscle from the whole base.
+      await page.fill('.replace-modal input[type=search]', bosu);
+      await page.until(async () => { const names = await offered(); return names[0] === bosu && names.length < list.length; }, 'the stand-in found by its name');
+      expect(!(await offered()).includes(DEADLIFT), 'the search offers the exercise itself');
+      await page.click('.replace-modal .exercise-library-search button');
+      await page.fill('.replace-modal input[type=search]', BENCH);
+      await page.seeText('Другие упражнения');
+      await page.until(async () => (await offered()).includes(BENCH), 'an exercise of another muscle, found in the whole base');
+      await page.gone('.replace-modal .exercise-library-filter-row');
+      await look();
+      await page.click('.replace-modal .exercise-library-search button');
+      await until(page, offered, list, 'the field cleared: the stand-ins as they were');
       await page.click('.replace-modal .exercise-library-row');
       await page.gone('.workout-modal-shell');
       await until(page, async () => (await cards(page)).slice(0, 3).map((card) => [card.name, card.sets]), [[lunges, ['1 ×(12)']], [oneLegPull, ['1 ×']], [SQUAT, ['1 ×(8)']]], 'the exercise in the place of the old one, without its plan of 10 repetitions (#362)');

@@ -230,6 +230,11 @@ const LIBRARY = [
   { id: 'fixture-squat', name: 'Приседания со штангой', muscle_group: 'Ноги', equipment: 'Штанга' },
 ];
 export async function listExerciseLibrary() { return { all: LIBRARY, recent: [], mine: [] }; }
+// The search of this stand looks at the names (#361), so a typed name narrows the lists as in the app.
+export const filterExerciseList = (items, { query = '' } = {}) => {
+  const typed = query.trim().toLocaleLowerCase('ru');
+  return typed ? items.filter((item) => item.name.toLocaleLowerCase('ru').includes(typed)) : items;
+};
 function addedExercise(exerciseId, scope, setCount, superset = {}) {
   const source = LIBRARY.find((exercise) => exercise.id === exerciseId) ?? LIBRARY[0];
   const id = `exercise-added-${workout.exercises.length}`;

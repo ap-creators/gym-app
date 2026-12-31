@@ -104,7 +104,16 @@ assert.match(picker, /replacementSuggestions\(replacing\.exercise, library\.all,
 assert.match(picker, /role="tablist"[\s\S]*>Подходящие<\/button>[\s\S]*>Все упражнения<\/button>/, 'Two tabs');
 assert.match(picker, /useState\('suggested'\)/, 'The sheet opens on the stand-ins');
 assert.match(picker, /const onlySuggested = replacing && loading \? true : hasSuggestions && listTab === 'suggested';/, 'Without stand-ins the picker is the ordinary one, and the search does not flash while the base loads');
-assert.match(picker, /\{!onlySuggested && <section className="exercise-library-top">/, 'Search and filters belong to «Все упражнения»');
+// #361: the search stands on both tabs, the filters only on «Все упражнения».
+assert.match(picker, /\{!\(replacing && loading\) && <section className="exercise-library-top">/, 'The search is on «Подходящие» too, and does not flash while the base loads');
+assert.match(picker, /\{!onlySuggested && <>\s*<div className="exercise-library-filter-row">[\s\S]*?<\/div>\s*\{hasClassics && <ClassicExerciseToggle[^\n]*\n\s*<\/>\}\s*<\/section>/, 'The filters and «Классика» belong to «Все упражнения»');
+assert.equal(picker.match(/<input type="search"/g).length, 1, 'One search field for both tabs: the typed name stays when the tab changes');
+assert.match(picker, /filterExerciseList\(\[\.\.\.standIns, \.\.\.library\.all\.filter\(\(exercise\) => !suitable\.has\(exercise\.id\) && offered\(exercise\)\)\], \{ query \}\)/, 'A name typed on «Подходящие» is looked for in the whole base, the stand-ins first, whatever the filters of the other tab say');
+assert.match(picker, /onlySuggested && !found && <div className="exercise-library-sections">\s*<LibrarySection title="Подходящие замены" hideHeading items=\{suggested\}/, 'Without a typed name the stand-ins are offered whole, as before');
+assert.match(picker, /found\.suitable\.length > 0 && <LibrarySection title="Подходящие замены" hideHeading items=\{found\.suitable\}[\s\S]*found\.other\.length > 0 && <LibrarySection title="Другие упражнения" items=\{found\.other\}[\s\S]*<span>Ничего не найдено<\/span>/, 'What is found: the stand-ins, then «Другие упражнения», or a plain «Ничего не найдено»');
+assert.match(read('src/styles/workout.css'), /\.replace-modal:has\(\.exercise-library-search input:focus, \.exercise-library-search input:not\(:placeholder-shown\)\) \{ min-height: 78dvh; \}/, 'The sheet keeps its height while a name is typed, so the field does not slide under the keyboard');
+assert.match(read('src/styles/exercises.css'), /html\[data-theme='dark'\] \.workout-modal-card :is\([^)]*\.exercise-library-search button\) \{\s*background: color-mix\(in srgb, var\(--ink\) 14%, var\(--surface\)\);/, 'On the dark theme «×» of the search is not a near-white plate');
+assert.match(read('src/styles/workout.css'), /\.workout-modal-card \{[^}]*max-height: 78dvh;/, 'That height is the full height of the sheet: a tap on the field does not make it jump');
 assert.match(picker, /\{!onlySuggested && <button className=\{`exercise-library-create/, 'So does «Создать своё упражнение»');
 assert.match(picker, /replacing = null/, 'Every other picker is as before');
 

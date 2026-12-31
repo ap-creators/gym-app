@@ -2040,7 +2040,7 @@
    row was near-white under near-white text, and the tick was white on a near-white box. */
 html[data-theme='dark'] .workout-modal-card .exercise-library-row-wrap.selected { background: var(--surface-2); }
 html[data-theme='dark'] .workout-modal-card .exercise-library-row-wrap.selected .exercise-library-check { color: var(--surface); }
-html[data-theme='dark'] .workout-modal-card :is(.exercise-library-row-info, .exercise-library-section-title small) {
+html[data-theme='dark'] .workout-modal-card :is(.exercise-library-row-info, .exercise-library-section-title small, .exercise-library-search button) {
   background: color-mix(in srgb, var(--ink) 14%, var(--surface));
 }
 

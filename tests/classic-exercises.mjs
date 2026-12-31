@@ -150,7 +150,8 @@ assert.match(browser, /\{\(query \|\| anyFilter\) &&\s*<button type="button" onC
 assert.match(browser, /function clearFilters\(\) \{ setQuery\(''\); setFilterChoice\(NO_FILTERS\); \}/);
 assert.match(browser, /const NO_FILTERS = \{ muscleGroup: 'Все', equipment: 'Все', movementType: 'Все', classicOnly: false \};/);
 // The picker: its own line under the two filters, so their values keep their width at 375px.
-assert.match(picker, /<\/div>\s*\{hasClassics && <ClassicExerciseToggle[^\n]*\n\s*<\/section>/);
+// (#361: the filters and the button stand together on «Все упражнения» of a replacement, hence the fragment.)
+assert.match(picker, /<\/div>\s*\{hasClassics && <ClassicExerciseToggle[^\n]*\n\s*(?:<\/>\}\s*)?<\/section>/);
 assert.match(picker, /const filterConfig = useMemo\(\(\) => \(\{ query, muscleGroup, equipment, classicOnly \}\)/);
 
 // ---- The look: tokens only, 38px as a button with a word, 12px as a small button.
