@@ -695,12 +695,29 @@ function searchWordMatches(word, token) {
   return word.startsWith(token) || exerciseSearchStem(word) === exerciseSearchStem(token);
 }
 
+// Issue #365: a card done at one of several machines has the switch «Тренажер», and each of its options
+// names its machine (`equipment_tag`). The card is found by every one of them, in the filter
+// «Оборудование» and in the search: the seated row is a card of «Кроссовер» and of «Блочный тренажёр».
+// The axes of added weight («Отягощение») and the like are not the machine of the card and do not count.
+const MACHINE_AXIS = 'Тренажер';
+export function exerciseEquipmentChoices(exercise) {
+  const axis = (Array.isArray(exercise?.variation_axes) ? exercise.variation_axes : []).find(item => item?.label === MACHINE_AXIS);
+  const machines = (Array.isArray(axis?.options) ? axis.options : []).map(option => String(option?.equipment_tag || '').trim()).filter(Boolean);
+  return [...new Set([normalizeExerciseEquipment(exercise), ...machines])];
+}
+// Such a card is looked for the way its neighbours are named, «… в рычажном тренажёре»: the query
+// «горизонтальная тяга в блочном тренажёре» must find it, though its own name has no «в».
+function machineSearchText(exercise) {
+  const machines = exerciseEquipmentChoices(exercise);
+  return machines.length > 1 ? machines.map(machine => 'в ' + machine).join(' ') : '';
+}
+
 export function exerciseMatchesSearch(exercise, query) {
   const tokens = exerciseSearchWords(query);
   if (!tokens.length) return true;
   const words = exerciseSearchWords([exercise.name, exercise.family_name_ru, ...(exercise.aliases || []).map(alias => alias.alias),
     exercise.muscle_group, exercise.target_muscle, ...(exercise.muscle_tags || []), ...exerciseMuscleTags(exercise),
-    exercise.equipment, exercise.equipment_name_ru,
+    exercise.equipment, exercise.equipment_name_ru, machineSearchText(exercise),
     // Issue #178: the card is still found by the name it had and by what it is done with.
     implementSearchText(exercise)].filter(Boolean).join(' '));
   return tokens.every(token => words.some(word => searchWordMatches(word, token)));
@@ -717,7 +734,7 @@ export function filterExerciseList(exercises, { query = '', muscleGroup = 'Вс�
         || (muscleGroup === 'Икроножные' && specific.includes('Икры'));
       if (broad !== muscleGroup && !matchesSpecific) return false;
     }
-    if (equipment !== 'Все' && normalizeExerciseEquipment(exercise) !== equipment) return false;
+    if (equipment !== 'Все' && !exerciseEquipmentChoices(exercise).includes(equipment)) return false;
     if (movementType !== 'Все' && exerciseMovementType(exercise) !== movementType) return false;
     return exerciseMatchesSearch(exercise, query);
   });
@@ -749,7 +766,7 @@ export function linkedExerciseFilters(exercises, { muscleGroup = 'Все', equip
   const selectedMuscleGroup = keep(muscleGroups, muscleGroup);
   const inMuscleGroup = filterExerciseList(list, { muscleGroup: selectedMuscleGroup });
 
-  const present = new Set(inMuscleGroup.map(normalizeExerciseEquipment));
+  const present = new Set(inMuscleGroup.flatMap(exerciseEquipmentChoices));
   const equipmentOptions = [
     ...EXERCISE_EQUIPMENT.filter(value => value === 'Все' || present.has(value)),
     ...[...present].filter(value => !EXERCISE_EQUIPMENT.includes(value)).sort((a, b) => a.localeCompare(b, 'ru')),
